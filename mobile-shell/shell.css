@@ -395,10 +395,8 @@ h2 { font-size: 27px; }
 }
 .google-button { background: #fff; }
 .profile-notice { margin-top: 9px; font-size: .85rem; color: var(--muted); }
-.profile-preview { margin-top: 16px; }
-.profile-preview label, .profile-panel form label { display: grid; gap: 4px; max-width: 25rem; font-weight: 750; }
-.profile-preview label { display: block; }
-.profile-preview select, .profile-panel :is(input, select) {
+.profile-panel form label { display: grid; gap: 4px; max-width: 25rem; font-weight: 750; }
+.profile-panel :is(input, select) {
   display: block;
   width: 100%;
   min-height: 44px;
@@ -410,20 +408,7 @@ h2 { font-size: 27px; }
   color: var(--ink);
   font: inherit;
 }
-.profile-achievements, .profile-stats { display: grid; gap: 8px; margin-top: 9px; }
-.profile-achievements { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.profile-achievements li {
-  display: grid;
-  justify-items: center;
-  align-content: center;
-  min-height: 81px;
-  padding: 5px;
-  border-radius: 15px;
-  background: #f0e5fa;
-  text-align: center;
-  font-size: .8rem;
-}
-.profile-achievements svg { width: 45px; height: 45px; }
+.profile-stats { display: grid; gap: 8px; margin-top: 9px; }
 .profile-stat-card { padding: 9px 11px; border-radius: 16px; background: var(--category); }
 .profile-stat-heading { display: flex; align-items: center; gap: 8px; }
 .profile-stat-heading h3 { margin: 0; font-size: 1.05rem; }
@@ -491,3 +476,7 @@ h2 { font-size: 27px; }
 .profile-confirm h2 { font-size: 23px; }
 .profile-confirm p { margin-top: 7px; }
 .profile-confirm-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 7px; margin-top: 12px; }
+
+.profile-policy-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block: 12px; }
+.profile-policy-links a { text-decoration: underline; }
+.profile-stat-card [data-progress] { margin-top: 5px; }

@@ -1,0 +1,91 @@
+const progressNumber = new Intl.NumberFormat('en');
+let progressRequest;
+
+function progressCount(value) {
+  return Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
+async function countCompleted(client, table, column, userId, signal) {
+  const pageSize = 500;
+  const completed = new Set();
+  let offset = 0;
+  for (;;) {
+    const { data, error } = await client.from(table).select(column).eq('user_id', userId)
+      .order(column).range(offset, offset + pageSize - 1).abortSignal(signal);
+    if (error || !Array.isArray(data)) throw new Error('Progress unavailable');
+    for (const row of data) {
+      if (row[column] != null) completed.add(row[column]);
+    }
+    if (!data.length) return completed.size;
+    offset += data.length;
+  }
+}
+
+async function progressRPC(client, rpc, signal) {
+  const { data, error } = await client.rpc(rpc).abortSignal(signal);
+  if (error || !data || typeof data !== 'object') throw new Error('Progress unavailable');
+  return data;
+}
+
+async function careerStreak(client, userId, signal) {
+  const { data, error } = await client.from('profiles').select('longest_streak')
+    .eq('user_id', userId).abortSignal(signal).maybeSingle();
+  if (error) throw error;
+  return progressCount(data?.longest_streak);
+}
+
+function progressMarkup(graphic) {
+  return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
+    <h2 id="progress-title">Game stats</h2>
+    <ul class="profile-stats">${['career', 'flag', 'airport'].map(id => {
+      const game = games.find(item => item.id === id);
+      return `<li class="profile-stat-card ${game.category}">
+        <div class="profile-stat-heading">${graphic(game.art, 'sticker')}<h3>${game.name}</h3></div>
+        <div data-progress="${id}" aria-live="polite">Loading progress…</div>
+      </li>`;
+    }).join('')}</ul>
+  </section>`;
+}
+
+function loadProfileProgress(onlyGame) {
+  const section = document.getElementById('profile-progress');
+  if (!onlyGame) {
+    progressRequest?.abort();
+    progressRequest = section ? new AbortController() : null;
+  }
+  const { user, privateClient } = shellAuth;
+  if (!section || !user || !privateClient || !progressRequest) return;
+  const { signal } = progressRequest;
+  const gamesToLoad = {
+    career: ['Players identified', () => countCompleted(privateClient, 'completed_players', 'player_id', user.id, signal),
+      () => careerStreak(privateClient, user.id, signal)],
+    flag: ['Flags identified', () => countCompleted(privateClient, 'flag_completed', 'flag_id', user.id, signal),
+      async () => progressCount((await progressRPC(privateClient, 'get_my_flag_rewards', signal)).longest_streak)],
+    airport: ['Airports identified', async () => {
+      const data = await progressRPC(privateClient, 'ap_my_progress', signal);
+      if (!Array.isArray(data.completed)) throw new Error('Progress unavailable');
+      return { count: new Set(data.completed.filter(id => id != null)).size, streak: progressCount(data.longest_streak) };
+    }]
+  };
+
+  for (const card of section.querySelectorAll('[data-progress]')) {
+    if (onlyGame && card.dataset.progress !== onlyGame) continue;
+    const [label, readCount, readStreak] = gamesToLoad[card.dataset.progress];
+    card.textContent = 'Loading progress…';
+    Promise.allSettled([readCount(), readStreak?.()]).then(([count, streak]) => {
+      if (signal.aborted || !card.isConnected || shellAuth.privateClient !== privateClient) return;
+      const total = count.status === 'fulfilled' ? count.value?.count ?? count.value : null;
+      const best = readStreak ? streak.value : count.value?.streak;
+      card.innerHTML = `<dl>
+        ${total == null ? '' : `<div><dt>${label}</dt><dd>${progressNumber.format(total)}</dd></div>`}
+        ${best == null ? '' : `<div><dt>Longest streak</dt><dd>${progressNumber.format(best)}</dd></div>`}
+      </dl>${count.status === 'rejected' || streak.status === 'rejected'
+        ? '<p class="ranking-note">Some progress could not be loaded.</p><button class="profile-button" data-progress-retry type="button">Try again</button>' : ''}`;
+    });
+  }
+}
+
+document.addEventListener('click', event => {
+  const retry = event.target.closest('[data-progress-retry]');
+  if (retry) loadProfileProgress(retry.closest('[data-progress]').dataset.progress);
+});

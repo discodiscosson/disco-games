@@ -1,5 +1,9 @@
+const profileCountries = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+const profileCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+
 function profileDate(user) {
-  const date = new Date(user?.created_at);
+  if (typeof user?.created_at !== 'string') return '';
+  const date = new Date(user.created_at);
   if (!Number.isNaN(date.getTime())) {
     return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(date);
   }
@@ -14,6 +18,7 @@ function profilePage(graphic) {
   const status = user
     ? [registered ? 'Signed in with Google' : 'Guest account', date && 'Member since ' + date].filter(Boolean).join(' · ')
     : enabled ? 'Sign in to view your account.' : 'Account testing requires an isolated test configuration.';
+  const editable = registered && !loading && !busy && shellAuth.profile && shellAuth.privateClient;
   const disabled = loading || busy ? 'disabled' : '';
 
   return `
@@ -32,12 +37,27 @@ function profilePage(graphic) {
       ${busy ? '<p class="ranking-note">Connecting to the account service…</p>' : ''}
       ${shellAuth.error ? '<button class="profile-button" data-profile-action="retry" type="button">Try again</button>' : ''}
     </section>
+    ${!loading && !busy && user && shellAuth.privateClient ? progressMarkup(graphic) : ''}
+    <div class="profile-policy-links">
+      <a class="inline-link" href="https://www.disco.games/privacy">Privacy policy</a>
+      <a class="inline-link" href="https://www.disco.games/terms">Terms of service</a>
+    </div>
     <dialog class="profile-panel" aria-labelledby="profile-panel-title">
       <header class="profile-panel-heading">
         <h2 id="profile-panel-title">Settings</h2>
         <button class="profile-button" type="button" data-profile-action="done" autofocus>Done</button>
       </header>
       <div class="profile-panel-content">
+        ${editable ? `<section class="settings-group">
+          <h3>Account</h3>
+          <form id="profile-settings-form">
+            <label>Username <input name="username" maxlength="40" autocomplete="nickname" required></label>
+            <label><span id="profile-country-label">Country</span>
+              <select name="country" autocomplete="country" aria-labelledby="profile-country-label"></select></label>
+            <button type="submit" class="profile-button">Save changes</button>
+            <p role="status"></p>
+          </form>
+        </section>` : ''}
         <section class="settings-group">
           <h3>Support</h3>
           <ul>
@@ -62,16 +82,15 @@ function updateProfileIdentity() {
   document.querySelector('[data-profile-name]').textContent =
     (name && name !== 'Guest' ? name : user.user_metadata?.full_name) || user.email || 'Player';
   const country = document.querySelector('[data-profile-country]');
-  if (typeof profile?.country_code === 'string' && /^[A-Z]{2}$/i.test(profile.country_code)) {
-    country.textContent = 'Country: ' + profile.country_code.toUpperCase();
-    country.hidden = false;
-  }
+  const code = profile?.country_code?.toUpperCase();
+  country.hidden = !profileCountries.includes(code);
+  if (!country.hidden) country.textContent = 'Country: ' + profileCountryNames.of(code);
 }
 
 document.addEventListener('click', event => {
   const action = event.target.closest('[data-profile-action]')?.dataset.profileAction;
   switch (action) {
-    case 'settings': document.querySelector('.profile-panel').showModal(); break;
+    case 'settings': openProfileSettings(); break;
     case 'done': document.querySelector('.profile-panel').close(); break;
     case 'google': signInWithGoogle(); break;
     case 'logout': signOutShellAccount(); break;
@@ -79,5 +98,60 @@ document.addEventListener('click', event => {
       if (authClient) loadShellAccount();
       else location.reload();
       break;
+  }
+});
+
+function openProfileSettings() {
+  const panel = document.querySelector('.profile-panel');
+  const form = panel.querySelector('#profile-settings-form');
+  if (form) {
+    const { profile } = shellAuth;
+    form.elements.username.value = profile.username ?? '';
+    const options = profileCountries.map(code => new Option(profileCountryNames.of(code), code))
+      .sort((a, b) => a.text.localeCompare(b.text));
+    form.elements.country.replaceChildren(new Option('No country', ''), ...options);
+    form.elements.country.value = profile.country_code?.toUpperCase() ?? '';
+    if (form.elements.country.selectedIndex < 0) form.elements.country.selectedIndex = 0;
+  }
+  panel.showModal();
+}
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (form.id !== 'profile-settings-form') return;
+  event.preventDefault();
+  const { user, profile, privateClient, loading, busy } = shellAuth;
+  const save = form.querySelector('button[type="submit"]');
+  if (save.disabled || loading || busy || !user || user.is_anonymous || !profile || !privateClient) return;
+  const status = form.querySelector('[role="status"]');
+  const username = form.elements.username.value.trim();
+  const country = form.elements.country.value;
+  if (!username || username.length > 40 || (country && !profileCountries.includes(country))) {
+    status.textContent = 'Enter a name of up to 40 characters and choose a country from the list.';
+    return;
+  }
+  const changes = {};
+  if (username !== profile.username) changes.username = username;
+  if (country !== (profile.country_code?.toUpperCase() ?? '')) changes.country_code = country || null;
+  if (!Object.keys(changes).length) {
+    status.textContent = 'No changes to save.';
+    return;
+  }
+  save.disabled = true;
+  status.textContent = 'Saving…';
+  try {
+    const { data, error } = await privateClient.from('profiles').update(changes)
+      .eq('user_id', user.id).select('username, country_code').maybeSingle();
+    if (!form.isConnected || shellAuth.privateClient !== privateClient) return;
+    if (error || !data) throw new Error('Profile update unavailable');
+    shellAuth.profile = data;
+    form.elements.username.value = data.username ?? '';
+    form.elements.country.value = data.country_code?.toUpperCase() ?? '';
+    updateProfileIdentity();
+    status.textContent = 'Changes saved.';
+  } catch {
+    if (form.isConnected) status.textContent = 'Could not save your profile. Check your connection or permissions and try again.';
+  } finally {
+    if (form.isConnected) save.disabled = false;
   }
 });

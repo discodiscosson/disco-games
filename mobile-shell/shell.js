@@ -148,6 +148,7 @@ function render() {
     else link.removeAttribute('aria-current');
   });
   loadRankings();
+  loadProfileProgress();
 }
 
 window.addEventListener('hashchange', () => {

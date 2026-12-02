@@ -3,8 +3,9 @@
 The shell reuses the Auth project and public browser key already in the
 production homepage. The pinned Supabase JavaScript SDK is loaded with
 Subresource Integrity. The browser validates the current user with Supabase
-before loading a profile filtered to that user's ID. The shell performs no
-profile writes or game-progress migrations.
+before loading a profile filtered to that user's ID. See [Profile and settings](PROFILE.md)
+for private reads and scoped profile updates. The shell performs no
+game-progress migrations.
 
 ## Session compatibility
 

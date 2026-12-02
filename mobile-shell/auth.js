@@ -12,7 +12,7 @@ const sharesGameSession = location.protocol === 'https:' && location.hostname ==
 const authEnabled = sharesGameSession
   ? SUPABASE_URL === productionAuthOrigin
   : SUPABASE_URL !== productionAuthOrigin;
-const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null, profile: null, error: '', notice: '' };
+const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null, profile: null, privateClient: null, error: '', notice: '' };
 let authClient;
 let authRevision = 0;
 let callbackGuestId;
@@ -90,7 +90,7 @@ function updateShellAuth(fields) {
 
 async function loadShellAccount() {
   const revision = ++authRevision;
-  updateShellAuth({ loading: true, error: '' });
+  updateShellAuth({ loading: true, user: null, profile: null, privateClient: null, error: '' });
   let verified = false;
   try {
     const { data: { session }, error } = await authClient.auth.getSession();
@@ -113,10 +113,15 @@ async function loadShellAccount() {
     if (!user || user.id !== session.user?.id) throw new Error('Session user mismatch');
     if (revision !== authRevision) return;
     verified = true;
-    updateShellAuth({ user, profile: null });
+    // Acquire a client bound to this verified token. A pending private request
+    // must not pick up a different identity from mutable session storage.
+    const privateClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      accessToken: async () => session.access_token
+    });
+    updateShellAuth({ user, privateClient });
     if (user.is_anonymous) return;
 
-    const { data: profile, error: profileError } = await authClient.from('profiles')
+    const { data: profile, error: profileError } = await privateClient.from('profiles')
       .select('username, country_code').eq('user_id', user.id).maybeSingle();
     if (profileError) throw profileError;
     if (revision === authRevision) updateShellAuth({ profile });
@@ -198,9 +203,12 @@ async function startShellAuth() {
     });
     await completeGoogleReturn();
     authClient.auth.onAuthStateChange((event, session) => {
-      // Defer calls out of the SDK's auth callback. A refresh for the same identity
-      // does not require fetching the profile again.
-      if (event === 'TOKEN_REFRESHED' && session?.user?.id === shellAuth.user?.id) return;
+      // Clear private state before rendering an identity transition. Defer SDK
+      // calls until its auth callback has returned.
+      if (event === 'SIGNED_OUT' || session?.user?.id !== shellAuth.user?.id) {
+        ++authRevision;
+        updateShellAuth({ loading: true, user: null, profile: null, privateClient: null });
+      }
       setTimeout(loadShellAccount, 0);
     });
   } catch {
@@ -243,7 +251,8 @@ async function signInWithGoogle() {
 
 async function signOutShellAccount() {
   if (!authClient || shellAuth.busy || shellAuth.loading) return;
-  updateShellAuth({ busy: true, error: '', notice: '' });
+  ++authRevision;
+  updateShellAuth({ busy: true, user: null, profile: null, privateClient: null, error: '', notice: '' });
   try {
     const { error } = await authClient.auth.signOut({ scope: 'local' });
     if (error) throw error;
