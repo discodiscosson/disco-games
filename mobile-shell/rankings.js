@@ -1,91 +1,67 @@
-// Matches the leaderboard RPCs and result shape used by the root index.html.
+// The same RPC signatures and global scope as the existing homepage.
 const leaderboardSources = {
   career: { rpc: 'get_leaderboard', filters: { p_league_id: null, p_club_id: null }, unit: 'players' },
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' }
 };
+const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
+const rankingScores = new Intl.NumberFormat('en');
+let rankingGame = 'career';
+let rankingRequest;
 
-// The caller supplies the client. The local shell supplies only a demo client.
-function requestLeaderboard(client, game, limit) {
-  const { rpc, filters } = leaderboardSources[game];
-  return client.rpc(rpc, { ...filters, p_limit: limit });
+function escapeRankingText(text) {
+  return String(text).replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
 }
 
-const rankingCountries = { SE: 'Sweden', US: 'United States', GB: 'United Kingdom' };
-const rankingPeriods = { weekly: 'Weekly', monthly: 'Monthly', all: 'All time' };
-const rankingPreview = { game: 'career', country: '', period: 'all' };
-
-// Synthetic scores keyed by game. Each tuple holds weekly, monthly and all-time scores.
-const demoPlayers = [
-  { id: 'comet', name: 'Comet', country: 'SE', career: [73, 184, 490], airport: [19, 48, 103], flag: [35, 84, 164] },
-  { id: 'atlas', name: 'Atlas', country: 'US', career: [92, 170, 450], airport: [31, 65, 144], flag: [29, 76, 151] },
-  { id: 'nova', name: 'Nova', country: 'GB', career: [53, 160, 422], airport: [25, 61, 124], flag: [39, 92, 171] },
-  { id: 'orbit', name: 'Orbit', country: 'SE', career: [65, 152, 385], airport: [12, 43, 97], flag: [32, 67, 127] },
-  { id: 'sol', name: 'Sol', country: 'US', career: [39, 126, 352], airport: [16, 40, 93], flag: [21, 58, 116] },
-  { id: 'pixel', name: 'Pixel', country: 'GB', career: [46, 110, 318], airport: [14, 36, 72], flag: [18, 54, 99] },
-  { id: 'echo', name: 'Echo', country: 'SE', career: [29, 99, 274], airport: [11, 25, 68], flag: [22, 51, 91] }
-];
-
-function demoLeaderboard(game, limit) {
-  const { country, period } = rankingPreview;
-  const scoreIndex = Object.keys(rankingPeriods).indexOf(period);
-  const entries = demoPlayers
-    .filter(player => !country || country === player.country)
-    .map(player => ({
-      user_id: player.id,
-      username: player.name,
-      country_code: player.country,
-      score: player[game][scoreIndex]
-    }))
-    .sort((a, b) => b.score - a.score)
-    .map((entry, index) => ({ ...entry, pos: index + 1 }));
-
-  return { data: {
-    entries: entries.slice(0, limit)
-  } };
+function rankingEntry(row) {
+  const pos = Number(row?.pos);
+  const score = Number(row?.score);
+  if (!Number.isSafeInteger(pos) || pos < 1 || !Number.isFinite(score) || score <= 0) return null;
+  const code = typeof row.country_code === 'string' ? row.country_code.toUpperCase() : '';
+  return {
+    pos, score: rankingScores.format(score),
+    name: escapeRankingText(typeof row.username === 'string' && row.username.trim() ? row.username : 'Player'),
+    country: /^[A-Z]{2}$/.test(code) ? escapeRankingText(rankingCountryNames.of(code)) : ''
+  };
 }
 
-const demoRankingClient = {
-  rpc(name, { p_limit: limit }) {
-    const game = Object.keys(leaderboardSources).find(id => leaderboardSources[id].rpc === name);
-    return demoLeaderboard(game, limit);
-  }
-}
-
-function rankingResults() {
-  const { game, country, period } = rankingPreview;
-  const { data: { entries } } = requestLeaderboard(demoRankingClient, game, demoPlayers.length);
-  const unit = leaderboardSources[game].unit;
+function rankingResults(data, user, unit) {
+  const entries = data.entries.map(rankingEntry).filter(Boolean).sort((a, b) => a.pos - b.pos);
+  const registered = user && !user.is_anonymous;
+  const mine = registered && data.me?.user_id === user.id ? rankingEntry(data.me) : null;
+  const podium = entries[0]?.pos === 1 && entries[1]?.pos === 2 && entries[2]?.pos === 3 && entries[3]?.pos !== 3;
+  const remaining = podium ? entries.slice(3) : entries;
+  const personal = !registered
+    ? 'Sign in to see your personal rank.'
+    : mine ? `#${mine.pos} · ${mine.score} ${unit} found` : 'No personal rank is available for this game.';
   return `
     <section aria-labelledby="ranking-scope">
-      <div class="ranking-section-title">
-        <h2 id="ranking-scope">${country ? rankingCountries[country] : 'Global leaderboard'}</h2>
-        <span class="badge demo-badge">Demo</span>
-      </div>
-      <p class="ranking-note">${rankingPeriods[period]} · Ranked by ${unit} found</p>
-      <ol class="podium" aria-label="Top three demo placements">
+      <h2 id="ranking-scope">Global leaderboard</h2>
+      <p class="ranking-note">Ranked by ${unit} found</p>
+      ${podium ? `<ol class="podium" aria-label="Top three placements">
         ${entries.slice(0, 3).map(entry => `
           <li class="podium-place place-${entry.pos}">
             <span class="medal" aria-label="Place ${entry.pos}">${entry.pos}</span>
-            <strong>${entry.username}</strong>
-            <span>${rankingCountries[entry.country_code]}</span>
+            <strong>${entry.name}</strong><span>${entry.country}</span>
             <strong class="podium-score">${entry.score}</strong>
           </li>`).join('')}
-      </ol>
-      ${entries.length > 3 ? `<h3 class="other-placements">Other placements</h3>
-        <ol class="rank-list" start="4">${entries.slice(3).map(entry => `
-          <li><span class="rank-position">#${entry.pos}</span><strong>${entry.username}</strong>
-            <span class="rank-country">${rankingCountries[entry.country_code]}</span><strong>${entry.score}</strong></li>`).join('')}</ol>`
-        : '<p class="ranking-note">No other placements for this filter.</p>'}
+      </ol>` : ''}
+      ${remaining.length ? `${podium ? '<h3 class="other-placements">Other placements</h3>' : ''}
+        <ol class="rank-list" aria-label="Placements">${remaining.map(entry => `
+          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span><strong>${entry.name}</strong>
+            <span class="rank-country">${entry.country}</span><strong>${entry.score}</strong></li>`).join('')}</ol>` : ''}
+      ${entries.length ? '' : '<p class="ranking-note">No scores have been posted yet.</p>'}
     </section>
     <section class="empty personal-rank" aria-labelledby="personal-title">
       <h2 id="personal-title">Your rank</h2>
-      <p>Personal rank is unavailable in this leaderboard preview.</p>
+      <p>${personal}</p>
+      ${registered ? '' : '<a class="inline-link" href="#profile">Go to Profile</a>'}
     </section>`;
 }
 
 function rankingsPage(games, graphic) {
-  const { game, country, period } = rankingPreview;
   return `
     <div class="ranking-heading">
       <div><h1>Leaderboards</h1><p class="welcome">Compare scores by game.</p></div>
@@ -93,33 +69,53 @@ function rankingsPage(games, graphic) {
     </div>
     <form class="rank-filters" aria-label="Leaderboard filters">
       <label>Game
-        <select name="game">${games.map(item => `
-          <option value="${item.id}" ${item.id === game ? 'selected' : ''} ${leaderboardSources[item.id] ? '' : 'disabled'}>${item.name}${leaderboardSources[item.id] ? '' : ' (unavailable)'}</option>`).join('')}</select>
+        <select name="game">${games.filter(item => Object.hasOwn(leaderboardSources, item.id)).map(item => `
+          <option value="${item.id}" ${item.id === rankingGame ? 'selected' : ''}>${item.name}</option>`).join('')}</select>
       </label>
-      <label>Country <span class="filter-tag">Prototype</span>
-        <select name="country">
-          <option value="">All countries</option>
-          ${Object.entries(rankingCountries).map(([code, name]) => `<option value="${code}" ${code === country ? 'selected' : ''}>${name}</option>`).join('')}
-        </select>
-      </label>
-      <fieldset>
-        <legend>Time period <span class="filter-tag">Prototype</span></legend>
-        <div class="period-options">${Object.entries(rankingPeriods).map(([value, label]) => `
-          <label><input type="radio" name="period" value="${value}" ${period === value ? 'checked' : ''}><span>${label}</span></label>`).join('')}</div>
-      </fieldset>
     </form>
-    <div id="ranking-results" aria-live="polite">${rankingResults()}</div>`;
+    <div id="ranking-results" aria-live="polite"></div>`;
 }
 
-function updateRankingResults() {
+async function loadRankings() {
+  rankingRequest?.abort();
   const results = document.getElementById('ranking-results');
-  results.innerHTML = rankingResults();
-  return results;
+  if (!results) return;
+  if (!shellAuth.enabled) {
+    results.textContent = 'Live rankings are disabled in this preview.';
+    return;
+  }
+  if (shellAuth.loading) {
+    results.textContent = 'Loading leaderboard…';
+    return;
+  }
+  const controller = new AbortController();
+  const { signal } = controller;
+  rankingRequest = controller;
+  const { rpc, filters, unit } = leaderboardSources[rankingGame];
+  const user = shellAuth.user;
+  results.textContent = 'Loading leaderboard…';
+
+  try {
+    if (!authClient) throw new Error('Ranking service unavailable');
+    const { data, error } = await authClient.rpc(rpc, { ...filters, p_limit: 10 }).abortSignal(signal);
+    if (error || (data !== null && !Array.isArray(data?.entries))) throw new Error('Could not load leaderboard');
+    if (!signal.aborted) results.innerHTML = rankingResults(data ?? { entries: [] }, user, unit);
+  } catch {
+    if (signal.aborted) return;
+    results.innerHTML = `<p>Could not load the leaderboard. Check your connection and try again.</p>
+      <button class="ranking-retry" data-ranking-retry type="button">Try again</button>`;
+  }
 }
 
 document.addEventListener('change', event => {
   const input = event.target;
-  if (!input.closest('.rank-filters')) return;
-  rankingPreview[input.name] = input.value;
-  updateRankingResults();
+  if (!input.matches('.rank-filters select[name="game"]') || !Object.hasOwn(leaderboardSources, input.value)) return;
+  rankingGame = input.value;
+  loadRankings();
+});
+
+document.addEventListener('click', event => {
+  if (!event.target.closest('[data-ranking-retry]')) return;
+  if (authClient) loadRankings();
+  else location.reload();
 });

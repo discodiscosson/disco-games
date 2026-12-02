@@ -82,8 +82,10 @@ const shellAuthStorage = {
 };
 
 function updateShellAuth(fields) {
+  const wasLoading = shellAuth.loading;
   Object.assign(shellAuth, fields);
   if (location.hash === '#profile') render();
+  if (wasLoading !== shellAuth.loading && document.getElementById('ranking-results')) loadRankings();
 }
 
 async function loadShellAccount() {

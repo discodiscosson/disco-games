@@ -147,6 +147,7 @@ function render() {
     if (link.dataset.nav === active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
+  loadRankings();
 }
 
 window.addEventListener('hashchange', () => {

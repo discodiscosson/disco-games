@@ -264,16 +264,8 @@ h2 { font-size: 27px; }
 }
 .ranking-heading h1 { font-size: clamp(28px, 9vw, 47px); }
 .ranking-sticker { width: 100%; height: 58px; transform: rotate(8deg); }
-.rank-filters {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 10px;
-  margin-block: 16px 19px;
-}
-.rank-filters > label, .rank-filters legend {
-  font-size: .84rem;
-  font-weight: 850;
-}
+.rank-filters { margin-block: 16px 19px; }
+.rank-filters > label { font-size: .84rem; font-weight: 850; }
 .rank-filters select {
   display: block;
   width: 100%;
@@ -286,45 +278,8 @@ h2 { font-size: 27px; }
   color: var(--ink);
   font: 650 .83rem/1.2 ui-rounded, "Avenir Next", system-ui, sans-serif;
 }
-.rank-filters fieldset {
-  grid-column: 1 / -1;
-  min-width: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.rank-filters legend { padding: 0; }
-.filter-tag {
-  display: inline-block;
-  padding: 1px 5px;
-  border-radius: 6px;
-  background: var(--purple);
-  font-size: .65rem;
-  font-weight: 850;
-}
-.period-options {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 5px;
-  margin-top: 4px;
-}
-.period-options label { position: relative; cursor: pointer; }
-.period-options input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
-.period-options span {
-  display: grid;
-  min-height: 44px;
-  place-items: center;
-  border-radius: 12px;
-  background: #ece9e3;
-  font-size: .83rem;
-  font-weight: 800;
-}
-.period-options input:checked + span { background: var(--pink); }
-.period-options input:focus-visible + span { outline: 3px solid #632f9c; outline-offset: 2px; }
-
 .ranking-section-title { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
 .ranking-section-title h2 { font-size: clamp(21px, 6vw, 27px); }
-.demo-badge, .personal-rank .demo-badge { margin: 0; background: var(--yellow); }
 .ranking-note { margin-top: 4px; color: var(--muted); font-size: .8rem; }
 .podium {
   display: grid;
@@ -344,7 +299,7 @@ h2 { font-size: 27px; }
   text-align: center;
   font-size: .7rem;
 }
-.podium-place > strong { font-size: .92rem; }
+.podium-place > strong { font-size: .92rem; overflow-wrap: anywhere; min-width: 0; }
 .podium-place .podium-score { font-size: 1.1rem; }
 .place-1 { grid-column: 2; grid-row: 1; padding-block: 11px 13px; background: #fff2a2; }
 .place-2 { grid-column: 1; grid-row: 1; background: #e7f4ff; }
@@ -372,8 +327,9 @@ h2 { font-size: 27px; }
   border-bottom: 1px solid var(--line);
   font-size: .84rem;
 }
+.rank-list strong { overflow-wrap: anywhere; }
 .rank-country, .rank-position { color: var(--muted); font-size: .73rem; }
-.rank-preview-button {
+.ranking-retry {
   min-height: 44px;
   margin-top: 8px;
   padding: 4px 10px;
@@ -386,7 +342,6 @@ h2 { font-size: 27px; }
   font-weight: 800;
   cursor: pointer;
 }
-.rank-preview-button[aria-pressed="true"] { background: var(--purple); }
 
 .profile-gear:not([hidden]) {
   display: grid;
