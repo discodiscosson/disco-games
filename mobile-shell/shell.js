@@ -98,7 +98,7 @@ function render() {
   } else if (route === 'profile') {
     active = route;
     title = 'Profile';
-    markup = profilePage(games, graphic);
+    markup = profilePage(graphic);
   } else if (route === 'games/ultimate-season') {
     active = 'categories';
     title = 'Ultimate Season';
@@ -163,3 +163,4 @@ document.querySelector('.skip').addEventListener('click', event => {
 });
 
 render();
+startShellAuth();

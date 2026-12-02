@@ -1,0 +1,86 @@
+# Auth and release checks
+
+The shell reuses the Auth project and public browser key already in the
+production homepage. The pinned Supabase JavaScript SDK is loaded with
+Subresource Integrity. The browser validates the current user with Supabase
+before loading a profile filtered to that user's ID. The shell performs no
+profile writes or game-progress migrations.
+
+## Session compatibility
+
+On HTTPS `www.disco.games`, the SDK reads and writes the same storage key
+and numbered URL-encoded `.disco.games` cookies as Career, Airport and
+Flag Quiz. Sign-out uses Supabase's local scope, covering the current auth
+session while leaving other devices signed in. Existing game tabs may keep
+UI state until they recheck or reload the session. Other origins use
+origin-local session storage in localStorage. Mumla remains separate.
+
+Google returns use PKCE. The verifier and the expected guest ID stay in the
+initiating tab's sessionStorage. Google API tokens are dropped before saving
+the Supabase session. The callback completes against the same
+path, removes OAuth parameters, and returns to `#profile` when no application
+fragment is present. Implicit token fragments are discarded. Guest accounts
+use `linkIdentity` and must keep the original ID. If Google is already linked
+to another account or the attempt fails, the shell leaves the guest session
+in place and asks the player to try again. It does not merge accounts.
+
+## Remaining security work
+
+The shared cookies are Secure and SameSite=Lax. Compatibility with the
+existing browser clients requires JavaScript access and parent-domain scope.
+An XSS issue or takeover on a sibling host can expose or overwrite shared
+sessions. Review every sibling host and concurrent token refresh before
+production. Browser locks and auth broadcasts are origin-scoped. Test
+switching games, two open tabs, refresh races and logout. Moving to HttpOnly
+host-scoped cookies would require a coordinated session design across the
+games. The current branch makes no such migration.
+
+Check that profiles RLS limits user access appropriately and that only a
+publishable or anon key is present in the browser. Restrict redirect entries
+to exact origins and paths. Keep Google client secrets in Supabase's provider
+configuration.
+
+## Manual setup for a live test
+
+1. **Supabase.** Use an approved test project with the same Auth settings and
+   profile schema when exercising account creation. For that test copy,
+   set the public URL and public key in `auth.js` and the matching
+   `connect-src` in `index.html`. In **Authentication → URL Configuration**,
+   add the exact return URL, for example
+   `http://127.0.0.1:8000/mobile-shell/` or
+   `https://<stable-preview-host>/mobile-shell/`. Keep the existing Site URL
+   and all game redirects. For the eventual root deployment use
+   `https://www.disco.games/`. In Authentication settings verify that
+   anonymous users and manual identity linking are enabled where needed.
+2. **Google Cloud.** In the existing Google OAuth web client's settings
+   verify that the Supabase callback shown under the Google provider is an
+   authorized redirect URI. It normally ends in `/auth/v1/callback` on
+   the Supabase host. The app URLs above belong in Supabase's redirect
+   list. Verify Google test-user access where the consent screen requires it.
+3. **Vercel.** When ready for a live preview, use the existing Vercel project,
+   an approved development branch and a stable preview hostname. Keep the
+   repository root in scope so `/menu.js` and the legacy public pages remain
+   available. Leave the production branch and domain settings intact.
+   Preview and localhost verify the OAuth round trip in isolation.
+   Cross-subdomain cookie compatibility requires an approved test setup
+   with the intended shared hostname boundary and test users.
+4. **Acceptance.** Use a returning account with known progression and a
+   fresh guest with known progression. Record the user ID and progress in
+   the game before sign-in, then check after Google linking, reload, game
+   navigation, refresh and logout. Verify cancelled OAuth, a denied profile
+   query, expiry, and offline behavior. A successful local browser test
+   with mocked endpoints covers app behavior. Real Google, Supabase and
+   game compatibility still require this live check.
+
+The browser configuration committed on this branch points to the existing
+project. Opening the shell logged out is suitable for UI inspection. Use
+test configuration or obtain approval for live auth before pressing Google
+sign-in, which can create or link an account.
+
+## Local verification
+
+Chromium with the pinned SDK and intercepted responses exercised sign-in,
+read-only profile, logout, guest identity preservation, rejected guest
+replacement, cancelled OAuth, callback cleanup, network retry, expiry
+and storage isolation on localhost. No calls were sent to Google or the
+production Supabase project during these tests.

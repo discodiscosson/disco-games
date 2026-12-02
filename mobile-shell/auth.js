@@ -1,0 +1,254 @@
+// Public browser configuration from the existing disco.games site.
+const SUPABASE_URL = 'https://hnsldcynysirhrwahaif.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhuc2xkY3lueXNpcmhyd2FoYWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMTk0MjAsImV4cCI6MjEwNDc5NTQyMH0.SZcaNDF9th-CX9R7M6QNF8OOSAQ36yLiHZNAkv6marI';
+
+const authStorageKey = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+const authAttemptKey = 'disco-google-attempt';
+const authCookieLimit = 10;
+const authCookieSize = 3000;
+const authCookieMaxAge = 60 * 60 * 24 * 400;
+const sharesGameSession = location.protocol === 'https:' && location.hostname === 'www.disco.games';
+const shellAuth = { loading: true, busy: false, user: null, profile: null, error: '', notice: '' };
+let authClient;
+let authRevision = 0;
+let callbackGuestId;
+let hadSession = false;
+
+function readGameCookie(key) {
+  return document.cookie.split('; ').find(part => part.startsWith(key + '='))?.slice(key.length + 1);
+}
+
+function writeGameCookie(key, value, maxAge) {
+  document.cookie = `${key}=${value}; Path=/; Max-Age=${maxAge}; SameSite=Lax; Secure; Domain=.disco.games`;
+}
+
+const shellAuthStorage = {
+  getItem(key) {
+    // The SDK's PKCE verifier and any auxiliary records stay in this tab.
+    if (key !== authStorageKey) return sessionStorage.getItem(key);
+    if (sharesGameSession) {
+      let encoded = '';
+      for (let index = 0; index < authCookieLimit; index++) {
+        const part = readGameCookie(`${key}.${index}`);
+        if (!part) break;
+        encoded += part;
+      }
+      if (encoded) {
+        try { return decodeURIComponent(encoded); } catch { return null; }
+      }
+    }
+    return localStorage.getItem(key);
+  },
+  setItem(key, value) {
+    if (key !== authStorageKey) return sessionStorage.setItem(key, value);
+    const session = JSON.parse(value);
+    if (callbackGuestId && session.user?.id !== callbackGuestId) {
+      throw new Error('Guest identity changed during account linking');
+    }
+    // Games need the Supabase session, not credentials for the Google API.
+    delete session.provider_token;
+    delete session.provider_refresh_token;
+    const stored = JSON.stringify(session);
+    if (!sharesGameSession) return localStorage.setItem(key, stored);
+
+    const encoded = encodeURIComponent(stored);
+    const count = Math.ceil(encoded.length / authCookieSize);
+    if (count > authCookieLimit) throw new Error('Shared session is too large');
+
+    for (let index = 0; index < authCookieLimit; index++) {
+      const start = index * authCookieSize;
+      const part = encoded.slice(start, start + authCookieSize);
+      if (part || readGameCookie(`${key}.${index}`)) {
+        writeGameCookie(`${key}.${index}`, part, part ? authCookieMaxAge : 0);
+      }
+    }
+    localStorage.removeItem(key);
+    if (this.getItem(key) !== stored) throw new Error('Could not store shared session');
+  },
+  removeItem(key) {
+    if (key !== authStorageKey) return sessionStorage.removeItem(key);
+    if (sharesGameSession) {
+      for (let index = 0; index < authCookieLimit; index++) {
+        if (readGameCookie(`${key}.${index}`)) writeGameCookie(`${key}.${index}`, '', 0);
+      }
+    }
+    localStorage.removeItem(key);
+    if (this.getItem(key)) throw new Error('Could not remove session');
+  }
+};
+
+function updateShellAuth(fields) {
+  Object.assign(shellAuth, fields);
+  if (location.hash === '#profile') render();
+}
+
+async function loadShellAccount() {
+  const revision = ++authRevision;
+  updateShellAuth({ loading: true, error: '' });
+  let verified = false;
+  try {
+    const { data: { session }, error } = await authClient.auth.getSession();
+    if (error) throw error;
+    if (revision !== authRevision) return;
+    if (!session) {
+      const ended = hadSession && !shellAuth.busy && !shellAuth.notice;
+      hadSession = false;
+      updateShellAuth({
+        user: null, profile: null,
+        notice: ended
+          ? 'Your session ended. Sign in again to continue.' : shellAuth.notice
+      });
+      return;
+    }
+    hadSession = true;
+    // A cookie is not proof of identity. Validate the session before showing account details.
+    const { data: { user }, error: userError } = await authClient.auth.getUser(session.access_token);
+    if (userError) throw userError;
+    if (!user || user.id !== session.user?.id) throw new Error('Session user mismatch');
+    if (revision !== authRevision) return;
+    verified = true;
+    updateShellAuth({ user, profile: null });
+    if (user.is_anonymous) return;
+
+    const { data: profile, error: profileError } = await authClient.from('profiles')
+      .select('username, country_code').eq('user_id', user.id).maybeSingle();
+    if (profileError) throw profileError;
+    if (revision === authRevision) updateShellAuth({ profile });
+  } catch (error) {
+    if (revision !== authRevision) return;
+    if (!verified && (error.status === 401 || ['session_not_found', 'refresh_token_not_found', 'refresh_token_already_used', 'bad_jwt', 'user_not_found'].includes(error.code))) {
+      try {
+        const { error: clearError } = await authClient.auth.signOut({ scope: 'local' });
+        if (clearError) throw clearError;
+        if (revision === authRevision) updateShellAuth({ user: null, profile: null, notice: 'Your session ended. Sign in again to continue.' });
+      } catch {
+        if (revision === authRevision) updateShellAuth({ user: null, profile: null, error: 'Could not clear the expired session. Try again.' });
+      }
+    } else {
+      updateShellAuth({
+        user: verified ? shellAuth.user : null, profile: null,
+        error: 'Could not load your account. Check your connection and try again.'
+      });
+    }
+  } finally {
+    if (revision === authRevision) updateShellAuth({ loading: false });
+  }
+}
+
+async function completeGoogleReturn() {
+  const url = new URL(location.href);
+  const fragment = new URLSearchParams(url.hash.slice(1));
+  const oauthFields = ['code', 'error', 'error_code', 'error_description', 'sb_flow_id', 'access_token',
+    'refresh_token', 'provider_token', 'provider_refresh_token', 'expires_at', 'expires_in', 'token_type'];
+  if (!oauthFields.some(key => url.searchParams.has(key) || fragment.has(key))) return;
+
+  const code = url.searchParams.get('code');
+  const hasError = ['error', 'error_code', 'error_description'].some(key => url.searchParams.has(key) || fragment.has(key));
+  const flowId = url.searchParams.get('sb_flow_id');
+  for (const key of oauthFields) url.searchParams.delete(key);
+  if (oauthFields.some(key => fragment.has(key))) url.hash = '';
+  url.hash ||= '#profile';
+  history.replaceState(null, '', url);
+
+  try {
+    const attempt = JSON.parse(sessionStorage.getItem(authAttemptKey));
+    sessionStorage.removeItem(authAttemptKey);
+    if (!attempt?.flowId || (flowId && flowId !== attempt.flowId) ||
+        Date.now() - attempt.started > 15 * 60 * 1000 || hasError || !code) {
+      throw new Error('Google sign-in did not complete');
+    }
+    callbackGuestId = attempt.guestId;
+    if (callbackGuestId) {
+      const { data: { session }, error } = await authClient.auth.getSession();
+      if (error || session?.user?.id !== callbackGuestId) throw new Error('Original guest session unavailable');
+    }
+    const { data, error } = await authClient.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
+    if (error || !data.session || (callbackGuestId && data.user?.id !== callbackGuestId)) {
+      throw new Error('Google session could not be established');
+    }
+    updateShellAuth({ notice: 'Signed in with Google.' });
+  } catch {
+    updateShellAuth({ notice: 'Google sign-in did not finish. Try again. If you played as a guest, return to that game to check your progress.' });
+  } finally {
+    callbackGuestId = undefined;
+  }
+}
+
+async function startShellAuth() {
+  try {
+    const sdk = window.supabase;
+    if (!sdk) throw new Error('Account library unavailable');
+    hadSession = Boolean(shellAuthStorage.getItem(authStorageKey));
+    authClient = sdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: {
+        storage: shellAuthStorage, storageKey: authStorageKey, persistSession: true,
+        autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce'
+      }
+    });
+    await completeGoogleReturn();
+    authClient.auth.onAuthStateChange((event, session) => {
+      // Defer calls out of the SDK's auth callback. A refresh for the same identity
+      // does not require fetching the profile again.
+      if (event === 'TOKEN_REFRESHED' && session?.user?.id === shellAuth.user?.id) return;
+      setTimeout(loadShellAccount, 0);
+    });
+  } catch {
+    // Even when the SDK fails to load, strip OAuth material from the address.
+    await completeGoogleReturn();
+    updateShellAuth({ loading: false, error: 'Account service is unavailable. Reload the page to try again.' });
+  }
+}
+
+async function signInWithGoogle() {
+  if (!authClient || shellAuth.busy || shellAuth.loading) return;
+  updateShellAuth({ busy: true, error: '', notice: '' });
+  try {
+    // Re-read storage in case a sibling game created or changed the session.
+    const { data: { session }, error } = await authClient.auth.getSession();
+    if (error) throw error;
+    let guestId = null;
+    if (session) {
+      const { data: { user }, error: userError } = await authClient.auth.getUser(session.access_token);
+      if (userError || !user?.is_anonymous || user.id !== session.user?.id) throw new Error('Account changed');
+      guestId = user.id;
+    }
+    const options = { redirectTo: location.origin + location.pathname, skipBrowserRedirect: true };
+    const credentials = { provider: 'google', options };
+    const result = await (guestId ? authClient.auth.linkIdentity(credentials) : authClient.auth.signInWithOAuth(credentials));
+    if (result.error || !result.data?.url || !result.data.flowId) throw new Error('Google redirect unavailable');
+    const destination = new URL(result.data.url);
+    if (destination.origin !== SUPABASE_URL && destination.origin !== 'https://accounts.google.com') {
+      throw new Error('Unexpected Google redirect');
+    }
+    sessionStorage.setItem(authAttemptKey, JSON.stringify({
+      guestId, flowId: result.data.flowId, started: Date.now()
+    }));
+    location.assign(destination);
+  } catch {
+    try { sessionStorage.removeItem(authAttemptKey); } catch { /* Storage may be disabled. */ }
+    updateShellAuth({ busy: false, error: 'Could not start Google sign-in. Try again. If you have guest progress, return to the game before switching accounts.' });
+  }
+}
+
+async function signOutShellAccount() {
+  if (!authClient || shellAuth.busy || shellAuth.loading) return;
+  updateShellAuth({ busy: true, error: '', notice: '' });
+  try {
+    const { error } = await authClient.auth.signOut({ scope: 'local' });
+    if (error) throw error;
+    hadSession = false;
+    updateShellAuth({ user: null, profile: null, notice: 'Signed out on this browser.' });
+  } catch {
+    updateShellAuth({ notice: 'Sign-out could not be confirmed by the account service.' });
+  } finally {
+    updateShellAuth({ busy: false });
+    await loadShellAccount();
+  }
+}
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted && authClient) loadShellAccount();
+});
+window.addEventListener('focus', () => {
+  if (authClient && !shellAuth.loading && !shellAuth.busy) loadShellAccount();
+});

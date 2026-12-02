@@ -13,7 +13,7 @@ function requestLeaderboard(client, game, limit) {
 
 const rankingCountries = { SE: 'Sweden', US: 'United States', GB: 'United Kingdom' };
 const rankingPeriods = { weekly: 'Weekly', monthly: 'Monthly', all: 'All time' };
-const rankingPreview = { game: 'career', country: '', period: 'all', signedIn: false };
+const rankingPreview = { game: 'career', country: '', period: 'all' };
 
 // Synthetic scores keyed by game. Each tuple holds weekly, monthly and all-time scores.
 const demoPlayers = [
@@ -27,7 +27,7 @@ const demoPlayers = [
 ];
 
 function demoLeaderboard(game, limit) {
-  const { country, period, signedIn } = rankingPreview;
+  const { country, period } = rankingPreview;
   const scoreIndex = Object.keys(rankingPeriods).indexOf(period);
   const entries = demoPlayers
     .filter(player => !country || country === player.country)
@@ -41,8 +41,7 @@ function demoLeaderboard(game, limit) {
     .map((entry, index) => ({ ...entry, pos: index + 1 }));
 
   return { data: {
-    entries: entries.slice(0, limit),
-    me: signedIn ? entries.find(entry => entry.user_id === 'echo') : null
+    entries: entries.slice(0, limit)
   } };
 }
 
@@ -54,8 +53,8 @@ const demoRankingClient = {
 }
 
 function rankingResults() {
-  const { game, country, period, signedIn } = rankingPreview;
-  const { data: { entries, me } } = requestLeaderboard(demoRankingClient, game, demoPlayers.length);
+  const { game, country, period } = rankingPreview;
+  const { data: { entries } } = requestLeaderboard(demoRankingClient, game, demoPlayers.length);
   const unit = leaderboardSources[game].unit;
   return `
     <section aria-labelledby="ranking-scope">
@@ -80,11 +79,8 @@ function rankingResults() {
         : '<p class="ranking-note">No other placements for this filter.</p>'}
     </section>
     <section class="empty personal-rank" aria-labelledby="personal-title">
-      <div class="ranking-section-title"><h2 id="personal-title">Your rank</h2>${signedIn ? '<span class="badge demo-badge">Demo</span>' : ''}</div>
-      <p>${signedIn
-        ? me ? `#${me.pos} · ${me.score} ${unit} found · ${me.username}` : 'Your demo player has no rank for this filter.'
-        : 'Sign in to see your personal rank. Sign-in is unavailable in this preview.'}</p>
-      <button class="rank-preview-button" type="button" aria-pressed="${signedIn}">Preview signed-in state (Demo)</button>
+      <h2 id="personal-title">Your rank</h2>
+      <p>Personal rank is unavailable in this leaderboard preview.</p>
     </section>`;
 }
 
@@ -126,10 +122,4 @@ document.addEventListener('change', event => {
   if (!input.closest('.rank-filters')) return;
   rankingPreview[input.name] = input.value;
   updateRankingResults();
-});
-
-document.addEventListener('click', event => {
-  if (!event.target.closest('.rank-preview-button')) return;
-  rankingPreview.signedIn = !rankingPreview.signedIn;
-  updateRankingResults().querySelector('.rank-preview-button').focus();
 });
