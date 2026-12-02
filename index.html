@@ -530,6 +530,13 @@ const discoStorage = {
   const accountName = document.getElementById('accountName');
   const signOutBtn = document.getElementById('signOutBtn');
 
+  // A branch preview may serve this legacy page as well as the new shell.
+  if (location.protocol !== 'https:' || location.hostname !== 'www.disco.games') {
+    document.querySelectorAll('#lbGrid .lb-body').forEach(body => {
+      body.textContent = 'Live leaderboards are disabled in this preview.';
+    });
+    return;
+  }
   if (!window.supabase) {
     signInBtn.hidden = false; signInBtn.disabled = true;
     document.querySelectorAll('#lbGrid .lb-body').forEach(b => { b.innerHTML = '<p class="lb-note">Could not load the leaderboard.</p>'; });

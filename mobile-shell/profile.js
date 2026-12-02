@@ -7,13 +7,13 @@ function profileDate(user) {
 }
 
 function profilePage(graphic) {
-  const { user, loading, busy } = shellAuth;
+  const { user, loading, busy, enabled } = shellAuth;
   const registered = user && !user.is_anonymous;
   const date = profileDate(user);
   const title = registered ? 'Account' : user ? 'Guest account' : 'Welcome to Disco Games';
   const status = user
     ? [registered ? 'Signed in with Google' : 'Guest account', date && 'Member since ' + date].filter(Boolean).join(' · ')
-    : 'Sign in to view your account.';
+    : enabled ? 'Sign in to view your account.' : 'Account testing requires an isolated test configuration.';
   const disabled = loading || busy ? 'disabled' : '';
 
   return `
@@ -24,7 +24,7 @@ function profilePage(graphic) {
       <h2 data-profile-name>${title}</h2>
       <p>${loading ? 'Checking your account…' : status}</p>
       <p data-profile-country hidden></p>
-      ${loading ? '' : registered
+      ${loading || !enabled ? '' : registered
         ? `<button class="profile-button" data-profile-action="logout" type="button" ${disabled}>Log out</button>`
         : `<button class="profile-button google-button" data-profile-action="google" type="button" ${disabled}>
             ${graphic('google', 'icon')} ${user ? 'Link Google account' : 'Sign in with Google'}</button>

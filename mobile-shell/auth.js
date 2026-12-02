@@ -7,8 +7,12 @@ const authAttemptKey = 'disco-google-attempt';
 const authCookieLimit = 10;
 const authCookieSize = 3000;
 const authCookieMaxAge = 60 * 60 * 24 * 400;
+const productionAuthOrigin = 'https://hnsldcynysirhrwahaif.supabase.co';
 const sharesGameSession = location.protocol === 'https:' && location.hostname === 'www.disco.games';
-const shellAuth = { loading: true, busy: false, user: null, profile: null, error: '', notice: '' };
+const authEnabled = sharesGameSession
+  ? SUPABASE_URL === productionAuthOrigin
+  : SUPABASE_URL !== productionAuthOrigin;
+const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null, profile: null, error: '', notice: '' };
 let authClient;
 let authRevision = 0;
 let callbackGuestId;
@@ -175,6 +179,11 @@ async function completeGoogleReturn() {
 }
 
 async function startShellAuth() {
+  if (!authEnabled) {
+    await completeGoogleReturn();
+    updateShellAuth({ loading: false, notice: 'Google sign-in is disabled in this preview.' });
+    return;
+  }
   try {
     const sdk = window.supabase;
     if (!sdk) throw new Error('Account library unavailable');

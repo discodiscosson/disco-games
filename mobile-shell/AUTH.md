@@ -72,10 +72,13 @@ configuration.
    with mocked endpoints covers app behavior. Real Google, Supabase and
    game compatibility still require this live check.
 
-The browser configuration committed on this branch points to the existing
-project. Opening the shell logged out is suitable for UI inspection. Use
-test configuration or obtain approval for live auth before pressing Google
-sign-in, which can create or link an account.
+The default branch configuration disables Auth on localhost and on non-production
+hosts before creating a Supabase client. The legacy homepage also skips its live
+Auth and ranking initialization on those hosts. This keeps preview browsing
+separate from production Auth. Public play links still open the production games
+on their own origins. For isolated end-to-end testing, point a test copy of the
+shell at an approved non-production Supabase origin as described above. No
+configuration change is needed for an iPhone layout test.
 
 ## Local verification
 

@@ -4,7 +4,7 @@ const profileGear = document.querySelector('.profile-gear');
 const featured = games.find(game => game.id === 'mumla');
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="stickers.svg#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg#${id}"></use></svg>`;
 }
 
 function categoryGrid() {
