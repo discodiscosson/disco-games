@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Disco Games</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="shell.css">
+  <script src="catalog.js" defer></script>
+  <script src="rankings.js" defer></script>
+  <script src="profile.js" defer></script>
+  <script src="shell.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#view">Skip to content</a>
+  <div class="app">
+    <header class="masthead">
+      <a class="brand" href="#home" aria-label="Disco Games, home">
+        <svg aria-hidden="true"><use href="stickers.svg#disco"></use></svg>
+        <span>Disco<br>Games</span>
+      </a>
+      <button class="profile-gear" type="button" data-profile-action="settings" aria-label="Settings" aria-haspopup="dialog" hidden>
+        <svg class="icon" aria-hidden="true"><use href="stickers.svg#gear"></use></svg>
+      </button>
+    </header>
+    <main id="view" tabindex="-1"></main>
+    <noscript><p>Enable JavaScript to use this preview.</p></noscript>
+  </div>
+  <nav class="dock" aria-label="Main navigation">
+    <div class="dock-inner">
+      <a href="#home" data-nav="home"><svg aria-hidden="true"><use href="stickers.svg#home"></use></svg>Home</a>
+      <a href="#categories" data-nav="categories"><svg aria-hidden="true"><use href="stickers.svg#grid"></use></svg>Categories</a>
+      <a href="#rankings" data-nav="rankings"><svg aria-hidden="true"><use href="stickers.svg#rankings"></use></svg>Rankings</a>
+      <a href="#profile" data-nav="profile"><svg aria-hidden="true"><use href="stickers.svg#profile"></use></svg>Profile</a>
+    </div>
+  </nav>
+</body>
+</html>
