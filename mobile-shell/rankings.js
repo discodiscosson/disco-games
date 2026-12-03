@@ -1,4 +1,5 @@
 // The same RPC signatures and global scope as the existing homepage.
+const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
   career: { rpc: 'get_leaderboard', filters: { p_league_id: null, p_club_id: null }, unit: 'players' },
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
@@ -27,13 +28,13 @@ function rankingEntry(row) {
   };
 }
 
-function rankingResults(data, user, unit) {
+function rankingResults(data, user, unit, publicPreview) {
   const entries = data.entries.map(rankingEntry).filter(Boolean).sort((a, b) => a.pos - b.pos);
   const registered = user && !user.is_anonymous;
   const mine = registered && data.me?.user_id === user.id ? rankingEntry(data.me) : null;
   const podium = entries[0]?.pos === 1 && entries[1]?.pos === 2 && entries[2]?.pos === 3 && entries[3]?.pos !== 3;
   const remaining = podium ? entries.slice(3) : entries;
-  const personal = !registered
+  const personal = publicPreview ? 'Personal rank is disabled in this preview.' : !registered
     ? 'Sign in to see your personal rank.'
     : mine ? `#${mine.pos} · ${mine.score} ${unit} found` : 'No personal rank is available for this game.';
   return `
@@ -57,7 +58,7 @@ function rankingResults(data, user, unit) {
     <section class="empty personal-rank" aria-labelledby="personal-title">
       <h2 id="personal-title">Your rank</h2>
       <p>${personal}</p>
-      ${registered ? '' : '<a class="inline-link" href="#profile">Go to Profile</a>'}
+      ${registered || publicPreview ? '' : '<a class="inline-link" href="#profile">Go to Profile</a>'}
     </section>`;
 }
 
@@ -76,15 +77,39 @@ function rankingsPage(games, graphic) {
     <div id="ranking-results" aria-live="polite"></div>`;
 }
 
+function isPublicRankingsPreview() {
+  return location.protocol === 'https:'
+    && location.hostname === publicRankingsPreviewHost
+    && location.hash === '#rankings'
+    && SUPABASE_URL === productionAuthOrigin
+    && !shellAuth.enabled;
+}
+
+async function readPublicPreviewLeaderboard(rpc, signal) {
+  // GET uses PostgREST's read-only transaction. Omitted filters use global defaults.
+  const url = new URL(`/rest/v1/rpc/${rpc}`, productionAuthOrigin);
+  url.searchParams.set('p_limit', '10');
+  const response = await fetch(url, {
+    method: 'GET',
+    headers: { apikey: SUPABASE_ANON_KEY },
+    credentials: 'omit',
+    redirect: 'error',
+    signal
+  });
+  if (!response.ok) throw new Error('Could not load leaderboard');
+  return response.json();
+}
+
 async function loadRankings() {
   rankingRequest?.abort();
   const results = document.getElementById('ranking-results');
   if (!results) return;
-  if (!shellAuth.enabled) {
+  const publicPreview = isPublicRankingsPreview();
+  if (!shellAuth.enabled && !publicPreview) {
     results.textContent = 'Live rankings are disabled in this preview.';
     return;
   }
-  if (shellAuth.loading) {
+  if (shellAuth.loading && !publicPreview) {
     results.textContent = 'Loading leaderboard…';
     return;
   }
@@ -92,14 +117,21 @@ async function loadRankings() {
   const { signal } = controller;
   rankingRequest = controller;
   const { rpc, filters, unit } = leaderboardSources[rankingGame];
-  const user = shellAuth.user;
+  const user = publicPreview ? null : shellAuth.user;
   results.textContent = 'Loading leaderboard…';
 
   try {
-    if (!authClient) throw new Error('Ranking service unavailable');
-    const { data, error } = await authClient.rpc(rpc, { ...filters, p_limit: 10 }).abortSignal(signal);
-    if (error || (data !== null && !Array.isArray(data?.entries))) throw new Error('Could not load leaderboard');
-    if (!signal.aborted) results.innerHTML = rankingResults(data ?? { entries: [] }, user, unit);
+    let data;
+    if (publicPreview) {
+      data = await readPublicPreviewLeaderboard(rpc, signal);
+    } else {
+      if (!authClient) throw new Error('Ranking service unavailable');
+      const response = await authClient.rpc(rpc, { ...filters, p_limit: 10 }).abortSignal(signal);
+      if (response.error) throw new Error('Could not load leaderboard');
+      data = response.data;
+    }
+    if (data !== null && !Array.isArray(data?.entries)) throw new Error('Could not load leaderboard');
+    if (!signal.aborted) results.innerHTML = rankingResults(data ?? { entries: [] }, user, unit, publicPreview);
   } catch {
     if (signal.aborted) return;
     results.innerHTML = `<p>Could not load the leaderboard. Check your connection and try again.</p>
@@ -116,6 +148,6 @@ document.addEventListener('change', event => {
 
 document.addEventListener('click', event => {
   if (!event.target.closest('[data-ranking-retry]')) return;
-  if (authClient) loadRankings();
+  if (authClient || isPublicRankingsPreview()) loadRankings();
   else location.reload();
 });
