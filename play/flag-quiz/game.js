@@ -1,0 +1,507 @@
+import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createRoundTimer } from '../shared/timer.js';
+import { createSuggestions } from '../shared/suggestions.js';
+import { createRoundPool } from '../shared/rounds.js';
+import { createMockFlagApi, createFlagApi, productionPlay } from './api.js';
+import { guestChallenge } from './turnstile.js';
+
+const query = new URLSearchParams(location.search);
+const readOnly = !productionPlay && query.get('mode') === 'read';
+const live = productionPlay || ['play', 'live'].includes(query.get('mode'));
+const usesRealData = readOnly || live;
+const registered = query.get('account') === 'registered';
+const api = usesRealData ? createFlagApi({ live }) : createMockFlagApi(registered);
+const categories = [
+  ['countries', 'Countries'], ['regions', 'Regions/Provinces'], ['coat_of_arms', 'Coat of Arms'],
+  ['organizations', 'Organizations'], ['historical', 'Historical Flags']
+];
+const continentOrder = ['Europe', 'Asia', 'Africa', 'North America', 'South America', 'Oceania'];
+const byId = id => document.getElementById(id);
+const flag = byId('flag');
+const roundInfo = byId('feedback').parentElement;
+const feedback = byId('feedback');
+const metrics = byId('metrics');
+const progressDetails = byId('progress-details');
+const filterDialog = byId('filters');
+const filterGroups = byId('filter-groups');
+const rewardButton = byId('reward');
+const browseButton = byId('browse-catalog');
+const retryButton = byId('retry');
+const filterButton = byId('open-filters');
+const guestButton = byId('start-guest');
+const profileLink = byId('pilot-profile');
+if (productionPlay) profileLink.href = '/#profile';
+const guestDialog = byId('guest-check');
+
+let catalog = [];
+let completed = new Set();
+let selected = new Set();
+let account;
+let accountReadFailed = false;
+let current;
+let generation = 0;
+let active = false;
+let nextRoundTimer;
+let nextRoundPending = false;
+let pool;
+let counters = {};
+let suggest = () => [];
+const art = new Map();
+const nameLists = new Map();
+const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
+  if (active) finishRound('timeout', 'Time’s up.', true, true);
+});
+const keyboard = createDiscoKeyboard(byId('answer-keyboard'), {
+  suggest: text => suggest(text),
+  placeholder: 'Type a country or region',
+  onSubmit: guess => submit('submit_flag_guess', guess),
+  onSkip() {
+    if (!active) return;
+    if (timer.expired()) {
+      finishRound('timeout', 'Time’s up.', true, true);
+      return;
+    }
+    pool.retry(current);
+    counters.streak = 0;
+    void startNext();
+  }
+});
+
+const groupName = item => item.category === 'countries' ? item.continent : item.subcategory;
+const groupKey = item => JSON.stringify([item.category, groupName(item) ?? null]);
+const matchesSelection = item => !selected.size || selected.has(groupKey(item));
+
+function updateMetrics() {
+  const values = [];
+  if (current) values.push(categories.find(([id]) => id === current.category)?.[1] ?? 'Flags');
+  if (account || !usesRealData) {
+    if (!readOnly) values.push(`Streak ${counters.streak ?? 0}`);
+    values.push(`${completed.size} flags found`);
+  } else {
+    values.push(accountReadFailed ? 'Could not verify session' : 'Sign in to see progress');
+  }
+  metrics.textContent = values.join(' · ');
+
+  const details = [];
+  if (Number.isInteger(counters.longest_streak)) details.push(`Best streak ${counters.longest_streak}`);
+  if (Number.isInteger(counters.play_days)) details.push(`${counters.play_days % 5 || (counters.play_days ? 5 : 0)}/5 reward days`);
+  if (Number.isInteger(counters.free_players)) details.push(`${counters.free_players} free flags`);
+  progressDetails.textContent = details.join(' · ');
+  progressDetails.hidden = !details.length;
+  rewardButton.hidden = readOnly || !active || !counters.free_players;
+  if (live) {
+    const status = account ? (account.guest ? 'Guest' : 'Signed in') : '';
+    const modeLabel = byId('mode-label');
+    modeLabel.textContent = [status, !productionPlay && 'Preview'].filter(Boolean).join(' · ');
+    modeLabel.hidden = !modeLabel.textContent;
+  }
+}
+
+function stopInput() {
+  active = false;
+  clearTimeout(nextRoundTimer);
+  nextRoundPending = false;
+  timer.stop();
+  keyboard.setEnabled(false);
+  rewardButton.hidden = true;
+}
+
+function getCached(cache, key, read) {
+  if (!cache.has(key)) {
+    cache.set(key, read().catch(error => {
+      cache.delete(key);
+      throw error;
+    }));
+  }
+  return cache.get(key);
+}
+
+async function namesForSelection() {
+  const groups = new Map();
+  for (const item of catalog.filter(matchesSelection)) {
+    const subcategory = item.category === 'countries' ? null : item.subcategory;
+    groups.set(JSON.stringify([item.category, subcategory]), { p_category: item.category, p_subcategory: subcategory });
+  }
+  const lists = await Promise.all([...groups].map(([key, params]) =>
+    getCached(nameLists, key, () => api.rpc('all_flag_names', params))));
+  return lists.flat();
+}
+
+async function startNext() {
+  const run = ++generation;
+  stopInput();
+  keyboard.reset();
+  roundInfo.removeAttribute('data-result');
+  feedback.textContent = 'Loading flag…';
+  timer.reset();
+  retryButton.hidden = true;
+  browseButton.hidden = true;
+  filterButton.disabled = true;
+  guestButton.hidden = true;
+  profileLink.hidden = true;
+  if (live && (!account || !api.isCurrentAccount())) {
+    account = null;
+    completed.clear();
+    counters = {};
+    current = null;
+    flag.hidden = true;
+    const canCreateGuest = !accountReadFailed && !api.hasStoredAccount();
+    guestButton.hidden = !canCreateGuest;
+    profileLink.hidden = false;
+    retryButton.hidden = canCreateGuest;
+    feedback.textContent = canCreateGuest ? 'Sign in to continue or start as a guest.' : 'Could not verify your session. Try again or open Profile.';
+    updateMetrics();
+    return;
+  }
+  current = pool.next();
+  flag.hidden = true;
+
+  if (!current) {
+    const finished = 'No flags left in this selection. Try another filter.';
+    feedback.textContent = finished;
+    filterButton.disabled = false;
+    updateMetrics();
+    return;
+  }
+  const target = current;
+  try {
+    const svg = await getCached(art, target.id, () => api.rpc('get_flag_svg', { p_flag_id: target.id }));
+    if (run !== generation) return;
+    if (typeof svg !== 'string' || !svg.includes('<svg')) throw new Error('Missing flag artwork');
+    flag.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await flag.decode();
+    if (run !== generation) return;
+    updateMetrics();
+    byId('question').textContent = target.category === 'countries' ? 'Which country is this?'
+      : target.category === 'regions' ? 'Which region is this?'
+      : target.category === 'coat_of_arms' ? 'Whose coat of arms is this?' : 'Which flag is this?';
+    if (readOnly) {
+      flag.hidden = false;
+      browseButton.hidden = false;
+      filterButton.disabled = false;
+      feedback.textContent = 'Catalog preview · no progress is saved here.';
+      return;
+    }
+    if (live && !api.isCurrentAccount()) {
+      clearStaleProgress();
+      return;
+    }
+    if (live && api.needsRefresh()) {
+      account = await api.account({ refresh: true });
+      if (run !== generation) return;
+    }
+    if (account) await api.rpc('flag_start_round', { p_flag_id: target.id });
+    if (run !== generation) return;
+    if (live && !api.isCurrentAccount()) {
+      clearStaleProgress();
+      return;
+    }
+    flag.hidden = false;
+    keyboard.setEnabled(true);
+    active = true;
+    filterButton.disabled = false;
+    updateMetrics();
+    feedback.textContent = '';
+    timer.start(20);
+
+    const next = pool.peek();
+    if (next) getCached(art, next.id, () => api.rpc('get_flag_svg', { p_flag_id: next.id })).catch(() => {});
+  } catch {
+    if (run !== generation) return;
+    pool.retry(target);
+    feedback.textContent = 'Could not load this round. Try again.';
+    retryButton.hidden = false;
+  }
+}
+
+function finishRound(status, message, retry, resetStreak, answer) {
+  stopInput();
+  keyboard.reset();
+  if (retry && current) pool.retry(current);
+  if (resetStreak) counters.streak = 0;
+  if (status === 'timeout') timer.reset();
+  roundInfo.dataset.result = status;
+  feedback.textContent = status === 'correct' && answer ? `${message} · ${answer}` : message;
+  filterButton.disabled = true;
+  updateMetrics();
+  nextRoundPending = true;
+  queueNextRound();
+}
+
+function queueNextRound() {
+  if (!nextRoundPending || filterDialog.open) return;
+  const run = generation;
+  clearTimeout(nextRoundTimer);
+  nextRoundTimer = setTimeout(() => {
+    if (run === generation && nextRoundPending && !filterDialog.open) void startNext();
+  }, 500);
+}
+
+async function submit(rpc, guess) {
+  if (readOnly || !active) return;
+  if (timer.expired()) {
+    finishRound('timeout', 'Time’s up.', true, true);
+    return;
+  }
+  const run = generation;
+  const target = current;
+  stopInput();
+  filterButton.disabled = true;
+  feedback.textContent = 'Checking answer…';
+  try {
+    if (!account) {
+      account = await api.ensureGuest();
+      await api.rpc('flag_start_round', { p_flag_id: target.id });
+    }
+    const result = await api.rpc(rpc, { p_flag_id: target.id, ...(guess === undefined ? {} : { p_guess: guess }) });
+    if (run !== generation) return;
+    if (live && !api.isCurrentAccount()) {
+      clearStaleProgress();
+      return;
+    }
+    Object.assign(counters, result);
+    const earned = result.earned_free_player ? ' · Free flag earned' : '';
+    switch (result.status) {
+      case 'correct':
+      case 'revealed':
+      case 'already_completed':
+        if (live && result.status !== 'already_completed') {
+          let confirmed = false;
+          try { confirmed = await api.verifyCompleted(target.id); } catch { /* Do not retry a write. */ }
+          if (run !== generation) return;
+          if (!api.isCurrentAccount()) {
+            clearStaleProgress();
+            return;
+          }
+          if (!confirmed) {
+            recoverAfterWrite('Could not confirm saved progress. Reload progress before continuing.');
+            return;
+          }
+        }
+        completed.add(target.id);
+        finishRound('correct', result.status === 'correct' ? `Correct${live ? ' · Progress saved' : ''}${earned}`
+          : result.status === 'revealed' ? 'Free flag used' : 'Already completed', false, false, result.display_name);
+        break;
+      case 'wrong':
+        finishRound('wrong', 'Incorrect' + earned, true, true);
+        break;
+      case 'timeout':
+        finishRound('timeout', 'Time’s up.', true, true);
+        break;
+      default:
+        finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
+    }
+  } catch {
+    if (run !== generation) return;
+    if (live) recoverAfterWrite('Connection lost. Reload progress before continuing.');
+    else finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
+  }
+}
+
+function recoverAfterWrite(message) {
+  pool = null;
+  keyboard.reset();
+  feedback.textContent = message;
+  retryButton.textContent = 'Reload progress';
+  retryButton.hidden = false;
+}
+
+function showFilters() {
+  filterGroups.replaceChildren();
+  for (const [id, label] of categories) {
+    const fieldset = document.createElement('fieldset');
+    fieldset.className = 'filter-group';
+    const legend = document.createElement('legend');
+    legend.textContent = label;
+    fieldset.append(legend);
+    const items = catalog.filter(item => item.category === id);
+    const groups = [...new Set(items.map(item => groupName(item) ?? null))];
+    groups.sort((a, b) => id === 'countries' ? continentOrder.indexOf(a) - continentOrder.indexOf(b)
+      : String(a ?? '').localeCompare(String(b ?? ''), 'en'));
+    if (!groups.length) {
+      const empty = document.createElement('small');
+      empty.textContent = 'Coming soon';
+      fieldset.append(empty);
+    } else {
+      const toggle = document.createElement('button');
+      toggle.type = 'button';
+      toggle.className = 'button';
+      toggle.textContent = 'Toggle group';
+      toggle.setAttribute('aria-label', 'Toggle ' + label);
+      toggle.addEventListener('click', () => {
+        const groupInputs = [...fieldset.querySelectorAll('input')];
+        const check = groupInputs.some(input => !input.checked);
+        for (const input of groupInputs) input.checked = check;
+      });
+      fieldset.append(toggle);
+    }
+    for (const group of groups) {
+      const row = document.createElement('label');
+      const checkbox = document.createElement('input');
+      checkbox.type = 'checkbox';
+      checkbox.value = JSON.stringify([id, group]);
+      checkbox.checked = !selected.size || selected.has(checkbox.value);
+      const subset = items.filter(item => (groupName(item) ?? null) === group);
+      const count = subset.filter(item => completed.has(item.id)).length;
+      row.append(checkbox, document.createTextNode(`${group ?? label} · ${count}/${subset.length}`));
+      fieldset.append(row);
+    }
+    filterGroups.append(fieldset);
+  }
+  filterDialog.showModal();
+}
+
+async function rebuild(message = '') {
+  ++generation;
+  stopInput();
+  filterButton.disabled = true;
+  browseButton.hidden = true;
+  retryButton.hidden = true;
+  feedback.textContent = message || 'Loading selection…';
+  try {
+    suggest = createSuggestions(await namesForSelection());
+    pool = createRoundPool(catalog.filter(item => (readOnly || !completed.has(item.id)) && matchesSelection(item)));
+    counters.streak = account && !readOnly ? 0 : counters.streak;
+    feedback.textContent = message;
+    updateMetrics();
+    await startNext();
+  } catch {
+    feedback.textContent = 'Could not load this selection. Try again.';
+    pool = null;
+    retryButton.hidden = false;
+  } finally {
+    if (!live) filterButton.disabled = false;
+  }
+}
+
+byId('mode-label').hidden = productionPlay;
+byId('mode-label').textContent = live ? 'Preview' : readOnly ? 'Read-only data' : registered ? 'Simulated account' : 'Simulated guest';
+const footer = byId('mode-links');
+footer.replaceChildren();
+for (const [href, label] of productionPlay ? [] : usesRealData
+  ? [['/play/flag-quiz', 'Back to simulated play'], ['/mobile-shell#profile', 'Preview Profile']]
+  : [['/play/flag-quiz?mode=play', 'Play in Preview'], ['/play/flag-quiz?mode=read', 'Real catalog & my progress'],
+     [registered ? '/play/flag-quiz' : '/play/flag-quiz?account=registered', registered ? 'Try guest mode' : 'Try registered mode']]) {
+  const link = document.createElement('a');
+  link.href = href;
+  link.textContent = label;
+  footer.append(link);
+}
+filterButton.disabled = true;
+filterButton.addEventListener('click', showFilters);
+filterDialog.addEventListener('close', queueNextRound);
+byId('reset-filters').addEventListener('click', () => {
+  for (const checkbox of filterGroups.querySelectorAll('input')) checkbox.checked = true;
+});
+byId('apply-filters').addEventListener('click', () => {
+  selected = new Set([...filterGroups.querySelectorAll('input:checked')].map(input => input.value));
+  filterDialog.close();
+  filterButton.blur();
+  void rebuild();
+});
+rewardButton.addEventListener('click', () => submit('use_free_flag'));
+browseButton.addEventListener('click', () => {
+  if (readOnly && !browseButton.hidden) void startNext();
+});
+retryButton.addEventListener('click', () => {
+  retryButton.textContent = 'Try again';
+  if (pool && (!live || api.isCurrentAccount())) void startNext();
+  else if (!live && catalog.length) void rebuild();
+  else void initialise();
+});
+byId('cancel-guest').addEventListener('click', () => guestDialog.close());
+guestButton.addEventListener('click', async () => {
+  guestButton.disabled = true;
+  profileLink.hidden = true;
+  feedback.textContent = 'Opening guest verification…';
+  try {
+    await api.createGuest(await guestChallenge(guestDialog, byId('turnstile-widget')));
+    await initialise();
+  } catch {
+    if (api.hasStoredAccount()) await initialise();
+    else {
+      feedback.textContent = 'Guest verification could not finish. Try again or sign in.';
+      profileLink.hidden = false;
+    }
+  } finally {
+    guestButton.disabled = false;
+  }
+});
+
+function clearStaleProgress() {
+  if (!usesRealData || !account || api.isCurrentAccount()) return;
+  account = null;
+  completed.clear();
+  counters = {};
+  if (filterDialog.open) filterDialog.close();
+  if (live) {
+    ++generation;
+    stopInput();
+    flag.hidden = true;
+    browseButton.hidden = true;
+    roundInfo.removeAttribute('data-result');
+    timer.reset();
+    filterButton.disabled = true;
+    profileLink.hidden = false;
+    retryButton.hidden = false;
+    pool = null;
+    feedback.textContent = 'Session changed. Open Profile to sign in again.';
+  }
+  updateMetrics();
+}
+
+if (usesRealData) {
+  window.addEventListener('pageshow', event => {
+    if (live && event.persisted) location.reload();
+    else clearStaleProgress();
+  });
+  if (live) window.addEventListener('pagehide', () => {
+    ++generation;
+    stopInput();
+  });
+  window.addEventListener('focus', clearStaleProgress);
+}
+
+async function initialise() {
+  if (readOnly) {
+    byId('timer').hidden = true;
+    byId('clock').hidden = true;
+    byId('answer-keyboard').hidden = true;
+  }
+  stopInput();
+  flag.hidden = true;
+  filterButton.disabled = true;
+  guestButton.hidden = true;
+  retryButton.hidden = true;
+  profileLink.hidden = true;
+  roundInfo.removeAttribute('data-result');
+  feedback.textContent = 'Loading flags…';
+  try {
+    const firstLoad = !catalog.length;
+    catalog = await api.rpc('get_flag_list');
+    if (!Array.isArray(catalog) || !catalog.length) throw new Error('Missing catalog');
+    if (firstLoad) selected = new Set(catalog.filter(item => item.category === 'countries').map(groupKey));
+    accountReadFailed = false;
+    completed.clear();
+    counters = {};
+    try {
+      account = await api.account({ refresh: live });
+      if (account) {
+        const [progress, reward] = await Promise.all([api.completed(), api.rpc('get_my_flag_rewards')]);
+        if (!api.isCurrentAccount || api.isCurrentAccount()) {
+          completed = new Set(progress);
+          counters = reward || {};
+        } else account = null;
+      }
+    } catch {
+      account = null;
+      accountReadFailed = true;
+    }
+    await rebuild(usesRealData ? '' : 'Test rounds only · real progression is untouched.');
+  } catch {
+    feedback.textContent = 'Could not load flags. Try again.';
+    retryButton.hidden = false;
+  }
+}
+
+void initialise();
