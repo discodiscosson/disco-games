@@ -20,6 +20,7 @@ const flag = byId('flag');
 const roundInfo = byId('feedback').parentElement;
 const feedback = byId('feedback');
 const metrics = byId('metrics');
+const progressDetails = byId('progress-details');
 const filterDialog = byId('filters');
 const filterGroups = byId('filter-groups');
 const rewardButton = byId('reward');
@@ -67,14 +68,19 @@ function updateMetrics() {
   const values = [];
   if (current) values.push(categories.find(([id]) => id === current.category)?.[1] ?? 'Flags');
   if (account || !usesRealData) {
-    values.push(`Streak ${counters.streak ?? 0}`, `${completed.size} flags found`);
-    if (Number.isInteger(counters.longest_streak)) values.push(`Best ${counters.longest_streak}`);
-    if (Number.isInteger(counters.play_days)) values.push(`${counters.play_days % 5 || (counters.play_days ? 5 : 0)}/5 reward days`);
-    if (Number.isInteger(counters.free_players)) values.push(`${counters.free_players} free flags`);
+    if (!readOnly) values.push(`Streak ${counters.streak ?? 0}`);
+    values.push(`${completed.size} flags found`);
   } else {
-    values.push(accountReadFailed ? 'Could not verify Preview session' : 'Sign in through Preview Profile to see progress');
+    values.push(accountReadFailed ? 'Could not verify session' : 'Sign in to see progress');
   }
   metrics.textContent = values.join(' · ');
+
+  const details = [];
+  if (Number.isInteger(counters.longest_streak)) details.push(`Best streak ${counters.longest_streak}`);
+  if (Number.isInteger(counters.play_days)) details.push(`${counters.play_days % 5 || (counters.play_days ? 5 : 0)}/5 reward days`);
+  if (Number.isInteger(counters.free_players)) details.push(`${counters.free_players} free flags`);
+  progressDetails.textContent = details.join(' · ');
+  progressDetails.hidden = !details.length;
   rewardButton.hidden = usesRealData || !active || !counters.free_players;
 }
 
@@ -180,7 +186,8 @@ function finishRound(status, message, retry, resetStreak, answer) {
   if (status === 'timeout') timer.reset();
   const name = answer || (status !== 'error' ? api.revealAnswer?.(current?.id) : undefined);
   roundInfo.dataset.result = status;
-  feedback.textContent = name ? `${message} Answer: ${name}.` : message;
+  const answerText = name && (status === 'correct' ? name : `Answer: ${name}`);
+  feedback.textContent = [message, answerText].filter(Boolean).join(' · ');
   previewButton.hidden = false;
   previewButton.focus({ preventScroll: true });
   updateMetrics();
@@ -209,7 +216,7 @@ async function submit(rpc, guess) {
       return;
     }
     Object.assign(counters, result);
-    const earned = result.earned_free_player ? ' Free flag earned!' : '';
+    const earned = result.earned_free_player ? ' · Free flag earned' : '';
     switch (result.status) {
       case 'correct':
       case 'revealed':
@@ -229,11 +236,11 @@ async function submit(rpc, guess) {
           }
         }
         completed.add(target.id);
-        finishRound('correct', result.status === 'correct' ? `Correct!${live ? ' Progress saved.' : ''}${earned}`
-          : result.status === 'revealed' ? 'Free flag!' : 'Already completed.', false, false, result.display_name);
+        finishRound('correct', result.status === 'correct' ? `Correct${live ? ' · Progress saved' : ''}${earned}`
+          : result.status === 'revealed' ? 'Free flag used' : 'Already completed', false, false, result.display_name);
         break;
       case 'wrong':
-        finishRound('wrong', 'Incorrect.' + earned, true, true, result.display_name);
+        finishRound('wrong', 'Incorrect' + earned, true, true, result.display_name);
         break;
       case 'timeout':
         finishRound('timeout', 'Time’s up.', true, true, result.display_name);
@@ -244,7 +251,7 @@ async function submit(rpc, guess) {
   } catch {
     if (run === generation) finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
   } finally {
-    filterButton.disabled = live && (!active || !api.isCurrentAccount());
+    filterButton.disabled = live && (!roundInfo.hasAttribute('data-result') || !api.isCurrentAccount());
   }
 }
 

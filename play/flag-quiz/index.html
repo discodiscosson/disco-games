@@ -13,7 +13,10 @@
 <body>
   <main class="game">
     <header class="game-header">
-      <a class="back" href="/" aria-label="Back to Disco Games">← Disco Games</a>
+      <a class="button back" href="/mobile-shell#games" aria-label="Back to Disco Games">
+        <span class="back-chevron" aria-hidden="true"></span>
+        Games
+      </a>
       <button class="button" id="open-filters" type="button" aria-haspopup="dialog">Filters</button>
     </header>
     <div class="game-title">
@@ -47,6 +50,7 @@
   </main>
   <dialog id="filters" aria-labelledby="filters-title">
     <h2 id="filters-title">Flag filters</h2>
+    <p class="metrics" id="progress-details" hidden></p>
     <div id="filter-groups"></div>
     <div class="filter-actions">
       <button class="button" id="reset-filters" type="button">Show all</button>
