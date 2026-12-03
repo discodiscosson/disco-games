@@ -20,11 +20,12 @@ button, a { color: inherit; }
   width: min(100%, 520px);
   margin-inline: auto;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
     max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
 }
-.game-header, .game-title, .flag-meta, .mode-links, .filter-actions {
+.game-header, .flag-meta, .mode-links, .filter-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -44,8 +45,21 @@ button, a { color: inherit; }
   border-left: 2px solid currentColor;
   transform: rotate(45deg);
 }
+.game-title, #metrics { text-align: center; }
 .game-title h1 { font-size: clamp(1.7rem, 8vw, 2.45rem); font-weight: 950; letter-spacing: -.06em; line-height: .96; }
-.mode-label { font-size: .75rem; background: var(--purple); border-radius: 999px; padding: 3px 8px; font-weight: 600; }
+.mode-label {
+  min-width: 0;
+  margin-inline-start: auto;
+  padding: 2px 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--purple);
+  font-size: .7rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.game-header .button { flex: none; }
 .button {
   min-height: 36px;
   padding: 5px 11px;
@@ -128,11 +142,11 @@ button, a { color: inherit; }
 #browse-catalog { flex: none; min-height: 40px; }
 .metrics { min-height: 1.35em; font-size: .75rem; font-weight: 500; color: var(--muted); }
 .game .disco-keys button.is-pressed { background: #dce8ee; }
-.game .disco-keyboard { row-gap: 4px; }
-.game .disco-answer { min-height: 38px; border: 1px solid var(--line); font-size: .95rem; font-weight: 500; }
+.game .disco-keyboard { grid-template-rows: 32px 38px auto; row-gap: 4px; }
+.game .disco-answer { grid-row: 2; min-height: 38px; border: 1px solid var(--line); font-size: .95rem; font-weight: 500; }
 .game .disco-answer-value.is-placeholder { font-weight: 400; }
-.game .disco-suggestions { grid-auto-rows: 36px; min-height: 36px; }
-.game .disco-suggestions:empty { display: none; }
+.game .disco-suggestions { grid-row: 1; grid-auto-rows: 32px; min-height: 32px; }
+.game .disco-keys { grid-row: 3; }
 .game .disco-suggestions button { font-size: .75rem; font-weight: 500; overflow: hidden; }
 .game .disco-keys button { font-size: .85rem; font-weight: 600; }
 @media (prefers-reduced-motion: no-preference) {
