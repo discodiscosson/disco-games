@@ -2,7 +2,12 @@
 const SUPABASE_URL = 'https://hnsldcynysirhrwahaif.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhuc2xkY3lueXNpcmhyd2FoYWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMTk0MjAsImV4cCI6MjEwNDc5NTQyMH0.SZcaNDF9th-CX9R7M6QNF8OOSAQ36yLiHZNAkv6marI';
 
-const authStorageKey = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
+const previewGoogleReadOnly = location.protocol === 'https:'
+  && location.hostname === publicRankingsPreviewHost
+  && location.pathname === '/mobile-shell';
+const previewOAuthRedirect = previewGoogleReadOnly ? location.origin + '/mobile-shell' : null;
+const authStorageKey = previewGoogleReadOnly ? 'disco-preview-google-auth-v1'
+  : 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
 const authAttemptKey = 'disco-google-attempt';
 const authCookieLimit = 10;
 const authCookieSize = 3000;
@@ -11,7 +16,7 @@ const productionAuthOrigin = 'https://hnsldcynysirhrwahaif.supabase.co';
 const sharesGameSession = location.protocol === 'https:' && location.hostname === 'www.disco.games';
 const authEnabled = sharesGameSession
   ? SUPABASE_URL === productionAuthOrigin
-  : SUPABASE_URL !== productionAuthOrigin;
+  : previewGoogleReadOnly || SUPABASE_URL !== productionAuthOrigin;
 const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null, profile: null, privateClient: null, error: '', notice: '' };
 let authClient;
 let authRevision = 0;
@@ -41,7 +46,7 @@ const shellAuthStorage = {
         try { return decodeURIComponent(encoded); } catch { return null; }
       }
     }
-    return localStorage.getItem(key);
+    return previewGoogleReadOnly ? sessionStorage.getItem(key) : localStorage.getItem(key);
   },
   setItem(key, value) {
     if (key !== authStorageKey) return sessionStorage.setItem(key, value);
@@ -53,6 +58,10 @@ const shellAuthStorage = {
     delete session.provider_token;
     delete session.provider_refresh_token;
     const stored = JSON.stringify(session);
+    if (previewGoogleReadOnly) {
+      if (!session.user || session.user.is_anonymous) throw new Error('Registered account required');
+      return sessionStorage.setItem(key, stored);
+    }
     if (!sharesGameSession) return localStorage.setItem(key, stored);
 
     const encoded = encodeURIComponent(stored);
@@ -70,7 +79,7 @@ const shellAuthStorage = {
     if (this.getItem(key) !== stored) throw new Error('Could not store shared session');
   },
   removeItem(key) {
-    if (key !== authStorageKey) return sessionStorage.removeItem(key);
+    if (key !== authStorageKey || previewGoogleReadOnly) return sessionStorage.removeItem(key);
     if (sharesGameSession) {
       for (let index = 0; index < authCookieLimit; index++) {
         if (readGameCookie(`${key}.${index}`)) writeGameCookie(`${key}.${index}`, '', 0);
@@ -80,6 +89,41 @@ const shellAuthStorage = {
     if (this.getItem(key)) throw new Error('Could not remove session');
   }
 };
+
+async function readOnlyPreviewFetch(input, init = {}) {
+  const request = new Request(input, init);
+  const url = new URL(request.url);
+  if (url.origin !== productionAuthOrigin) throw new Error('Unexpected preview API origin');
+
+  const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
+    .includes(url.pathname);
+  const readRPC = [
+    '/rest/v1/rpc/get_leaderboard', '/rest/v1/rpc/get_flag_leaderboard',
+    '/rest/v1/rpc/ap_get_leaderboard', '/rest/v1/rpc/get_my_flag_rewards',
+    '/rest/v1/rpc/ap_my_progress'
+  ].includes(url.pathname);
+  const authRead = url.pathname === '/auth/v1/user' && request.method === 'GET';
+  const grant = url.searchParams.get('grant_type');
+  const authSession = request.method === 'POST' && (
+    (url.pathname === '/auth/v1/token' && ['pkce', 'refresh_token'].includes(grant))
+    || (url.pathname === '/auth/v1/logout' && url.searchParams.get('scope') === 'local')
+  );
+  if (authRead || authSession || ((readTable || readRPC) && request.method === 'GET')) {
+    return fetch(request, { credentials: 'omit', redirect: 'error' });
+  }
+  if (readRPC && request.method === 'POST') {
+    const params = await request.json();
+    for (const [name, value] of Object.entries(params)) {
+      if (value !== null) url.searchParams.set(name, String(value));
+    }
+    const headers = new Headers(request.headers);
+    headers.delete('content-type');
+    return fetch(url, {
+      method: 'GET', headers, signal: request.signal, credentials: 'omit', redirect: 'error'
+    });
+  }
+  throw new Error('This API operation is disabled in the preview');
+}
 
 function updateShellAuth(fields) {
   const wasLoading = shellAuth.loading;
@@ -110,13 +154,14 @@ async function loadShellAccount() {
     // A cookie is not proof of identity. Validate the session before showing account details.
     const { data: { user }, error: userError } = await authClient.auth.getUser(session.access_token);
     if (userError) throw userError;
-    if (!user || user.id !== session.user?.id) throw new Error('Session user mismatch');
+    if (!user || user.id !== session.user?.id || (previewGoogleReadOnly && user.is_anonymous)) throw new Error('Session user mismatch');
     if (revision !== authRevision) return;
     verified = true;
     // Acquire a client bound to this verified token. A pending private request
     // must not pick up a different identity from mutable session storage.
     const privateClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      accessToken: async () => session.access_token
+      accessToken: async () => session.access_token,
+      ...(previewGoogleReadOnly && { global: { fetch: readOnlyPreviewFetch } })
     });
     updateShellAuth({ user, privateClient });
     if (user.is_anonymous) return;
@@ -168,6 +213,7 @@ async function completeGoogleReturn() {
         Date.now() - attempt.started > 15 * 60 * 1000 || hasError || !code) {
       throw new Error('Google sign-in did not complete');
     }
+    if (previewGoogleReadOnly && attempt.guestId) throw new Error('Guest linking is disabled in the preview');
     callbackGuestId = attempt.guestId;
     if (callbackGuestId) {
       const { data: { session }, error } = await authClient.auth.getSession();
@@ -196,6 +242,7 @@ async function startShellAuth() {
     if (!sdk) throw new Error('Account library unavailable');
     hadSession = Boolean(shellAuthStorage.getItem(authStorageKey));
     authClient = sdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      ...(previewGoogleReadOnly && { global: { fetch: readOnlyPreviewFetch } }),
       auth: {
         storage: shellAuthStorage, storageKey: authStorageKey, persistSession: true,
         autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce'
@@ -227,11 +274,12 @@ async function signInWithGoogle() {
     if (error) throw error;
     let guestId = null;
     if (session) {
+      if (previewGoogleReadOnly) throw new Error('Sign out of the preview session first');
       const { data: { user }, error: userError } = await authClient.auth.getUser(session.access_token);
       if (userError || !user?.is_anonymous || user.id !== session.user?.id) throw new Error('Account changed');
       guestId = user.id;
     }
-    const options = { redirectTo: location.origin + location.pathname, skipBrowserRedirect: true };
+    const options = { redirectTo: previewOAuthRedirect || location.origin + location.pathname, skipBrowserRedirect: true };
     const credentials = { provider: 'google', options };
     const result = await (guestId ? authClient.auth.linkIdentity(credentials) : authClient.auth.signInWithOAuth(credentials));
     if (result.error || !result.data?.url || !result.data.flowId) throw new Error('Google redirect unavailable');
