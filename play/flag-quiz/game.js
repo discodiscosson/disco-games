@@ -17,7 +17,7 @@ const categories = [
 ];
 const continentOrder = ['Europe', 'Asia', 'Africa', 'North America', 'South America', 'Oceania'];
 const byId = id => document.getElementById(id);
-const flag = byId('flag');
+let flag = byId('flag');
 const roundInfo = byId('feedback').parentElement;
 const feedback = byId('feedback');
 const metrics = byId('metrics');
@@ -126,8 +126,7 @@ async function startNext() {
   stopInput();
   keyboard.reset();
   roundInfo.removeAttribute('data-result');
-  feedback.textContent = 'Loading flag…';
-  timer.reset();
+  feedback.textContent = '';
   retryButton.hidden = true;
   browseButton.hidden = true;
   filterButton.disabled = true;
@@ -148,9 +147,9 @@ async function startNext() {
     return;
   }
   current = pool.next();
-  flag.hidden = true;
 
   if (!current) {
+    flag.hidden = true;
     const finished = 'No flags left in this selection. Try another filter.';
     feedback.textContent = finished;
     filterButton.disabled = false;
@@ -162,34 +161,40 @@ async function startNext() {
     const svg = await getCached(art, target.id, () => api.rpc('get_flag_svg', { p_flag_id: target.id }));
     if (run !== generation) return;
     if (typeof svg !== 'string' || !svg.includes('<svg')) throw new Error('Missing flag artwork');
-    flag.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    await flag.decode();
+    const nextFlag = flag.cloneNode(false);
+    nextFlag.hidden = false;
+    nextFlag.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await nextFlag.decode();
     if (run !== generation) return;
-    updateMetrics();
+
+    if (!readOnly) {
+      if (live && !api.isCurrentAccount()) {
+        clearStaleProgress();
+        return;
+      }
+      if (live && api.needsRefresh()) {
+        account = await api.account({ refresh: true });
+        if (run !== generation) return;
+      }
+      if (account) await api.rpc('flag_start_round', { p_flag_id: target.id });
+      if (run !== generation) return;
+      if (live && !api.isCurrentAccount()) {
+        clearStaleProgress();
+        return;
+      }
+    }
+
+    flag.replaceWith(nextFlag);
+    flag = nextFlag;
     byId('question').textContent = target.category === 'regions' ? 'Which region is this?'
       : target.category === 'coat_of_arms' ? 'Whose coat of arms is this?' : 'Which flag is this?';
     if (readOnly) {
-      flag.hidden = false;
+      updateMetrics();
       browseButton.hidden = false;
       filterButton.disabled = false;
       feedback.textContent = 'Catalog preview · no progress is saved here.';
       return;
     }
-    if (live && !api.isCurrentAccount()) {
-      clearStaleProgress();
-      return;
-    }
-    if (live && api.needsRefresh()) {
-      account = await api.account({ refresh: true });
-      if (run !== generation) return;
-    }
-    if (account) await api.rpc('flag_start_round', { p_flag_id: target.id });
-    if (run !== generation) return;
-    if (live && !api.isCurrentAccount()) {
-      clearStaleProgress();
-      return;
-    }
-    flag.hidden = false;
     keyboard.setEnabled(true);
     active = true;
     filterButton.disabled = false;
