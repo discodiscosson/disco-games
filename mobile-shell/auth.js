@@ -4,7 +4,7 @@ const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBh
 
 const previewGoogleReadOnly = location.protocol === 'https:'
   && location.hostname === publicRankingsPreviewHost
-  && location.pathname === '/mobile-shell';
+  && ['/', '/mobile-shell'].includes(location.pathname);
 const previewOAuthRedirect = previewGoogleReadOnly ? location.origin + '/mobile-shell' : null;
 const authStorageKey = previewGoogleReadOnly ? 'disco-preview-google-auth-v1'
   : 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
@@ -20,7 +20,6 @@ const authEnabled = sharesGameSession
 const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null, profile: null, privateClient: null, error: '', notice: '' };
 let authClient;
 let authRevision = 0;
-let callbackGuestId;
 let hadSession = false;
 
 function readGameCookie(key) {
@@ -51,9 +50,6 @@ const shellAuthStorage = {
   setItem(key, value) {
     if (key !== authStorageKey) return sessionStorage.setItem(key, value);
     const session = JSON.parse(value);
-    if (callbackGuestId && session.user?.id !== callbackGuestId) {
-      throw new Error('Guest identity changed during account linking');
-    }
     // Games need the Supabase session, not credentials for the Google API.
     delete session.provider_token;
     delete session.provider_refresh_token;
@@ -90,10 +86,10 @@ const shellAuthStorage = {
   }
 };
 
-async function readOnlyPreviewFetch(input, init = {}) {
+async function readOnlyShellFetch(input, init = {}) {
   const request = new Request(input, init);
   const url = new URL(request.url);
-  if (url.origin !== productionAuthOrigin) throw new Error('Unexpected preview API origin');
+  if (url.origin !== productionAuthOrigin) throw new Error('Unexpected Disco Games API origin');
 
   const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
     .includes(url.pathname);
@@ -122,7 +118,7 @@ async function readOnlyPreviewFetch(input, init = {}) {
       method: 'GET', headers, signal: request.signal, credentials: 'omit', redirect: 'error'
     });
   }
-  throw new Error('This API operation is disabled in the preview');
+  throw new Error('This API operation is disabled in Disco Games');
 }
 
 function updateShellAuth(fields) {
@@ -161,7 +157,7 @@ async function loadShellAccount() {
     // must not pick up a different identity from mutable session storage.
     const privateClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       accessToken: async () => session.access_token,
-      ...(previewGoogleReadOnly && { global: { fetch: readOnlyPreviewFetch } })
+      ...((previewGoogleReadOnly || sharesGameSession) && { global: { fetch: readOnlyShellFetch } })
     });
     updateShellAuth({ user, privateClient });
     if (user.is_anonymous) return;
@@ -213,21 +209,14 @@ async function completeGoogleReturn() {
         Date.now() - attempt.started > 15 * 60 * 1000 || hasError || !code) {
       throw new Error('Google sign-in did not complete');
     }
-    if (previewGoogleReadOnly && attempt.guestId) throw new Error('Guest linking is disabled in the preview');
-    callbackGuestId = attempt.guestId;
-    if (callbackGuestId) {
-      const { data: { session }, error } = await authClient.auth.getSession();
-      if (error || session?.user?.id !== callbackGuestId) throw new Error('Original guest session unavailable');
-    }
+    if (attempt.guestId) throw new Error('Guest linking is disabled');
     const { data, error } = await authClient.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
-    if (error || !data.session || (callbackGuestId && data.user?.id !== callbackGuestId)) {
+    if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
     }
     updateShellAuth({ notice: 'Signed in with Google.' });
   } catch {
     updateShellAuth({ notice: 'Google sign-in did not finish. Try again. If you played as a guest, return to that game to check your progress.' });
-  } finally {
-    callbackGuestId = undefined;
   }
 }
 
@@ -242,7 +231,7 @@ async function startShellAuth() {
     if (!sdk) throw new Error('Account library unavailable');
     hadSession = Boolean(shellAuthStorage.getItem(authStorageKey));
     authClient = sdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-      ...(previewGoogleReadOnly && { global: { fetch: readOnlyPreviewFetch } }),
+      ...((previewGoogleReadOnly || sharesGameSession) && { global: { fetch: readOnlyShellFetch } }),
       auth: {
         storage: shellAuthStorage, storageKey: authStorageKey, persistSession: true,
         autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce'
@@ -272,23 +261,19 @@ async function signInWithGoogle() {
     // Re-read storage in case a sibling game created or changed the session.
     const { data: { session }, error } = await authClient.auth.getSession();
     if (error) throw error;
-    let guestId = null;
-    if (session) {
-      if (previewGoogleReadOnly) throw new Error('Sign out of the preview session first');
-      const { data: { user }, error: userError } = await authClient.auth.getUser(session.access_token);
-      if (userError || !user?.is_anonymous || user.id !== session.user?.id) throw new Error('Account changed');
-      guestId = user.id;
-    }
-    const options = { redirectTo: previewOAuthRedirect || location.origin + location.pathname, skipBrowserRedirect: true };
-    const credentials = { provider: 'google', options };
-    const result = await (guestId ? authClient.auth.linkIdentity(credentials) : authClient.auth.signInWithOAuth(credentials));
+    if (session) throw new Error('An existing session must be managed before signing in');
+    // Match the exact root origin on the production redirect allowlist.
+    const redirectTo = previewOAuthRedirect || (sharesGameSession ? location.origin : location.origin + location.pathname);
+    const result = await authClient.auth.signInWithOAuth({
+      provider: 'google', options: { redirectTo, skipBrowserRedirect: true }
+    });
     if (result.error || !result.data?.url || !result.data.flowId) throw new Error('Google redirect unavailable');
     const destination = new URL(result.data.url);
     if (destination.origin !== SUPABASE_URL && destination.origin !== 'https://accounts.google.com') {
       throw new Error('Unexpected Google redirect');
     }
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
-      guestId, flowId: result.data.flowId, started: Date.now()
+      flowId: result.data.flowId, started: Date.now()
     }));
     location.assign(destination);
   } catch {

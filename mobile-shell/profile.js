@@ -18,7 +18,6 @@ function profilePage(graphic) {
   const status = user
     ? [registered ? 'Signed in with Google' : 'Guest account', date && 'Member since ' + date].filter(Boolean).join(' · ')
     : enabled ? 'Sign in to view your account.' : 'Account testing requires an isolated test configuration.';
-  const editable = (typeof previewGoogleReadOnly === 'undefined' || !previewGoogleReadOnly) && registered && !loading && !busy && shellAuth.profile && shellAuth.privateClient;
   const disabled = loading || busy ? 'disabled' : '';
 
   return `
@@ -31,16 +30,17 @@ function profilePage(graphic) {
       <p data-profile-country hidden></p>
       ${loading || !enabled ? '' : registered
         ? `<button class="profile-button" data-profile-action="logout" type="button" ${disabled}>Log out</button>`
+        : user ? '<p class="ranking-note">Manage this guest session in the game where you play.</p>'
         : `<button class="profile-button google-button" data-profile-action="google" type="button" ${disabled}>
-            ${graphic('google', 'icon')} ${user ? 'Link Google account' : 'Sign in with Google'}</button>
-           ${user ? '<p class="ranking-note">Link Google to keep playing with your guest progress.</p>' : ''}`}
+            ${graphic('google', 'icon')} Sign in with Google</button>`}
       ${busy ? '<p class="ranking-note">Connecting to the account service…</p>' : ''}
       ${shellAuth.error ? '<button class="profile-button" data-profile-action="retry" type="button">Try again</button>' : ''}
     </section>
     ${!loading && !busy && user && shellAuth.privateClient ? progressMarkup(graphic) : ''}
     <div class="profile-policy-links">
-      <a class="inline-link" href="https://www.disco.games/privacy">Privacy policy</a>
-      <a class="inline-link" href="https://www.disco.games/terms">Terms of service</a>
+      <a class="inline-link" href="/privacy">Privacy policy</a>
+      <a class="inline-link" href="/terms">Terms of service</a>
+      <a class="inline-link" href="/privacy#account-deletion">Delete an account</a>
     </div>
     <dialog class="profile-panel" aria-labelledby="profile-panel-title">
       <header class="profile-panel-heading">
@@ -48,23 +48,14 @@ function profilePage(graphic) {
         <button class="profile-button" type="button" data-profile-action="done" autofocus>Done</button>
       </header>
       <div class="profile-panel-content">
-        ${editable ? `<section class="settings-group">
-          <h3>Account</h3>
-          <form id="profile-settings-form">
-            <label>Username <input name="username" maxlength="40" autocomplete="nickname" required></label>
-            <label><span id="profile-country-label">Country</span>
-              <select name="country" autocomplete="country" aria-labelledby="profile-country-label"></select></label>
-            <button type="submit" class="profile-button">Save changes</button>
-            <p role="status"></p>
-          </form>
-        </section>` : ''}
         <section class="settings-group">
           <h3>Support</h3>
           <ul>
             <li><a href="mailto:info@disco.games?subject=Disco%20Games%20bug%20report">Report a bug <span aria-hidden="true">↗</span></a></li>
             <li><a href="mailto:info@disco.games?subject=Disco%20Games%20feedback">Send feedback <span aria-hidden="true">↗</span></a></li>
-            <li><a href="https://www.disco.games/privacy">Privacy policy <span aria-hidden="true">↗</span></a></li>
-            <li><a href="https://www.disco.games/terms">Terms of service <span aria-hidden="true">↗</span></a></li>
+            <li><a href="/privacy">Privacy policy <span aria-hidden="true">↗</span></a></li>
+            <li><a href="/terms">Terms of service <span aria-hidden="true">↗</span></a></li>
+            <li><a href="/privacy#account-deletion">Delete an account <span aria-hidden="true">↗</span></a></li>
           </ul>
         </section>
       </div>
@@ -102,56 +93,5 @@ document.addEventListener('click', event => {
 });
 
 function openProfileSettings() {
-  const panel = document.querySelector('.profile-panel');
-  const form = panel.querySelector('#profile-settings-form');
-  if (form) {
-    const { profile } = shellAuth;
-    form.elements.username.value = profile.username ?? '';
-    const options = profileCountries.map(code => new Option(profileCountryNames.of(code), code))
-      .sort((a, b) => a.text.localeCompare(b.text));
-    form.elements.country.replaceChildren(new Option('No country', ''), ...options);
-    form.elements.country.value = profile.country_code?.toUpperCase() ?? '';
-    if (form.elements.country.selectedIndex < 0) form.elements.country.selectedIndex = 0;
-  }
-  panel.showModal();
+  document.querySelector('.profile-panel').showModal();
 }
-
-document.addEventListener('submit', async event => {
-  const form = event.target;
-  if (form.id !== 'profile-settings-form') return;
-  event.preventDefault();
-  const { user, profile, privateClient, loading, busy } = shellAuth;
-  const save = form.querySelector('button[type="submit"]');
-  if ((typeof previewGoogleReadOnly !== 'undefined' && previewGoogleReadOnly) || save.disabled || loading || busy || !user || user.is_anonymous || !profile || !privateClient) return;
-  const status = form.querySelector('[role="status"]');
-  const username = form.elements.username.value.trim();
-  const country = form.elements.country.value;
-  if (!username || username.length > 40 || (country && !profileCountries.includes(country))) {
-    status.textContent = 'Enter a name of up to 40 characters and choose a country from the list.';
-    return;
-  }
-  const changes = {};
-  if (username !== profile.username) changes.username = username;
-  if (country !== (profile.country_code?.toUpperCase() ?? '')) changes.country_code = country || null;
-  if (!Object.keys(changes).length) {
-    status.textContent = 'No changes to save.';
-    return;
-  }
-  save.disabled = true;
-  status.textContent = 'Saving…';
-  try {
-    const { data, error } = await privateClient.from('profiles').update(changes)
-      .eq('user_id', user.id).select('username, country_code').maybeSingle();
-    if (!form.isConnected || shellAuth.privateClient !== privateClient) return;
-    if (error || !data) throw new Error('Profile update unavailable');
-    shellAuth.profile = data;
-    form.elements.username.value = data.username ?? '';
-    form.elements.country.value = data.country_code?.toUpperCase() ?? '';
-    updateProfileIdentity();
-    status.textContent = 'Changes saved.';
-  } catch {
-    if (form.isConnected) status.textContent = 'Could not save your profile. Check your connection or permissions and try again.';
-  } finally {
-    if (form.isConnected) save.disabled = false;
-  }
-});

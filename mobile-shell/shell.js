@@ -16,7 +16,7 @@ function categoryGrid() {
 
 function gameList(items) {
   return `<ul class="game-list">${items.map(game => `
-    <li><a class="game-card ${game.category}" href="${game.url ?? '#games/' + game.id}">
+    <li><a class="game-card ${game.category}" href="${game.url}">
       <span class="game-art">${graphic(game.art, 'sticker')}</span>
       <span class="game-copy"><strong>${game.name}</strong><span>${game.description}</span></span>
       <span class="chevron">${graphic('arrow', 'icon')}</span>
@@ -36,7 +36,10 @@ function home() {
       ${graphic('spark', 'feature-spark')}
     </a>
     <section class="section" aria-labelledby="choose"><h2 id="choose">Pick a category</h2>${categoryGrid()}</section>
-    <section class="section" aria-labelledby="all-games"><h2 id="all-games">All games</h2>${gameList(games)}</section>`;
+    <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">All games</h2>${gameList(games)}</section>
+    <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
+      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy policy</a>
+      <a class="inline-link" href="/terms">Terms of service</a></footer>`;
 }
 
 function subcategoryNavigation(category, items, selected) {
@@ -74,9 +77,27 @@ function categoryPage(category, filter) {
       <h2>${selected?.name ?? category.name + ' games'}</h2><p>No games in this collection.</p></div>`}`;
 }
 
+function informationPage(route) {
+  const back = `<a class="back" href="#home">${graphic('arrow', 'icon')} Home</a>`;
+  if (route === 'about') return `${back}
+    <h1>About Disco Games</h1>
+    <div class="empty"><p>Disco Games is an independent project made by David Larsson in Sweden.
+      Play free trivia, sports and word games right in your browser.</p>
+      <p><a class="inline-link" href="#games">Browse all games</a></p></div>`;
+  return `${back}<h1>Frequently asked questions</h1>
+    <div class="empty">
+      <details><summary>Are the games free?</summary><p>Yes. All four games are free to play in your browser.</p></details>
+      <details><summary>Do I need an account?</summary><p>You can play as a guest. An existing Google account lets you see saved progress and join the leaderboards.</p></details>
+      <details><summary>Which devices and browsers work?</summary><p>Use a current browser on your phone, tablet or computer. There is nothing to install.</p></details>
+      <details><summary>What happens to my data?</summary><p>See our <a class="inline-link" href="/privacy">Privacy policy</a> or open <a class="inline-link" href="#profile">Profile</a> for account management.</p></details>
+      <details><summary>How can I contact you?</summary><p><a class="inline-link" href="mailto:info@disco.games">info@disco.games</a></p></details>
+    </div>`;
+}
+
 function render() {
   // The skip link moves focus inside the current view without changing views.
   if (location.hash === '#view') return;
+  if (location.hash === '#leaderboards') history.replaceState(null, '', '#rankings');
   const route = location.hash.slice(1);
   const [categoryId, filter] = route.split('/');
   const category = categories.find(item => item.id === categoryId);
@@ -99,12 +120,9 @@ function render() {
     active = route;
     title = 'Profile';
     markup = profilePage(graphic);
-  } else if (route === 'games/ultimate-season') {
-    active = 'categories';
-    title = 'Ultimate Season';
-    markup = `<a class="back" href="#sport">${graphic('arrow', 'icon')} Sport</a>
-      <div class="category-hero sport"><h1>Ultimate Season</h1><span class="hero-art">${graphic('trophy', 'sticker')}</span></div>
-      <div class="empty"><h2>Game link unavailable</h2><p>Ultimate Season is listed in the project brief. Its play link is pending verification.</p></div>`;
+  } else if (route === 'about' || route === 'faq') {
+    title = route === 'about' ? 'About' : 'FAQ';
+    markup = informationPage(route);
   } else {
     markup = home();
   }
@@ -149,6 +167,7 @@ function render() {
   });
   loadRankings();
   loadProfileProgress();
+  if (route === 'games') document.getElementById('games')?.scrollIntoView();
 }
 
 window.addEventListener('hashchange', () => {
@@ -156,7 +175,7 @@ window.addEventListener('hashchange', () => {
   render();
   const target = view.querySelector('.category-tabs :is([aria-current], [data-selected])') ?? view;
   target.focus({ preventScroll: true });
-  window.scrollTo(0, 0);
+  if (location.hash !== '#games') window.scrollTo(0, 0);
 });
 
 document.querySelector('.skip').addEventListener('click', event => {

@@ -46,7 +46,6 @@ const categories = [
 const games = [
   { id: 'mumla', name: 'Mumla', category: 'words', tags: ['daily', 'word-puzzles'], art: 'words', description: 'Guess today’s Swedish word. Five letters, six tries.', url: 'https://mumla.disco.games/' },
   { id: 'career', name: 'Guess the Career', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: 'https://guessthecareer.disco.games/' },
-  { id: 'ultimate-season', name: 'Ultimate Season', category: 'sport', tags: [], art: 'trophy', description: 'Game link unavailable.' },
   { id: 'flag', name: 'Flag Quiz', category: 'geography', tags: ['flags'], art: 'flag', description: 'Recognize flags from around the world.', url: 'https://flagquiz.disco.games/' },
   { id: 'airport', name: 'Guess the Airport', category: 'geography', tags: ['aviation'], art: 'airport', description: 'Identify the airport from its runway layout.', url: 'https://airports.disco.games/' }
 ];
