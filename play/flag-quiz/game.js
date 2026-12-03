@@ -18,7 +18,6 @@ const categories = [
 const continentOrder = ['Europe', 'Asia', 'Africa', 'North America', 'South America', 'Oceania'];
 const byId = id => document.getElementById(id);
 let flag = byId('flag');
-const roundInfo = byId('feedback').parentElement;
 const feedback = byId('feedback');
 const metrics = byId('metrics');
 const progressDetails = byId('progress-details');
@@ -67,6 +66,12 @@ const keyboard = createDiscoKeyboard(keyboardContainer, {
     void startNext();
   }
 });
+
+const answerField = keyboardContainer.querySelector('.disco-answer');
+const answerResult = document.createElement('span');
+answerResult.className = 'disco-answer-result';
+answerResult.setAttribute('role', 'status');
+answerField.append(answerResult);
 
 const groupName = item => item.category === 'countries' ? item.continent : item.subcategory;
 const groupKey = item => JSON.stringify([item.category, groupName(item) ?? null]);
@@ -128,8 +133,6 @@ async function namesForSelection() {
 async function startNext() {
   const run = ++generation;
   stopInput();
-  keyboard.reset();
-  roundInfo.removeAttribute('data-result');
   feedback.textContent = '';
   retryButton.hidden = true;
   browseButton.hidden = true;
@@ -141,6 +144,7 @@ async function startNext() {
     completed.clear();
     counters = {};
     current = null;
+    clearAnswer();
     flag.hidden = true;
     const canCreateGuest = !accountReadFailed && !api.hasStoredAccount();
     guestButton.hidden = !canCreateGuest;
@@ -153,6 +157,7 @@ async function startNext() {
   current = pool.next();
 
   if (!current) {
+    clearAnswer();
     flag.hidden = true;
     const finished = 'No flags left in this selection. Try another filter.';
     feedback.textContent = finished;
@@ -190,6 +195,7 @@ async function startNext() {
 
     flag.replaceWith(nextFlag);
     flag = nextFlag;
+    clearAnswer();
     byId('question').textContent = target.category === 'regions' ? 'Which region is this?'
       : target.category === 'coat_of_arms' ? 'Whose coat of arms is this?' : 'Which flag is this?';
     if (readOnly) {
@@ -216,22 +222,31 @@ async function startNext() {
   }
 }
 
-function finishRound(status, message, retry, resetStreak, answer) {
+function finishRound(status, message, retry, resetStreak, { label = message, revealedAnswer } = {}) {
   stopInput();
-  keyboard.reset();
   if (retry && current) pool.retry(current);
   if (resetStreak) counters.streak = 0;
   if (status === 'timeout') timer.reset();
-  showRoundResult(status, message, answer);
+  if (revealedAnswer) keyboard.setAnswer(revealedAnswer);
+  if (status === 'error') feedback.textContent = message;
+  else showRoundResult(status, label, message);
   filterButton.disabled = true;
   updateMetrics();
   nextRoundPending = true;
   queueNextRound();
 }
 
-function showRoundResult(status, message, answer) {
-  roundInfo.dataset.result = status;
-  feedback.textContent = status === 'correct' && answer ? `${message} · ${answer}` : message;
+function showRoundResult(status, label, description = label) {
+  answerField.dataset.result = status;
+  answerResult.textContent = label;
+  answerResult.title = description;
+}
+
+function clearAnswer() {
+  keyboard.reset();
+  answerField.removeAttribute('data-result');
+  answerResult.textContent = '';
+  answerResult.removeAttribute('title');
 }
 
 function queueNextRound() {
@@ -271,7 +286,7 @@ async function submit(rpc, guess) {
       case 'revealed':
       case 'already_completed':
         if (live && result.status !== 'already_completed') {
-          if (result.status === 'correct') showRoundResult('correct', 'Correct', result.display_name);
+          if (result.status === 'correct') showRoundResult('correct', 'Correct');
           let confirmed = false;
           try { confirmed = await api.verifyCompleted(target.id); } catch { /* Do not retry a write. */ }
           if (run !== generation) return;
@@ -286,10 +301,13 @@ async function submit(rpc, guess) {
         }
         completed.add(target.id);
         finishRound('correct', result.status === 'correct' ? `Correct${live ? ' · Progress saved' : ''}${earned}`
-          : result.status === 'revealed' ? 'Free flag used' : 'Already completed', false, false, result.display_name);
+          : result.status === 'revealed' ? 'Free flag used' : 'Already completed', false, false, {
+          label: result.status === 'correct' ? 'Correct' : result.status === 'revealed' ? 'Free flag' : 'Already found',
+          revealedAnswer: result.status === 'revealed' ? result.display_name : undefined
+        });
         break;
       case 'wrong':
-        finishRound('wrong', 'Incorrect' + earned, true, true);
+        finishRound('wrong', 'Incorrect' + earned, true, true, { label: 'Incorrect' });
         break;
       case 'timeout':
         finishRound('timeout', 'Time’s up.', true, true);
@@ -306,9 +324,8 @@ async function submit(rpc, guess) {
 
 function recoverAfterWrite(message) {
   stopInput();
-  roundInfo.removeAttribute('data-result');
   pool = null;
-  keyboard.reset();
+  clearAnswer();
   feedback.textContent = message;
   retryButton.textContent = 'Reload progress';
   retryButton.hidden = false;
@@ -446,7 +463,7 @@ function clearStaleProgress() {
     stopInput();
     flag.hidden = true;
     browseButton.hidden = true;
-    roundInfo.removeAttribute('data-result');
+    clearAnswer();
     timer.reset();
     filterButton.disabled = true;
     profileLink.hidden = false;
@@ -481,7 +498,7 @@ async function initialise() {
   guestButton.hidden = true;
   retryButton.hidden = true;
   profileLink.hidden = true;
-  roundInfo.removeAttribute('data-result');
+  clearAnswer();
   feedback.textContent = 'Loading flags…';
   try {
     const firstLoad = !catalog.length;
