@@ -27,6 +27,7 @@
     <section class="flag-card" aria-labelledby="question">
       <div class="flag-meta">
         <h2 id="question">Which country is this?</h2>
+        <button class="button" id="reward" type="button" hidden>Use free flag</button>
         <div class="timer" id="clock">
           <span id="seconds">0s</span>
         </div>
@@ -36,25 +37,30 @@
         <img id="flag" alt="Flag to identify" hidden>
       </div>
     </section>
-    <div class="round-info">
-      <p class="feedback" id="feedback" role="status">Loading flags…</p>
-      <button class="button primary" id="browse-catalog" type="button" hidden>Browse catalog</button>
-      <button class="button" id="reward" type="button" hidden>Use free flag</button>
-      <button class="button primary" id="start-guest" type="button" hidden>Play as guest</button>
-      <button class="button" id="retry" type="button" hidden>Try again</button>
-      <a id="pilot-profile" href="/mobile-shell#profile" hidden>Open Profile</a>
+    <div class="answer-area">
+      <div class="round-info">
+        <p class="feedback" id="feedback" role="status">Loading flags…</p>
+        <button class="button primary" id="browse-catalog" type="button" hidden>Browse catalog</button>
+        <button class="button primary" id="start-guest" type="button" hidden>Play as guest</button>
+        <button class="button" id="retry" type="button" hidden>Try again</button>
+        <a id="pilot-profile" href="/mobile-shell#profile" hidden>Open Profile</a>
+      </div>
+      <div id="answer-keyboard"></div>
     </div>
-    <div id="answer-keyboard"></div>
   </main>
   <dialog id="filters" aria-labelledby="filters-title">
-    <h2 id="filters-title">Flag filters</h2>
-    <p class="metrics" id="progress-details" hidden></p>
-    <div id="filter-groups"></div>
-    <div class="filter-actions">
+    <header class="filter-header">
+      <h2 id="filters-title">Flag filters</h2>
+      <p class="metrics" id="progress-details" hidden></p>
+    </header>
+    <div class="filter-content">
+      <div id="filter-groups"></div>
+      <div class="mode-links" id="mode-links"></div>
+    </div>
+    <footer class="filter-actions">
       <button class="button" id="reset-filters" type="button">Show all</button>
       <button class="button primary" id="apply-filters" type="button">Done</button>
-    </div>
-    <div class="mode-links" id="mode-links"></div>
+    </footer>
   </dialog>
   <dialog id="guest-check" aria-labelledby="guest-check-title">
     <h2 id="guest-check-title">Verify to play as a guest</h2>
