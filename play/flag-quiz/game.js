@@ -25,7 +25,7 @@ const progressDetails = byId('progress-details');
 const filterDialog = byId('filters');
 const filterGroups = byId('filter-groups');
 const rewardButton = byId('reward');
-const previewButton = byId('next-preview');
+const browseButton = byId('browse-catalog');
 const retryButton = byId('retry');
 const filterButton = byId('open-filters');
 const guestButton = byId('start-guest');
@@ -40,6 +40,8 @@ let accountReadFailed = false;
 let current;
 let generation = 0;
 let active = false;
+let nextRoundTimer;
+let nextRoundPending = false;
 let pool;
 let counters = {};
 let suggest = () => [];
@@ -91,6 +93,8 @@ function updateMetrics() {
 
 function stopInput() {
   active = false;
+  clearTimeout(nextRoundTimer);
+  nextRoundPending = false;
   timer.stop();
   keyboard.setEnabled(false);
   rewardButton.hidden = true;
@@ -120,11 +124,12 @@ async function namesForSelection() {
 async function startNext() {
   const run = ++generation;
   stopInput();
+  keyboard.reset();
   roundInfo.removeAttribute('data-result');
   feedback.textContent = 'Loading flag…';
   timer.reset();
   retryButton.hidden = true;
-  previewButton.hidden = true;
+  browseButton.hidden = true;
   filterButton.disabled = true;
   guestButton.hidden = true;
   profileLink.hidden = true;
@@ -160,13 +165,13 @@ async function startNext() {
     flag.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     await flag.decode();
     if (run !== generation) return;
-    flag.hidden = false;
     updateMetrics();
     byId('question').textContent = target.category === 'countries' ? 'Which country is this?'
       : target.category === 'regions' ? 'Which region is this?'
       : target.category === 'coat_of_arms' ? 'Whose coat of arms is this?' : 'Which flag is this?';
     if (readOnly) {
-      previewButton.hidden = false;
+      flag.hidden = false;
+      browseButton.hidden = false;
       filterButton.disabled = false;
       feedback.textContent = 'Catalog preview · no progress is saved here.';
       return;
@@ -185,7 +190,7 @@ async function startNext() {
       clearStaleProgress();
       return;
     }
-    keyboard.reset();
+    flag.hidden = false;
     keyboard.setEnabled(true);
     active = true;
     filterButton.disabled = false;
@@ -211,9 +216,19 @@ function finishRound(status, message, retry, resetStreak, answer) {
   if (status === 'timeout') timer.reset();
   roundInfo.dataset.result = status;
   feedback.textContent = status === 'correct' && answer ? `${message} · ${answer}` : message;
-  previewButton.hidden = false;
-  previewButton.focus({ preventScroll: true });
+  filterButton.disabled = true;
   updateMetrics();
+  nextRoundPending = true;
+  queueNextRound();
+}
+
+function queueNextRound() {
+  if (!nextRoundPending || filterDialog.open) return;
+  const run = generation;
+  clearTimeout(nextRoundTimer);
+  nextRoundTimer = setTimeout(() => {
+    if (run === generation && nextRoundPending && !filterDialog.open) void startNext();
+  }, 500);
 }
 
 async function submit(rpc, guess) {
@@ -274,8 +289,6 @@ async function submit(rpc, guess) {
     if (run !== generation) return;
     if (live) recoverAfterWrite('Connection lost. Reload progress before continuing.');
     else finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
-  } finally {
-    if (run === generation) filterButton.disabled = live && (!roundInfo.hasAttribute('data-result') || !api.isCurrentAccount());
   }
 }
 
@@ -336,7 +349,7 @@ async function rebuild(message = '') {
   ++generation;
   stopInput();
   filterButton.disabled = true;
-  previewButton.hidden = true;
+  browseButton.hidden = true;
   retryButton.hidden = true;
   feedback.textContent = message || 'Loading selection…';
   try {
@@ -369,6 +382,7 @@ for (const [href, label] of usesRealData
 }
 filterButton.disabled = true;
 filterButton.addEventListener('click', showFilters);
+filterDialog.addEventListener('close', queueNextRound);
 byId('reset-filters').addEventListener('click', () => {
   for (const checkbox of filterGroups.querySelectorAll('input')) checkbox.checked = true;
 });
@@ -379,7 +393,9 @@ byId('apply-filters').addEventListener('click', () => {
   void rebuild();
 });
 rewardButton.addEventListener('click', () => submit('use_free_flag'));
-previewButton.addEventListener('click', startNext);
+browseButton.addEventListener('click', () => {
+  if (readOnly && !browseButton.hidden) void startNext();
+});
 retryButton.addEventListener('click', () => {
   retryButton.textContent = 'Try again';
   if (pool && (!live || api.isCurrentAccount())) void startNext();
@@ -415,7 +431,7 @@ function clearStaleProgress() {
     ++generation;
     stopInput();
     flag.hidden = true;
-    previewButton.hidden = true;
+    browseButton.hidden = true;
     roundInfo.removeAttribute('data-result');
     timer.reset();
     filterButton.disabled = true;
