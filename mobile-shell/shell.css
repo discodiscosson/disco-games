@@ -340,7 +340,7 @@ h2 { font-size: 27px; }
 .rank-list { margin-inline: 0; padding: 0; list-style: none; }
 .rank-list li {
   display: grid;
-  grid-template-columns: 27px minmax(0, 1fr) minmax(0, 1fr) auto;
+  grid-template-columns: 2rem minmax(0, 1fr) clamp(4.5rem, 24%, 8rem) 4.5rem;
   align-items: center;
   gap: 6px;
   padding: 6px 3px;
@@ -348,6 +348,8 @@ h2 { font-size: 27px; }
   font-size: .84rem;
 }
 .rank-list strong { overflow-wrap: anywhere; }
+.rank-list .rank-country { text-align: left; overflow-wrap: anywhere; }
+.rank-list li > strong:last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .rank-country, .rank-position { color: var(--muted); font-size: .73rem; }
 .ranking-retry {
   min-height: 44px;
