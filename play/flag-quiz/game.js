@@ -166,8 +166,7 @@ async function startNext() {
     await flag.decode();
     if (run !== generation) return;
     updateMetrics();
-    byId('question').textContent = target.category === 'countries' ? 'Which country is this?'
-      : target.category === 'regions' ? 'Which region is this?'
+    byId('question').textContent = target.category === 'regions' ? 'Which region is this?'
       : target.category === 'coat_of_arms' ? 'Whose coat of arms is this?' : 'Which flag is this?';
     if (readOnly) {
       flag.hidden = false;

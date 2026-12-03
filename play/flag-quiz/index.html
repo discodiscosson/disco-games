@@ -17,6 +17,7 @@
         <span class="back-chevron" aria-hidden="true"></span>
         Games
       </a>
+      <button class="button" id="reward" type="button" hidden>Use free flag</button>
       <button class="button" id="open-filters" type="button" aria-haspopup="dialog">Filters</button>
     </header>
     <div class="game-title">
@@ -26,13 +27,12 @@
     <div class="metrics" id="metrics"></div>
     <section class="flag-card" aria-labelledby="question">
       <div class="flag-meta">
-        <h2 id="question">Which country is this?</h2>
-        <button class="button" id="reward" type="button" hidden>Use free flag</button>
+        <h2 id="question">Which flag is this?</h2>
+        <progress id="timer" max="20" value="0" aria-label="Time remaining"></progress>
         <div class="timer" id="clock">
           <span id="seconds">0s</span>
         </div>
       </div>
-      <progress id="timer" max="20" value="0" aria-label="Time remaining"></progress>
       <div class="flag-frame">
         <img id="flag" alt="Flag to identify" hidden>
       </div>
