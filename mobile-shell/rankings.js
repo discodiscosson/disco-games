@@ -34,7 +34,7 @@ function rankingResults(data, user, unit, publicPreview) {
   const mine = registered && data.me?.user_id === user.id ? rankingEntry(data.me) : null;
   const podium = entries[0]?.pos === 1 && entries[1]?.pos === 2 && entries[2]?.pos === 3 && entries[3]?.pos !== 3;
   const remaining = podium ? entries.slice(3) : entries;
-  const personal = publicPreview ? 'Personal rank is disabled in this preview.' : !registered
+  const personal = publicPreview ? 'Sign in to see your personal rank.' : !registered
     ? 'Sign in to see your personal rank.'
     : mine ? `#${mine.pos} · ${mine.score} ${unit} found` : 'No personal rank is available for this game.';
   return `
@@ -58,7 +58,7 @@ function rankingResults(data, user, unit, publicPreview) {
     <section class="empty personal-rank" aria-labelledby="personal-title">
       <h2 id="personal-title">Your rank</h2>
       <p>${personal}</p>
-      ${registered || publicPreview ? '' : '<a class="inline-link" href="#profile">Go to Profile</a>'}
+      ${registered ? '' : '<a class="inline-link" href="#profile">Go to Profile</a>'}
     </section>`;
 }
 
@@ -82,7 +82,7 @@ function isPublicRankingsPreview() {
     && location.hostname === publicRankingsPreviewHost
     && location.hash === '#rankings'
     && SUPABASE_URL === productionAuthOrigin
-    && !shellAuth.enabled;
+    && (!shellAuth.enabled || !shellAuth.user);
 }
 
 async function readPublicPreviewLeaderboard(rpc, signal) {
@@ -109,7 +109,7 @@ async function loadRankings() {
     results.textContent = 'Live rankings are disabled in this preview.';
     return;
   }
-  if (shellAuth.loading && !publicPreview) {
+  if (shellAuth.loading && shellAuth.enabled) {
     results.textContent = 'Loading leaderboard…';
     return;
   }
@@ -125,8 +125,9 @@ async function loadRankings() {
     if (publicPreview) {
       data = await readPublicPreviewLeaderboard(rpc, signal);
     } else {
-      if (!authClient) throw new Error('Ranking service unavailable');
-      const response = await authClient.rpc(rpc, { ...filters, p_limit: 10 }).abortSignal(signal);
+      const client = typeof previewGoogleReadOnly !== 'undefined' && previewGoogleReadOnly ? shellAuth.privateClient : authClient;
+      if (!client) throw new Error('Ranking service unavailable');
+      const response = await client.rpc(rpc, { ...filters, p_limit: 10 }).abortSignal(signal);
       if (response.error) throw new Error('Could not load leaderboard');
       data = response.data;
     }
