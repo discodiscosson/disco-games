@@ -8,8 +8,8 @@ function shuffled(items) {
 }
 
 // A missed or skipped item goes to the back of the pile.
-export function createRoundPool(items) {
-  const pending = shuffled(items);
+export function createRoundPool(items, { shuffle = true } = {}) {
+  const pending = shuffle ? shuffled(items) : [...items].reverse();
   return {
     next: () => pending.pop(),
     peek: () => pending.at(-1),

@@ -1,0 +1,73 @@
+.career-game {
+  --career-height: clamp(150px, calc(100dvh - 416px), 350px);
+}
+.career-game .game-title h1 { font-size: clamp(1.65rem, 7.6vw, 2.45rem); }
+.career-game .mode-label { background: var(--lime); }
+.career-game #timer::-webkit-progress-value { background: #6a8300; }
+.career-game #timer::-moz-progress-bar { background: #6a8300; }
+
+.career-stage {
+  height: var(--career-height);
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.career-table-wrap {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  justify-content: center;
+}
+.career-table { width: 100%; table-layout: fixed; border-spacing: 0; font-size: .79rem; }
+.career-table :is(th, td) { padding: 6px 8px; text-align: left; }
+.career-table thead th { position: sticky; top: 0; z-index: 1; background: var(--lime); }
+.career-table thead th:first-child { width: 5.2rem; }
+.career-table thead th:last-child { width: 5rem; }
+.career-table tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.career-table tr > :first-child { white-space: nowrap; }
+.career-table td:nth-child(2) { overflow-wrap: anywhere; }
+.career-table tbody td { border-bottom: 1px solid var(--line); }
+.career-table tfoot { background: var(--paper); font-weight: 650; }
+#empty-careers { padding: 10px 12px; text-align: center; }
+
+.career-game #answer-keyboard { grid-template-rows: 38px auto; }
+.career-game .disco-answer { grid-row: 1; }
+.career-game .disco-keys { grid-row: 2; }
+.career-game .disco-suggestions {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 calc(100% + 4px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 36px;
+  gap: 0;
+  max-height: min(218px, var(--career-height));
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.career-game .disco-suggestions button {
+  padding-inline: 12px;
+  overflow: hidden;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.career-game .disco-suggestions button.is-selected { background: var(--lime); }
+.easy-mode { display: flex; align-items: center; gap: 8px; margin-block: 4px; font-size: .9rem; }
+.career-rewards { margin-block: 12px 4px; font-size: .85rem; }
+.career-rewards h3 { margin: 0 0 5px; }
+.career-rewards p { margin-bottom: 5px; }
+
+@media (max-height: 680px) {
+  .career-game { --career-height: clamp(150px, calc(100dvh - 393px), 350px); }
+}
