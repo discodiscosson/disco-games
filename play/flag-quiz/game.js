@@ -2,12 +2,14 @@ import { createDiscoKeyboard } from '../shared/keyboard.js';
 import { createRoundTimer } from '../shared/timer.js';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool } from '../shared/rounds.js';
-import { createMockFlagApi, createReadOnlyFlagApi } from './api.js';
+import { createMockFlagApi, createPreviewFlagApi } from './api.js';
 
 const query = new URLSearchParams(location.search);
 const readOnly = query.get('mode') === 'read';
+const live = query.get('mode') === 'live';
+const usesRealData = readOnly || live;
 const registered = query.get('account') === 'registered';
-const api = readOnly ? createReadOnlyFlagApi() : createMockFlagApi(registered);
+const api = usesRealData ? createPreviewFlagApi({ live }) : createMockFlagApi(registered);
 const categories = [
   ['countries', 'Countries'], ['regions', 'Regions/Provinces'], ['coat_of_arms', 'Coat of Arms'],
   ['organizations', 'Organizations'], ['historical', 'Historical Flags']
@@ -61,11 +63,11 @@ function updateMetrics() {
     if (Number.isInteger(counters.longest_streak)) values.push(`Best ${counters.longest_streak}`);
     if (Number.isInteger(counters.play_days)) values.push(`${counters.play_days % 5 || (counters.play_days ? 5 : 0)}/5 reward days`);
     if (Number.isInteger(counters.free_players)) values.push(`${counters.free_players} free flags`);
-  } else if (readOnly) {
+  } else if (usesRealData) {
     values.push(accountReadFailed ? 'Could not verify preview session' : 'Sign in through Profile in this tab to see your progress');
   } else values.push('Guest progress is simulated');
   metrics.textContent = values.join(' · ');
-  rewardButton.hidden = readOnly || !active || !counters.free_players;
+  rewardButton.hidden = usesRealData || !active || !counters.free_players;
 }
 
 function stopInput() {
@@ -101,6 +103,14 @@ async function startNext() {
   stopInput();
   retryButton.hidden = true;
   previewButton.hidden = true;
+  if (live && (!account || !api.isCurrentAccount() || !api.remainingRounds())) {
+    flag.hidden = true;
+    filterButton.disabled = true;
+    byId('pilot-profile').hidden = Boolean(account && api.isCurrentAccount());
+    const message = account && api.isCurrentAccount() ? 'Live test complete.' : 'Open this test with the approved Preview account.';
+    feedback.textContent = [feedback.textContent, message].filter(Boolean).join(' ');
+    return;
+  }
   current = pool.next();
   flag.hidden = true;
 
@@ -128,9 +138,14 @@ async function startNext() {
     }
     if (account) await api.rpc('flag_start_round', { p_flag_id: target.id });
     if (run !== generation) return;
+    if (live && !api.isCurrentAccount()) {
+      clearStaleProgress();
+      return;
+    }
     keyboard.reset();
     keyboard.setEnabled(true);
     active = true;
+    filterButton.disabled = false;
     updateMetrics();
     timer.start(20);
 
@@ -154,7 +169,7 @@ function advance(message, retry, resetStreak) {
 }
 
 async function submit(rpc, guess) {
-  if (readOnly || !active) return;
+  if (readOnly || !active || (live && rpc !== 'submit_flag_guess')) return;
   if (timer.expired()) {
     advance('Time’s up.', true, true);
     return;
@@ -170,14 +185,32 @@ async function submit(rpc, guess) {
     }
     const result = await api.rpc(rpc, { p_flag_id: target.id, ...(guess === undefined ? {} : { p_guess: guess }) });
     if (run !== generation) return;
+    if (live && !api.isCurrentAccount()) {
+      clearStaleProgress();
+      return;
+    }
     Object.assign(counters, result);
     const earned = result.earned_free_player ? ' Free flag earned!' : '';
     switch (result.status) {
       case 'correct':
       case 'revealed':
       case 'already_completed':
+        if (live && result.status === 'correct') {
+          let confirmed = false;
+          try { confirmed = await api.verifyCompleted(target.id); } catch { /* Do not retry a write. */ }
+          if (run !== generation) return;
+          if (!api.isCurrentAccount()) {
+            clearStaleProgress();
+            return;
+          }
+          if (!confirmed) {
+            feedback.textContent = 'Correct answer. Could not confirm saved progress. Return to Profile to check.';
+            flag.hidden = true;
+            return;
+          }
+        }
         completed.add(target.id);
-        advance(result.status === 'correct' ? `Correct! ${result.display_name}.${earned}`
+        advance(result.status === 'correct' ? `Correct! ${result.display_name}.${live ? ' Progress saved.' : ''}${earned}`
           : result.status === 'revealed' ? `Free flag: ${result.display_name}.`
           : 'Already completed.', false, false);
         break;
@@ -193,7 +226,7 @@ async function submit(rpc, guess) {
   } catch {
     if (run === generation) advance('Could not submit the answer. Try again on the next round.', true, true);
   } finally {
-    filterButton.disabled = false;
+    filterButton.disabled = live && (!active || !api.isCurrentAccount());
   }
 }
 
@@ -261,14 +294,14 @@ async function rebuild(message = '') {
     pool = null;
     retryButton.hidden = false;
   } finally {
-    filterButton.disabled = false;
+    filterButton.disabled = live && !active;
   }
 }
 
-byId('mode-label').textContent = readOnly ? 'Read-only data' : registered ? 'Simulated account' : 'Simulated guest';
+byId('mode-label').textContent = live ? 'Limited live test' : readOnly ? 'Read-only data' : registered ? 'Simulated account' : 'Simulated guest';
 const footer = byId('mode-links');
 footer.replaceChildren();
-for (const [href, label] of readOnly
+for (const [href, label] of usesRealData
   ? [['/play/flag-quiz', 'Back to simulated play'], ['/mobile-shell#profile', 'Preview Profile']]
   : [['/play/flag-quiz?mode=read', 'Real catalog & my progress'],
      [registered ? '/play/flag-quiz' : '/play/flag-quiz?account=registered', registered ? 'Try guest mode' : 'Try registered mode']]) {
@@ -297,15 +330,23 @@ retryButton.addEventListener('click', () => {
 });
 
 function clearStaleProgress() {
-  if (!readOnly || !account || api.isCurrentAccount()) return;
+  if (!usesRealData || !account || api.isCurrentAccount()) return;
   account = null;
   completed.clear();
   counters = {};
   if (filterDialog.open) filterDialog.close();
+  if (live) {
+    ++generation;
+    stopInput();
+    flag.hidden = true;
+    filterButton.disabled = true;
+    byId('pilot-profile').hidden = false;
+    feedback.textContent = 'Preview session changed. Open Profile to sign in again.';
+  }
   updateMetrics();
 }
 
-if (readOnly) {
+if (usesRealData) {
   window.addEventListener('pageshow', clearStaleProgress);
   window.addEventListener('focus', clearStaleProgress);
 }
@@ -332,7 +373,8 @@ async function initialise() {
       account = null;
       accountReadFailed = true;
     }
-    await rebuild(readOnly ? '' : 'Test rounds only · real progression is untouched.');
+    await rebuild(live ? (account ? 'Correct answers save to your existing account.' : '')
+      : readOnly ? '' : 'Test rounds only · real progression is untouched.');
   } catch {
     feedback.textContent = 'Could not load flags. Try again.';
     retryButton.hidden = false;

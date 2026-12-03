@@ -5,15 +5,29 @@ const previewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const sessionKey = 'disco-preview-google-auth-v1';
 const publicRPCs = new Set(['get_flag_list', 'get_flag_svg', 'all_flag_names']);
 const privateRPCs = new Set(['get_my_flag_rewards']);
+const pilotAccountDigest = 'de66f0d17bf028d39150c96a538d186c8c9019ef5ee0cdadb608c49042771fb2';
+const pilotRoundsKey = 'disco-flag-pilot-rounds-v1';
+const pilotRoundLimit = 5;
 
-export function createReadOnlyFlagApi() {
+export function createPreviewFlagApi({ live = false } = {}) {
   let session;
   let user;
   let storedSession;
+  let startedFlag;
 
-  async function get(path, params, token) {
+  function isCurrentAccount() {
+    return Boolean(user && storedSession === sessionStorage.getItem(sessionKey)
+      && session.expires_at > Date.now() / 1000);
+  }
+
+  function remainingRounds() {
+    const used = Number(localStorage.getItem(pilotRoundsKey) ?? '0');
+    return Number.isInteger(used) && used >= 0 ? Math.max(0, pilotRoundLimit - used) : 0;
+  }
+
+  async function request(path, params, token, body) {
     if (location.protocol !== 'https:' || location.hostname !== previewHost || location.pathname !== '/play/flag-quiz') {
-      throw new Error('Production reads are restricted to the approved preview');
+      throw new Error('Flag Quiz test is restricted to the approved preview');
     }
     const url = new URL(path, SUPABASE_URL);
     for (const [name, value] of Object.entries(params || {})) {
@@ -21,9 +35,15 @@ export function createReadOnlyFlagApi() {
     }
     const headers = { apikey: SUPABASE_ANON_KEY };
     if (token) headers.Authorization = 'Bearer ' + token;
-    const response = await fetch(url, { method: 'GET', headers, credentials: 'omit', redirect: 'error', cache: 'no-store' });
-    if (!response.ok) throw new Error('Flag Quiz read failed');
-    return response.json();
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    const response = await fetch(url, {
+      method: body === undefined ? 'GET' : 'POST',
+      headers, credentials: 'omit', redirect: 'error', cache: 'no-store',
+      body: body === undefined ? undefined : JSON.stringify(body)
+    });
+    if (!response.ok) throw new Error('Flag Quiz request failed');
+    const text = await response.text();
+    return text ? JSON.parse(text) : null;
   }
 
   return {
@@ -31,23 +51,27 @@ export function createReadOnlyFlagApi() {
       const raw = sessionStorage.getItem(sessionKey);
       session = JSON.parse(raw || 'null');
       if (!session?.access_token || !(session.expires_at > Date.now() / 1000)) return null;
-      const verified = await get('/auth/v1/user', {}, session.access_token);
+      const verified = await request('/auth/v1/user', {}, session.access_token);
       if (verified.id !== session.user?.id || sessionStorage.getItem(sessionKey) !== raw) {
         throw new Error('Preview session changed');
+      }
+      if (live) {
+        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('disco-flag-pilot-v1:' + verified.id));
+        const hex = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
+        if (verified.is_anonymous || hex !== pilotAccountDigest) return null;
       }
       user = verified;
       storedSession = raw;
       return { guest: Boolean(user.is_anonymous) };
     },
-    isCurrentAccount() {
-      return storedSession === sessionStorage.getItem(sessionKey) && session.expires_at > Date.now() / 1000;
-    },
+    isCurrentAccount,
+    remainingRounds,
     async completed() {
       if (!user) return [];
       const ids = [];
       let offset = 0;
       for (;;) {
-        const rows = await get('/rest/v1/flag_completed', {
+        const rows = await request('/rest/v1/flag_completed', {
           select: 'flag_id', user_id: 'eq.' + user.id, order: 'flag_id.asc', offset, limit: 500
         }, session.access_token);
         if (!Array.isArray(rows)) throw new Error('Invalid progression response');
@@ -56,9 +80,30 @@ export function createReadOnlyFlagApi() {
         offset += rows.length;
       }
     },
-    rpc(name, params) {
-      if (publicRPCs.has(name)) return get('/rest/v1/rpc/' + name, params);
-      if (privateRPCs.has(name) && user) return get('/rest/v1/rpc/' + name, params, session.access_token);
+    async verifyCompleted(flagId) {
+      if (!live || !isCurrentAccount()) return false;
+      const rows = await request('/rest/v1/flag_completed', {
+        select: 'flag_id', user_id: 'eq.' + user.id, flag_id: 'eq.' + flagId, limit: 1
+      }, session.access_token);
+      return isCurrentAccount() && rows[0]?.flag_id === flagId;
+    },
+    async rpc(name, params) {
+      const path = '/rest/v1/rpc/' + name;
+      if (publicRPCs.has(name)) return request(path, params);
+      if (privateRPCs.has(name) && isCurrentAccount()) return request(path, params, session.access_token);
+      if (live && isCurrentAccount() && name === 'flag_start_round') {
+        const remaining = remainingRounds();
+        if (!remaining) throw new Error('Live test round limit reached');
+        localStorage.setItem(pilotRoundsKey, String(pilotRoundLimit - remaining + 1));
+        startedFlag = null;
+        const result = await request(path, {}, session.access_token, params);
+        if (isCurrentAccount()) startedFlag = params.p_flag_id;
+        return result;
+      }
+      if (live && isCurrentAccount() && name === 'submit_flag_guess' && startedFlag === params?.p_flag_id) {
+        startedFlag = null;
+        return request(path, {}, session.access_token, params);
+      }
       throw new Error('RPC is unavailable in read-only preview');
     }
   };
