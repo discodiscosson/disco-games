@@ -1,14 +1,17 @@
 'use strict';
 
 // The game supplies suggestions and receives the submitted text.
-function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder = 'Type your answer' }) {
+function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, placeholder = 'Type your answer' }) {
   const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   container.classList.add('disco-keyboard');
   container.innerHTML = `
     <div class="disco-answer" role="group" aria-label="Your answer">
       <span class="disco-answer-value"></span>
     </div>
-    <div class="disco-suggestions" role="group" aria-label="Answer suggestions"></div>
+    <div class="disco-suggestions" role="group" aria-label="Answer suggestions">
+      <button type="button" data-suggestion="0" disabled aria-hidden="true"></button>
+      <button type="button" data-suggestion="1" disabled aria-hidden="true"></button>
+    </div>
     <div class="disco-keys" role="group" aria-label="On-screen keyboard">
       ${rows.map((row, index) => `<div class="disco-key-row">
         ${Array.from(row, letter => `<button type="button" data-key="${letter}">${letter}</button>`).join('')}
@@ -23,7 +26,7 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder
     </div>`;
 
   const answer = container.querySelector('.disco-answer-value');
-  const suggestions = container.querySelector('.disco-suggestions');
+  const suggestions = [...container.querySelectorAll('[data-suggestion]')];
   const keys = [...container.querySelectorAll('[data-key]')];
   const pressEffects = new WeakMap();
   const enter = keys.find(button => button.dataset.key === 'Enter');
@@ -43,14 +46,13 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder
     enter.disabled = !enabled || (!value.trim() && !onSkip);
     backspace.disabled = !enabled || !value;
 
-    suggestions.replaceChildren(...matches.map((match, index) => {
-      const option = document.createElement('button');
-      option.type = 'button';
-      option.dataset.suggestion = String(index);
-      option.textContent = match;
+    suggestions.forEach((option, index) => {
+      const match = matches[index];
+      option.textContent = match ?? '';
+      option.disabled = !enabled || !match;
+      option.setAttribute('aria-hidden', String(!match));
       option.classList.toggle('is-selected', index === selected);
-      return option;
-    }));
+    });
   }
 
   function update(next) {
@@ -64,6 +66,11 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder
     if (matches[index] === undefined) return;
     const choice = matches[index];
     value = choice;
+    if (submitOnSuggestion) {
+      selected = -1;
+      onSubmit(choice);
+      return;
+    }
     matches = [];
     selected = -1;
     render();
@@ -132,9 +139,10 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder
   render();
   return {
     reset() { update(''); },
-    setEnabled(next) {
+    setEnabled(next, { preserveSuggestions = false } = {}) {
       enabled = next;
-      update(value);
+      if (preserveSuggestions) render();
+      else update(value);
     },
     destroy() {
       document.removeEventListener('keydown', keydown);
