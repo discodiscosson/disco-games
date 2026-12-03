@@ -50,7 +50,9 @@ const nameLists = new Map();
 const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
   if (active) finishRound('timeout', 'Time’s up.', true, true);
 });
-const keyboard = createDiscoKeyboard(byId('answer-keyboard'), {
+const keyboardContainer = byId('answer-keyboard');
+const keyboard = createDiscoKeyboard(keyboardContainer, {
+  submitOnSuggestion: true,
   suggest: text => suggest(text),
   placeholder: 'Type a country or region',
   onSubmit: guess => submit('submit_flag_guess', guess),
@@ -91,13 +93,15 @@ function updateMetrics() {
   if (live) byId('mode-label').textContent = account ? (account.guest ? 'Guest · Preview' : 'Signed in · Preview') : 'Preview';
 }
 
-function stopInput() {
+function stopInput({ pending = false } = {}) {
   active = false;
   clearTimeout(nextRoundTimer);
   nextRoundPending = false;
   timer.stop();
-  keyboard.setEnabled(false);
-  rewardButton.hidden = true;
+  keyboardContainer.toggleAttribute('data-pending', pending);
+  keyboard.setEnabled(false, { preserveSuggestions: pending });
+  rewardButton.disabled = pending;
+  if (!pending) rewardButton.hidden = true;
 }
 
 function getCached(cache, key, read) {
@@ -218,12 +222,16 @@ function finishRound(status, message, retry, resetStreak, answer) {
   if (retry && current) pool.retry(current);
   if (resetStreak) counters.streak = 0;
   if (status === 'timeout') timer.reset();
-  roundInfo.dataset.result = status;
-  feedback.textContent = status === 'correct' && answer ? `${message} · ${answer}` : message;
+  showRoundResult(status, message, answer);
   filterButton.disabled = true;
   updateMetrics();
   nextRoundPending = true;
   queueNextRound();
+}
+
+function showRoundResult(status, message, answer) {
+  roundInfo.dataset.result = status;
+  feedback.textContent = status === 'correct' && answer ? `${message} · ${answer}` : message;
 }
 
 function queueNextRound() {
@@ -243,9 +251,8 @@ async function submit(rpc, guess) {
   }
   const run = generation;
   const target = current;
-  stopInput();
+  stopInput({ pending: true });
   filterButton.disabled = true;
-  feedback.textContent = 'Checking answer…';
   try {
     if (!account) {
       account = await api.ensureGuest();
@@ -264,6 +271,7 @@ async function submit(rpc, guess) {
       case 'revealed':
       case 'already_completed':
         if (live && result.status !== 'already_completed') {
+          if (result.status === 'correct') showRoundResult('correct', 'Correct', result.display_name);
           let confirmed = false;
           try { confirmed = await api.verifyCompleted(target.id); } catch { /* Do not retry a write. */ }
           if (run !== generation) return;
@@ -297,6 +305,8 @@ async function submit(rpc, guess) {
 }
 
 function recoverAfterWrite(message) {
+  stopInput();
+  roundInfo.removeAttribute('data-result');
   pool = null;
   keyboard.reset();
   feedback.textContent = message;

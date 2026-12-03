@@ -135,7 +135,7 @@ button, a { color: inherit; }
 .round-info:has(.feedback:empty):not(:has(> :is(button, a):not([hidden]))) { display: none; }
 .round-info:has(> :is(button, a):not([hidden])) { flex-wrap: wrap; margin-bottom: 6px; }
 .game-header #reward { margin-left: auto; flex: none; min-height: 30px; }
-.round-info[data-result] { padding-inline: 8px; background: #e8edef; }
+.round-info[data-result] { inset: auto 0 calc(100% + 4px); padding-inline: 8px; background: #e8edef; }
 .round-info[data-result="correct"] { background: #e8f4df; color: #234623; }
 .round-info[data-result="wrong"] { background: #f9e8e4; color: #782f26; }
 .round-info[data-result="timeout"] { background: #fff0d6; color: #6a4109; }
@@ -156,7 +156,16 @@ button, a { color: inherit; }
 .game .disco-suggestions { grid-row: 1; grid-auto-rows: 32px; min-height: 32px; }
 .game .disco-keys { grid-row: 3; }
 .game .disco-suggestions button { font-size: .75rem; font-weight: 500; overflow: hidden; }
+.game .disco-suggestions button:empty {
+  visibility: visible;
+  background: #81758012;
+  border-color: #81758026;
+  pointer-events: none;
+}
+.game .disco-suggestions button:not(:empty) { background: white; }
 .game .disco-keys button { font-size: .85rem; font-weight: 600; }
+.game .disco-keyboard[data-pending] .disco-keys button:disabled { opacity: 1; }
+.game .disco-keyboard[data-pending]:has(.is-placeholder) [data-key="Backspace"]:disabled { opacity: .53; }
 @media (prefers-reduced-motion: no-preference) {
   .game .disco-keys button { transition: transform 90ms, box-shadow 90ms, background-color 90ms; }
 }

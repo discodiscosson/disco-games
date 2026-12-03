@@ -40,6 +40,7 @@
   overflow-wrap: anywhere;
 }
 
+.disco-suggestions button:empty { visibility: hidden; }
 .disco-suggestions button.is-selected { background: var(--purple); border-color: var(--ink); }
 .disco-keys { display: grid; gap: var(--keyboard-gap, 6px); }
 .disco-key-row { display: flex; justify-content: center; gap: clamp(2px, 1vw, 5px); }
