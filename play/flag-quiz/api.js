@@ -5,9 +5,7 @@ const previewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const sessionKey = 'disco-preview-google-auth-v1';
 const publicRPCs = new Set(['get_flag_list', 'get_flag_svg', 'all_flag_names']);
 const privateRPCs = new Set(['get_my_flag_rewards']);
-const pilotAccountDigest = 'de66f0d17bf028d39150c96a538d186c8c9019ef5ee0cdadb608c49042771fb2';
-const pilotRoundsKey = 'disco-flag-pilot-rounds-v1';
-const pilotRoundLimit = 5;
+const playRPCs = new Set(['flag_start_round', 'submit_flag_guess', 'use_free_flag']);
 
 export function createPreviewFlagApi({ live = false } = {}) {
   let session;
@@ -15,14 +13,21 @@ export function createPreviewFlagApi({ live = false } = {}) {
   let storedSession;
   let startedFlag;
 
+  const readStored = () => sessionStorage.getItem(sessionKey);
+
   function isCurrentAccount() {
-    return Boolean(user && storedSession === sessionStorage.getItem(sessionKey)
-      && session.expires_at > Date.now() / 1000);
+    return Boolean(user && storedSession === readStored() && session.expires_at > Date.now() / 1000);
   }
 
-  function remainingRounds() {
-    const used = Number(localStorage.getItem(pilotRoundsKey) ?? '0');
-    return Number.isInteger(used) && used >= 0 ? Math.max(0, pilotRoundLimit - used) : 0;
+  function storeSession(raw, previous) {
+    const { user, access_token, refresh_token, expires_in } = raw;
+    const expires_at = raw.expires_at ?? Math.floor(Date.now() / 1000) + expires_in;
+    if (!user?.id || !access_token || !refresh_token || !(expires_at > Date.now() / 1000) || readStored() !== previous) {
+      throw new Error('Invalid or replaced session');
+    }
+    const value = JSON.stringify({ user, access_token, refresh_token, expires_in, expires_at, token_type: raw.token_type });
+    sessionStorage.setItem(sessionKey, value);
+    return value;
   }
 
   async function request(path, params, token, body) {
@@ -38,6 +43,7 @@ export function createPreviewFlagApi({ live = false } = {}) {
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const response = await fetch(url, {
       method: body === undefined ? 'GET' : 'POST',
+      signal: AbortSignal.timeout(12000),
       headers, credentials: 'omit', redirect: 'error', cache: 'no-store',
       body: body === undefined ? undefined : JSON.stringify(body)
     });
@@ -46,26 +52,42 @@ export function createPreviewFlagApi({ live = false } = {}) {
     return text ? JSON.parse(text) : null;
   }
 
+  async function account({ refresh = false } = {}) {
+    user = null;
+    startedFlag = null;
+    let raw = readStored();
+    if (!raw) return null;
+    session = JSON.parse(raw);
+    if (!session?.access_token || !session.user?.id) throw new Error('Invalid Preview session');
+    if (!(session.expires_at > Date.now() / 1000 + (refresh ? 35 : 0))) {
+      if (!live || !refresh || !session.refresh_token) throw new Error('Preview session ended');
+      const renewed = await request('/auth/v1/token', { grant_type: 'refresh_token' }, null, {
+        refresh_token: session.refresh_token
+      });
+      if (renewed.user?.id !== session.user.id) throw new Error('Account changed while refreshing');
+      raw = storeSession(renewed, raw);
+      session = JSON.parse(raw);
+    }
+    const verified = await request('/auth/v1/user', {}, session.access_token);
+    if (verified.id !== session.user.id || readStored() !== raw) throw new Error('Preview session changed');
+    user = verified;
+    storedSession = raw;
+    return { guest: Boolean(user.is_anonymous) };
+  }
+
   return {
-    async account() {
-      const raw = sessionStorage.getItem(sessionKey);
-      session = JSON.parse(raw || 'null');
-      if (!session?.access_token || !(session.expires_at > Date.now() / 1000)) return null;
-      const verified = await request('/auth/v1/user', {}, session.access_token);
-      if (verified.id !== session.user?.id || sessionStorage.getItem(sessionKey) !== raw) {
-        throw new Error('Preview session changed');
-      }
-      if (live) {
-        const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('disco-flag-pilot-v1:' + verified.id));
-        const hex = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
-        if (verified.is_anonymous || hex !== pilotAccountDigest) return null;
-      }
-      user = verified;
-      storedSession = raw;
-      return { guest: Boolean(user.is_anonymous) };
+    account,
+    hasStoredAccount: () => Boolean(readStored()),
+    async createGuest(captchaToken) {
+      if (!live || !captchaToken || readStored()) throw new Error('Guest sign-in unavailable');
+      const data = await request('/auth/v1/signup', {}, null, {
+        gotrue_meta_security: { captcha_token: captchaToken }
+      });
+      if (!data.user?.is_anonymous) throw new Error('Expected anonymous account');
+      storeSession(data, null);
     },
     isCurrentAccount,
-    remainingRounds,
+    needsRefresh: () => Boolean(user && session.expires_at <= Date.now() / 1000 + 35),
     async completed() {
       if (!user) return [];
       const ids = [];
@@ -91,18 +113,13 @@ export function createPreviewFlagApi({ live = false } = {}) {
       const path = '/rest/v1/rpc/' + name;
       if (publicRPCs.has(name)) return request(path, params);
       if (privateRPCs.has(name) && isCurrentAccount()) return request(path, params, session.access_token);
-      if (live && isCurrentAccount() && name === 'flag_start_round') {
-        const remaining = remainingRounds();
-        if (!remaining) throw new Error('Live test round limit reached');
-        localStorage.setItem(pilotRoundsKey, String(pilotRoundLimit - remaining + 1));
+      if (live && playRPCs.has(name) && isCurrentAccount()) {
+        const flagId = params?.p_flag_id;
+        if (name !== 'flag_start_round' && startedFlag !== flagId) throw new Error('Round is no longer active');
         startedFlag = null;
         const result = await request(path, {}, session.access_token, params);
-        if (isCurrentAccount()) startedFlag = params.p_flag_id;
+        if (name === 'flag_start_round' && isCurrentAccount()) startedFlag = flagId;
         return result;
-      }
-      if (live && isCurrentAccount() && name === 'submit_flag_guess' && startedFlag === params?.p_flag_id) {
-        startedFlag = null;
-        return request(path, {}, session.access_token, params);
       }
       throw new Error('RPC is unavailable in read-only preview');
     }

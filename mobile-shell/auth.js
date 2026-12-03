@@ -55,7 +55,7 @@ const shellAuthStorage = {
     delete session.provider_refresh_token;
     const stored = JSON.stringify(session);
     if (previewGoogleReadOnly) {
-      if (!session.user || session.user.is_anonymous) throw new Error('Registered account required');
+      if (!session.user?.id) throw new Error('Preview account required');
       return sessionStorage.setItem(key, stored);
     }
     if (!sharesGameSession) return localStorage.setItem(key, stored);
@@ -150,7 +150,7 @@ async function loadShellAccount() {
     // A cookie is not proof of identity. Validate the session before showing account details.
     const { data: { user }, error: userError } = await authClient.auth.getUser(session.access_token);
     if (userError) throw userError;
-    if (!user || user.id !== session.user?.id || (previewGoogleReadOnly && user.is_anonymous)) throw new Error('Session user mismatch');
+    if (!user || user.id !== session.user?.id) throw new Error('Session user mismatch');
     if (revision !== authRevision) return;
     verified = true;
     // Acquire a client bound to this verified token. A pending private request

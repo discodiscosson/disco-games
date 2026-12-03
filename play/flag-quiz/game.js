@@ -3,10 +3,11 @@ import { createRoundTimer } from '../shared/timer.js';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { createMockFlagApi, createPreviewFlagApi } from './api.js';
+import { guestChallenge } from './turnstile.js';
 
 const query = new URLSearchParams(location.search);
 const readOnly = query.get('mode') === 'read';
-const live = query.get('mode') === 'live';
+const live = ['play', 'live'].includes(query.get('mode'));
 const usesRealData = readOnly || live;
 const registered = query.get('account') === 'registered';
 const api = usesRealData ? createPreviewFlagApi({ live }) : createMockFlagApi(registered);
@@ -27,6 +28,9 @@ const rewardButton = byId('reward');
 const previewButton = byId('next-preview');
 const retryButton = byId('retry');
 const filterButton = byId('open-filters');
+const guestButton = byId('start-guest');
+const profileLink = byId('pilot-profile');
+const guestDialog = byId('guest-check');
 
 let catalog = [];
 let completed = new Set();
@@ -81,7 +85,8 @@ function updateMetrics() {
   if (Number.isInteger(counters.free_players)) details.push(`${counters.free_players} free flags`);
   progressDetails.textContent = details.join(' · ');
   progressDetails.hidden = !details.length;
-  rewardButton.hidden = usesRealData || !active || !counters.free_players;
+  rewardButton.hidden = readOnly || !active || !counters.free_players;
+  if (live) byId('mode-label').textContent = account ? (account.guest ? 'Guest · Preview' : 'Signed in · Preview') : 'Preview';
 }
 
 function stopInput() {
@@ -120,12 +125,21 @@ async function startNext() {
   timer.reset();
   retryButton.hidden = true;
   previewButton.hidden = true;
-  if (live && (!account || !api.isCurrentAccount() || !api.remainingRounds())) {
+  filterButton.disabled = true;
+  guestButton.hidden = true;
+  profileLink.hidden = true;
+  if (live && (!account || !api.isCurrentAccount())) {
+    account = null;
+    completed.clear();
+    counters = {};
+    current = null;
     flag.hidden = true;
-    filterButton.disabled = true;
-    byId('pilot-profile').hidden = Boolean(account && api.isCurrentAccount());
-    const message = account && api.isCurrentAccount() ? 'Live test complete.' : 'Open this test with the approved Preview account.';
-    feedback.textContent = message;
+    const canCreateGuest = !accountReadFailed && !api.hasStoredAccount();
+    guestButton.hidden = !canCreateGuest;
+    profileLink.hidden = false;
+    retryButton.hidden = canCreateGuest;
+    feedback.textContent = canCreateGuest ? 'Sign in to continue or start as a guest.' : 'Could not verify your session. Try again or open Profile.';
+    updateMetrics();
     return;
   }
   current = pool.next();
@@ -134,6 +148,7 @@ async function startNext() {
   if (!current) {
     const finished = 'No flags left in this selection. Try another filter.';
     feedback.textContent = finished;
+    filterButton.disabled = false;
     updateMetrics();
     return;
   }
@@ -152,8 +167,17 @@ async function startNext() {
       : target.category === 'coat_of_arms' ? 'Whose coat of arms is this?' : 'Which flag is this?';
     if (readOnly) {
       previewButton.hidden = false;
+      filterButton.disabled = false;
       feedback.textContent = 'Catalog preview · no progress is saved here.';
       return;
+    }
+    if (live && !api.isCurrentAccount()) {
+      clearStaleProgress();
+      return;
+    }
+    if (live && api.needsRefresh()) {
+      account = await api.account({ refresh: true });
+      if (run !== generation) return;
     }
     if (account) await api.rpc('flag_start_round', { p_flag_id: target.id });
     if (run !== generation) return;
@@ -193,7 +217,7 @@ function finishRound(status, message, retry, resetStreak, answer) {
 }
 
 async function submit(rpc, guess) {
-  if (readOnly || !active || (live && rpc !== 'submit_flag_guess')) return;
+  if (readOnly || !active) return;
   if (timer.expired()) {
     finishRound('timeout', 'Time’s up.', true, true);
     return;
@@ -220,7 +244,7 @@ async function submit(rpc, guess) {
       case 'correct':
       case 'revealed':
       case 'already_completed':
-        if (live && result.status === 'correct') {
+        if (live && result.status !== 'already_completed') {
           let confirmed = false;
           try { confirmed = await api.verifyCompleted(target.id); } catch { /* Do not retry a write. */ }
           if (run !== generation) return;
@@ -229,8 +253,7 @@ async function submit(rpc, guess) {
             return;
           }
           if (!confirmed) {
-            feedback.textContent = 'Correct answer. Could not confirm saved progress. Return to Profile to check.';
-            flag.hidden = true;
+            recoverAfterWrite('Could not confirm saved progress. Reload progress before continuing.');
             return;
           }
         }
@@ -248,10 +271,20 @@ async function submit(rpc, guess) {
         finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
     }
   } catch {
-    if (run === generation) finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
+    if (run !== generation) return;
+    if (live) recoverAfterWrite('Connection lost. Reload progress before continuing.');
+    else finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
   } finally {
-    filterButton.disabled = live && (!roundInfo.hasAttribute('data-result') || !api.isCurrentAccount());
+    if (run === generation) filterButton.disabled = live && (!roundInfo.hasAttribute('data-result') || !api.isCurrentAccount());
   }
+}
+
+function recoverAfterWrite(message) {
+  pool = null;
+  keyboard.reset();
+  feedback.textContent = message;
+  retryButton.textContent = 'Reload progress';
+  retryButton.hidden = false;
 }
 
 function showFilters() {
@@ -318,16 +351,16 @@ async function rebuild(message = '') {
     pool = null;
     retryButton.hidden = false;
   } finally {
-    filterButton.disabled = live && !active;
+    if (!live) filterButton.disabled = false;
   }
 }
 
-byId('mode-label').textContent = live ? 'Limited live test' : readOnly ? 'Read-only data' : registered ? 'Simulated account' : 'Simulated guest';
+byId('mode-label').textContent = live ? 'Preview' : readOnly ? 'Read-only data' : registered ? 'Simulated account' : 'Simulated guest';
 const footer = byId('mode-links');
 footer.replaceChildren();
 for (const [href, label] of usesRealData
   ? [['/play/flag-quiz', 'Back to simulated play'], ['/mobile-shell#profile', 'Preview Profile']]
-  : [['/play/flag-quiz?mode=read', 'Real catalog & my progress'],
+  : [['/play/flag-quiz?mode=play', 'Play in Preview'], ['/play/flag-quiz?mode=read', 'Real catalog & my progress'],
      [registered ? '/play/flag-quiz' : '/play/flag-quiz?account=registered', registered ? 'Try guest mode' : 'Try registered mode']]) {
   const link = document.createElement('a');
   link.href = href;
@@ -348,9 +381,28 @@ byId('apply-filters').addEventListener('click', () => {
 rewardButton.addEventListener('click', () => submit('use_free_flag'));
 previewButton.addEventListener('click', startNext);
 retryButton.addEventListener('click', () => {
-  if (pool) void startNext();
-  else if (catalog.length) void rebuild();
+  retryButton.textContent = 'Try again';
+  if (pool && (!live || api.isCurrentAccount())) void startNext();
+  else if (!live && catalog.length) void rebuild();
   else void initialise();
+});
+byId('cancel-guest').addEventListener('click', () => guestDialog.close());
+guestButton.addEventListener('click', async () => {
+  guestButton.disabled = true;
+  profileLink.hidden = true;
+  feedback.textContent = 'Opening guest verification…';
+  try {
+    await api.createGuest(await guestChallenge(guestDialog, byId('turnstile-widget')));
+    await initialise();
+  } catch {
+    if (api.hasStoredAccount()) await initialise();
+    else {
+      feedback.textContent = 'Guest verification could not finish. Try again or sign in.';
+      profileLink.hidden = false;
+    }
+  } finally {
+    guestButton.disabled = false;
+  }
 });
 
 function clearStaleProgress() {
@@ -367,14 +419,23 @@ function clearStaleProgress() {
     roundInfo.removeAttribute('data-result');
     timer.reset();
     filterButton.disabled = true;
-    byId('pilot-profile').hidden = false;
+    profileLink.hidden = false;
+    retryButton.hidden = false;
+    pool = null;
     feedback.textContent = 'Preview session changed. Open Profile to sign in again.';
   }
   updateMetrics();
 }
 
 if (usesRealData) {
-  window.addEventListener('pageshow', clearStaleProgress);
+  window.addEventListener('pageshow', event => {
+    if (live && event.persisted) location.reload();
+    else clearStaleProgress();
+  });
+  if (live) window.addEventListener('pagehide', () => {
+    ++generation;
+    stopInput();
+  });
   window.addEventListener('focus', clearStaleProgress);
 }
 
@@ -384,12 +445,24 @@ async function initialise() {
     byId('clock').hidden = true;
     byId('answer-keyboard').hidden = true;
   }
+  stopInput();
+  flag.hidden = true;
+  filterButton.disabled = true;
+  guestButton.hidden = true;
+  retryButton.hidden = true;
+  profileLink.hidden = true;
+  roundInfo.removeAttribute('data-result');
+  feedback.textContent = 'Loading flags…';
   try {
+    const firstLoad = !catalog.length;
     catalog = await api.rpc('get_flag_list');
     if (!Array.isArray(catalog) || !catalog.length) throw new Error('Missing catalog');
-    selected = new Set(catalog.filter(item => item.category === 'countries').map(groupKey));
+    if (firstLoad) selected = new Set(catalog.filter(item => item.category === 'countries').map(groupKey));
+    accountReadFailed = false;
+    completed.clear();
+    counters = {};
     try {
-      account = await api.account();
+      account = await api.account({ refresh: live });
       if (account) {
         const [progress, reward] = await Promise.all([api.completed(), api.rpc('get_my_flag_rewards')]);
         if (!api.isCurrentAccount || api.isCurrentAccount()) {
@@ -401,8 +474,7 @@ async function initialise() {
       account = null;
       accountReadFailed = true;
     }
-    await rebuild(live ? (account ? 'Correct answers save to your existing account.' : '')
-      : readOnly ? '' : 'Test rounds only · real progression is untouched.');
+    await rebuild(usesRealData ? '' : 'Test rounds only · real progression is untouched.');
   } catch {
     feedback.textContent = 'Could not load flags. Try again.';
     retryButton.hidden = false;
