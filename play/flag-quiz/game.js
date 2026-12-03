@@ -181,13 +181,12 @@ async function startNext() {
 
 function finishRound(status, message, retry, resetStreak, answer) {
   stopInput();
+  keyboard.reset();
   if (retry && current) pool.retry(current);
   if (resetStreak) counters.streak = 0;
   if (status === 'timeout') timer.reset();
-  const name = answer || (status !== 'error' ? api.revealAnswer?.(current?.id) : undefined);
   roundInfo.dataset.result = status;
-  const answerText = name && (status === 'correct' ? name : `Answer: ${name}`);
-  feedback.textContent = [message, answerText].filter(Boolean).join(' · ');
+  feedback.textContent = status === 'correct' && answer ? `${message} · ${answer}` : message;
   previewButton.hidden = false;
   previewButton.focus({ preventScroll: true });
   updateMetrics();
@@ -240,10 +239,10 @@ async function submit(rpc, guess) {
           : result.status === 'revealed' ? 'Free flag used' : 'Already completed', false, false, result.display_name);
         break;
       case 'wrong':
-        finishRound('wrong', 'Incorrect' + earned, true, true, result.display_name);
+        finishRound('wrong', 'Incorrect' + earned, true, true);
         break;
       case 'timeout':
-        finishRound('timeout', 'Time’s up.', true, true, result.display_name);
+        finishRound('timeout', 'Time’s up.', true, true);
         break;
       default:
         finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
