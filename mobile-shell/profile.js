@@ -18,7 +18,7 @@ function profilePage(graphic) {
   const status = user
     ? [registered ? 'Signed in with Google' : 'Guest account', date && 'Member since ' + date].filter(Boolean).join(' · ')
     : enabled ? 'Sign in to view your account.' : 'Account testing requires an isolated test configuration.';
-  const editable = registered && !loading && !busy && shellAuth.profile && shellAuth.privateClient;
+  const editable = (typeof previewGoogleReadOnly === 'undefined' || !previewGoogleReadOnly) && registered && !loading && !busy && shellAuth.profile && shellAuth.privateClient;
   const disabled = loading || busy ? 'disabled' : '';
 
   return `
@@ -122,7 +122,7 @@ document.addEventListener('submit', async event => {
   event.preventDefault();
   const { user, profile, privateClient, loading, busy } = shellAuth;
   const save = form.querySelector('button[type="submit"]');
-  if (save.disabled || loading || busy || !user || user.is_anonymous || !profile || !privateClient) return;
+  if ((typeof previewGoogleReadOnly !== 'undefined' && previewGoogleReadOnly) || save.disabled || loading || busy || !user || user.is_anonymous || !profile || !privateClient) return;
   const status = form.querySelector('[role="status"]');
   const username = form.elements.username.value.trim();
   const country = form.elements.country.value;
