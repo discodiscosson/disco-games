@@ -60,6 +60,7 @@ button, a { color: inherit; }
 }
 .button.primary, #reward { background: var(--lime); }
 .flag-card {
+  position: relative;
   min-height: 0;
   display: grid;
   grid-template-rows: auto auto;
@@ -85,14 +86,22 @@ button, a { color: inherit; }
 #timer::-webkit-progress-value { background: var(--blue); border-radius: 999px; }
 #timer::-moz-progress-bar { background: var(--blue); border-radius: 999px; }
 .flag-frame {
-  display: grid;
-  place-items: end center;
+  position: relative;
+  width: 100%;
   aspect-ratio: 3 / 2;
   max-height: max(64px, calc(95dvh - 452px));
 }
 .game:has(.round-info > :is(button, a):not([hidden])) .flag-frame:not(:has(img:not([hidden]))) { aspect-ratio: auto; }
-.flag-frame img { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; object-position: center bottom; }
-.answer-area { position: relative; margin-top: 6px; }
+.flag-frame img {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+.answer-area { margin-top: 6px; }
 .round-info {
   display: flex;
   gap: 4px 8px;
@@ -103,6 +112,7 @@ button, a { color: inherit; }
 .round-info:not(:where(:has(> :is(button, a):not([hidden])))) {
   position: absolute;
   inset: 0 0 auto;
+  min-height: 30px;
   z-index: 1;
   background: var(--paper);
   padding-inline: 8px;
