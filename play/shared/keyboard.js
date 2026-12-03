@@ -1,0 +1,138 @@
+'use strict';
+
+// The game supplies suggestions and receives the submitted text.
+function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder = 'Type your answer' }) {
+  const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
+  container.classList.add('disco-keyboard');
+  container.innerHTML = `
+    <div class="disco-answer" role="group" aria-label="Your answer">
+      <span class="disco-answer-value"></span>
+    </div>
+    <div class="disco-suggestions" role="group" aria-label="Answer suggestions"></div>
+    <div class="disco-keys" role="group" aria-label="On-screen keyboard">
+      ${rows.map((row, index) => `<div class="disco-key-row">
+        ${Array.from(row, letter => `<button type="button" data-key="${letter}">${letter}</button>`).join('')}
+        ${index === 2 ? '<button type="button" class="disco-action" data-key="Backspace" aria-label="Backspace">⌫</button>' : ''}
+      </div>`).join('')}
+      <div class="disco-key-row disco-controls">
+        <button type="button" data-key="-" aria-label="Hyphen">-</button>
+        <button type="button" data-key="'" aria-label="Apostrophe">'</button>
+        <button type="button" class="disco-space" data-key=" " aria-label="Space">SPACE</button>
+        <button type="button" class="disco-enter" data-key="Enter">ENTER</button>
+      </div>
+    </div>`;
+
+  const answer = container.querySelector('.disco-answer-value');
+  const suggestions = container.querySelector('.disco-suggestions');
+  const keys = [...container.querySelectorAll('[data-key]')];
+  const enter = keys.find(button => button.dataset.key === 'Enter');
+  const backspace = keys.find(button => button.dataset.key === 'Backspace');
+  const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  let value = '';
+  let enabled = false;
+  let selected = -1;
+  let matches = [];
+
+  function render() {
+    answer.textContent = value || placeholder;
+    answer.classList.toggle('is-placeholder', !value);
+    answer.parentElement.setAttribute('aria-label', value ? `Your answer: ${value}` : 'Your answer: empty');
+    answer.parentElement.scrollLeft = answer.parentElement.scrollWidth;
+    for (const key of keys) key.disabled = !enabled;
+    enter.disabled = !enabled || (!value.trim() && !onSkip);
+    backspace.disabled = !enabled || !value;
+
+    suggestions.replaceChildren(...matches.map((match, index) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.dataset.suggestion = String(index);
+      option.textContent = match;
+      option.classList.toggle('is-selected', index === selected);
+      return option;
+    }));
+  }
+
+  function update(next) {
+    value = next;
+    selected = -1;
+    matches = enabled && value.trim() ? suggest(value).slice(0, 2) : [];
+    render();
+  }
+
+  function choose(index) {
+    if (matches[index] === undefined) return;
+    const choice = matches[index];
+    value = choice;
+    matches = [];
+    selected = -1;
+    render();
+  }
+
+  function press(key) {
+    if (!enabled) return;
+    if (key === 'Enter') {
+      if (selected !== -1) choose(selected);
+      else if (value.trim()) onSubmit(value.trim());
+      else onSkip?.();
+    } else if (key === 'Backspace') {
+      const characters = Array.from(segmenter.segment(value));
+      update(value.slice(0, characters.at(-1)?.index ?? 0));
+    } else {
+      update(value + key);
+    }
+  }
+
+  container.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (!enabled || !button || !container.contains(button)) return;
+    if (event.detail > 0) button.blur();
+    if (button.hasAttribute('data-suggestion')) choose(Number(button.dataset.suggestion));
+    else if (button.hasAttribute('data-key')) {
+      const key = button.dataset.key;
+      press(key.length === 1 ? key.toLocaleLowerCase('en') : key);
+    }
+  });
+
+  function keydown(event) {
+    if (!enabled || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target;
+    if (target.isContentEditable || target.closest('input, textarea, select, dialog')) return;
+    const key = event.key;
+    if (key === 'Enter' && event.repeat && container.contains(target)) {
+      event.preventDefault();
+      return;
+    }
+    // Let focused controls keep native keyboard activation.
+    if ((key === 'Enter' || key === ' ') && target.closest('button, a')) return;
+    if ((key === 'ArrowDown' || key === 'ArrowUp') && matches.length) {
+      event.preventDefault();
+      const step = key === 'ArrowDown' ? 1 : -1;
+      selected = Math.max(0, Math.min(matches.length - 1, selected + step));
+      render();
+    } else if (key === 'Escape' && matches.length) {
+      event.preventDefault();
+      matches = [];
+      selected = -1;
+      render();
+    } else if (key === 'Enter' || key === 'Backspace' || /^[\p{L}\p{M} '\-’]$/u.test(key)) {
+      event.preventDefault();
+      if (key !== 'Enter' || !event.repeat) press(key.length === 1 ? key.toLocaleLowerCase('en') : key);
+    }
+  }
+
+  document.addEventListener('keydown', keydown);
+  render();
+  return {
+    reset() { update(''); },
+    setEnabled(next) {
+      enabled = next;
+      update(value);
+    },
+    destroy() {
+      document.removeEventListener('keydown', keydown);
+      container.replaceChildren();
+    }
+  };
+}
+
+export { createDiscoKeyboard };
