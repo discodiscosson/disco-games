@@ -9,6 +9,7 @@ const filters = byId('filters');
 const groups = byId('filter-groups');
 const easyMode = byId('easy-mode');
 const stage = byId('career-stage');
+const more = byId('career-more');
 const rows = byId('career-rows');
 const completed = new Set();
 const suggestions = createSuggestions(players.map(player => player.name));
@@ -84,6 +85,12 @@ function renderCareer(player) {
   }));
   byId('career-total').textContent = `${apps} (${goals})`;
   stage.scrollTop = 0;
+  updateMoreIndicator();
+}
+
+function updateMoreIndicator() {
+  const lastClub = rows.lastElementChild;
+  more.hidden = !lastClub || lastClub.getBoundingClientRect().bottom <= stage.getBoundingClientRect().bottom + 1;
 }
 
 function startNext() {
@@ -232,6 +239,11 @@ byId('free-player').addEventListener('click', () => {
   keyboard.setAnswer(current.name);
   finishRound('correct', 'Free player');
 });
+
+stage.addEventListener('scroll', updateMoreIndicator, { passive: true });
+const tableResize = new ResizeObserver(updateMoreIndicator);
+tableResize.observe(stage);
+tableResize.observe(byId('career-table'));
 
 buildFilters();
 rebuildPool();

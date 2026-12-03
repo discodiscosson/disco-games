@@ -6,30 +6,45 @@
 .career-game #timer::-webkit-progress-value { background: #6a8300; }
 .career-game #timer::-moz-progress-bar { background: #6a8300; }
 
+.career-stage-frame { position: relative; }
 .career-stage {
   height: var(--career-height);
   min-width: 0;
   overflow: auto;
   overscroll-behavior: contain;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: white;
 }
-.career-table-wrap {
-  display: flex;
-  min-height: 100%;
-  flex-direction: column;
-  justify-content: center;
+.career-more {
+  position: absolute;
+  bottom: 4px;
+  inset-inline-start: 50%;
+  display: grid;
+  width: 22px;
+  height: 18px;
+  place-items: center;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--muted);
+  pointer-events: none;
+}
+.career-more::before {
+  width: 6px;
+  height: 6px;
+  transform: translateY(-1px) rotate(45deg);
+  border: solid currentColor;
+  border-width: 0 1.5px 1.5px 0;
+  content: '';
 }
 .career-table { width: 100%; table-layout: fixed; border-spacing: 0; font-size: .79rem; }
-.career-table :is(th, td) { padding: 6px 8px; text-align: left; }
+.career-table :is(th, td) { padding: 3px 8px; text-align: left; }
 .career-table thead th { position: sticky; top: 0; z-index: 1; background: var(--lime); }
 .career-table thead th:first-child { width: 5.2rem; }
 .career-table thead th:last-child { width: 5rem; }
 .career-table tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .career-table tr > :first-child { white-space: nowrap; }
 .career-table td:nth-child(2) { overflow-wrap: anywhere; }
-.career-table tbody td { border-bottom: 1px solid var(--line); }
+.career-table tbody td { border-bottom: 1px solid var(--line); background: white; }
 .career-table tfoot { background: var(--paper); font-weight: 650; }
 #empty-careers { padding: 10px 12px; text-align: center; }
 

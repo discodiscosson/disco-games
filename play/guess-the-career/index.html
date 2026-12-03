@@ -28,15 +28,18 @@
         <progress id="timer" max="20" value="0" aria-label="Time remaining"></progress>
         <div class="timer"><span id="seconds">0s</span></div>
       </div>
-      <div class="career-stage" id="career-stage" role="region" aria-label="Player career" tabindex="0">
-        <div class="career-table-wrap">
-          <table class="career-table" id="career-table">
-            <thead><tr><th scope="col">Years</th><th scope="col">Team</th><th scope="col">Apps (Gls)</th></tr></thead>
-            <tbody id="career-rows"></tbody>
-            <tfoot><tr><th scope="row" colspan="2">Total</th><td id="career-total"></td></tr></tfoot>
-          </table>
-          <p id="empty-careers" hidden>No players left in this selection. Try another filter.</p>
+      <div class="career-stage-frame">
+        <div class="career-stage" id="career-stage" role="region" aria-label="Player career" tabindex="0">
+          <div class="career-table-wrap">
+            <table class="career-table" id="career-table">
+              <thead><tr><th scope="col">Years</th><th scope="col">Team</th><th scope="col">Apps (Gls)</th></tr></thead>
+              <tbody id="career-rows"></tbody>
+              <tfoot><tr><th scope="row" colspan="2">Total</th><td id="career-total"></td></tr></tfoot>
+            </table>
+            <p id="empty-careers" hidden>No players left in this selection. Try another filter.</p>
+          </div>
         </div>
+        <span class="career-more" id="career-more" aria-hidden="true" hidden></span>
       </div>
     </section>
     <div class="answer-area" id="answer-keyboard"></div>
