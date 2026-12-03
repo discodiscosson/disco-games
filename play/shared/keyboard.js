@@ -139,6 +139,7 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
   render();
   return {
     reset() { update(''); },
+    setAnswer(value) { update(value); },
     setEnabled(next, { preserveSuggestions = false } = {}) {
       enabled = next;
       if (preserveSuggestions) render();
