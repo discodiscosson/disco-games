@@ -20,23 +20,26 @@
       <h1>Flag Quiz</h1>
       <span class="mode-label" id="mode-label"></span>
     </div>
+    <div class="metrics" id="metrics"></div>
     <section class="flag-card" aria-labelledby="question">
       <div class="flag-meta">
         <h2 id="question">Which country is this?</h2>
         <div class="timer" id="clock">
-          <span id="seconds">20s</span>
-          <progress id="timer" max="20" value="20" aria-label="Time remaining"></progress>
+          <span id="seconds">0s</span>
         </div>
       </div>
+      <progress id="timer" max="20" value="0" aria-label="Time remaining"></progress>
       <div class="flag-frame">
         <img id="flag" alt="Flag to identify" hidden>
       </div>
     </section>
     <div class="round-info">
-      <p class="feedback" id="feedback" role="status">Loading flags…</p>
-      <div class="metrics" id="metrics"></div>
+      <p class="feedback" id="feedback" role="status">
+        Loading flags… If you opened this as a local file,
+        <a href="https://disco-games-git-disco-20-disco8.vercel.app/play/flag-quiz?mode=live">open the playable Vercel Preview</a>.
+      </p>
+      <button class="button primary" id="next-preview" type="button" hidden>Next flag</button>
       <button class="button" id="reward" type="button" hidden>Use free flag</button>
-      <button class="button" id="next-preview" type="button" hidden>Next flag</button>
       <button class="button" id="retry" type="button" hidden>Try again</button>
       <a id="pilot-profile" href="/mobile-shell#profile" hidden>Open Preview Profile</a>
     </div>

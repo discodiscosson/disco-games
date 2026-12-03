@@ -24,6 +24,12 @@ export function createRoundTimer(progress, label, onExpired) {
       tick();
       interval = setInterval(tick, 100);
     },
+    reset() {
+      stop();
+      deadline = 0;
+      progress.value = 0;
+      label.textContent = '0s';
+    },
     expired: () => performance.now() >= deadline,
     stop
   };

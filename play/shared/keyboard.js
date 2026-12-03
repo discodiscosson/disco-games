@@ -25,6 +25,7 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder
   const answer = container.querySelector('.disco-answer-value');
   const suggestions = container.querySelector('.disco-suggestions');
   const keys = [...container.querySelectorAll('[data-key]')];
+  const pressEffects = new WeakMap();
   const enter = keys.find(button => button.dataset.key === 'Enter');
   const backspace = keys.find(button => button.dataset.key === 'Backspace');
   const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
@@ -116,7 +117,14 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, placeholder
       render();
     } else if (key === 'Enter' || key === 'Backspace' || /^[\p{L}\p{M} '\-’]$/u.test(key)) {
       event.preventDefault();
-      if (key !== 'Enter' || !event.repeat) press(key.length === 1 ? key.toLocaleLowerCase('en') : key);
+      if (key === 'Enter' && event.repeat) return;
+      const button = keys.find(candidate => candidate.dataset.key === (key.length === 1 ? key.toUpperCase() : key));
+      if (button && !button.disabled) {
+        clearTimeout(pressEffects.get(button));
+        button.classList.add('is-pressed');
+        pressEffects.set(button, setTimeout(() => button.classList.remove('is-pressed'), 110));
+      }
+      press(key.length === 1 ? key.toLocaleLowerCase('en') : key);
     }
   }
 

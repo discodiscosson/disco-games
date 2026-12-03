@@ -150,6 +150,7 @@ export function createMockFlagApi(registered) {
 
   return {
     account: async () => account,
+    revealAnswer: id => sampleFlags.find(flag => flag.id === id)?.name,
     completed: async () => [...completed],
     async ensureGuest() {
       account ||= { guest: true };
