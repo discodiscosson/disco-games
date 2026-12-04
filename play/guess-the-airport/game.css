@@ -9,10 +9,19 @@
   display: grid;
   place-items: center;
 }
-.airport-image canvas {
+.airport-image canvas,
+#airport-photo {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
+
+.airport-read-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.airport-read-mode { --career-chrome: 250px; }
