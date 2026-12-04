@@ -8,7 +8,7 @@
   <title>Mumla · Disco Games</title>
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/mumla/game.css?v=1">
+  <link rel="stylesheet" href="/play/mumla/game.css?v=2">
   <script type="module" src="/play/mumla/game.js?v=2"></script>
 </head>
 <body>
@@ -19,14 +19,18 @@
     </nav>
     <div class="game-title"><h1>Mumla</h1></div>
     <p class="metrics" id="round-description"></p>
-    <div id="board" class="board" role="group" aria-label="Sex gissningar"></div>
-    <p id="feedback" class="feedback" role="status"></p>
-    <div class="disco-keys mumla-keys" id="keyboard" role="group" aria-label="Svenskt tangentbord"></div>
+    <div class="round">
+      <div class="board-slot">
+        <div id="board" class="board" role="group" aria-label="Sex gissningar"></div>
+      </div>
+      <p class="feedback" id="feedback" role="status"></p>
+    </div>
     <section class="actions" aria-label="Spelresultat">
       <button class="button" type="button" id="statistics">Statistik</button>
       <button class="button" type="button" id="leaderboard">Topplista</button>
       <button class="button" type="button" id="word-details" hidden>Lär dig ordet</button>
     </section>
+    <div class="disco-keys mumla-keys" id="keyboard" role="group" aria-label="Svenskt tangentbord"></div>
   </main>
 
   <dialog id="panel" aria-labelledby="panel-title">

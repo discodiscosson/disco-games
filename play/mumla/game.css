@@ -5,8 +5,9 @@
   --miss: #8b95a8;
 }
 .mumla-game {
-  min-height: 100dvh;
-  align-content: start;
+  height: 100vh;
+  height: 100dvh;
+  grid-template-rows: auto auto auto minmax(0, 1fr) 40px auto;
   justify-items: stretch;
   gap: clamp(5px, 1.3dvh, 12px);
 }
@@ -14,15 +15,28 @@
 .mumla-game .game-title h1 { margin-inline: auto; }
 .mumla-game .metrics, .feedback { text-align: center; }
 .mumla-game .metrics { width: fit-content; margin-inline: auto; background: var(--mumla-yellow); border-radius: 999px; padding: 4px 12px; }
+.round {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 1.4rem;
+  gap: 4px;
+  min-height: 0;
+}
+.board-slot {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+}
 .board {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
   gap: 5px;
-  width: min(100%, calc(clamp(36px, 7.6dvh, 60px) * 5 + 20px));
-  margin-inline: auto;
+  width: min(100cqw, calc(100cqh * 5 / 6), 320px);
+  aspect-ratio: 5 / 6;
 }
 .tile {
-  aspect-ratio: 1;
+  min-height: 0;
   display: grid;
   place-items: center;
   border: 2px solid var(--line);
@@ -35,12 +49,13 @@
 .tile[data-score='hit'], .mumla-keys button[data-score='hit'] { background: var(--hit); color: white; }
 .tile[data-score='near'], .mumla-keys button[data-score='near'] { background: var(--near); color: #14213d; }
 .tile[data-score='miss'], .mumla-keys button[data-score='miss'] { background: var(--miss); color: #14213d; }
-.feedback { min-height: 1.4em; color: var(--muted); font-size: .9rem; }
-.mumla-keys { --key-height: clamp(35px, 7.5dvh, 52px); }
+.feedback { overflow: auto; color: var(--muted); font-size: .9rem; }
+.mumla-game .mumla-keys { grid-row: 6; --key-height: clamp(35px, 7.5dvh, 52px); }
 .mumla-keys .disco-key-row > button { padding: 0; min-height: var(--key-height); }
 .mumla-keys .disco-enter { background: var(--mumla-yellow); }
-.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
-.actions button { min-height: 34px; padding: 4px 12px; }
+.actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; align-items: center; }
+.actions button { min-width: 0; min-height: 34px; padding: 4px; font-size: .86rem; }
+#word-details { grid-column: 3; }
 #panel { border: 1px solid var(--line); border-radius: 18px; width: min(94vw, 480px); max-height: 82dvh; color: var(--ink); background: var(--paper); padding: 0; }
 #panel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
 #panel .filter-content { overflow: auto; padding: 12px; }
@@ -49,7 +64,6 @@
 #panel td:last-child, #panel th:last-child { text-align: right; }
 #panel td button { font: inherit; color: inherit; border: 0; background: none; text-decoration: underline; padding: 3px; cursor: pointer; }
 @media (max-height: 640px) {
-  .board { width: min(100%, calc(clamp(33px, 6.6dvh, 44px) * 5 + 20px)); }
   .mumla-game .game-title h1 { font-size: clamp(2.1rem, 7.5dvh, 2.8rem); }
   .mumla-game { gap: 5px; }
 }
