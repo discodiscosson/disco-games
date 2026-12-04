@@ -1,7 +1,6 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
 
 const sessionKey = 'disco-preview-google-auth-v1';
-const runwayOrigin = 'https://airports.disco.games';
 
 async function readJson(url, headers) {
   const response = await fetch(url, {
@@ -80,7 +79,7 @@ export async function startReadPreview() {
       empty.hidden = false;
       return;
     }
-    const url = new URL('/runways/' + airport.id + '.svg', runwayOrigin);
+    const url = new URL('./runways/' + airport.id + '.svg', import.meta.url);
     const image = new Image();
     image.src = url.href;
     try {

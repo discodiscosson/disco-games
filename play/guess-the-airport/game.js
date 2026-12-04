@@ -3,7 +3,7 @@ import { createRoundTimer } from '../shared/timer.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { airports, continents } from './fixtures.js?layout=airport-read-v2';
-import { startReadPreview } from './read-preview.js?layout=airport-read-v2';
+import { startReadPreview } from './read-preview.js?layout=airport-runways-v3';
 
 const readOnly = location.protocol === 'https:' &&
   location.hostname === 'disco-games-git-disco-20-disco8.vercel.app' &&
