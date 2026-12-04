@@ -1,0 +1,42 @@
+.airport-game .mode-label { background: #dce8ee; }
+.airport-game #timer::-webkit-progress-value { background: var(--blue); }
+.airport-game #timer::-moz-progress-bar { background: var(--blue); }
+.airport-game .disco-suggestions button.is-selected { background: #dce8ee; }
+
+.airport-image {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+}
+.airport-image canvas,
+#airport-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.airport-read-controls {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.airport-read-mode { --career-chrome: 250px; }
+
+#airport-rank-list {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 8px;
+  text-align: left;
+}
+#airport-rank-list th, #airport-rank-list td {
+  padding: 4px 6px;
+  overflow-wrap: anywhere;
+}
+#airport-rank-list :is(th, td):last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
