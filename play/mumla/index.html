@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Mumla · Disco Games</title>
+  <link rel="stylesheet" href="/play/shared/keyboard.css">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css">
+  <link rel="stylesheet" href="/play/mumla/game.css?v=1">
+  <script type="module" src="/play/mumla/game.js?v=1"></script>
+</head>
+<body>
+  <main class="game mumla-game">
+    <nav class="game-header" aria-label="Spelmeny">
+      <a class="button back" href="/mobile-shell#games"><span class="back-chevron" aria-hidden="true"></span>Spel</a>
+      <a class="button" href="/mobile-shell#profile">Profil</a>
+    </nav>
+    <div class="game-title"><h1>Mumla</h1></div>
+    <p class="metrics" id="round-description"></p>
+    <div id="board" class="board" role="group" aria-label="Sex gissningar"></div>
+    <p id="feedback" class="feedback" role="status"></p>
+    <div class="disco-keys mumla-keys" id="keyboard" role="group" aria-label="Svenskt tangentbord"></div>
+    <section class="actions" aria-label="Spelresultat">
+      <button class="button" type="button" id="statistics">Statistik</button>
+      <button class="button" type="button" id="leaderboard">Topplista</button>
+      <button class="button" type="button" id="word-details" hidden>Lär dig ordet</button>
+    </section>
+  </main>
+
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header class="filter-header"><h2 id="panel-title"></h2></header>
+    <div class="filter-content" id="panel-content"></div>
+    <footer class="filter-actions"><button class="button" type="button" id="close-panel">Stäng</button></footer>
+  </dialog>
+</body>
+</html>

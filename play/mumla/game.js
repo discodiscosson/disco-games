@@ -1,0 +1,159 @@
+import { api } from './api.js?v=1';
+
+const byId = id => document.getElementById(id);
+const panel = byId('panel');
+const content = byId('panel-content');
+const feedback = byId('feedback');
+const board = byId('board');
+const tileStates = { hit: 'rätt position', near: 'fel position', miss: 'finns inte' };
+const priority = { miss: 1, near: 2, hit: 3 };
+let play;
+let guess = '';
+let busy = false;
+
+function el(tag, value) {
+  const node = document.createElement(tag);
+  if (value !== undefined) node.textContent = value;
+  return node;
+}
+
+const tiles = Array.from({ length: 30 }, () => {
+  const tile = el('div');
+  tile.className = 'tile';
+  board.append(tile);
+  return tile;
+});
+const keys = new Map();
+
+for (const row of [[...'QWERTYUIOPÅ'], [...'ASDFGHJKLÖÄ'], ['Enter', ...'ZXCVBNM', 'Backspace']]) {
+  const line = el('div');
+  line.className = 'disco-key-row';
+  for (const key of row) {
+    const button = el('button', key === 'Backspace' ? '⌫' : key === 'Enter' ? 'ENTER' : key);
+    button.type = 'button';
+    if (key === 'Enter') button.className = 'disco-enter';
+    if (key === 'Backspace') button.setAttribute('aria-label','Radera');
+    button.addEventListener('click', () => press(key));
+    // Preserve native button activation for keyboard users, without sticky touch focus.
+    button.addEventListener('pointerup', event => { if (event.pointerType === 'touch') button.blur(); });
+    keys.set(key, button);
+    line.append(button);
+  }
+  byId('keyboard').append(line);
+}
+
+function render() {
+  const colors = new Map();
+  for (let i=0; i<30; i++) {
+    const row = Math.floor(i/5);
+    const col = i%5;
+    const value = (play.guesses[row] ?? (row === play.guesses.length ? guess : ''))[col] ?? '';
+    const score = play.results[row]?.[col];
+    const tile = tiles[i];
+    tile.textContent = value.toUpperCase();
+    tile.classList.toggle('has-letter', Boolean(value));
+    tile.dataset.score = score ?? '';
+    if (score) {
+      tile.setAttribute('aria-label', value.toUpperCase()+', '+tileStates[score]);
+      const key = value.toUpperCase();
+      if (priority[score] > (priority[colors.get(key)] ?? 0)) colors.set(key, score);
+    } else tile.removeAttribute('aria-label');
+  }
+  for (const [key, button] of keys) {
+    button.dataset.score = colors.get(key) ?? '';
+    button.disabled = busy || play.done;
+  }
+  byId('word-details').hidden = !play.done;
+}
+
+async function press(key) {
+  if (busy || !play || play.done || panel.open) return;
+  if (key === 'Backspace') guess = guess.slice(0,-1);
+  else if (key === 'Enter') {
+    if (guess.length !== 5) { feedback.textContent = 'Skriv fem bokstäver.'; return; }
+    busy = true;
+    render();
+    try {
+      await api.guess(guess);
+      guess = '';
+      play = await api.myPlay();
+      feedback.textContent = play.done ? (play.won ? 'Snyggt! Du klarade ordet.' : 'Alla sex försök är använda.') : '';
+    } catch (error) { feedback.textContent = error.message === 'Finns inte i ordlistan.'
+      ? error.message : 'Gissningen kunde inte sparas. Försök igen.'; }
+    finally { busy = false; }
+  } else if (guess.length < 5) guess += key.toLocaleLowerCase('sv-SE');
+  render();
+}
+
+document.addEventListener('keydown', event => {
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || panel.open) return;
+  if (event.key === 'Enter' && event.target.closest('button,a')) return;
+  const key = event.key.length === 1 ? event.key.toLocaleUpperCase('sv-SE') : event.key;
+  if (!keys.has(key)) return;
+  event.preventDefault();
+  if (event.key !== 'Enter' || !event.repeat) press(key);
+});
+
+let panelRevision = 0;
+async function show(title, loader, renderBody) {
+  const revision = ++panelRevision;
+  byId('panel-title').textContent = title;
+  content.replaceChildren(el('p','Hämtar…'));
+  if (!panel.open) panel.showModal();
+  try {
+    const data = await loader();
+    if (panel.open && panelRevision === revision) content.replaceChildren(renderBody(data));
+  } catch {
+    if (panel.open && panelRevision === revision) content.replaceChildren(el('p','Kunde inte läsa uppgifterna.'));
+  }
+}
+
+function table(headers, rows) {
+  const table = el('table');
+  const head = table.createTHead().insertRow();
+  for (const label of headers) {
+    const th = el('th', label);
+    th.scope = 'col';
+    head.append(th);
+  }
+  const body = table.createTBody();
+  for (const values of rows) {
+    const tr = body.insertRow();
+    for (const value of values) {
+      const td = tr.insertCell();
+      td.append(value instanceof Node ? value : String(value));
+    }
+  }
+  return table;
+}
+
+function stats(data) {
+  const section = el('section');
+  section.append(el('p', `Spelade ${data.played} · Vinster ${data.wins} · Svit ${data.streak} · Bästa svit ${data.best}`),
+    table(['Försök','Vinster'], data.dist.map((count,i) => [i+1,count])));
+  return section;
+}
+
+byId('close-panel').addEventListener('click', () => panel.close());
+byId('statistics').addEventListener('click', () => show('Din statistik', api.myStats, stats));
+byId('leaderboard').addEventListener('click', () => show('Topplista', api.leaderboard, rows =>
+  table(['Plats','Spelare','Aktuell svit'], rows.map(row => {
+    const name = el('button', row.username);
+    name.type = 'button';
+    name.addEventListener('click', () => show(row.username, () => api.playerStats(row.id), stats));
+    return [row.rank,name,row.streak];
+  }))));
+byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.wordDetails, word => {
+  const section = el('section');
+  section.append(el('h3',word.word),el('p',word.word_class+' · '+word.gloss_en),
+    el('p',word.forms.join(' · ')),el('p',word.example));
+  return section;
+}));
+
+try {
+  const [puzzle, savedPlay] = await Promise.all([api.puzzle(),api.myPlay()]);
+  play = savedPlay;
+  byId('round-description').textContent = puzzle.label;
+  feedback.textContent = play.done ? 'Exempelrundan är avslutad.' : 'Fem bokstäver · Sex försök';
+  render();
+} catch { feedback.textContent = 'Kunde inte öppna Mumla. Ladda om och försök igen.'; }
