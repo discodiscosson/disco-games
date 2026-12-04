@@ -127,6 +127,7 @@
   .career-card { grid-template-rows: auto minmax(0, 1fr); }
   .career-stage-frame { min-height: 0; }
   .career-stage { max-height: 100%; }
+  .career-stage[data-suggestions-open] { touch-action: pinch-zoom; }
   .career-stage, .career-game .disco-suggestions, #filters .filter-content {
     overscroll-behavior-y: none;
   }
