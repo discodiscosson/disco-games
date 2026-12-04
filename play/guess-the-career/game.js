@@ -5,7 +5,10 @@ import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
 import { readCatalog, readProgress } from './read-api.js';
 
-const readOnly = new URLSearchParams(location.search).get('mode') === 'read';
+const mode = new URLSearchParams(location.search).get('mode');
+const readOnly = mode === 'read';
+const live = mode === 'play';
+const real = readOnly || live;
 const leagueNames = new Map([
   ['epl', 'Premier League'], ['laliga', 'La Liga'], ['seriea', 'Serie A'],
   ['bundesliga', 'Bundesliga'], ['ligue1', 'Ligue 1'], ['allsvenskan', 'Allsvenskan']
@@ -30,6 +33,7 @@ let current;
 let active = false;
 let stagedResult = false;
 let advanceTimer;
+let revision = 0;
 let streak = 0;
 let bestStreak = 0;
 let freePlayers = 1;
@@ -68,13 +72,13 @@ answerField.append(resultText);
 function renderProgress() {
   const days = rewardDays % 5 || (rewardDays ? 5 : 0);
   const count = `${completed.size} players found`;
-  byId('metrics').textContent = readOnly
+  byId('metrics').textContent = real && (readOnly || !progress)
     ? progress ? count : progressError ? 'Could not verify your Preview session' : 'Open Preview Profile to see progress'
     : `Streak ${streak} · ${count}`;
-  byId('progress-details').textContent = readOnly && !progress
+  byId('progress-details').textContent = real && !progress
     ? `${players.length} players in the catalog`
     : `${completed.size} / ${players.length} players · Best streak ${bestStreak}`;
-  byId('reward-details').textContent = readOnly && !progress ? ''
+  byId('reward-details').textContent = real && !progress ? ''
     : `${days}/5 reward days · ${freePlayers} free ${freePlayers === 1 ? 'player' : 'players'}`;
 }
 
@@ -112,9 +116,28 @@ function updateMoreIndicator() {
   more.hidden = !lastClub || lastClub.getBoundingClientRect().bottom <= stage.getBoundingClientRect().bottom + 1;
 }
 
-function startNext() {
+async function startNext() {
+  const run = ++revision;
   stopInput();
-  current = pool.next();
+  if (live && !progress?.isCurrent()) {
+    checkSession();
+    renderProgress();
+    return;
+  }
+  const next = pool.next();
+  if (live && next) {
+    byId('open-filters').disabled = true;
+    try {
+      await progress.start(next.id);
+    } catch {
+      if (run === revision) recoverRound();
+      return;
+    }
+    if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
+    byId('open-filters').disabled = false;
+  }
+  byId('open-filters').disabled = false;
+  current = next;
   renderCareer(current);
   keyboard.reset();
   answerField.removeAttribute('data-result');
@@ -155,6 +178,7 @@ function submit(guess) {
     finishRound('timeout', 'Time’s up', true);
     return;
   }
+  if (live) { void submitLive(guess); return; }
   if (!playedToday) {
     rewardDays = 5;
     freePlayers = Math.min(3, freePlayers + 1);
@@ -168,11 +192,81 @@ function submit(guess) {
   } else finishRound('wrong', 'Incorrect', true);
 }
 
+function recoverRound() {
+  stopInput();
+  byId('metrics').textContent = 'Could not confirm the round. Reload to continue.';
+}
+
+async function submitLive(guess) {
+  const run = revision;
+  const target = current;
+  stopInput();
+  byId('open-filters').disabled = true;
+  try {
+    const result = await progress.submit(target.id, guess);
+    if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
+    if (Number.isInteger(result.streak)) streak = result.streak;
+    if (Number.isInteger(result.longest_streak)) bestStreak = result.longest_streak;
+    if (Number.isInteger(result.play_days)) rewardDays = result.play_days;
+    if (Number.isInteger(result.free_players)) freePlayers = result.free_players;
+    switch (result.status) {
+      case 'correct':
+      case 'revealed':
+      case 'already_completed':
+        if (result.status === 'correct') {
+          answerField.dataset.result = 'correct';
+          resultText.textContent = 'Correct';
+        }
+        if (!(await progress.verify(target.id))) throw new Error('Progress not confirmed');
+        if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
+        completed.add(target.id);
+        if (result.status === 'revealed') keyboard.setAnswer(result.display_name ?? '');
+        finishRound('correct', result.status === 'revealed' ? 'Free player' : result.status === 'already_completed' ? 'Already found' : 'Correct');
+        break;
+      case 'wrong':
+        finishRound('wrong', 'Incorrect', true);
+        break;
+      case 'timeout':
+      case 'no_active_round':
+        finishRound('timeout', 'Time’s up', true);
+        break;
+      case 'rate_limited':
+        byId('metrics').textContent = 'Too many guesses. Wait before reloading.';
+        break;
+      default:
+        recoverRound();
+    }
+  } catch {
+    if (run === revision) {
+      if (progress?.isCurrent()) recoverRound();
+      else checkSession();
+    }
+  }
+}
+
+function checkSession() {
+  if (!progress || progress.isCurrent()) return;
+  ++revision;
+  if (live) {
+    stopInput();
+    keyboard.reset();
+    answerField.removeAttribute('data-result');
+    resultText.textContent = '';
+    byId('open-filters').disabled = false;
+  }
+  progress = null;
+  completed.clear();
+  freePlayers = rewardDays = bestStreak = 0;
+  progressError = true;
+  if (filters.open) filters.close();
+  renderProgress();
+}
+
 function rebuildPool() {
   const clubs = [...groups.querySelectorAll('[data-club]:checked')].map(input => input.value);
   const eligible = players.filter(player => (readOnly || !completed.has(player.id)) &&
     (easyMode.checked ? player.easy : clubs.length < 5 || clubs.includes(player.club)));
-  pool = createRoundPool(eligible, { shuffle: readOnly });
+  pool = createRoundPool(eligible, { shuffle: real });
   streak = 0;
   startNext();
 }
@@ -222,7 +316,7 @@ function updateFilters() {
     for (const club of clubs) {
       const team = players.filter(player => player.club === club.value);
       const found = team.filter(player => completed.has(player.id)).length;
-      club.nextElementSibling.textContent = readOnly && !progress ? String(team.length) : `${found}/${team.length}`;
+      club.nextElementSibling.textContent = real && !progress ? String(team.length) : `${found}/${team.length}`;
     }
   }
 }
@@ -254,6 +348,7 @@ byId('apply-filters').addEventListener('click', () => {
 filters.addEventListener('close', queueNext);
 byId('free-player').addEventListener('click', () => {
   if (readOnly || !active || freePlayers === 0 || timer.expired()) return;
+  if (live) { filters.close(); void submitLive(); return; }
   freePlayers--;
   completed.add(current.id);
   filters.close();
@@ -266,11 +361,11 @@ const tableResize = new ResizeObserver(updateMoreIndicator);
 tableResize.observe(stage);
 tableResize.observe(byId('career-table'));
 
-async function openReadOnly() {
-  byId('career-mode').textContent = 'Read only';
-  byId('timer').hidden = true;
-  byId('career-clock').hidden = true;
-  byId('free-player').hidden = true;
+async function openBackend() {
+  byId('career-mode').textContent = readOnly ? 'Read only' : 'Live Preview';
+  byId('timer').hidden = readOnly;
+  byId('career-clock').hidden = readOnly;
+  byId('free-player').hidden = readOnly;
   byId('career-profile').hidden = false;
   byId('open-filters').disabled = true;
   byId('metrics').textContent = 'Reading Career data…';
@@ -292,7 +387,7 @@ async function openReadOnly() {
     .map(p => [p.club, { id: p.club, name: p.clubName }])).values()].sort((a, b) => a.name.localeCompare(b.name))]);
   suggestions = createSuggestions(names);
   try {
-    progress = await readProgress();
+    progress = await readProgress({ play: live });
     if (progress?.isCurrent()) {
       for (const id of progress.ids) completed.add(id);
       ({ freePlayers, rewardDays, bestStreak } = progress);
@@ -300,25 +395,18 @@ async function openReadOnly() {
   } catch {
     progressError = true;
   }
-  const checkSession = () => {
-    if (!progress || progress.isCurrent()) return;
-    progress = null;
-    completed.clear();
-    freePlayers = rewardDays = bestStreak = 0;
-    progressError = true;
-    if (filters.open) filters.close();
-    renderProgress();
-  };
   window.addEventListener('focus', checkSession);
-  window.addEventListener('pageshow', checkSession);
-  byId('browse-career').hidden = false;
-  byId('browse-career').addEventListener('click', startNext);
+  window.addEventListener('pageshow', event => {
+    if (live && event.persisted) location.reload();
+    else checkSession();
+  });
+  if (live) window.addEventListener('pagehide', () => { ++revision; stopInput(); });
   byId('open-filters').disabled = false;
   buildFilters();
   rebuildPool();
 }
 
-if (readOnly) void openReadOnly();
+if (real) void openBackend();
 else {
   buildFilters();
   rebuildPool();
