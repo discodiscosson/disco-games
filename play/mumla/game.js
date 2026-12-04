@@ -67,6 +67,29 @@ function render() {
   byId('word-details').hidden = !play.done;
 }
 
+async function flipRow(row, scores) {
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  await Promise.all(scores.map(async (score, column) => {
+    const tile = tiles[row * 5 + column];
+    if (reducedMotion) {
+      tile.dataset.score = score;
+      return;
+    }
+    await new Promise(resolve => setTimeout(resolve, column * 250));
+    await tile.animate(
+      [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }],
+      { duration: 250, easing: 'ease-in', fill: 'forwards' }
+    ).finished.then(animation => {
+      tile.dataset.score = score;
+      animation.cancel();
+    });
+    await tile.animate(
+      [{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(0deg)' }],
+      { duration: 250, easing: 'ease-out' }
+    ).finished;
+  }));
+}
+
 async function press(key) {
   if (busy || !play || play.done || panel.open) return;
   if (key === 'Backspace') guess = guess.slice(0,-1);
@@ -75,7 +98,9 @@ async function press(key) {
     busy = true;
     render();
     try {
-      await api.guess(guess);
+      const row = play.guesses.length;
+      const response = await api.guess(guess);
+      await flipRow(row, response.result);
       guess = '';
       play = await api.myPlay();
       feedback.textContent = play.done ? (play.won ? 'Snyggt! Du klarade ordet.' : 'Alla sex försök är använda.') : '';
@@ -136,14 +161,23 @@ function stats(data) {
 }
 
 byId('close-panel').addEventListener('click', () => panel.close());
-byId('statistics').addEventListener('click', () => show('Din statistik', api.myStats, stats));
-byId('leaderboard').addEventListener('click', () => show('Topplista', api.leaderboard, rows =>
+byId('profile-menu').addEventListener('click', () => {
+  panelRevision++;
+  byId('panel-title').textContent = 'Profil';
+  content.replaceChildren(byId('profile-options').content.cloneNode(true));
+  panel.showModal();
+});
+content.addEventListener('click', event => {
+  const view = event.target.closest('button[data-view]')?.dataset.view;
+  if (view === 'statistics') show('Din statistik', api.myStats, stats);
+  if (view === 'leaderboard') show('Topplista', api.leaderboard, rows =>
   table(['Plats','Spelare','Aktuell svit'], rows.map(row => {
     const name = el('button', row.username);
     name.type = 'button';
     name.addEventListener('click', () => show(row.username, () => api.playerStats(row.id), stats));
     return [row.rank,name,row.streak];
-  }))));
+  })));
+});
 byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.wordDetails, word => {
   const section = el('section');
   section.append(el('h3',word.word),el('p',word.word_class+' · '+word.gloss_en),
