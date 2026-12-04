@@ -180,8 +180,11 @@ content.addEventListener('click', event => {
 });
 byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.wordDetails, word => {
   const section = el('section');
-  section.append(el('h3',word.word),el('p',word.word_class+' · '+word.gloss_en),
-    el('p',word.forms.join(' · ')),el('p',word.example));
+  section.append(el('h3', word.word));
+  const explanation = word.forklaring_sv || [word.word_class, word.gloss_en].filter(Boolean).join(' · ');
+  if (explanation) section.append(el('p', explanation));
+  if (word.forms?.length) section.append(el('p', word.forms.join(' · ')));
+  if (word.example) section.append(el('p', word.example));
   return section;
 }));
 
