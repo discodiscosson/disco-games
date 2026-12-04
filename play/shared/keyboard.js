@@ -1,7 +1,7 @@
 'use strict';
 
 // The game supplies suggestions and receives the submitted text.
-function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, placeholder = 'Type your answer' }) {
+function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, suggestionLimit = 2, hideEmptySuggestions = false, placeholder = 'Type your answer' }) {
   const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   container.classList.add('disco-keyboard');
   container.innerHTML = `
@@ -9,8 +9,8 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
       <span class="disco-answer-value"></span>
     </div>
     <div class="disco-suggestions" role="group" aria-label="Answer suggestions">
-      <button type="button" data-suggestion="0" disabled aria-hidden="true"></button>
-      <button type="button" data-suggestion="1" disabled aria-hidden="true"></button>
+      ${Array.from({ length: suggestionLimit }, (_, index) =>
+        `<button type="button" data-suggestion="${index}" disabled aria-hidden="true"></button>`).join('')}
     </div>
     <div class="disco-keys" role="group" aria-label="On-screen keyboard">
       ${rows.map((row, index) => `<div class="disco-key-row">
@@ -26,7 +26,8 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
     </div>`;
 
   const answer = container.querySelector('.disco-answer-value');
-  const suggestions = [...container.querySelectorAll('[data-suggestion]')];
+  const suggestionList = container.querySelector('.disco-suggestions');
+  const suggestions = [...suggestionList.querySelectorAll('[data-suggestion]')];
   const keys = [...container.querySelectorAll('[data-key]')];
   const pressEffects = new WeakMap();
   const enter = keys.find(button => button.dataset.key === 'Enter');
@@ -46,10 +47,12 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
     enter.disabled = !enabled || (!value.trim() && !onSkip);
     backspace.disabled = !enabled || !value;
 
+    suggestionList.hidden = hideEmptySuggestions && !matches.length;
     suggestions.forEach((option, index) => {
       const match = matches[index];
       option.textContent = match ?? '';
       option.disabled = !enabled || !match;
+      option.hidden = hideEmptySuggestions && !match;
       option.setAttribute('aria-hidden', String(!match));
       option.classList.toggle('is-selected', index === selected);
     });
@@ -58,7 +61,7 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
   function update(next) {
     value = next;
     selected = -1;
-    matches = enabled && value.trim() ? suggest(value).slice(0, 2) : [];
+    matches = enabled && value.trim() ? suggest(value).slice(0, suggestionLimit) : [];
     render();
   }
 
@@ -117,6 +120,12 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
       const step = key === 'ArrowDown' ? 1 : -1;
       selected = Math.max(0, Math.min(matches.length - 1, selected + step));
       render();
+      const option = suggestions[selected];
+      const list = option.parentElement;
+      const optionBounds = option.getBoundingClientRect();
+      const listBounds = list.getBoundingClientRect();
+      if (optionBounds.bottom > listBounds.bottom) list.scrollTop += optionBounds.bottom - listBounds.bottom;
+      else if (optionBounds.top < listBounds.top) list.scrollTop += optionBounds.top - listBounds.top;
     } else if (key === 'Escape' && matches.length) {
       event.preventDefault();
       matches = [];
