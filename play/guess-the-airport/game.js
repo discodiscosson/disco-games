@@ -5,12 +5,15 @@ import { normaliseAnswer } from '../shared/suggestions.js';
 import { airports, continents } from './fixtures.js?layout=airport-read-v2';
 import { startReadPreview } from './read-preview.js?layout=airport-runways-v3';
 
-const readOnly = location.protocol === 'https:' &&
+const preview = location.protocol === 'https:' &&
   location.hostname === 'disco-games-git-disco-20-disco8.vercel.app' &&
-  new URLSearchParams(location.search).get('mode') !== 'simulation';
+  location.pathname === '/play/guess-the-airport';
+const mode = new URLSearchParams(location.search).get('mode');
 
-if (readOnly) {
+if (preview && mode === 'read') {
   startReadPreview();
+} else if (preview && mode !== 'simulation') {
+  import('./live-game.js?layout=airport-play-v4').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
