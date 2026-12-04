@@ -33,9 +33,10 @@ for (const row of [[...'QWERTYUIOPÅ'], [...'ASDFGHJKLÖÄ'], ['Enter', ...'ZXCV
     button.type = 'button';
     if (key === 'Enter') button.className = 'disco-enter';
     if (key === 'Backspace') button.setAttribute('aria-label','Radera');
-    button.addEventListener('click', () => press(key));
-    // Preserve native button activation for keyboard users, without sticky touch focus.
-    button.addEventListener('pointerup', event => { if (event.pointerType === 'touch') button.blur(); });
+    button.addEventListener('click', event => {
+      if (event.detail > 0) button.blur();
+      press(key);
+    });
     keys.set(key, button);
     line.append(button);
   }
