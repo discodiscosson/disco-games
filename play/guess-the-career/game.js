@@ -54,6 +54,7 @@ const keyboard = createDiscoKeyboard(keyboardRoot, {
   placeholder: 'Type a player’s name',
   suggestionLimit: 30,
   hideEmptySuggestions: true,
+  suggestionMount: byId('career-suggestions'),
   submitOnSuggestion: !readOnly,
   onSubmit: submit,
   onSkip() {
