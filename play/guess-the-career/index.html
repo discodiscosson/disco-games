@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://hnsldcynysirhrwahaif.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <title>Guess the Career · Disco Games</title>
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
@@ -36,7 +36,11 @@
               <tbody id="career-rows"></tbody>
               <tfoot><tr><th scope="row" colspan="2">Total</th><td id="career-total"></td></tr></tfoot>
             </table>
-            <p id="empty-careers" hidden>No players left in this selection. Try another filter.</p>
+            <div id="career-entry" hidden>
+            <a class="button" href="/mobile-shell#profile">Open Profile</a>
+            <button type="button" class="button primary" id="start-career-guest">Play as guest</button>
+          </div>
+          <p id="empty-careers" hidden>No players left in this selection. Try another filter.</p>
           </div>
         </div>
         <span class="career-more" id="career-more" aria-hidden="true" hidden></span>
@@ -63,6 +67,11 @@
       <button class="button" id="reset-filters" type="button">Show all</button>
       <button class="button primary" id="apply-filters" type="button">Done</button>
     </footer>
+  </dialog>
+  <dialog id="career-guest-check" aria-labelledby="career-guest-title">
+    <h2 id="career-guest-title">Verify to play as a guest</h2>
+    <div id="career-turnstile"></div>
+    <button class="button" id="cancel-career-guest" type="button">Cancel</button>
   </dialog>
 </body>
 </html>

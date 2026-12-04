@@ -3,7 +3,9 @@ import { createRoundTimer } from '../shared/timer.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
-import { readCatalog, readProgress } from './read-api.js';
+import { createGuest, hasSession, readCatalog, readProgress } from './read-api.js';
+
+import { guestChallenge } from '../flag-quiz/turnstile.js';
 
 const mode = new URLSearchParams(location.search).get('mode');
 const readOnly = mode === 'read';
@@ -25,6 +27,9 @@ const easyMode = byId('easy-mode');
 const stage = byId('career-stage');
 const more = byId('career-more');
 const rows = byId('career-rows');
+const guestDialog = byId('career-guest-check');
+const entry = byId('career-entry');
+const guestButton = byId('start-career-guest');
 const completed = new Set();
 let suggestions = createSuggestions(players.map(player => player.name));
 
@@ -258,6 +263,7 @@ function checkSession() {
   completed.clear();
   freePlayers = rewardDays = bestStreak = 0;
   progressError = true;
+  if (live) showEntry();
   if (filters.open) filters.close();
   renderProgress();
 }
@@ -361,6 +367,28 @@ const tableResize = new ResizeObserver(updateMoreIndicator);
 tableResize.observe(stage);
 tableResize.observe(byId('career-table'));
 
+function showEntry() {
+  byId('career-table').hidden = true;
+  byId('empty-careers').hidden = true;
+  entry.hidden = false;
+  guestButton.hidden = hasSession();
+}
+
+if (live) {
+  byId('cancel-career-guest').addEventListener('click', () => guestDialog.close());
+  guestButton.addEventListener('click', async () => {
+    if (guestButton.disabled || hasSession()) return;
+    guestButton.disabled = true;
+    try {
+      await createGuest(await guestChallenge(guestDialog, byId('career-turnstile')));
+      location.reload();
+    } catch {
+      byId('metrics').textContent = 'Guest verification could not finish. Try again or open Profile.';
+      guestButton.disabled = false;
+    }
+  });
+}
+
 async function openBackend() {
   byId('career-mode').textContent = readOnly ? 'Read only' : 'Live Preview';
   byId('timer').hidden = readOnly;
@@ -403,6 +431,11 @@ async function openBackend() {
   if (live) window.addEventListener('pagehide', () => { ++revision; stopInput(); });
   byId('open-filters').disabled = false;
   buildFilters();
+  if (live && !progress) {
+    showEntry();
+    renderProgress();
+    return;
+  }
   rebuildPool();
 }
 

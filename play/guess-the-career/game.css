@@ -86,3 +86,6 @@
 @media (max-height: 680px) {
   .career-game { --career-height: clamp(150px, calc(100dvh - 393px), 350px); }
 }
+
+#career-entry { display: flex; justify-content: center; gap: 8px; padding: 8px; }
+#career-entry a { display: inline-flex; align-items: center; text-decoration: none; }
