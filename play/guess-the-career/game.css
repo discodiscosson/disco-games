@@ -7,9 +7,16 @@
 .career-game #timer::-webkit-progress-value { background: #6a8300; }
 .career-game #timer::-moz-progress-bar { background: #6a8300; }
 
-.career-stage-frame { position: relative; }
-.career-stage {
+.career-workspace {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
   height: var(--career-height);
+  min-height: 0;
+  max-height: 100%;
+}
+.career-stage-frame { position: relative; min-height: 0; }
+.career-stage {
+  height: 100%;
   min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -54,14 +61,12 @@
 .career-game .disco-answer { grid-row: 1; }
 .career-game .disco-keys { grid-row: 2; }
 .career-game .disco-suggestions {
-  position: absolute;
-  z-index: 2;
-  inset: auto 0 calc(100% + 4px);
+  margin-top: 4px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: 36px;
   gap: 0;
-  max-height: min(218px, var(--career-height));
+  height: min(218px, calc(var(--career-height) - 48px));
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -71,6 +76,7 @@
   background: white;
 }
 .career-game .disco-suggestions button {
+  visibility: visible;
   padding-inline: 12px;
   overflow: hidden;
   border: 0;
@@ -98,7 +104,7 @@
   .career-game .disco-suggestions {
     grid-auto-rows: 32px;
     /* Leave part of the table reachable even on the shortest screens. */
-    max-height: clamp(32px, calc(var(--career-height) - 54px), 130px);
+    height: clamp(32px, calc(var(--career-height) - 54px), 130px);
   }
 }
 

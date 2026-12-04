@@ -1,7 +1,7 @@
 'use strict';
 
 // The game supplies suggestions and receives the submitted text.
-function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, suggestionLimit = 2, hideEmptySuggestions = false, placeholder = 'Type your answer' }) {
+function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, suggestionLimit = 2, hideEmptySuggestions = false, suggestionMount, placeholder = 'Type your answer' }) {
   const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   container.classList.add('disco-keyboard');
   container.innerHTML = `
@@ -28,6 +28,7 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
   const answer = container.querySelector('.disco-answer-value');
   const suggestionList = container.querySelector('.disco-suggestions');
   const suggestions = [...suggestionList.querySelectorAll('[data-suggestion]')];
+  if (suggestionMount) suggestionMount.append(suggestionList);
   const keys = [...container.querySelectorAll('[data-key]')];
   const pressEffects = new WeakMap();
   const enter = keys.find(button => button.dataset.key === 'Enter');
@@ -93,16 +94,18 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
     }
   }
 
-  container.addEventListener('click', event => {
+  function clickKey(event) {
     const button = event.target.closest('button');
-    if (!enabled || !button || !container.contains(button)) return;
+    if (!enabled || !button || !(container.contains(button) || suggestionList.contains(button))) return;
     if (event.detail > 0) button.blur();
     if (button.hasAttribute('data-suggestion')) choose(Number(button.dataset.suggestion));
     else if (button.hasAttribute('data-key')) {
       const key = button.dataset.key;
       press(key.length === 1 ? key.toLocaleLowerCase('en') : key);
     }
-  });
+  }
+  container.addEventListener('click', clickKey);
+  if (suggestionMount) suggestionList.addEventListener('click', clickKey);
 
   function keydown(event) {
     if (!enabled || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -156,6 +159,8 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
     },
     destroy() {
       document.removeEventListener('keydown', keydown);
+      container.removeEventListener('click', clickKey);
+      if (suggestionMount) suggestionList.remove();
       container.replaceChildren();
     }
   };

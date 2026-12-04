@@ -1,4 +1,4 @@
-import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createDiscoKeyboard } from '../shared/keyboard.js?layout=career-flow';
 import { createRoundTimer } from '../shared/timer.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
@@ -54,6 +54,7 @@ const keyboard = createDiscoKeyboard(keyboardRoot, {
   placeholder: 'Type a player’s name',
   suggestionLimit: 30,
   hideEmptySuggestions: true,
+  suggestionMount: byId('career-suggestions'),
   submitOnSuggestion: !readOnly,
   onSubmit: submit,
   onSkip() {
