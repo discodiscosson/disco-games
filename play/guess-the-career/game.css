@@ -10,8 +10,10 @@
 .career-stage {
   height: var(--career-height);
   min-width: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
 }
 .career-more {
   position: absolute;
@@ -61,8 +63,10 @@
   gap: 0;
   max-height: min(218px, var(--career-height));
   min-height: 0;
-  overflow: auto;
-  overscroll-behavior: contain;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y pinch-zoom;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: white;
@@ -89,3 +93,12 @@
 
 #career-entry { display: flex; justify-content: center; gap: 8px; padding: 8px; }
 #career-entry a { display: inline-flex; align-items: center; text-decoration: none; }
+
+
+@media (pointer: coarse), (max-width: 520px) {
+  .career-game .disco-suggestions {
+    grid-auto-rows: 32px;
+    /* Leave part of the table reachable even on the shortest screens. */
+    max-height: min(130px, calc(var(--career-height) - 54px));
+  }
+}
