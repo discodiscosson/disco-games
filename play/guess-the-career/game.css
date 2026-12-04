@@ -76,6 +76,7 @@
   background: white;
 }
 .career-game .disco-suggestions button {
+  visibility: visible;
   padding-inline: 12px;
   overflow: hidden;
   border: 0;

@@ -1,4 +1,4 @@
-import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createDiscoKeyboard } from '../shared/keyboard.js?layout=career-flow';
 import { createRoundTimer } from '../shared/timer.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
