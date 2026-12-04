@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Guess the Airport · Disco Games</title>
+  <link rel="stylesheet" href="/play/shared/keyboard.css">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css">
+  <link rel="stylesheet" href="/play/guess-the-career/game.css?layout=career-flow">
+  <link rel="stylesheet" href="/play/guess-the-airport/game.css?layout=airport-flow-v1">
+  <script type="module" src="/play/guess-the-airport/game.js?layout=airport-flow-v1"></script>
+</head>
+<body>
+  <main class="game career-game airport-game">
+    <header class="game-header">
+      <a class="button back" href="/mobile-shell#games" aria-label="Back to Disco Games">
+        <span class="back-chevron" aria-hidden="true"></span>Games
+      </a>
+      <span class="mode-label" id="airport-mode">Simulated</span>
+      <button class="button" id="open-filters" type="button" aria-haspopup="dialog">Filters</button>
+    </header>
+    <div class="game-title"><h1>Guess the Airport</h1></div>
+    <p class="metrics" id="metrics"></p>
+    <section class="flag-card career-card" aria-labelledby="question">
+      <div class="flag-meta">
+        <h2 id="question">Which airport is this?</h2>
+        <progress id="timer" max="20" value="0" aria-label="Time remaining"></progress>
+        <div class="timer" id="career-clock"><span id="seconds">0s</span></div>
+      </div>
+      <div class="career-workspace">
+        <div class="airport-image">
+          <canvas id="runways" role="img" aria-label="Airport runway layout"></canvas>
+          <p id="airport-empty" hidden>No airports left in this selection.</p>
+        </div>
+        <div id="airport-suggestions"></div>
+      </div>
+    </section>
+    <div class="answer-area" id="answer-keyboard"></div>
+  </main>
+
+  <dialog id="filters" aria-labelledby="filters-title">
+    <header class="filter-header"><h2 id="filters-title">Filters</h2></header>
+    <div class="filter-content">
+      <fieldset class="filter-group" id="continents"><legend>Continents</legend></fieldset>
+      <section class="career-rewards" aria-labelledby="progress-title">
+        <h3 id="progress-title">Progress and streaks</h3>
+        <p id="progress-details"></p>
+        <p id="streak-badge"></p>
+      </section>
+    </div>
+    <footer class="filter-actions">
+      <button class="button" id="reset-filters" type="button">Show all</button>
+      <button class="button primary" id="apply-filters" type="button">Done</button>
+    </footer>
+  </dialog>
+</body>
+</html>
