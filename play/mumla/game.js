@@ -1,4 +1,4 @@
-import { api, guestControls, hasSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=3';
+import { api, guestControls, hasSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=4';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -75,23 +75,24 @@ async function flipRow(row, scores) {
       tile.dataset.score = score;
       return;
     }
-    await new Promise(resolve => setTimeout(resolve, column * 250));
+    await new Promise(resolve => setTimeout(resolve, column * 450));
     await tile.animate(
       [{ transform: 'rotateX(0deg)' }, { transform: 'rotateX(90deg)' }],
-      { duration: 250, easing: 'ease-in', fill: 'forwards' }
+      { duration: 350, easing: 'ease-in', fill: 'forwards' }
     ).finished.then(animation => {
       tile.dataset.score = score;
       animation.cancel();
     });
     await tile.animate(
       [{ transform: 'rotateX(-90deg)' }, { transform: 'rotateX(0deg)' }],
-      { duration: 250, easing: 'ease-out' }
+      { duration: 350, easing: 'ease-out' }
     ).finished;
   }));
 }
 
 async function press(key) {
   if (busy || !play || play.done || panel.open) return;
+  let showWinner = false;
   if (key === 'Backspace') guess = guess.slice(0,-1);
   else if (key === 'Enter') {
     if (guess.length !== 5) { feedback.textContent = 'Skriv fem bokstäver.'; return; }
@@ -103,12 +104,14 @@ async function press(key) {
       await flipRow(row, response.result);
       guess = '';
       play = await api.myPlay();
+      showWinner = play.done && play.won;
       feedback.textContent = play.done ? (play.won ? 'Snyggt! Du klarade ordet.' : 'Alla sex försök är använda.') : '';
     } catch (error) { feedback.textContent = error.message === 'Finns inte i ordlistan.'
       ? error.message : 'Gissningen kunde inte sparas. Försök igen.'; }
     finally { busy = false; }
   } else if (guess.length < 5) guess += key.toLocaleLowerCase('sv-SE');
   render();
+  if (showWinner) showWordDetails();
 }
 
 document.addEventListener('keydown', event => {
@@ -196,15 +199,45 @@ content.addEventListener('click', async event => {
     return [row.rank,name,row.streak];
   })));
 });
-byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.wordDetails, word => {
-  const section = el('section');
-  section.append(el('h3', word.word));
-  const explanation = word.forklaring_sv || [word.word_class, word.gloss_en].filter(Boolean).join(' · ');
-  if (explanation) section.append(el('p', explanation));
-  if (word.forms?.length) section.append(el('p', word.forms.join(' · ')));
-  if (word.example) section.append(el('p', word.example));
-  return section;
-}));
+const nounForms = ['Obestämd singular', 'Bestämd singular', 'Obestämd plural', 'Bestämd plural'];
+const grammar = new Map([
+  ['n-en', ['Substantiv · en-ord', nounForms]],
+  ['n-ett', ['Substantiv · ett-ord', nounForms]],
+  ['n-pl', ['Substantiv · plural', nounForms]],
+  ['v', ['Verb', ['Infinitiv', 'Presens', 'Preteritum', 'Supinum', 'Imperativ']]],
+  ['adj', ['Adjektiv', ['Grundform (en)', 'Grundform (ett)', 'Plural och bestämd form', 'Komparativ', 'Superlativ']]],
+  ['adv', ['Adverb', ['Grundform', 'Komparativ', 'Superlativ']]],
+  ['substantiv', ['Substantiv', nounForms]],
+  ['verb', ['Verb', ['Infinitiv', 'Presens', 'Preteritum', 'Supinum', 'Imperativ']]],
+  ['adjektiv', ['Adjektiv', ['Grundform (en)', 'Grundform (ett)', 'Plural och bestämd form', 'Komparativ', 'Superlativ']]],
+  ['adverb', ['Adverb', ['Grundform', 'Komparativ', 'Superlativ']]]
+]);
+
+const cleanDetail = value => typeof value === 'string' && !/^[-–—]+$/.test(value.trim()) ? value.trim() : '';
+
+function showWordDetails() {
+  return show('Lär dig ordet', api.wordDetails, word => {
+    const section = el('section');
+    section.className = 'word-details';
+    section.append(el('h3', word.word));
+    const [wordClass, labels] = grammar.get(word.word_class) ?? ['', []];
+    if (wordClass) section.append(el('p', wordClass));
+    const definition = cleanDetail(word.forklaring_sv);
+    if (definition) section.append(el('p', definition));
+
+    const forms = el('dl');
+    labels.forEach((label, index) => {
+      const value = cleanDetail(word.forms?.[index]);
+      if (value) forms.append(el('dt', label), el('dd', value));
+    });
+    if (forms.childElementCount) section.append(el('h4', 'Böjning'), forms);
+
+    const example = cleanDetail(word.example);
+    if (example) section.append(el('h4', 'Exempel'), el('p', example));
+    return section;
+  });
+}
+byId('word-details').addEventListener('click', showWordDetails);
 
 try {
   if (guestControls && !hasSession()) {

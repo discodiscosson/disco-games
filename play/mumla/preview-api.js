@@ -1,5 +1,5 @@
 // Preview fixtures only. Each browser stores its own sample results.
-const sample = { word: 'äpple', gloss_en: 'apple', word_class: 'substantiv', forms: ['äpple', 'äpplet', 'äpplen', 'äpplena'], example: 'Jag äter ett äpple.' };
+const sample = { word: 'äpple', gloss_en: 'apple', word_class: 'n-ett', forklaring_sv: 'En rund frukt med tunt skal och fast fruktkött.', forms: ['äpple', 'äpplet', 'äpplen', 'äpplena'], example: 'Jag äter ett äpple.' };
 const profiles = [
   { id: 'flora', username: 'Flora', streak: 5, best: 7, wins: 9, played: 11, dist: [0, 1, 2, 3, 2, 1] },
   { id: 'leo', username: 'Leo', streak: 5, best: 6, wins: 8, played: 10, dist: [0, 0, 3, 2, 2, 1] },

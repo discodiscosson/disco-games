@@ -1,6 +1,6 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
-import { api as preview } from './preview-api.js?v=1';
+import { api as preview } from './preview-api.js?v=2';
 
 const production = location.origin === 'https://www.disco.games' && location.pathname === '/play/mumla';
 export const pilot = location.origin === 'https://disco-games-git-disco-20-disco8.vercel.app'

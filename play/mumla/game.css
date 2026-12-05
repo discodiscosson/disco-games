@@ -67,3 +67,24 @@
   .mumla-game .game-title h1 { font-size: clamp(2.1rem, 7.5dvh, 2.8rem); }
   .mumla-game { gap: 5px; }
 }
+
+.word-details { display: grid; gap: 7px; }
+.word-details h3 {
+  width: fit-content;
+  margin: 0;
+  border-radius: 10px;
+  padding: 2px 10px 4px;
+  background: var(--mumla-yellow);
+  font-size: clamp(2rem, 9vw, 3rem);
+  line-height: 1.1;
+}
+.word-details h4 { margin: 7px 0 0; }
+.word-details dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 12px;
+  row-gap: 6px;
+  margin: 0;
+}
+.word-details dt { color: var(--muted); }
+.word-details dd { margin: 0; font-weight: 650; }
