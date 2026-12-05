@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+  <title>Mumla · Disco Games</title>
+  <link rel="stylesheet" href="/play/shared/keyboard.css">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css">
+  <link rel="stylesheet" href="/play/mumla/game.css?v=3">
+  <script type="module" src="/play/mumla/game.js?v=7"></script>
+</head>
+<body>
+  <main class="game mumla-game">
+    <nav class="game-header" aria-label="Spelmeny">
+      <a class="button back" href="/mobile-shell#games"><span class="back-chevron" aria-hidden="true"></span>Spel</a>
+      <button class="button" type="button" id="profile-menu" aria-haspopup="dialog">Profil</button>
+    </nav>
+    <div class="game-title"><h1>Mumla</h1></div>
+    <p class="metrics" id="round-description"></p>
+    <div class="round">
+      <div class="board-slot">
+        <div id="board" class="board" role="group" aria-label="Sex gissningar"></div>
+      </div>
+      <div class="disco-keys mumla-keys" id="keyboard" role="group" aria-label="Svenskt tangentbord"></div>
+      <p class="feedback" id="feedback" role="status"></p>
+    </div>
+    <section class="actions" aria-label="Spelresultat">
+      <button class="button" type="button" id="word-details" hidden>Lär dig ordet</button>
+    </section>
+  </main>
+
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <h2 id="guest-title">Verifiera gästspel</h2>
+    <div id="guest-widget"></div>
+    <button class="button" type="button" id="cancel-guest">Avbryt</button>
+  </dialog>
+  <template id="profile-options">
+    <nav class="profile-options" aria-label="Profilalternativ">
+      <a class="button" href="/mobile-shell#profile">Disco Games-profil</a>
+      <button class="button" type="button" data-view="guest" hidden>Spela som gäst</button>
+      <button class="button" type="button" data-view="statistics">Statistik</button>
+      <button class="button" type="button" data-view="leaderboard">Topplista</button>
+    </nav>
+  </template>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <header class="filter-header"><h2 id="panel-title"></h2></header>
+    <div class="filter-content" id="panel-content"></div>
+    <footer class="filter-actions"><button class="button" type="button" id="close-panel">Stäng</button></footer>
+  </dialog>
+</body>
+</html>
