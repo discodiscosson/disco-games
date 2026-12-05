@@ -8,7 +8,7 @@
   <title>Mumla · Disco Games</title>
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/mumla/game.css?v=7">
+  <link rel="stylesheet" href="/play/mumla/game.css?v=8">
   <script type="module" src="/play/mumla/game.js?v=11"></script>
 </head>
 <body>
@@ -32,10 +32,23 @@
   </main>
 
   <dialog id="welcome" aria-labelledby="welcome-title">
-    <h2 id="welcome-title">Välkommen till Mumla!</h2>
-    <p>Mumla är nu en del av Disco Games. Logga in eller spela som gäst för att börja.</p>
-    <div class="profile-options">
-      <a class="button" href="/?mumla-sign-in=1#profile">Logga in med Google</a>
+    <div class="welcome-tiles" aria-hidden="true">
+      <span>M</span><span>U</span><span>M</span><span>L</span><span>A</span>
+    </div>
+    <h2 id="welcome-title" tabindex="-1" autofocus>Välkommen till Mumla!</h2>
+    <p class="welcome-description">Fem bokstäver. Sex försök. Ett nytt ord varje dag.</p>
+    <p class="welcome-note">Mumla är nu en del av Disco Games</p>
+    <div class="welcome-actions">
+      <a class="button welcome-google" href="/?mumla-sign-in=1#profile">
+        <svg viewBox="0 0 48 48" width="20" height="20" aria-hidden="true" focusable="false">
+          <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/>
+          <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.27 5.48-4.81 7.18l7.73 6C44.38 38.02 46.98 31.87 46.98 24.55z"/>
+          <path fill="#FBBC05" d="M10.53 28.59a14.39 14.39 0 0 1 0-9.18l-7.98-6.19a24.05 24.05 0 0 0 0 21.56z"/>
+          <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.15 1.45-4.92 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/>
+        </svg>
+        <span>Logga in med Google</span>
+      </a>
+      <div class="welcome-divider">eller</div>
       <button class="button" type="button" id="welcome-guest">Spela som gäst</button>
     </div>
     <p id="welcome-feedback" role="status" hidden></p>
