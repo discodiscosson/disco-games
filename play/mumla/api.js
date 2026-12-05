@@ -2,12 +2,23 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 import { api as preview } from './preview-api.js?v=1';
 
-const live = location.origin === 'https://www.disco.games' && location.pathname === '/play/mumla';
+const production = location.origin === 'https://www.disco.games' && location.pathname === '/play/mumla';
+export const pilot = location.origin === 'https://disco-games-git-disco-20-disco8.vercel.app'
+  && location.pathname === '/play/mumla'
+  && new URLSearchParams(location.search).get('mode') === 'pilot';
+const live = production || pilot;
 export const guestControls = live;
-const claimKey = 'disco-mumla-guest-claim-v1';
+const claimKey = pilot ? 'disco-mumla-pilot-claim' : 'disco-mumla-guest-claim-v1';
+const pilotGuestKey = 'disco-mumla-pilot-guest';
+const previewGoogleKey = 'disco-preview-google-auth-v1';
 const sessionKey = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
 
 function readSession() {
+  if (pilot) {
+    try {
+      return JSON.parse(sessionStorage.getItem(previewGoogleKey) || sessionStorage.getItem(pilotGuestKey));
+    } catch { return null; }
+  }
   let encoded = '';
   for (let i=0; i<10; i++) {
     const prefix = `${sessionKey}.${i}=`;
@@ -27,6 +38,11 @@ function storeSession(raw) {
   const expires_at = raw.expires_at ?? Math.floor(Date.now()/1000) + expires_in;
   if (!access_token || !refresh_token || !user?.id || !(expires_at > Date.now()/1000)) throw new Error('Invalid session');
   const encoded = encodeURIComponent(JSON.stringify({access_token,refresh_token,user,expires_in,expires_at,token_type}));
+  if (pilot) {
+    if (!user.is_anonymous) throw new Error('Refresh registered session through Profile');
+    sessionStorage.setItem(pilotGuestKey, decodeURIComponent(encoded));
+    return readSession();
+  }
   if (encoded.length > 30000) throw new Error('Session too large');
   for (let i=0; i<10; i++) {
     const name = `${sessionKey}.${i}`;
@@ -53,6 +69,7 @@ async function auth(path, body) {
 async function sessionForRequest() {
   const session = readSession();
   if (!session || session.expires_at > Date.now()/1000+35) return session;
+  if (pilot && !session.user?.is_anonymous) throw new Error('Open Profile to renew your session');
   if (!session.refresh_token || !session.user?.id) throw new Error('Session expired');
   refreshing ??= auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token})
     .then(renewed => {
@@ -73,6 +90,7 @@ export async function playAsGuest(dialog, widget) {
   storeSession(result);
 }
 
+export const pilotAccountId = () => pilot ? readSession()?.user?.id : null;
 export const hasSession = () => Boolean(readSession());
 export const hasGuest = () => Boolean(live && readSession()?.user?.is_anonymous);
 export async function prepareGuestClaim() {
@@ -92,7 +110,7 @@ export async function claimGuest() {
 
 export async function redeemLegacyGuest(ticket) {
   const session = await sessionForRequest();
-  if (!live || !session) throw new Error('Current session required');
+  if (!production || !session) throw new Error('Current session required');
   const response = await fetch('/api/mumla-legacy-claim', {
     method:'POST', headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
     body:JSON.stringify({ticket}), cache:'no-store',signal:AbortSignal.timeout(10000)

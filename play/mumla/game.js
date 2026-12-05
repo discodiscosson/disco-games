@@ -1,4 +1,4 @@
-import { api, guestControls, hasSession, hasGuest, playAsGuest, prepareGuestClaim, claimGuest, redeemLegacyGuest } from './api.js?v=2';
+import { api, guestControls, hasSession, hasGuest, playAsGuest, prepareGuestClaim, claimGuest, redeemLegacyGuest, pilot, pilotAccountId } from './api.js?v=3';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -167,7 +167,8 @@ byId('profile-menu').addEventListener('click', () => {
   content.replaceChildren(byId('profile-options').content.cloneNode(true));
   content.querySelector('[data-view="guest"]').hidden = !guestControls || hasSession();
   content.querySelector('[data-view="save-guest"]').hidden = !hasGuest();
-  content.querySelector('[data-view="legacy"]').hidden = !guestControls || !hasSession();
+  content.querySelector('[data-view="legacy"]').hidden = !guestControls || !hasSession() || pilot;
+  if (pilotAccountId()) content.append(el('p', 'Pilotkonto: ' + pilotAccountId()));
   panel.showModal();
 });
 const challenge = byId('guest-check');
@@ -188,7 +189,8 @@ content.addEventListener('click', async event => {
       await prepareGuestClaim();
       const link = el('a','Öppna Disco Games-profilen');
       link.href = '/mobile-shell#profile';
-      content.replaceChildren(el('p','Logga ut gästen, logga in med Google och öppna Mumla i samma flik inom 20 minuter.'),link);
+      const message = pilot ? 'Logga in med Google via profilen. Öppna sedan pilotlänken igen i samma flik inom 20 minuter.' : 'Logga ut gästen, logga in med Google och öppna Mumla i samma flik inom 20 minuter.';
+      content.replaceChildren(el('p',message),link);
     } catch {
       event.target.disabled = false;
       feedback.textContent = 'Gästresultatet kunde inte förberedas. Försök igen.';
@@ -253,4 +255,10 @@ try {
   if (claimFailed) feedback.textContent = 'Gästresultatet kunde inte kopplas automatiskt.';
   render();
   }
-} catch { feedback.textContent = 'Kunde inte öppna Mumla. Ladda om och försök igen.'; }
+} catch {
+  const id = pilotAccountId();
+  if (pilot && id) {
+    feedback.textContent = 'Pilotkontot behöver godkännas. Öppna Profil för att se konto-ID.';
+    for (const button of keys.values()) button.disabled = true;
+  } else feedback.textContent = 'Kunde inte öppna Mumla. Ladda om och försök igen.';
+}
