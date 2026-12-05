@@ -62,7 +62,10 @@ async function auth(path, body) {
     body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',
     signal:AbortSignal.timeout(10000)
   });
-  if (!response.ok) throw new Error('Account request failed');
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({}));
+    throw Object.assign(new Error('Account request failed'), { code: error.error_code, status: response.status });
+  }
   return response.json();
 }
 
@@ -70,7 +73,7 @@ async function sessionForRequest() {
   const session = readSession();
   if (!session || session.expires_at > Date.now()/1000+35) return session;
   if (pilot && !session.user?.is_anonymous) throw new Error('Open Profile to renew your session');
-  if (!session.refresh_token || !session.user?.id) throw new Error('Session expired');
+  if (!session.refresh_token || !session.user?.id) throw Object.assign(new Error('Session expired'), { status: 401 });
   refreshing ??= auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token})
     .then(renewed => {
       if (renewed.user?.id!==session.user.id || readSession()?.access_token!==session.access_token) {
@@ -79,6 +82,35 @@ async function sessionForRequest() {
       return storeSession(renewed);
     }).finally(()=>{refreshing=undefined;});
   return refreshing;
+}
+
+export async function validateSession() {
+  const saved = readSession();
+  if (!saved) return false;
+  let session;
+  try {
+    session = await sessionForRequest();
+    const response = await fetch(new URL('/auth/v1/user', SUPABASE_URL), {
+      headers: { apikey: SUPABASE_ANON_KEY, Authorization: 'Bearer ' + session.access_token },
+      credentials: 'omit', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000)
+    });
+    if (!response.ok) throw Object.assign(new Error('Session check failed'), { status: response.status });
+    if ((await response.json()).id !== session.user?.id) throw new Error('Session user mismatch');
+    return true;
+  } catch (error) {
+    if (error.status !== 401 && !['session_not_found', 'refresh_token_not_found', 'refresh_token_already_used', 'bad_jwt', 'user_not_found'].includes(error.code)) throw error;
+    if (readSession()?.access_token !== (session ?? saved).access_token) throw new Error('Session changed');
+    if (pilot) {
+      sessionStorage.removeItem(previewGoogleKey);
+      sessionStorage.removeItem(pilotGuestKey);
+    } else {
+      localStorage.removeItem(sessionKey);
+      for (let i = 0; i < 10; i++) {
+        document.cookie = `${sessionKey}.${i}=; Path=/; Max-Age=0; SameSite=Lax; Secure; Domain=.disco.games`;
+      }
+    }
+    return false;
+  }
 }
 
 export async function playAsGuest(dialog, widget) {

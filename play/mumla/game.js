@@ -1,4 +1,4 @@
-import { api, guestControls, hasSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=3';
+import { api, guestControls, hasSession, validateSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=5';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -177,16 +177,33 @@ content.addEventListener('click', event => {
 });
 const challenge = byId('guest-check');
 byId('cancel-guest').addEventListener('click', () => challenge.close());
-content.addEventListener('click', async event => {
-  const view = event.target.closest('button[data-view]')?.dataset.view;
-  if (view === 'guest') {
-    event.target.disabled = true;
-    panel.close();
-    try {
-      await playAsGuest(challenge, byId('guest-widget'));
-      location.reload();
-    } catch { feedback.textContent = 'Gästen kunde inte verifieras. Försök igen via Profil.'; }
+const welcome = byId('welcome');
+const welcomeFeedback = byId('welcome-feedback');
+const welcomeGuest = byId('welcome-guest');
+
+async function startGuest(button, dialog) {
+  button.disabled = true;
+  welcomeFeedback.hidden = true;
+  dialog.close();
+  try {
+    await playAsGuest(challenge, byId('guest-widget'));
+    location.reload();
+  } catch {
+    const message = 'Gästen kunde inte verifieras. Försök igen.';
+    if (dialog === welcome) {
+      welcomeFeedback.textContent = message;
+      welcomeFeedback.hidden = false;
+      welcome.showModal();
+    } else feedback.textContent = message;
+  } finally {
+    button.disabled = false;
   }
+}
+welcomeGuest.addEventListener('click', () => startGuest(welcomeGuest, welcome));
+
+content.addEventListener('click', event => {
+  const view = event.target.closest('button[data-view]')?.dataset.view;
+  if (view === 'guest') startGuest(event.target.closest('button'), panel);
   if (view === 'statistics') show('Din statistik', api.myStats, stats);
   if (view === 'leaderboard') show('Topplista', api.leaderboard, rows =>
   table(['Plats','Spelare','Aktuell svit'], rows.map(row => {
@@ -207,9 +224,10 @@ byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.
 }));
 
 try {
-  if (guestControls && !hasSession()) {
+  if (guestControls && !await validateSession()) {
     feedback.textContent = 'Öppna Profil för att spela som gäst eller logga in.';
     for (const button of keys.values()) button.disabled = true;
+    welcome.showModal();
   } else {
   const [puzzle, savedPlay] = await Promise.all([api.puzzle(),api.myPlay()]);
   play = savedPlay;

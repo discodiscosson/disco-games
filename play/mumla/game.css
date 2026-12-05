@@ -67,3 +67,16 @@
   .mumla-game .game-title h1 { font-size: clamp(2.1rem, 7.5dvh, 2.8rem); }
   .mumla-game { gap: 5px; }
 }
+
+#welcome {
+  box-sizing: border-box;
+  width: min(94vw, 420px);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 20px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#welcome h2 { margin: 0; }
+#welcome .button:first-child { background: var(--mumla-yellow); }
+#welcome-feedback { margin-bottom: 0; }

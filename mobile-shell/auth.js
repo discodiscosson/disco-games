@@ -183,7 +183,16 @@ async function loadShellAccount() {
       });
     }
   } finally {
-    if (revision === authRevision) updateShellAuth({ loading: false });
+    if (revision === authRevision) {
+      updateShellAuth({ loading: false });
+      const url = new URL(location.href);
+      if (url.searchParams.get('mumla-sign-in') === '1') {
+        url.searchParams.delete('mumla-sign-in');
+        history.replaceState(null, '', url);
+        if (verified) location.replace('/play/mumla');
+        else if (!shellAuth.error) void signInWithGoogle('/play/mumla');
+      }
+    }
   }
 }
 
@@ -214,7 +223,8 @@ async function completeGoogleReturn() {
     if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
     }
-    updateShellAuth({ notice: 'Signed in with Google.' });
+    if (attempt.returnToMumla === true) location.replace('/play/mumla');
+    else updateShellAuth({ notice: 'Signed in with Google.' });
   } catch {
     updateShellAuth({ notice: 'Google sign-in did not finish. Try again. If you played as a guest, return to that game to check your progress.' });
   }
@@ -254,7 +264,7 @@ async function startShellAuth() {
   }
 }
 
-async function signInWithGoogle() {
+async function signInWithGoogle(returnPath) {
   if (!authClient || shellAuth.busy || shellAuth.loading) return;
   updateShellAuth({ busy: true, error: '', notice: '' });
   try {
@@ -273,7 +283,7 @@ async function signInWithGoogle() {
       throw new Error('Unexpected Google redirect');
     }
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
-      flowId: result.data.flowId, started: Date.now()
+      flowId: result.data.flowId, started: Date.now(), returnToMumla: returnPath === '/play/mumla'
     }));
     location.assign(destination);
   } catch {
