@@ -1,8 +1,7 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
-import { api as preview } from './preview-api.js?v=1';
 
-const production = location.origin === 'https://www.disco.games' && location.pathname === '/play/mumla';
+const production = ['https://www.disco.games', 'https://disco.games'].includes(location.origin);
 export const pilot = location.origin === 'https://disco-games-git-disco-20-disco8.vercel.app'
   && location.pathname === '/play/mumla'
   && new URLSearchParams(location.search).get('mode') === 'pilot';
@@ -184,4 +183,4 @@ const liveApi = {
   playerStats: id => rpc('player_stats', { p_public_id: id })
 };
 
-export const api = live ? liveApi : preview;
+export const api = live ? liveApi : (await import('./preview-api.js?v=1')).api;

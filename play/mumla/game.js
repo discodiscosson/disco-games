@@ -1,4 +1,4 @@
-import { api, guestControls, hasSession, validateSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=5';
+import { api, guestControls, hasSession, validateSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=6';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -90,6 +90,12 @@ async function flipRow(row, scores) {
   }));
 }
 
+function finishedMessage(play) {
+  if (!play.won) return 'Dagens försök är slut. Ett nytt ord väntar imorgon!';
+  const attempts = play.guesses.length;
+  return `Snyggt! Du klarade dagens ord på ${attempts} försök!`;
+}
+
 async function press(key) {
   if (busy || !play || play.done || panel.open) return;
   if (key === 'Backspace') guess = guess.slice(0,-1);
@@ -103,7 +109,7 @@ async function press(key) {
       await flipRow(row, response.result);
       guess = '';
       play = await api.myPlay();
-      feedback.textContent = play.done ? (play.won ? 'Snyggt! Du klarade ordet.' : 'Alla sex försök är använda.') : '';
+      feedback.textContent = play.done ? finishedMessage(play) : '';
     } catch (error) { feedback.textContent = error.message === 'Finns inte i ordlistan.'
       ? error.message : 'Gissningen kunde inte sparas. Försök igen.'; }
     finally { busy = false; }
@@ -267,7 +273,7 @@ try {
   const [puzzle, savedPlay] = await Promise.all([api.puzzle(),api.myPlay()]);
   play = savedPlay;
   byId('round-description').textContent = puzzle.label;
-  feedback.textContent = play.done ? 'Exempelrundan är avslutad.' : 'Fem bokstäver · Sex försök';
+  feedback.textContent = play.done ? finishedMessage(play) : 'Fem bokstäver · Sex försök';
   render();
   }
 } catch {
