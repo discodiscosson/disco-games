@@ -1,4 +1,4 @@
-import { api, guestControls, hasSession, hasGuest, playAsGuest, prepareGuestClaim, claimGuest, redeemLegacyGuest, pilot, pilotAccountId } from './api.js?v=3';
+import { api, guestControls, hasSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=3';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -166,10 +166,14 @@ byId('profile-menu').addEventListener('click', () => {
   byId('panel-title').textContent = 'Profil';
   content.replaceChildren(byId('profile-options').content.cloneNode(true));
   content.querySelector('[data-view="guest"]').hidden = !guestControls || hasSession();
-  content.querySelector('[data-view="save-guest"]').hidden = !hasGuest();
-  content.querySelector('[data-view="legacy"]').hidden = !guestControls || !hasSession() || pilot;
   if (pilotAccountId()) content.append(el('p', 'Pilotkonto: ' + pilotAccountId()));
   panel.showModal();
+});
+content.addEventListener('click', event => {
+  const accountLink = event.target.closest('a[href="/mobile-shell#profile"]');
+  if (accountLink && hasGuest() && !window.confirm(
+    'Kontobyte flyttar inte dina gästresultat. Om du loggar ut kan du förlora åtkomsten till dem. Vill du ändå fortsätta till profilen?'
+  )) event.preventDefault();
 });
 const challenge = byId('guest-check');
 byId('cancel-guest').addEventListener('click', () => challenge.close());
@@ -182,43 +186,6 @@ content.addEventListener('click', async event => {
       await playAsGuest(challenge, byId('guest-widget'));
       location.reload();
     } catch { feedback.textContent = 'Gästen kunde inte verifieras. Försök igen via Profil.'; }
-  }
-  if (view === 'save-guest') {
-    event.target.disabled = true;
-    try {
-      await prepareGuestClaim();
-      const link = el('a','Öppna Disco Games-profilen');
-      link.href = '/mobile-shell#profile';
-      const message = pilot ? 'Logga in med Google via profilen. Öppna sedan pilotlänken igen i samma flik inom 20 minuter.' : 'Logga ut gästen, logga in med Google och öppna Mumla i samma flik inom 20 minuter.';
-      content.replaceChildren(el('p',message),link);
-    } catch {
-      event.target.disabled = false;
-      feedback.textContent = 'Gästresultatet kunde inte förberedas. Försök igen.';
-    }
-  }
-  if (view === 'legacy') {
-    const oldOrigin = 'https://mumla.disco.games';
-    const popup = window.open(oldOrigin + '/guest-transfer', 'mumla-legacy-guest');
-    if (!popup) {
-      feedback.textContent = 'Tillåt popupfönster för att hämta gästhistorik.';
-      return;
-    }
-    const timer = setTimeout(()=>window.removeEventListener('message',onProof),300000);
-    async function onProof(message) {
-      if (message.origin!==oldOrigin || message.source!==popup ||
-          message.data?.type!=='disco-mumla-legacy-proof' ||
-          !/^[A-Za-z0-9_-]{1,512}$/.test(message.data.ticket || '')) return;
-      clearTimeout(timer);
-      window.removeEventListener('message',onProof);
-      try {
-        await redeemLegacyGuest(message.data.ticket);
-        popup.close();
-        location.reload();
-      } catch {
-        feedback.textContent = 'Den gamla gästhistoriken kunde inte kopplas.';
-      }
-    }
-    window.addEventListener('message',onProof);
   }
   if (view === 'statistics') show('Din statistik', api.myStats, stats);
   if (view === 'leaderboard') show('Topplista', api.leaderboard, rows =>
@@ -240,10 +207,6 @@ byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.
 }));
 
 try {
-  let claimFailed = false;
-  if (guestControls && hasSession()) {
-    try { await claimGuest(); } catch { claimFailed = true; }
-  }
   if (guestControls && !hasSession()) {
     feedback.textContent = 'Öppna Profil för att spela som gäst eller logga in.';
     for (const button of keys.values()) button.disabled = true;
@@ -252,7 +215,6 @@ try {
   play = savedPlay;
   byId('round-description').textContent = puzzle.label;
   feedback.textContent = play.done ? 'Exempelrundan är avslutad.' : 'Fem bokstäver · Sex försök';
-  if (claimFailed) feedback.textContent = 'Gästresultatet kunde inte kopplas automatiskt.';
   render();
   }
 } catch {
