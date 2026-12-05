@@ -1,7 +1,10 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js';
 import { api as preview } from './preview-api.js?v=1';
 
 const live = location.origin === 'https://www.disco.games' && location.pathname === '/play/mumla';
+export const guestControls = live;
+const claimKey = 'disco-mumla-guest-claim-v1';
 const sessionKey = 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
 
 function readSession() {
@@ -14,13 +17,92 @@ function readSession() {
   }
   try {
     const session = JSON.parse(encoded ? decodeURIComponent(encoded) : localStorage.getItem(sessionKey));
-    return session?.expires_at > Date.now()/1000 ? session : null;
+    return session?.access_token ? session : null;
   } catch { return null; }
+}
+
+let refreshing;
+function storeSession(raw) {
+  const { access_token, refresh_token, user, expires_in, token_type } = raw;
+  const expires_at = raw.expires_at ?? Math.floor(Date.now()/1000) + expires_in;
+  if (!access_token || !refresh_token || !user?.id || !(expires_at > Date.now()/1000)) throw new Error('Invalid session');
+  const encoded = encodeURIComponent(JSON.stringify({access_token,refresh_token,user,expires_in,expires_at,token_type}));
+  if (encoded.length > 30000) throw new Error('Session too large');
+  for (let i=0; i<10; i++) {
+    const name = `${sessionKey}.${i}`;
+    const part = encoded.slice(i*3000,(i+1)*3000);
+    if (part || document.cookie.split('; ').some(item => item.startsWith(name+'='))) {
+      document.cookie = `${name}=${part}; Path=/; Max-Age=${part ? 34560000 : 0}; SameSite=Lax; Secure; Domain=.disco.games`;
+    }
+  }
+  if (readSession()?.access_token !== access_token) throw new Error('Session storage unavailable');
+  localStorage.removeItem(sessionKey);
+  return readSession();
+}
+
+async function auth(path, body) {
+  const response = await fetch(new URL('/auth/v1/'+path,SUPABASE_URL),{
+    method:'POST', headers:{apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'},
+    body:JSON.stringify(body),credentials:'omit',redirect:'error',cache:'no-store',
+    signal:AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error('Account request failed');
+  return response.json();
+}
+
+async function sessionForRequest() {
+  const session = readSession();
+  if (!session || session.expires_at > Date.now()/1000+35) return session;
+  if (!session.refresh_token || !session.user?.id) throw new Error('Session expired');
+  refreshing ??= auth('token?grant_type=refresh_token',{refresh_token:session.refresh_token})
+    .then(renewed => {
+      if (renewed.user?.id!==session.user.id || readSession()?.access_token!==session.access_token) {
+        throw new Error('Session changed');
+      }
+      return storeSession(renewed);
+    }).finally(()=>{refreshing=undefined;});
+  return refreshing;
+}
+
+export async function playAsGuest(dialog, widget) {
+  if (!live || readSession()) throw new Error('Session already available');
+  const token = await guestChallenge(dialog,widget);
+  if (!token || readSession()) throw new Error('Guest verification unavailable');
+  const result = await auth('signup',{gotrue_meta_security:{captcha_token:token}});
+  if (!result.user?.is_anonymous || readSession()) throw new Error('Expected anonymous session');
+  storeSession(result);
+}
+
+export const hasSession = () => Boolean(readSession());
+export const hasGuest = () => Boolean(live && readSession()?.user?.is_anonymous);
+export async function prepareGuestClaim() {
+  if (!hasGuest()) throw new Error('Guest session required');
+  const bytes = crypto.getRandomValues(new Uint8Array(32));
+  const token = Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
+  await rpc('prepare_guest_claim',{p_token:token},true);
+  sessionStorage.setItem(claimKey,token);
+}
+export async function claimGuest() {
+  const token = sessionStorage.getItem(claimKey);
+  if (!live || !token || !readSession() || hasGuest()) return false;
+  await rpc('claim_guest',{p_token:token},true);
+  sessionStorage.removeItem(claimKey);
+  return true;
+}
+
+export async function redeemLegacyGuest(ticket) {
+  const session = await sessionForRequest();
+  if (!live || !session) throw new Error('Current session required');
+  const response = await fetch('/api/mumla-legacy-claim', {
+    method:'POST', headers:{Authorization:'Bearer '+session.access_token,'Content-Type':'application/json'},
+    body:JSON.stringify({ticket}), cache:'no-store',signal:AbortSignal.timeout(10000)
+  });
+  if (!response.ok) throw new Error('Legacy history unavailable');
 }
 
 let day;
 async function rpc(name, args = {}, personal = false) {
-  const session = readSession();
+  const session = await sessionForRequest();
   if (personal && !session?.access_token) throw new Error('Sign in required');
   const headers = { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
   if (session?.access_token) headers.Authorization = 'Bearer ' + session.access_token;

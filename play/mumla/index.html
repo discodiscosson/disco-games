@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; font-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <title>Mumla · Disco Games</title>
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/mumla/game.css?v=3">
-  <script type="module" src="/play/mumla/game.js?v=4"></script>
+  <script type="module" src="/play/mumla/game.js?v=5"></script>
 </head>
 <body>
   <main class="game mumla-game">
@@ -31,9 +31,17 @@
     </section>
   </main>
 
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <h2 id="guest-title">Verifiera gästspel</h2>
+    <div id="guest-widget"></div>
+    <button class="button" type="button" id="cancel-guest">Avbryt</button>
+  </dialog>
   <template id="profile-options">
     <nav class="profile-options" aria-label="Profilalternativ">
       <a class="button" href="/mobile-shell#profile">Disco Games-profil</a>
+      <button class="button" type="button" data-view="guest" hidden>Spela som gäst</button>
+      <button class="button" type="button" data-view="save-guest" hidden>Spara gästresultat med Google</button>
+      <button class="button" type="button" data-view="legacy" hidden>Hämta gammal gästhistorik</button>
       <button class="button" type="button" data-view="statistics">Statistik</button>
       <button class="button" type="button" data-view="leaderboard">Topplista</button>
     </nav>

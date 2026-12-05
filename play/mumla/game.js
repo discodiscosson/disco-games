@@ -1,4 +1,4 @@
-import { api } from './api.js?v=1';
+import { api, guestControls, hasSession, hasGuest, playAsGuest, prepareGuestClaim, claimGuest, redeemLegacyGuest } from './api.js?v=2';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -165,10 +165,59 @@ byId('profile-menu').addEventListener('click', () => {
   panelRevision++;
   byId('panel-title').textContent = 'Profil';
   content.replaceChildren(byId('profile-options').content.cloneNode(true));
+  content.querySelector('[data-view="guest"]').hidden = !guestControls || hasSession();
+  content.querySelector('[data-view="save-guest"]').hidden = !hasGuest();
+  content.querySelector('[data-view="legacy"]').hidden = !guestControls || !hasSession();
   panel.showModal();
 });
-content.addEventListener('click', event => {
+const challenge = byId('guest-check');
+byId('cancel-guest').addEventListener('click', () => challenge.close());
+content.addEventListener('click', async event => {
   const view = event.target.closest('button[data-view]')?.dataset.view;
+  if (view === 'guest') {
+    event.target.disabled = true;
+    panel.close();
+    try {
+      await playAsGuest(challenge, byId('guest-widget'));
+      location.reload();
+    } catch { feedback.textContent = 'Gästen kunde inte verifieras. Försök igen via Profil.'; }
+  }
+  if (view === 'save-guest') {
+    event.target.disabled = true;
+    try {
+      await prepareGuestClaim();
+      const link = el('a','Öppna Disco Games-profilen');
+      link.href = '/mobile-shell#profile';
+      content.replaceChildren(el('p','Logga ut gästen, logga in med Google och öppna Mumla i samma flik inom 20 minuter.'),link);
+    } catch {
+      event.target.disabled = false;
+      feedback.textContent = 'Gästresultatet kunde inte förberedas. Försök igen.';
+    }
+  }
+  if (view === 'legacy') {
+    const oldOrigin = 'https://mumla.disco.games';
+    const popup = window.open(oldOrigin + '/guest-transfer', 'mumla-legacy-guest');
+    if (!popup) {
+      feedback.textContent = 'Tillåt popupfönster för att hämta gästhistorik.';
+      return;
+    }
+    const timer = setTimeout(()=>window.removeEventListener('message',onProof),300000);
+    async function onProof(message) {
+      if (message.origin!==oldOrigin || message.source!==popup ||
+          message.data?.type!=='disco-mumla-legacy-proof' ||
+          !/^[A-Za-z0-9_-]{1,512}$/.test(message.data.ticket || '')) return;
+      clearTimeout(timer);
+      window.removeEventListener('message',onProof);
+      try {
+        await redeemLegacyGuest(message.data.ticket);
+        popup.close();
+        location.reload();
+      } catch {
+        feedback.textContent = 'Den gamla gästhistoriken kunde inte kopplas.';
+      }
+    }
+    window.addEventListener('message',onProof);
+  }
   if (view === 'statistics') show('Din statistik', api.myStats, stats);
   if (view === 'leaderboard') show('Topplista', api.leaderboard, rows =>
   table(['Plats','Spelare','Aktuell svit'], rows.map(row => {
@@ -189,9 +238,19 @@ byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.
 }));
 
 try {
+  let claimFailed = false;
+  if (guestControls && hasSession()) {
+    try { await claimGuest(); } catch { claimFailed = true; }
+  }
+  if (guestControls && !hasSession()) {
+    feedback.textContent = 'Öppna Profil för att spela som gäst eller logga in.';
+    for (const button of keys.values()) button.disabled = true;
+  } else {
   const [puzzle, savedPlay] = await Promise.all([api.puzzle(),api.myPlay()]);
   play = savedPlay;
   byId('round-description').textContent = puzzle.label;
   feedback.textContent = play.done ? 'Exempelrundan är avslutad.' : 'Fem bokstäver · Sex försök';
+  if (claimFailed) feedback.textContent = 'Gästresultatet kunde inte kopplas automatiskt.';
   render();
+  }
 } catch { feedback.textContent = 'Kunde inte öppna Mumla. Ladda om och försök igen.'; }
