@@ -158,8 +158,43 @@ function table(headers, rows) {
 
 function stats(data) {
   const section = el('section');
-  section.append(el('p', `Spelade ${data.played} · Vinster ${data.wins} · Svit ${data.streak} · Bästa svit ${data.best}`),
-    table(['Försök','Vinster'], data.dist.map((count,i) => [i+1,count])));
+  section.className = 'mumla-stats';
+  const metrics = el('dl');
+  metrics.className = 'stats-metrics';
+  const winRate = data.played ? Math.round(100 * data.wins / data.played) : 0;
+  for (const [label, value] of [
+    ['Spelade rundor', data.played], ['Vinstprocent', `${winRate} %`],
+    ['Aktuell svit', data.streak], ['Bästa svit', data.best]
+  ]) {
+    const metric = el('div');
+    metric.append(el('dt', label), el('dd', String(value)));
+    metrics.append(metric);
+  }
+
+  const heading = el('h3', 'Gissningsfördelning');
+  heading.id = 'stats-distribution-title';
+  const chart = el('ol');
+  chart.className = 'stats-distribution';
+  chart.setAttribute('role', 'list');
+  chart.setAttribute('aria-labelledby', heading.id);
+  const maxWins = Math.max(0, ...data.dist);
+  for (const [index, count] of data.dist.entries()) {
+    const row = el('li');
+    const attempt = el('span', String(index + 1));
+    const bar = el('span', String(count));
+    row.setAttribute('aria-label', `Försök ${index + 1}: ${count} vinster`);
+    attempt.setAttribute('aria-hidden', 'true');
+    bar.setAttribute('aria-hidden', 'true');
+    bar.className = 'stats-bar';
+    if (count > 0 && count === maxWins) bar.classList.add('is-peak');
+    if (count === 0) bar.classList.add('is-empty');
+    bar.style.setProperty('--bar-width', maxWins ? `${100 * count / maxWins}%` : '0%');
+    const track = el('span');
+    track.append(bar);
+    row.append(attempt, track);
+    chart.append(row);
+  }
+  section.append(metrics, heading, chart);
   return section;
 }
 
