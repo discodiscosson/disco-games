@@ -40,6 +40,7 @@ function profilePage(graphic) {
     <div class="profile-policy-links">
       <a class="inline-link" href="/privacy">Privacy policy</a>
       <a class="inline-link" href="/terms">Terms of service</a>
+      <a class="inline-link" href="/credits">Credits &amp; Licenses</a>
       <a class="inline-link" href="/privacy#account-deletion">Delete an account</a>
     </div>
     <dialog class="profile-panel" aria-labelledby="profile-panel-title">
@@ -55,6 +56,7 @@ function profilePage(graphic) {
             <li><a href="mailto:info@disco.games?subject=Disco%20Games%20feedback">Send feedback <span aria-hidden="true">↗</span></a></li>
             <li><a href="/privacy">Privacy policy <span aria-hidden="true">↗</span></a></li>
             <li><a href="/terms">Terms of service <span aria-hidden="true">↗</span></a></li>
+            <li><a href="/credits">Credits &amp; Licenses <span aria-hidden="true">↗</span></a></li>
             <li><a href="/privacy#account-deletion">Delete an account <span aria-hidden="true">↗</span></a></li>
           </ul>
         </section>

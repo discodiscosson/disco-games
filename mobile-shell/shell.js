@@ -39,7 +39,8 @@ function home() {
     <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">All games</h2>${gameList(games)}</section>
     <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
       <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy policy</a>
-      <a class="inline-link" href="/terms">Terms of service</a></footer>`;
+      <a class="inline-link" href="/terms">Terms of service</a>
+      <a class="inline-link" href="/credits">Credits &amp; Licenses</a></footer>`;
 }
 
 function subcategoryNavigation(category, items, selected) {

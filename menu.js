@@ -85,6 +85,12 @@
         '<ul class="dgm-list">' + itemHtml(HOME) + '</ul>' +
         '<p class="dgm-label">Games</p>' +
         '<ul class="dgm-list">' + GAMES.map(itemHtml).join('') + '</ul>' +
+        '<p class="dgm-label">Legal</p>' +
+        '<ul class="dgm-list">' +
+          '<li><a class="dgm-link" href="https://www.disco.games/terms">Terms of Service</a></li>' +
+          '<li><a class="dgm-link" href="https://www.disco.games/privacy">Privacy Policy</a></li>' +
+          '<li><a class="dgm-link" href="https://www.disco.games/credits">Credits &amp; Licenses</a></li>' +
+        '</ul>' +
       '</div>' +
     '</nav>';
   document.body.appendChild(root);
