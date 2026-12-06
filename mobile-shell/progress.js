@@ -37,7 +37,7 @@ async function careerStreak(client, userId, signal) {
 function progressMarkup(graphic) {
   return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
     <h2 id="progress-title">Game stats</h2>
-    <ul class="profile-stats">${['career', 'flag', 'airport'].map(id => {
+    <ul class="profile-stats">${['career', 'flag', 'airport', 'war'].filter(id => games.some(game => game.id === id)).map(id => {
       const game = games.find(item => item.id === id);
       return `<li class="profile-stat-card ${game.category}">
         <div class="profile-stat-heading">${graphic(game.art, 'sticker')}<h3>${game.name}</h3></div>
@@ -65,6 +65,13 @@ function loadProfileProgress(onlyGame) {
       const data = await progressRPC(privateClient, 'ap_my_progress', signal);
       if (!Array.isArray(data.completed)) throw new Error('Progress unavailable');
       return { count: new Set(data.completed.filter(id => id != null)).size, streak: progressCount(data.longest_streak) };
+    }],
+    war: ['Wars identified', async () => {
+      const data = await progressRPC(privateClient, 'gw_my_progress', signal);
+      const count = progressCount(data.completed);
+      const streak = progressCount(data.best_streak);
+      if (count === null || streak === null) throw new Error('Progress unavailable');
+      return { count, streak };
     }]
   };
 

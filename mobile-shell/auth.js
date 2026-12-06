@@ -97,7 +97,7 @@ async function readOnlyShellFetch(input, init = {}) {
   const readRPC = [
     '/rest/v1/rpc/get_leaderboard', '/rest/v1/rpc/get_flag_leaderboard',
     '/rest/v1/rpc/ap_get_leaderboard', '/rest/v1/rpc/get_my_flag_rewards',
-    '/rest/v1/rpc/ap_my_progress', '/rest/v1/rpc/gw_get_leaderboard'
+    '/rest/v1/rpc/ap_my_progress', '/rest/v1/rpc/gw_get_leaderboard', '/rest/v1/rpc/gw_my_progress'
   ].includes(url.pathname);
   const authRead = url.pathname === '/auth/v1/user' && request.method === 'GET';
   const grant = url.searchParams.get('grant_type');
