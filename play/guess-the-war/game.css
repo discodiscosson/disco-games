@@ -3,7 +3,6 @@
   --war-suggestion-height: 122px;
   height: 100dvh;
   min-height: 560px;
-  max-height: 760px;
   grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
   align-content: start;
 }
@@ -21,7 +20,7 @@
 }
 .war-workspace {
   display: grid;
-  grid-template-rows: minmax(0, 1fr) var(--war-suggestion-height);
+  grid-template-rows: minmax(0, 1fr) auto;
   min-height: 0;
   gap: 5px;
   min-width: 0;
@@ -124,7 +123,9 @@
   touch-action: manipulation;
 }
 .war-stage #empty { padding: 10px; text-align: center; font-size: .85rem; }
-#war-suggestions { min-height: 0; min-width: 0; }
+#war-suggestions { min-height: 0; min-width: 0; height: 0; }
+#war-suggestions:has(.disco-suggestions:not([hidden])) { height: var(--war-suggestion-height); }
+.war-entry { display: block; }
 .war-game #war-suggestions .disco-suggestions {
   height: 100%;
   min-height: 0;

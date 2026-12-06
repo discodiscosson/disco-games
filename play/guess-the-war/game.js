@@ -30,7 +30,24 @@ const fixtures = [
 const byId = id => document.getElementById(id);
 const stage = byId('belligerents');
 const completed = new Set();
-const firstCount = 5;
+const workspace = document.querySelector('.war-workspace');
+const suggestionMount = byId('war-suggestions');
+let sideLayouts = [];
+let layoutFrame = 0;
+function layoutSides() {
+  const available = parseFloat(getComputedStyle(workspace).gridTemplateRows);
+  const header = document.querySelector('.war-stage-header');
+  if (!Number.isFinite(available) || !header) return;
+  const budget = Math.max(0, available - header.getBoundingClientRect().height - 2);
+  for (const layout of sideLayouts) layout(budget);
+}
+function scheduleLayout() {
+  cancelAnimationFrame(layoutFrame);
+  layoutFrame = requestAnimationFrame(layoutSides);
+}
+const resizeObserver = new ResizeObserver(scheduleLayout);
+resizeObserver.observe(workspace);
+resizeObserver.observe(suggestionMount);
 let pool, current, active = false, advance, streak = 0;
 const suggest = createSuggestions(fixtures.map(item => item.title));
 const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
@@ -68,8 +85,8 @@ result.setAttribute('role', 'status');
 field.append(result);
 
 function renderSides(sides) {
+  sideLayouts = [];
   stage.replaceChildren();
-  stage.scrollLeft = 0;
   byId('side-hint').textContent = sides.length > 2
     ? sides.length + ' sides · swipe to see all' : '';
   sides.forEach((side, index) => {
@@ -85,47 +102,82 @@ function renderSides(sides) {
     more.className = 'war-more';
     more.setAttribute('aria-controls', list.id);
     let expanded = false;
+    let lastBudget = 0;
 
-    function draw() {
-      list.replaceChildren();
-      for (const entry of (expanded ? side : side.slice(0, firstCount))) {
-        if (entry.note) {
-          const note = document.createElement('li');
-          note.className = 'war-note';
-          note.textContent = entry.note;
-          list.append(note);
-        }
-        const item = document.createElement('li');
-        item.className = 'war-party' + (entry.sub ? ' sub' : '');
-        if (entry.flag && !/[\\/]/.test(entry.flag) && /\.(svg|png|gif|jpe?g|webp)$/i.test(entry.flag)) {
-          const image = document.createElement('img');
-          image.className = 'war-flag';
-          image.alt = '';
-          image.src = '/play/guess-the-war/flags/' + encodeURIComponent(entry.flag);
-          image.addEventListener('error', () => image.remove(), { once: true });
-          item.append(image);
-        }
-        const name = document.createElement('span');
-        name.className = 'war-party-name';
-        name.textContent = entry.name;
-        item.append(name);
-        list.append(item);
+    const entries = side.map(entry => {
+      const group = document.createElement('li');
+      group.className = 'war-entry';
+      if (entry.note) {
+        const note = document.createElement('div');
+        note.className = 'war-note';
+        note.textContent = entry.note;
+        group.append(note);
       }
-      more.hidden = side.length <= firstCount;
-      more.textContent = expanded ? 'See less' : 'See more (+' + (side.length - firstCount) + ')';
+      const item = document.createElement('div');
+      item.className = 'war-party' + (entry.sub ? ' sub' : '');
+      if (entry.flag && !/[\\/]/.test(entry.flag) && /\.(svg|png|gif|jpe?g|webp)$/i.test(entry.flag)) {
+        const image = document.createElement('img');
+        image.className = 'war-flag';
+        image.alt = '';
+        image.src = '/play/guess-the-war/flags/' + encodeURIComponent(entry.flag);
+        image.addEventListener('error', () => { image.remove(); scheduleLayout(); }, { once: true });
+        item.append(image);
+      }
+      const name = document.createElement('span');
+      name.className = 'war-party-name';
+      name.textContent = entry.name;
+      item.append(name);
+      group.append(item);
+      return group;
+    });
+    list.append(...entries);
+
+    function fit(budget) {
+      lastBudget = budget;
+      const scroll = list.scrollTop;
+      for (const entry of entries) entry.hidden = false;
+      more.hidden = false;
+      const style = getComputedStyle(list);
+      const padding = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+      const heights = entries.map(entry => entry.getBoundingClientRect().height);
+      const total = heights.reduce((sum, height) => sum + height, padding);
+      const needsMore = total > budget + 0.5;
+      if (!needsMore) expanded = false;
+      more.hidden = !needsMore;
+      let visible = entries.length;
+      if (needsMore && !expanded) {
+        const buttonStyle = getComputedStyle(more);
+        const buttonHeight = more.getBoundingClientRect().height +
+          parseFloat(buttonStyle.marginTop) + parseFloat(buttonStyle.marginBottom);
+        let used = padding;
+        visible = 0;
+        for (const height of heights) {
+          if (used + height > budget - buttonHeight) break;
+          used += height;
+          visible++;
+        }
+        // Keep at least one entry accessible on exceptionally short viewports.
+        visible = Math.max(1, visible);
+        for (let i = visible; i < entries.length; i++) entries[i].hidden = true;
+      }
+      more.textContent = expanded ? 'See less' : 'See more (+' + (entries.length - visible) + ')';
       more.setAttribute('aria-expanded', String(expanded));
-      list.scrollTop = 0;
+      list.scrollTop = expanded ? scroll : 0;
     }
 
     more.addEventListener('click', event => {
       expanded = !expanded;
-      draw();
+      list.scrollTop = 0;
+      fit(lastBudget);
       if (event.detail > 0) more.blur();
     });
     column.append(list, more);
     stage.append(column);
-    draw();
+    sideLayouts.push(fit);
   });
+  stage.scrollLeft = 0;
+  layoutSides();
+  scheduleLayout();
 }
 
 function updateMetrics() {
