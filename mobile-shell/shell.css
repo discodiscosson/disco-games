@@ -434,7 +434,19 @@ h2 { font-size: 27px; }
   color: var(--ink);
   font: inherit;
 }
-.profile-stats { display: grid; gap: 8px; margin-top: 9px; }
+.profile-stats {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  margin-top: 9px;
+  max-height: min(360px, 50vh);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  padding-right: 4px;
+}
+.profile-stats:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 .profile-stat-card { padding: 9px 11px; border-radius: 16px; background: var(--category); }
 .profile-stat-heading { display: flex; align-items: center; gap: 8px; }
 .profile-stat-heading h3 { margin: 0; font-size: 1.05rem; }
