@@ -1,7 +1,11 @@
 .war-game {
   --war-accent: #eadbd2;
-  --war-height: clamp(190px, calc(100dvh - 425px), 350px);
-  --war-suggestion-height: 76px;
+  --war-suggestion-height: 122px;
+  height: 100dvh;
+  min-height: 560px;
+  max-height: 760px;
+  grid-template-rows: auto auto auto auto minmax(0, 1fr) auto auto;
+  align-content: start;
 }
 .war-game .mode-label { background: var(--war-accent); }
 .war-game .game-title h1 { font-size: clamp(1.65rem, 7.6vw, 2.45rem); }
@@ -11,15 +15,23 @@
   text-align: center;
   min-height: 1.35em;
 }
+.war-game .war-card {
+  grid-template-rows: auto minmax(0, 1fr);
+  min-height: 0;
+}
 .war-workspace {
   display: grid;
-  grid-template-rows: var(--war-height) var(--war-suggestion-height);
+  grid-template-rows: minmax(0, 1fr) var(--war-suggestion-height);
+  min-height: 0;
   gap: 5px;
   min-width: 0;
 }
 .war-stage {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  display: flex;
+  flex-direction: column;
+  align-self: start;
+  max-height: 100%;
+  width: 100%;
   min-width: 0;
   min-height: 0;
   overflow: hidden;
@@ -28,6 +40,7 @@
   background: white;
 }
 .war-stage-header {
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -40,7 +53,10 @@
 .war-sides {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, calc(50% - .5px));
+  grid-auto-columns: calc(50% - .5px);
+  grid-template-rows: minmax(0, 1fr);
+  width: 100%;
+  flex: 0 1 auto;
   min-width: 0;
   min-height: 0;
   overflow-x: auto;
@@ -51,12 +67,15 @@
 .war-side {
   min-width: 0;
   min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
   scroll-snap-align: start;
 }
 .war-side + .war-side { border-left: 1px solid var(--line); }
 .war-parties {
+  flex: 0 1 auto;
   margin: 0;
   padding: 5px 7px;
   list-style: none;
@@ -92,7 +111,9 @@
   overflow-wrap: anywhere;
 }
 .war-more {
-  margin: 0 5px 4px;
+  flex: none;
+  min-height: 30px;
+  margin: 0 5px 5px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
@@ -109,7 +130,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-auto-rows: 36px;
+  grid-auto-rows: 30px;
   gap: 0;
   overflow-y: auto;
   overscroll-behavior-y: contain;
@@ -131,10 +152,12 @@
 .war-game .disco-answer { grid-row: 1; }
 .war-game .disco-keys { grid-row: 2; }
 .war-game .disco-enter { background: var(--war-accent); }
-@media (min-height: 850px) {
-  .war-game { --war-suggestion-height: 146px; --war-height: clamp(250px, calc(100dvh - 505px), 350px); }
+@media (max-height: 740px) {
+  .war-game { --key-height: 42px; --keyboard-gap: 4px; gap: 4px; }
+  .war-game .answer-area { margin-top: 2px; }
 }
-@media (max-height: 680px) {
-  .war-game { --key-height: 40px; --war-suggestion-height: 38px; --war-height: 190px; }
+@media (max-height: 640px) {
+  .war-game { --key-height: 36px; --war-suggestion-height: 106px; }
+  .war-game #war-suggestions .disco-suggestions { grid-auto-rows: 26px; }
   .war-party { padding-block: 3px; }
 }
