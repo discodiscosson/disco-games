@@ -1,0 +1,17 @@
+<svg width="2342" height="3191" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet">
+
+ <g>
+  <title>background</title>
+  <rect fill="none" id="canvas_background" height="402" width="582" y="-1" x="-1"/>
+ </g>
+ <g>
+  <title>Layer 1</title>
+  <rect id="svg_6" height="3211.802376" width="2361.396042" y="-10.756987" x="-9.697835" stroke-width="1.5" fill="#ffffff"/>
+  <g id="svg_1" fill="#000000" transform="translate(0,3191) scale(0.10000000149011612,-0.10000000149011612) ">
+   <path fill="#ed000f" id="svg_2" d="m3160,22405l0,-5275l3690,0l3690,0l0,5275l0,5275l-3690,0l-3690,0l0,-5275z"/>
+   <path fill="#ed000f" id="svg_3" d="m12920,22405l0,-5275l3690,0l3690,0l0,5275l0,5275l-3690,0l-3690,0l0,-5275z"/>
+   <path fill="#ed000f" id="svg_4" d="m3160,9485l0,-5275l3690,0l3690,0l0,5275l0,5275l-3690,0l-3690,0l0,-5275z"/>
+   <path fill="#ed000f" id="svg_5" d="m12920,9485l0,-5275l3690,0l3690,0l0,5275l0,5275l-3690,0l-3690,0l0,-5275z"/>
+  </g>
+ </g>
+</svg>

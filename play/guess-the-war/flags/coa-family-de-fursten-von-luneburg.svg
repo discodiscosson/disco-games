@@ -1,0 +1,790 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   width="550"
+   height="600"
+   id="svg2"
+   sodipodi:version="0.32"
+   inkscape:version="0.46"
+   version="1.0"
+   sodipodi:docname="Fürstentum Lüneburg.svg"
+   inkscape:output_extension="org.inkscape.output.svg.inkscape">
+  <defs
+     id="defs4">
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective10" />
+    <inkscape:perspective
+       id="perspective2677"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       sodipodi:type="inkscape:persp3d" />
+    <inkscape:perspective
+       id="perspective2744"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       sodipodi:type="inkscape:persp3d" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective2598" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective2531" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3294" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3292" />
+    <inkscape:perspective
+       id="perspective3290"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       sodipodi:type="inkscape:persp3d" />
+    <inkscape:perspective
+       id="perspective3192"
+       inkscape:persp3d-origin="275 : 200 : 1"
+       inkscape:vp_z="550 : 300 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 300 : 1"
+       sodipodi:type="inkscape:persp3d" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 330 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="600 : 330 : 1"
+       inkscape:persp3d-origin="300 : 220 : 1"
+       id="perspective85" />
+    <linearGradient
+       x1="241.1429"
+       y1="51.4207"
+       x2="243.12413"
+       y2="48.302807"
+       id="linearGradient1397"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(75.92347,47.10196)" />
+    <linearGradient
+       x1="270.4964"
+       y1="176.24918"
+       x2="296.92871"
+       y2="185.71556"
+       id="linearGradient1559"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="171"
+       y1="92.5"
+       x2="180"
+       y2="96.5"
+       id="linearGradient2433"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse" />
+    <linearGradient
+       x1="177.33789"
+       y1="217.77766"
+       x2="211.82967"
+       y2="213.55009"
+       id="linearGradient1549"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="292.85715"
+       y1="493.73016"
+       x2="321.82541"
+       y2="513.17462"
+       id="linearGradient1658"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="266.26984"
+       y1="534.20636"
+       x2="312.30157"
+       y2="534.60315"
+       id="linearGradient1666"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="300"
+       y1="566.74603"
+       x2="319.15079"
+       y2="547.59521"
+       id="linearGradient1674"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="337.30157"
+       y1="571.11108"
+       x2="341.26984"
+       y2="546.90479"
+       id="linearGradient1682"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="118.45238"
+       y1="312.77777"
+       x2="136.32533"
+       y2="294.72223"
+       id="linearGradient1614"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="88.492065"
+       y1="297.10318"
+       x2="118.05556"
+       y2="280.63492"
+       id="linearGradient1606"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="84.126984"
+       y1="260.59525"
+       x2="115.67461"
+       y2="257.61905"
+       id="linearGradient1598"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="82.14286"
+       y1="264.16666"
+       x2="113.69048"
+       y2="258.41269"
+       id="linearGradient1590"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="94.280907"
+       y1="496.1308"
+       x2="124.13653"
+       y2="467.62207"
+       id="linearGradient1561"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="186.50793"
+       y1="491.74603"
+       x2="186.50793"
+       y2="458.41269"
+       id="linearGradient1650"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="143.65079"
+       y1="488.96826"
+       x2="163.88889"
+       y2="454.04761"
+       id="linearGradient1642"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="107.14286"
+       y1="225.27779"
+       x2="130.35715"
+       y2="242.34128"
+       id="linearGradient1582"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="131.15079"
+       y1="395.31747"
+       x2="166.66667"
+       y2="415.35715"
+       id="linearGradient1622"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="124.58548"
+       y1="115.64002"
+       x2="157.20032"
+       y2="137.97067"
+       id="linearGradient1551"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="179.58267"
+       y1="75.233917"
+       x2="193.02094"
+       y2="101.81393"
+       id="linearGradient1557"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="112.23917"
+       y1="75.233917"
+       x2="137.60522"
+       y2="90.41172"
+       id="linearGradient1555"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       x1="87.546555"
+       y1="139.21025"
+       x2="124.361"
+       y2="137.97067"
+       id="linearGradient1553"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       id="linearGradient1732">
+      <stop
+         style="stop-color:#ffffff;stop-opacity:1"
+         offset="0"
+         id="stop1734" />
+      <stop
+         style="stop-color:#ffffff;stop-opacity:1"
+         offset="1"
+         id="stop1736" />
+    </linearGradient>
+    <linearGradient
+       x1="107.7496"
+       y1="191.96266"
+       x2="139.39598"
+       y2="166.38455"
+       id="linearGradient1800"
+       xlink:href="#linearGradient1732"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="translate(-1.428571e-5,-5.714286e-5)" />
+    <linearGradient
+       id="linearGradient2893">
+      <stop
+         style="stop-color:white;stop-opacity:0.3137255;"
+         offset="0"
+         id="stop2895" />
+      <stop
+         id="stop2897"
+         offset="0.19"
+         style="stop-color:white;stop-opacity:0.25098041;" />
+      <stop
+         style="stop-color:#6b6b6b;stop-opacity:0.1254902;"
+         offset="0.60000002"
+         id="stop2901" />
+      <stop
+         style="stop-color:black;stop-opacity:0.1254902;"
+         offset="1"
+         id="stop2899" />
+    </linearGradient>
+    <linearGradient
+       id="linearGradient2885">
+      <stop
+         id="stop2887"
+         offset="0"
+         style="stop-color:white;stop-opacity:1;" />
+      <stop
+         style="stop-color:white;stop-opacity:1;"
+         offset="0.22857143"
+         id="stop2891" />
+      <stop
+         id="stop2889"
+         offset="1"
+         style="stop-color:black;stop-opacity:1;" />
+    </linearGradient>
+    <linearGradient
+       id="linearGradient2955">
+      <stop
+         id="stop2867"
+         offset="0"
+         style="stop-color:#fd0000;stop-opacity:1;" />
+      <stop
+         style="stop-color:#e77275;stop-opacity:0.65882355;"
+         offset="0.5"
+         id="stop2873" />
+      <stop
+         style="stop-color:black;stop-opacity:0.32291666;"
+         offset="1"
+         id="stop2959" />
+    </linearGradient>
+    <radialGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient2955"
+       id="radialGradient2961"
+       cx="225.52438"
+       cy="218.90099"
+       fx="225.52438"
+       fy="218.90099"
+       r="300"
+       gradientTransform="matrix(-4.167939e-4,2.182867,-1.884232,-3.599562e-4,615.5972,-289.1214)"
+       gradientUnits="userSpaceOnUse" />
+    <polygon
+       id="star"
+       transform="scale(53,53)"
+       points="0,-1 0.58778525,0.80901699 -0.95105652,-0.30901699 0.95105652,-0.30901699 -0.58778525,0.80901699 0,-1 " />
+    <clipPath
+       id="clip">
+      <path
+         d="M 0,-200 L 0,600 L 300,600 L 300,-200 L 0,-200 z"
+         id="path10" />
+    </clipPath>
+    <radialGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient2955"
+       id="radialGradient1911"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(-4.167939e-4,2.182867,-1.884232,-3.599562e-4,615.5972,-289.1214)"
+       cx="225.52438"
+       cy="218.90099"
+       fx="225.52438"
+       fy="218.90099"
+       r="300" />
+    <radialGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient2955"
+       id="radialGradient2865"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(0,1.748721,-1.593162,-1.049767e-7,551.7876,-191.2898)"
+       cx="225.52438"
+       cy="218.90099"
+       fx="225.52438"
+       fy="218.90099"
+       r="300" />
+    <radialGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient2955"
+       id="radialGradient2871"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(0,1.386237,-1.323286,-5.741131e-8,-158.0823,-109.5408)"
+       cx="225.52438"
+       cy="218.90099"
+       fx="225.52438"
+       fy="218.90099"
+       r="300" />
+    <radialGradient
+       inkscape:collect="always"
+       xlink:href="#linearGradient2893"
+       id="radialGradient3163"
+       gradientUnits="userSpaceOnUse"
+       gradientTransform="matrix(1.353218,0,0,1.348928,-77.62935,-85.74693)"
+       cx="221.44487"
+       cy="226.33101"
+       fx="221.44487"
+       fy="226.33101"
+       r="300" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3267" />
+    <inkscape:perspective
+       id="perspective3269"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       sodipodi:type="inkscape:persp3d" />
+    <inkscape:perspective
+       id="perspective3271"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       sodipodi:type="inkscape:persp3d" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3308" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3306" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3304" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3302" />
+    <inkscape:perspective
+       id="perspective3300"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       sodipodi:type="inkscape:persp3d" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective2520" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective2507" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 163.28122 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="627.07764 : 163.28122 : 1"
+       inkscape:persp3d-origin="313.53882 : 108.85415 : 1"
+       id="perspective2435" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3295" />
+    <inkscape:perspective
+       sodipodi:type="inkscape:persp3d"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       id="perspective3293" />
+    <inkscape:perspective
+       id="perspective3291"
+       inkscape:persp3d-origin="372.04724 : 350.78739 : 1"
+       inkscape:vp_z="744.09448 : 526.18109 : 1"
+       inkscape:vp_y="0 : 1000 : 0"
+       inkscape:vp_x="0 : 526.18109 : 1"
+       sodipodi:type="inkscape:persp3d" />
+  </defs>
+  <sodipodi:namedview
+     id="base"
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1.0"
+     gridtolerance="10000"
+     guidetolerance="10"
+     objecttolerance="10"
+     inkscape:pageopacity="0.0"
+     inkscape:pageshadow="2"
+     inkscape:zoom="1"
+     inkscape:cx="310.76118"
+     inkscape:cy="278.90701"
+     inkscape:document-units="px"
+     inkscape:current-layer="layer3"
+     showgrid="false"
+     inkscape:window-width="1152"
+     inkscape:window-height="845"
+     inkscape:window-x="-4"
+     inkscape:window-y="-4"
+     showguides="true"
+     inkscape:guide-bbox="true" />
+  <metadata
+     id="metadata7">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title>Fürstentum Lüneburg</dc:title>
+        <dc:date>2009-06-10</dc:date>
+        <dc:creator>
+          <cc:Agent>
+            <dc:title>Christer Sundin</dc:title>
+          </cc:Agent>
+        </dc:creator>
+        <dc:rights>
+          <cc:Agent>
+            <dc:title />
+          </cc:Agent>
+        </dc:rights>
+        <cc:license
+           rdf:resource="http://creativecommons.org/licenses/by-sa/3.0/" />
+      </cc:Work>
+      <cc:License
+         rdf:about="http://creativecommons.org/licenses/by-sa/3.0/">
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#Reproduction" />
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#Distribution" />
+        <cc:requires
+           rdf:resource="http://creativecommons.org/ns#Notice" />
+        <cc:requires
+           rdf:resource="http://creativecommons.org/ns#Attribution" />
+        <cc:permits
+           rdf:resource="http://creativecommons.org/ns#DerivativeWorks" />
+        <cc:requires
+           rdf:resource="http://creativecommons.org/ns#ShareAlike" />
+      </cc:License>
+    </rdf:RDF>
+  </metadata>
+  <g
+     inkscape:groupmode="layer"
+     id="layer3"
+     inkscape:label="Shield"
+     style="display:inline">
+    <path
+       style="fill:#fce33e;fill-opacity:1;stroke:none;stroke-width:7.99999952000000030;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+       d="M 265.72503,593.08979 C 264.36469,592.47903 256.85196,589.26436 249.03006,585.94608 C 214.81598,571.4314 194.32625,560.55531 172.35688,545.24739 L 157.25031,533.94808 L 140.96652,520.54276 C 132.20388,512.87932 123.70277,504.70577 122.07517,503.45531 C 120.44756,502.20486 112.07866,494.24811 103.4776,484.69769 L 87.839324,466.80509 L 77.526835,453.60342 C 56.687284,425.858 38.654882,390.66754 27.329306,355.64236 L 23.315381,341.96519 L 18.922,323.39735 C 16.808874,313.08819 14.065834,301.17724 12.363,290.04229 L 8.815,265.04307 L 6.163,239.94228 L 4,211 L 4.0000001,4 L 546.00001,4 L 546,211 C 545.94864,221.51604 545.27771,230.22156 544.64211,238.01286 C 544.0065,245.80416 541.913,262.93023 541.913,262.93023 L 539.017,284.40807 C 537.31417,295.54301 533.39114,313.08819 531.278,323.39735 L 527.03636,340.73271 L 522.67071,355.64236 C 511.34513,390.66754 493.31272,425.858 472.47317,453.60342 L 461.80896,466.98117 L 446.5224,484.69769 C 437.92135,494.24811 429.55245,502.557 427.92485,503.80746 C 426.29724,505.05791 417.79613,512.87932 409.03349,520.54276 L 393.45315,533.59594 L 377.64311,545.24296 C 361.83356,556.2543 346.64068,565.10305 331.26822,572.25297 C 326.50706,574.46747 317.99638,578.4222 312.35557,581.0413 C 306.71477,583.6604 297.28528,587.73001 291.40114,590.08486 L 280.7027,594.14632 L 274.45052,596.00002 L 268.41818,594.11223 L 265.72503,593.08979 z"
+       id="path2384"
+       sodipodi:nodetypes="cscccsccccccccccccczccccccccscccssccccc" />
+    <path
+       style="fill:none;fill-opacity:1;stroke:#000000;stroke-width:7.99999952;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+       d="M 265.72502,593.08977 C 264.36468,592.47901 256.85195,589.26434 249.03005,585.94606 C 214.81597,571.43138 194.32624,560.55529 172.35687,545.24737 L 157.2503,533.94806 L 140.96651,520.54274 C 132.20387,512.8793 123.70276,504.70575 122.07516,503.45529 C 120.44755,502.20484 112.07865,494.24809 103.4776,484.69767 L 87.83932,466.80507 L 77.52683,453.6034 C 56.68728,425.85798 38.65488,390.66752 27.3293,355.64234 L 23.31538,341.96517 L 18.922,323.39733 C 16.80887,313.08817 14.06583,301.17722 12.363,290.04227 L 8.8149998,265.04305 L 6.1629998,239.94226 L 3.9999998,210.99998 L 3.9999998,3.9999802 L 546,3.9999802 L 546,210.99998 C 545.94863,221.51602 545.2777,230.22154 544.64211,238.01284 C 544.00649,245.80414 541.913,262.93021 541.913,262.93021 L 539.017,284.40805 C 537.31417,295.54299 533.39113,313.08817 531.278,323.39733 L 527.03635,340.73269 L 522.6707,355.64234 C 511.34512,390.66752 493.31272,425.85798 472.47316,453.6034 L 461.80896,466.98115 L 446.5224,484.69767 C 437.92135,494.24809 429.55245,502.55698 427.92485,503.80744 C 426.29724,505.05789 417.79613,512.8793 409.03348,520.54274 L 393.45315,533.59592 L 377.6431,545.24294 C 361.83355,556.25428 346.64067,565.10303 331.26821,572.25295 C 326.50706,574.46745 317.99638,578.42218 312.35557,581.04128 C 306.71476,583.66038 297.28527,587.72999 291.40113,590.08484 L 280.70269,594.1463 L 274.45051,596 L 268.41817,594.11221 L 265.72502,593.08977 z"
+       id="path3368"
+       sodipodi:nodetypes="cscccsccccccccccccczccccccccscccssccccc" />
+    <g
+       id="g3813"
+       transform="matrix(0.8571578,0,0,0.8571578,32.943485,28.888485)">
+      <path
+         id="path1738"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 102.16372,145.6769 C 91.388046,153.09427 75.259739,154.37548 68.881237,147.05824 C 68.881237,147.05824 79.715077,149.3739 84.614772,144.01933 C 91.264115,136.75266 91.505305,133.31938 92.48155,134.90259 L 102.16372,145.6769 z" />
+      <path
+         id="path1748"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 81.589093,114.45902 C 72.153349,107.72931 60.774214,108.49906 56.173403,119.43177 C 54.954733,119.0145 56.688192,105.73836 61.922191,100.92205 C 67.304099,95.969623 68.729962,94.222623 76.748015,94.015434 C 84.766057,93.808235 94.902078,98.159405 94.902078,98.159405 L 81.589093,114.45902 z" />
+      <path
+         id="path1750"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 97.927764,84.069903 C 92.979536,71.709136 89.563148,58.766976 68.276118,60.86367 C 68.276118,60.86367 78.900823,54.740631 91.271265,56.443442 C 106.55714,58.547558 117.80003,75.497494 116.98953,75.781972 L 97.927764,84.069903 z" />
+      <path
+         id="path1752"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 133.02562,76.610762 C 139.47345,70.987032 138.78644,58.848715 140.8924,49.260558 C 140.8924,49.260558 149.13738,55.821842 151.17971,65.00764 C 153.22204,74.193449 149.06172,86.00376 149.06172,86.00376 L 133.02562,76.610762 z" />
+      <g
+         id="g3806">
+        <path
+           d="M 135.93976,411.62007 C 137.02783,397.97008 121.85978,390.13886 107.13746,390.2096 C 107.13746,390.2096 124.7168,383.94205 134.74794,387.28168 C 144.77908,390.62131 148.45387,395.88246 148.45387,395.88246 L 135.93976,411.62007 z"
+           style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+           id="path1572" />
+        <path
+           d="M 128.39157,432.11552 C 115.32721,421.59314 106.7149,432.21264 95.417912,436.87346 C 95.417912,436.87346 102.76747,420.81563 111.70611,415.82896 C 120.64475,410.84238 131.17248,416.92696 131.17248,416.92696 L 128.39157,432.11552 z"
+           style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+           id="path1574" />
+        <path
+           d="M 138.3234,450.59807 C 133.04507,452.86276 128.52566,457.92405 126.40521,471.82554 C 126.40521,471.82554 124.22021,458.92437 125.61067,452.06202 C 127.00113,445.19968 131.96703,444.37625 131.96703,444.37625 L 138.3234,450.59807 z"
+           style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+           id="path1624" />
+        <path
+           d="M 168.51616,452.79406 C 164.02164,457.01476 163.6103,462.84763 166.52979,469.99562 C 166.52979,469.99562 158.58433,460.57131 156.59797,455.72197 C 154.61159,450.87254 158.58432,450.59807 158.58432,450.59807 L 168.51616,452.79406 z"
+           style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+           id="path1626" />
+        <path
+           d="M 302.2331,342.24287 C 302.2331,342.24287 257.42724,333.57325 230.88083,337.58457 C 204.33442,341.59587 196.04744,358.28811 196.04744,358.28811 C 196.04744,358.28811 214.16642,382.74417 205.0367,394.00171 C 195.90698,405.25927 170.90008,411.0405 161.21405,403.31839 L 153.91027,397.49547 C 150.3469,394.65461 151.8034,390.24926 146.18511,392.83713 C 140.56682,395.4251 135.38678,402.72766 134.24625,405.38867 C 131.07442,412.78908 142.11185,413.15255 142.11185,413.15255 L 138.74088,415.74051 C 138.42142,416.40263 134.84497,411.00572 131.4371,413.15255 C 126.02371,416.56275 124.13333,425.31588 124.27378,430.87993 C 124.41424,436.44404 131.99893,435.40886 131.99893,435.40886 L 133.68442,441.10237 C 133.68442,441.10237 128.76842,442.00808 129.33024,445.76062 C 129.89207,449.51317 136.24776,453.39511 139.30272,454.3008 C 142.35766,455.20659 143.9378,449.90135 143.9378,449.90135 L 156.15758,447.831 C 156.15758,447.831 153.06752,451.45413 157.98352,453.00692 C 162.89953,454.5597 166.72699,455.46539 171.18649,454.1715 C 175.64601,452.87753 172.45062,446.9252 172.45062,446.9252 C 204.944,438.10234 240.00142,432.72414 281.44544,435.92645 C 269.00165,421.36588 265.84401,403.71608 266.83788,384.68514 C 292.44121,380.07615 301.11701,391.06181 316.27883,396.07209 C 320.66618,376.27232 310.88788,359.3726 302.2331,342.24287 z"
+           style="fill:#386eae;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+           id="path1760" />
+      </g>
+      <path
+         id="path1564"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 81.40314,214.44966 C 78.763039,207.66985 70.666886,201.71079 60.650199,196.04062 C 60.650199,196.04062 74.503314,197.50499 82.68682,200.2245 C 90.870323,202.94402 93.384212,206.91869 93.384212,206.91869 L 81.40314,214.44966 z" />
+      <path
+         id="path1566"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 69.849957,239.3437 C 58.832138,231.88531 50.540682,240.42161 41.60886,245.20114 C 41.60886,245.20114 49.321733,231.34051 57.237799,226.42446 C 65.153856,221.50841 73.273118,225.53693 73.273118,225.53693 L 69.849957,239.3437 z" />
+      <path
+         id="path1568"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 77.338135,264.65615 C 69.571519,264.72893 61.305125,266.56634 49.952817,279.2997 C 49.952817,279.2997 49.57841,269.10151 55.301513,262.14584 C 61.024616,255.19014 72.845227,251.47694 72.845227,251.47694 L 77.338135,264.65615 z" />
+      <path
+         id="path1570"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 89.744872,274.72283 C 89.138796,278.83696 84.450364,283.09903 77.484966,285.65999 C 77.484966,285.65999 89.853512,286.10484 94.881852,283.69278 C 99.910176,281.28071 98.732914,277.41696 98.732914,277.41696 L 89.744872,274.72283 z" />
+      <path
+         id="path1634"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 309.68539,543.09291 C 313.46008,545.46031 315.07788,549.30389 307.54592,559.41003 C 307.54592,559.41003 318.13634,554.49397 321.66648,550.20556 C 325.19662,545.91705 321.66648,542.25619 321.66648,542.25619 L 309.68539,543.09291 z" />
+      <path
+         id="path1632"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 284.01167,537.65391 C 283.53505,548.50819 273.06641,547.99241 261.33321,552.71582 C 261.33321,552.71582 277.27233,556.89976 284.86747,552.29746 C 292.46261,547.69519 295.99274,543.51127 295.99274,543.51127 L 284.01167,537.65391 z" />
+      <path
+         id="path1630"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 279.73272,532.21489 C 269.23807,520.64651 255.49309,531.32482 242.9337,533.88844 C 242.9337,533.88844 255.23569,521.33678 265.18426,518.40805 C 275.13283,515.47931 282.72797,522.17361 282.72797,522.17361 L 279.73272,532.21489 z" />
+      <path
+         id="path1628"
+         style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.7539041;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline"
+         d="M 287.00694,507.53004 C 282.77,489.23847 265.78929,491.71447 251.91951,489.12091 C 251.91951,489.12091 272.45848,482.53131 283.15588,482.42672 C 293.85326,482.32213 294.70906,488.70255 294.70906,488.70255 L 287.00694,507.53004 z" />
+      <path
+         sodipodi:nodetypes="csscscsccssssscccssssssssssscssssssscccccccscssscssscssccsscccccccccssccccssssssssccssccsssssscscccsssccsscccccscccc"
+         id="path1727"
+         d="M 482.90627,67.470783 C 468.05085,67.582725 446.51231,73.333742 433.34377,80.349074 C 433.34378,80.349075 416.51455,63.199049 406.37502,79.515227 C 394.76806,98.192719 385.48703,107.79411 390.37502,128.89745 C 391.09125,123.96472 415.5386,108.11343 434.62502,107.95865 C 451.01487,107.82573 439.34377,88.718418 439.34377,88.718418 C 439.34378,88.718418 480.83876,71.373579 488.96877,79.113746 C 497.09878,86.853915 499.98992,96.409103 479.12502,115.49414 L 426.06252,164.04252 C 400.4728,187.44937 393.61818,212.30848 408.09377,252.30668 C 423.51657,294.92221 461.15319,331.38378 465.40627,343.22679 C 469.04117,353.34835 467.43376,362.24072 463.15627,369.32309 C 459.15911,375.94127 450.63128,382.1281 433.50002,378.46451 C 413.15056,374.11272 403.34663,367.86388 386.43752,345.07978 C 365.01232,316.21051 353.92517,283.60166 345.78127,253.14053 C 337.41389,225.31567 337.04001,213.42483 328.09377,182.85038 L 297.65627,170.43534 C 282.14187,162.11992 253.85937,153.05706 241.37502,150.45392 C 234.81344,149.08575 219.00487,143.97141 210.18752,140.13893 C 200.9532,136.12521 186.65118,130.09055 178.43752,124.2032 C 170.22388,118.31585 161.04726,112.1137 155.84377,107.74246 C 143.59679,97.454309 146.81463,100.2174 145.65627,97.087763 C 144.82719,94.847778 149.33622,95.060758 151.46877,88.780185 C 153.97883,81.387884 144.18264,76.001286 136.65627,73.307706 C 129.12989,70.614126 128.26545,81.370474 123.50002,80.472606 C 118.73457,79.57475 121.53296,68.791461 113.96877,68.860527 C 106.40457,68.929592 101.70266,72.457556 95.500016,79.916709 C 92.398696,83.64628 100.42212,88.973065 101.50002,92.115569 C 102.57792,95.258084 96.718764,96.223033 96.718766,96.223033 C 96.718766,96.223033 87.757136,90.077272 82.500016,93.875911 C 77.242899,97.674553 76.746512,104.23468 75.687516,111.41756 C 74.628532,118.60043 80.540355,115.29648 84.625016,118.3354 C 88.709679,121.37431 92.317481,124.94383 92.468766,129.91659 C 92.620053,134.88936 83.252073,134.08021 85.218766,138.22417 C 87.18546,142.36815 92.4913,148.28927 97.937516,150.36127 C 103.38374,152.43325 108.21877,144.83317 108.21877,144.83318 C 115.81875,142.35682 118.99006,142.90367 120.15627,144.83318 C 123.69772,144.01256 127.55653,145.02309 129.68752,150.36127 C 134.97549,150.86712 140.69669,150.28473 142.09377,160.73802 C 148.36434,161.03977 153.81048,162.31554 154.50002,169.16913 C 159.28388,167.6181 163.62836,167.65015 166.00002,171.2383 C 169.99514,174.25776 174.37162,177.23161 170.53127,180.96651 L 205.50002,196.90223 C 189.9253,204.52018 164.34092,216.10639 144.93752,220.06463 C 115.19879,226.13124 98.718766,214.01152 98.718766,214.01152 C 98.718769,214.01153 100.2382,201.07551 92.750016,202.12149 C 85.261853,203.16744 80.12508,208.16403 77.343766,213.39386 C 75.953096,216.00877 80.640301,217.59939 81.843766,220.18816 C 83.047222,222.77693 79.906266,225.53095 79.906266,225.53095 C 79.906268,225.53096 73.048187,216.96571 69.625016,222.19557 C 66.201847,227.42541 62.58409,233.89084 64.937516,241.00343 C 66.114232,244.55971 70.482808,240.69122 73.718766,242.20788 C 76.954722,243.72452 76.468766,249.37278 76.468766,249.37278 C 76.468764,249.37279 68.341325,246.55385 69.625016,252.30668 C 70.908709,258.0595 70.480664,264.01367 75.187516,267.77916 C 79.894366,271.54463 82.031266,263.17756 82.031266,263.17756 L 89.312516,269.04537 C 89.312513,269.04536 84.403759,273.23377 88.468766,276.58087 C 92.533767,279.92797 97.247504,282.44867 101.31252,282.44867 C 105.37752,282.44868 104.28127,274.48081 104.28127,274.48081 C 107.70965,270.44659 111.85977,267.79807 117.56252,268.21152 C 126.5111,271.47193 125.89154,275.57134 123.56252,282.13984 C 134.97967,282.43168 143.33917,274.77505 152.65627,270.96013 C 159.69129,272.00665 161.59015,274.93706 159.50002,279.32947 C 175.0914,284.19735 186.01358,275.32017 199.43752,270.65129 C 202.3115,272.93991 205.3154,276.32817 202.50002,281.95454 C 217.90428,259.64056 231.31453,250.99201 246.71877,256.01266 C 258.96715,273.84679 273.07224,291.06635 287.00002,303.97426 C 284.61742,327.77659 300.18421,348.82328 308.40627,364.22736 C 312.37554,371.6638 297.09735,383.82465 296.40627,386.18531 C 291.72699,402.16916 295.13435,427.57195 296.28127,427.19819 C 299.91907,419.99119 305.83564,417.24901 312.68752,416.3273 C 312.03828,421.49947 308.29933,424.41483 313.53127,433.89984 C 320.52564,440.92941 328.05311,446.70758 336.65627,449.80468 C 326.57768,462.35677 319.96509,477.16591 310.96877,490.78668 C 308.61453,494.35118 306.25733,492.66951 302.40627,490.78668 C 298.5552,488.90395 298.74133,482.79075 295.56252,483.25118 C 287.85878,484.36699 277.7043,503.2724 281.53127,510.3975 C 284.36086,515.66559 287.10829,509.98131 288.90627,512.40491 C 290.70424,514.82861 291.12189,518.17404 288.71877,520.09482 C 286.31568,522.0156 282.73568,514.26018 279.31252,518.02565 C 275.88937,521.7912 276.36779,527.88692 277.43752,532.17015 C 278.50727,536.45327 282.53127,533.80696 282.53127,533.80696 L 284.25002,536.40115 C 282.65729,537.39952 281.61323,536.94837 282.28127,539.58212 C 283.29488,543.57803 292.15084,550.3387 295.84377,545.32639 C 297.26565,543.39642 297.72415,542.29014 297.78127,542.29984 L 305.25002,540.87921 C 307.00375,540.55113 304.88735,546.49334 306.03127,546.7779 C 311.16457,548.0544 323.19946,547.90027 326.40627,545.20286 C 330.79195,541.51385 324.38526,536.06563 331.65627,536.8644 C 331.65626,536.86439 333.56431,538.18306 335.06252,537.235 C 362.22704,520.04466 380.96659,492.89254 382.84377,486.61745 C 384.75115,480.24148 381.79561,480.75137 385.21877,478.03192 C 388.64192,475.31236 396.56252,475.74656 396.56252,475.74656 C 396.56252,475.74657 411.19154,469.31627 398.25002,460.67557 C 387.80568,453.70216 377.69495,420.46379 381.15627,416.3273 C 380.34722,405.00987 373.54353,394.74341 366.59377,384.51762 C 364.58126,374.3731 367.80693,367.6543 372.59377,361.94201 C 375.33114,360.97845 396.93141,385.13483 421.37502,390.78691 C 436.53385,394.29208 455.69243,397.41897 469.87502,382.44844 C 484.93188,366.55504 482.31057,354.44777 480.96877,344.8636 C 478.91127,330.16749 464.15627,307.52582 464.15627,307.52582 C 460.32582,290.75624 471.11092,278.09679 482.96877,265.70998 C 471.65005,270.88148 459.86144,270.97564 449.59377,287.45175 C 449.59377,287.45174 446.83409,275.72917 449.18752,263.17756 C 451.54094,250.62594 464.59377,242.26964 464.59377,242.26964 C 449.27009,249.76725 436.38859,257.67026 434.62502,267.37768 C 429.85414,239.10136 443.41233,214.23032 462.43752,190.38588 C 442.62581,202.86485 425.15111,217.17059 416.65627,238.50189 C 405.82073,187.97625 447.45094,165.32625 490.68752,125.1297 C 520.22986,97.64452 506.28354,74.787152 494.96877,69.416424 C 492.06043,68.035935 487.85808,67.433469 482.90627,67.470783 z M 390.37502,128.92833 C 390.33567,129.24308 390.39639,129.51471 390.56252,129.7313 C 390.49587,129.46017 390.43709,129.19573 390.37502,128.92833 z"
+         style="fill:#386eae;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.73326921;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1;display:inline" />
+      <g
+         transform="matrix(1,0,0,0.9882621,-0.9999836,8.5456553)"
+         id="g3557"
+         style="display:inline">
+        <path
+           d="M 238.37032,115.5 C 238.33021,111.46848 237.15929,108.81405 238.29307,103.35291 C 241.75014,108.19504 246.94745,109.74476 251.421,112.66385"
+           style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.75537658;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+           id="path3620" />
+        <path
+           d="M 275.62147,76.411537 C 242.54362,82.062252 222.01158,117.56693 188.00393,95.69161 C 211.06587,132.05476 240.62932,91.014818 279.26316,88.99975 L 275.62147,76.411537 z"
+           style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.75537419;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+           id="path3622" />
+        <path
+           d="M 223.4065,82.744176 C 224.51289,87.608892 227.85275,90.975978 232.93396,93.175449 C 229.88456,87.236691 234.44427,83.073087 236.99222,78.440157"
+           style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.75537419;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+           id="path3624" />
+        <path
+           d="M 259.76922,202.9008 L 257.82026,217.51559 L 268.793,209.04903 C 254.00246,242.99474 275.73287,245.89832 298.58028,247.85243 C 290.06958,230.29534 309.56998,216.13863 314.72455,196.36405 C 309.55336,215.86911 314.42702,226.82903 344.66354,216.21283 C 313.48102,209.38698 345.66935,191.76627 332.93517,170.10597 C 339.53444,182.24823 349.67347,175.45104 358.69281,174.64489 C 329.86798,166.27375 344.95944,147.13885 345.89407,131.47375 L 332.38274,104.67602 C 339.0329,122.05599 349.83214,115.03005 359.79744,112.90947 C 339.37836,108.79227 353.00349,81.726426 328.21283,69.766255 C 337.23139,73.350608 346.37652,78.364872 354.6459,73.482606 C 335.02782,71.033175 341.09645,51.107314 323.16431,46.535577 C 333.27895,47.087019 339.37376,43.555518 346.81841,41.395042 C 338.25251,39.973929 330.48085,42.207745 320.92052,36.210828 L 305.9954,22.560023 L 269.16916,22.115968 C 260.03247,24.764844 251.33245,28.291497 244.20287,34.975175 C 237.56375,38.644045 229.05621,41.398071 229.65555,48.611123 C 215.49497,51.494781 188.74838,67.261579 209.41151,65.512372 C 210.37213,80.283358 214.04543,84.32071 221.98553,84.066624 C 239.80754,87.005469 243.55456,74.052415 256.61235,70.459534 C 285.99402,78.179268 274.40254,97.336017 265.88655,105.27367 C 256.6303,113.90134 239.57514,109.97806 239.57514,109.97806 C 234.22708,118.12329 234.93692,122.69945 241.70448,123.70654 C 250.01708,130.48679 252.42178,124.09512 256.66677,121.80648 C 285.82743,121.17344 281.35749,106.50244 291.63705,97.988129 C 284.00423,110.2806 295.64058,125.76584 264.36546,133.64885 C 248.21508,137.72701 249.82026,131.57259 234.56815,136.06979 C 219.31608,140.56701 215.48339,150.71336 203.35711,151.63767 C 192.51743,152.46391 177.53624,153.70129 187.56481,130.06606 C 166.03188,152.5667 189.38496,171.33798 218.25649,161.2394 C 192.31391,170.59838 176.22109,182.66489 153.37302,169.25799 C 185.33024,207.14935 199.88841,180.0985 234.34786,176.3262 C 200.20202,182.20971 205.0912,210.01764 167.91754,208.67086 C 178.63384,222.22493 190.08942,219.36396 205.12014,214.77722 C 199.61011,220.33045 195.24605,232.71965 183.31491,232.35564 C 190.20279,242.27054 208.36011,237.29123 224.02198,232.96998 C 241.84155,228.05336 250.45953,214.85481 259.76922,202.9008 z"
+           style="fill:#386eae;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.75537419;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+           id="path3626" />
+        <path
+           d="M 284.15151,34.06489 C 280.71791,20.447465 293.32985,17.467799 302.458,12.178514 C 302.21068,21.230196 304.36551,32.721741 298.73176,36.302493"
+           style="fill:#386eae;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.75537419;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+           id="path2602" />
+        <path
+           sodipodi:nodetypes="ccc"
+           d="M 231.5511,49.617314 C 236.50303,54.801455 239.37778,50.427339 242.70783,48.148428 C 250.62681,37.076713 257.58328,43.755665 264.74198,46.704849"
+           style="fill:#386eae;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.75537419;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+           id="path3629" />
+        <path
+           d="M 237.96262,52.795988 C 242.32902,54.822679 244.88684,55.475072 248.46164,53.859211 C 254.30097,51.427137 255.73435,47.70075 258.57716,47.599241 C 258.0538,45.196726 257.29075,42.931608 253.25075,42.544808 C 244.26108,45.550466 245.02857,48.644531 237.96262,52.795988 z"
+           style="fill:#ffffff;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.75537419;stroke-linecap:round;stroke-linejoin:round;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1"
+           id="path3631" />
+      </g>
+    </g>
+    <path
+       sodipodi:nodetypes="cscsc"
+       id="use2444"
+       d="M 55.501292,73.25 C 41.937034,59.755368 29.17749,53.769552 29.769849,41.176245 C 30.362208,28.58295 42.332087,17.318132 55.501292,38.689945 C 68.177066,17.353333 80.6766,28.058038 81.232727,41.176245 C 81.788867,54.294459 68.822106,59.906212 55.501292,73.25 z"
+       style="fill:#f00000;fill-opacity:1;fill-rule:evenodd;stroke:#000000;stroke-width:3.49999976;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4;stroke-dasharray:none;stroke-opacity:1" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3392"
+       transform="translate(132.75,9.9999966e-8)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3394"
+       transform="translate(1e-7,136)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3396"
+       transform="translate(19,288)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3398"
+       transform="translate(302,9.9999966e-8)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3400"
+       transform="translate(439,9.9999966e-8)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3402"
+       transform="translate(439,136)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3404"
+       transform="translate(97,419)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3406"
+       transform="translate(342,419)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use3408"
+       transform="translate(425,288)"
+       width="550"
+       height="600" />
+    <use
+       x="0"
+       y="0"
+       xlink:href="#use2444"
+       id="use2488"
+       transform="translate(219.5,497)"
+       width="550"
+       height="600" />
+  </g>
+</svg>

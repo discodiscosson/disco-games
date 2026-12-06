@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="925"
+   height="500"
+   version="1.1"
+   id="svg5"
+   sodipodi:docname="Ensign_of_Sweden_and_Norway_(1815–1844).svg"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <sodipodi:namedview
+     id="namedview5"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1" />
+  <defs
+     id="defs1" />
+  <path
+     d="M 0,0 H 925 L 523.9994,250 925,500 H 0 Z"
+     fill="#002868"
+     id="path2" />
+  <path
+     d="M 199.07407,0 V 199.07407 H 0 V 300.92593 H 199.07407 V 500 H 300.92593 V 300.92593 L 605.481,300.926 925,250 605.481,199.074 l -304.55507,7e-5 V 0 Z"
+     fill="#facc07"
+     id="path5" />
+</svg>

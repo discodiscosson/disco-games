@@ -1,0 +1,5 @@
+<?xml version="1.0"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="82" height="100">
+	<path d="M0,0v88q0,6 6,6h26q6,0 9,6q3,-6 9,-6h26q6,0 6,-6v-88z"/>
+	<path d="M1,1v37h31v-37zm49,0v37h31v-37zm0,55v37h26q5,0 5,-5v-32zm-49,0v32q0,5 5,5h26v-37z" fill="white"/>
+</svg>
