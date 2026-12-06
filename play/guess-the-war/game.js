@@ -30,7 +30,7 @@ resizeObserver.observe(workspace);
 resizeObserver.observe(suggestionMount);
 
 const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
-  if (active) void submit(null);
+  if (active && current?.untimed !== true) void submit(null);
 });
 const keyboard = createDiscoKeyboard(byId('answer-keyboard'), {
   placeholder: 'War name…',
@@ -158,6 +158,7 @@ function gate(message, {profile = false, guest = false, retry = false} = {}) {
   stop();
   current = null;
   timer.reset();
+  byId('timer').hidden = byId('seconds').hidden = true;
   keyboard.reset();
   field.removeAttribute('data-result');
   result.textContent = '';
@@ -193,11 +194,13 @@ async function startNext() {
     updateMetrics(await api.progress());
     return;
   }
-  const remaining = (Date.parse(data.deadline) - Date.parse(data.server_now)) / 1000;
-  if (!Number.isFinite(remaining) || remaining < 0 || remaining > 20.1 ||
+  const untimed = data.untimed === true;
+  const remaining = untimed ? null : (Date.parse(data.deadline) - Date.parse(data.server_now)) / 1000;
+  if ((!untimed && (!Number.isFinite(remaining) || remaining < 0 || remaining > 20.1)) ||
       data.sides.length < 2 || data.sides.length > 4 ||
       !data.sides.every(side => Array.isArray(side) && side.every(entry => entry && typeof entry.name === 'string'))) throw new Error('Invalid round');
   current = data;
+  byId('timer').hidden = byId('seconds').hidden = untimed;
   stage.hidden = false;
   byId('empty').hidden = true;
   byId('war-notice').textContent = '';
@@ -205,17 +208,26 @@ async function startNext() {
   renderSides(data.sides);
   active = true;
   keyboard.setEnabled(true);
-  // Server deadline is authoritative. Use its remaining interval rather than
-  // a fresh 20 seconds; timeout at the received upper bound avoids early skips.
-  if (remaining > 0) timer.start(remaining);
-  else void submit(null);
+  // Retain compatibility with the timed backend until the migration is applied.
+  if (!untimed) {
+    if (remaining > 0) timer.start(remaining);
+    else void submit(null);
+  }
 }
 async function submit(guess) {
   if (!active || !current) return;
   const round = current.round_id;
-  const timedOut = timer.expired();
+  const untimed = current.untimed === true;
+  const timedOut = !untimed && timer.expired();
   stop();
   try {
+    // An untimed question may remain open longer than the access token.
+    if (untimed && api.needsRefresh()) {
+      const user = await api.account();
+      if (!user || user.id !== accountId) throw new Error('Account changed');
+      const resumed = await api.start();
+      if (resumed.round_id !== round || resumed.untimed !== true) throw new Error('Round changed');
+    }
     const data = await api.guess(round, timedOut ? null : guess);
     if (!['correct','wrong','skip','timeout'].includes(data?.status)) throw new Error('Invalid response');
     updateMetrics(data.progress);
