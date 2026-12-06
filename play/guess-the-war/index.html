@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>Guess the War · Disco Games</title>
+  <link rel="stylesheet" href="/play/shared/keyboard.css">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css">
+  <link rel="stylesheet" href="/play/guess-the-war/game.css">
+  <script type="module" src="/play/guess-the-war/game.js"></script>
+</head>
+<body>
+  <main class="game war-game">
+    <header class="game-header">
+      <a class="button back" href="/mobile-shell#games" aria-label="Back to Disco Games">
+        <span class="back-chevron" aria-hidden="true"></span>Games
+      </a>
+      <span class="mode-label">Layout preview</span>
+      <button class="button" id="restart" type="button">Restart</button>
+    </header>
+    <div class="game-title"><h1>Guess the War</h1></div>
+    <p class="metrics" id="metrics"></p>
+    <p class="war-preview-note">Fictional practice pairings · No saved progress</p>
+    <section class="flag-card war-card" aria-labelledby="question">
+      <div class="flag-meta">
+        <h2 id="question">Which war is this?</h2>
+        <progress id="timer" max="20" value="0" aria-label="Time remaining"></progress>
+        <span class="timer" id="seconds">0s</span>
+      </div>
+      <div class="war-workspace">
+        <div class="war-stage">
+          <div class="war-stage-header">
+            <h3>Belligerents</h3>
+            <span id="side-hint"></span>
+          </div>
+          <div id="belligerents" class="war-sides" role="group" aria-label="Belligerent sides"></div>
+          <p id="empty" hidden>All practice examples completed. Restart to play again.</p>
+        </div>
+        <div id="war-suggestions"></div>
+      </div>
+    </section>
+    <div class="answer-area" id="answer-keyboard"></div>
+    <p id="round-answer" class="war-round-answer" aria-live="polite"></p>
+  </main>
+</body>
+</html>
