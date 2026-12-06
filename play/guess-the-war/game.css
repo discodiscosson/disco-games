@@ -162,3 +162,7 @@
   .war-game #war-suggestions .disco-suggestions { grid-auto-rows: 26px; }
   .war-party { padding-block: 3px; }
 }
+
+.war-gate-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.war-gate-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+.war-round-answer { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }

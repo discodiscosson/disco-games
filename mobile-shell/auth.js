@@ -3,7 +3,8 @@ const SUPABASE_URL = 'https://hnsldcynysirhrwahaif.supabase.co';
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imhuc2xkY3lueXNpcmhyd2FoYWlmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODkyMTk0MjAsImV4cCI6MjEwNDc5NTQyMH0.SZcaNDF9th-CX9R7M6QNF8OOSAQ36yLiHZNAkv6marI';
 
 const previewGoogleReadOnly = location.protocol === 'https:'
-  && location.hostname === publicRankingsPreviewHost
+  && (location.hostname === publicRankingsPreviewHost
+    || location.hostname === 'disco-games-git-guess-the-war-disco8.vercel.app')
   && ['/', '/mobile-shell'].includes(location.pathname);
 const previewOAuthRedirect = previewGoogleReadOnly ? location.origin + '/mobile-shell' : null;
 const authStorageKey = previewGoogleReadOnly ? 'disco-preview-google-auth-v1'

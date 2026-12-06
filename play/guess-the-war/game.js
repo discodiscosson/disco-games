@@ -1,35 +1,15 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js';
 import { createRoundTimer } from '../shared/timer.js';
-import { createRoundPool } from '../shared/rounds.js';
-import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
+import { createSuggestions } from '../shared/suggestions.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js';
+import { createWarApi, production, preview } from './live-api.js';
 
-// Synthetic fixtures for layout only. No imported war titles, answers, or
-// question-to-answer mapping from the production dataset are used here.
-const party = (name, flag = null, sub = false, note = '') => ({ name, flag, sub, note });
-const france = party('France', 'flag-of-france.svg');
-const britain = party('United Kingdom', 'flag-of-the-united-kingdom.svg');
-const sweden = party('Sweden', 'flag-of-sweden.svg');
-const norway = party('Norway', 'flag-of-norway.svg');
-const finland = party('Finland', 'flag-of-finland.svg');
-const germany = party('Germany', 'flag-of-germany.svg');
-const italy = party('Italy', 'flag-of-italy.svg');
-const spain = party('Spain', 'flag-of-spain.svg');
-const portugal = party('Portugal', 'flag-of-portugal-official.svg');
-const poland = party('Poland', 'flag-of-poland.svg');
-const fixtures = [
-  { title: 'Sample Conflict Alpha', sides: [
-    [france, britain, party('Northern alliance', null, false, 'Supported by'), sweden, norway,
-      finland, party('Regional volunteers with a longer name', null, true), party('Other local forces', null, true)],
-    [germany, italy, spain, portugal, poland, party('Regional forces', null, true, 'Other participants'),
-      party('Local volunteers', null, true)]
-  ] },
-  { title: 'Sample Conflict Beta', sides: [[sweden, norway], [spain, portugal]] },
-  { title: 'Sample Conflict Gamma', sides: [[finland, poland], [france, italy], [britain, germany]] },
-  { title: 'Sample Conflict Delta', sides: [[spain], [norway, sweden], [portugal], [italy, party('Other forces', null, true)]] }
-];
 const byId = id => document.getElementById(id);
 const stage = byId('belligerents');
-const completed = new Set();
+const api = createWarApi();
+let current = null, active = false, busy = false, advance;
+let suggest = () => [];
+let accountId = null;
 const workspace = document.querySelector('.war-workspace');
 const suggestionMount = byId('war-suggestions');
 let sideLayouts = [];
@@ -48,10 +28,9 @@ function scheduleLayout() {
 const resizeObserver = new ResizeObserver(scheduleLayout);
 resizeObserver.observe(workspace);
 resizeObserver.observe(suggestionMount);
-let pool, current, active = false, advance, streak = 0;
-const suggest = createSuggestions(fixtures.map(item => item.title));
+
 const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
-  if (active) finish('timeout', 'Time’s up', true);
+  if (active) void submit(null);
 });
 const keyboard = createDiscoKeyboard(byId('answer-keyboard'), {
   placeholder: 'War name…',
@@ -59,31 +38,15 @@ const keyboard = createDiscoKeyboard(byId('answer-keyboard'), {
   suggestionLimit: 50,
   hideEmptySuggestions: true,
   submitOnSuggestion: true,
-  suggest,
-  onSubmit(guess) {
-    if (!active) return;
-    if (timer.expired()) { finish('timeout', 'Time’s up', true); return; }
-    const correct = normaliseAnswer(guess) === normaliseAnswer(current.title);
-    if (correct) {
-      completed.add(current.title);
-      streak++;
-    }
-    finish(correct ? 'correct' : 'wrong', correct ? 'Correct' : 'Incorrect', !correct);
-  },
-  onSkip() {
-    if (!active) return;
-    if (timer.expired()) { finish('timeout', 'Time’s up', true); return; }
-    streak = 0;
-    pool.retry(current);
-    startNext();
-  }
+  suggest: text => suggest(text),
+  onSubmit: guess => { if (active) void submit(guess); },
+  onSkip: () => { if (active) void submit(null); }
 });
 const field = byId('answer-keyboard').querySelector('.disco-answer');
 const result = document.createElement('span');
 result.className = 'disco-answer-result';
 result.setAttribute('role', 'status');
 field.append(result);
-
 function renderSides(sides) {
   sideLayouts = [];
   stage.replaceChildren();
@@ -180,8 +143,10 @@ function renderSides(sides) {
   scheduleLayout();
 }
 
-function updateMetrics() {
-  byId('metrics').textContent = 'Streak ' + streak + ' · ' + completed.size + ' / ' + fixtures.length + ' samples';
+
+function updateMetrics(data) {
+  if (!data || !['completed','total','current_streak','best_streak'].every(k => Number.isSafeInteger(data[k]) && data[k] >= 0)) throw new Error('Invalid progress');
+  byId('metrics').textContent = 'Streak ' + data.current_streak + ' · ' + data.completed + ' / ' + data.total + ' wars · Best ' + data.best_streak;
 }
 function stop() {
   active = false;
@@ -189,40 +154,120 @@ function stop() {
   timer.stop();
   keyboard.setEnabled(false);
 }
-function startNext() {
+function gate(message, {profile = false, guest = false, retry = false} = {}) {
   stop();
-  current = pool.next();
+  current = null;
+  timer.reset();
   keyboard.reset();
   field.removeAttribute('data-result');
   result.textContent = '';
   byId('round-answer').textContent = '';
-  updateMetrics();
-  stage.hidden = !current;
-  byId('empty').hidden = Boolean(current);
-  renderSides(current ? current.sides : []);
-  if (!current) { timer.reset(); return; }
+  byId('metrics').textContent = '';
+  byId('war-notice').textContent = '';
+  renderSides([]);
+  stage.hidden = true;
+  byId('empty').hidden = false;
+  byId('war-message').textContent = message;
+  byId('war-profile').hidden = !profile;
+  byId('war-guest').hidden = !guest;
+  byId('restart').hidden = !retry;
+}
+function fail(error) {
+  if (error?.closed) gate('Guess the War is not open yet.', {retry:true});
+  else gate('Could not connect or your session changed. Try again.', {profile:true,retry:true});
+}
+async function startNext() {
+  stop();
+  current = null;
+  keyboard.reset();
+  field.removeAttribute('data-result');
+  result.textContent = '';
+  byId('round-answer').textContent = '';
+  if (api.needsRefresh()) {
+    const user = await api.account();
+    if (!user || user.id !== accountId) throw new Error('Account changed');
+  }
+  const data = await api.start();
+  if (data.done === true) {
+    gate('All wars completed!');
+    updateMetrics(await api.progress());
+    return;
+  }
+  const remaining = (Date.parse(data.deadline) - Date.parse(data.server_now)) / 1000;
+  if (!Number.isFinite(remaining) || remaining < 0 || remaining > 20.1 ||
+      data.sides.length < 2 || data.sides.length > 4 ||
+      !data.sides.every(side => Array.isArray(side) && side.every(entry => entry && typeof entry.name === 'string'))) throw new Error('Invalid round');
+  current = data;
+  stage.hidden = false;
+  byId('empty').hidden = true;
+  byId('war-notice').textContent = '';
+  byId('restart').hidden = true;
+  renderSides(data.sides);
   active = true;
   keyboard.setEnabled(true);
-  timer.start(20);
+  // Server deadline is authoritative. Use its remaining interval rather than
+  // a fresh 20 seconds; timeout at the received upper bound avoids early skips.
+  if (remaining > 0) timer.start(remaining);
+  else void submit(null);
 }
-function finish(status, label, retry) {
+async function submit(guess) {
+  if (!active || !current) return;
+  const round = current.round_id;
+  const timedOut = timer.expired();
   stop();
-  if (retry) {
-    streak = 0;
-    pool.retry(current);
+  try {
+    const data = await api.guess(round, timedOut ? null : guess);
+    if (!['correct','wrong','skip','timeout'].includes(data?.status)) throw new Error('Invalid response');
+    updateMetrics(data.progress);
+    const labels = {correct:'Correct',wrong:'Incorrect',skip:'',timeout:'Time’s up'};
+    field.dataset.result = data.status;
+    result.textContent = labels[data.status];
+    byId('round-answer').textContent = typeof data.title === 'string' ? data.title : '';
+    if (data.status === 'timeout') timer.reset();
+    advance = setTimeout(() => { startNext().catch(fail); }, data.status === 'skip' ? 0 : 500);
+  } catch (error) {
+    // Never replay a possibly committed guess. A retry reloads server progress.
+    fail(error);
   }
-  if (status === 'timeout') timer.reset();
-  field.dataset.result = status;
-  result.textContent = label;
-  byId('round-answer').textContent = current.title;
-  updateMetrics();
-  advance = setTimeout(startNext, 500);
 }
-function restart() {
-  completed.clear();
-  streak = 0;
-  pool = createRoundPool(fixtures, { shuffle: false });
-  startNext();
+async function enter() {
+  if (busy) return;
+  busy = true;
+  gate('Connecting…');
+  try {
+    if (!production && !preview) {
+      gate('Open the Guess the War branch preview to play.');
+      return;
+    }
+    const user = await api.account();
+    if (!user) {
+      gate(preview ? 'Sign in with Google in Profile to test the game.' : 'Sign in or play as guest.', {profile:true,guest:production});
+      return;
+    }
+    accountId = user.id;
+    const [names, progress] = await Promise.all([api.names(),api.progress()]);
+    if (!Array.isArray(names) || !names.every(name => typeof name === 'string')) throw new Error('Invalid names');
+    suggest = createSuggestions(names);
+    updateMetrics(progress);
+    await startNext();
+  } catch (error) { fail(error); }
+  finally { busy = false; }
 }
-byId('restart').addEventListener('click', restart);
-restart();
+byId('restart').addEventListener('click', enter);
+byId('cancel-guest').addEventListener('click', () => byId('guest-check').close());
+byId('war-guest').addEventListener('click', async () => {
+  if (!production || busy) return;
+  busy = true;
+  byId('war-guest').disabled = true;
+  try {
+    const token = await guestChallenge(byId('guest-check'), byId('war-turnstile'));
+    await api.createGuest(token);
+  } catch {
+    gate('Guest verification did not finish. Try again.', {profile:true,guest:true});
+    return;
+  } finally { busy = false; byId('war-guest').disabled = false; }
+  void enter();
+});
+byId('war-mode').textContent = production ? 'Online' : 'Preview';
+addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
+void enter();
