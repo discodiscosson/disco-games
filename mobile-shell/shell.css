@@ -84,6 +84,7 @@ h2 { font-size: 27px; }
   text-transform: uppercase;
 }
 .featured h2 { margin-block: 7px 5px; font-size: clamp(35px, 11vw, 52px); }
+.featured-war h2 { font-size: clamp(32px, 9.5vw, 49px); overflow-wrap: normal; }
 .featured p { max-width: 19ch; font-weight: 650; font-size: .94rem; line-height: 1.26; }
 .play {
   display: inline-flex;

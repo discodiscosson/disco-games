@@ -67,13 +67,20 @@
     </g>
   </symbol>
   <symbol id="war" viewBox="0 0 100 100">
-    <g stroke="#17131f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M23 20 76 88M77 20 24 88" fill="none" stroke-width="7"/>
-      <path d="M23 20 76 88M77 20 24 88" fill="none" stroke="#fffdf5" stroke-width="2"/>
-      <path d="M21 18c-6 10-10 22-13 34 15-1 24 8 36 7l13-32c-14 3-22-9-36-9z" fill="#7bdcf6"/>
-      <path d="M79 18c6 10 10 22 13 34-15-1-24 8-36 7L43 27c14 3 22-9 36-9z" fill="#f584cc"/>
-      <path d="M13 40c14 0 25 8 36 7M51 47c11 1 22-7 36-7" fill="none" stroke="#fffdf5" stroke-width="5"/>
-      <path d="m50 6 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke-width="3"/>
+    <g stroke="#17131f" stroke-width="4.3" stroke-linecap="round" stroke-linejoin="round">
+      <g transform="rotate(-12 35 46)">
+        <path d="M11 45V31C11 15 24 7 37 7c17 0 28 11 28 26v14l-8 9v20L43 86 15 77V58z" fill="#bce8ff"/>
+        <path d="M37 9v18M12 32q23-10 52 1l-4 18-21 7-25-10z" fill="#d9e3eb"/>
+        <path d="m18 35 38-1-3 9-16 5-18-5z" fill="#17131f" stroke-width="2"/>
+        <path d="M24 59v9m10-6v10m10-9v9" fill="none" stroke-width="3.5"/>
+        <path d="M20 24q4-8 11-10" fill="none" stroke="#fffdf5" stroke-width="4"/>
+      </g>
+      <g transform="rotate(12 69 65)">
+        <path d="M44 40q24 4 46-6v28q0 20-23 32Q44 83 44 63Z" fill="#ffe54e"/>
+        <path d="M50 47q17 2 34-5v20q0 16-17 25Q50 78 50 62Z" fill="#f584cc" stroke-width="2.5"/>
+        <path d="M64 49h7v11h10v7H71v12h-7V67H53v-7h11z" fill="#fffdf5" stroke-width="2.5"/>
+      </g>
+      <path d="m79 5 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke-width="3"/>
     </g>
   </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>

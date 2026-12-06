@@ -1,10 +1,10 @@
 const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
 const profileGear = document.querySelector('.profile-gear');
-const featured = games.find(game => game.id === 'mumla');
+const featured = games.find(game => game.id === 'war');
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=history1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=war-release1#${id}"></use></svg>`;
 }
 
 function categoryGrid() {
@@ -25,14 +25,14 @@ function gameList(items) {
 
 function home() {
   return `<h1>Hi!</h1><p class="welcome">Your games are ready.</p>
-    <a class="featured" href="${featured.url}" aria-label="Play Mumla, today’s featured game">
+    <a class="featured featured-war" href="${featured.url}" aria-label="Play ${featured.name}, new release">
       <div class="feature-copy">
-        <span class="badge">Game of the Day</span>
-        <h2>Mumla</h2>
+        <span class="badge">New Release</span>
+        <h2>${featured.name}</h2>
         <p>${featured.description}</p>
         <span class="play">${graphic('play', 'icon')} Play now</span>
       </div>
-      ${graphic('words', 'feature-art sticker')}
+      ${graphic(featured.art, 'feature-art sticker')}
       ${graphic('spark', 'feature-spark')}
     </a>
     <section class="section" aria-labelledby="choose"><h2 id="choose">Pick a category</h2>${categoryGrid()}</section>
