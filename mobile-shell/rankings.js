@@ -3,7 +3,8 @@ const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
   career: { rpc: 'get_leaderboard', filters: { p_league_id: null, p_club_id: null }, unit: 'players' },
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
-  flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' }
+  flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
+  war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' }
 };
 const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const rankingScores = new Intl.NumberFormat('en');
@@ -70,7 +71,7 @@ function rankingsPage(games, graphic) {
     </div>
     <form class="rank-filters" aria-label="Leaderboard filters">
       <label>Game
-        <select name="game">${games.filter(item => Object.hasOwn(leaderboardSources, item.id)).map(item => `
+        <select name="game">${[...games, ...(!games.some(item => item.id === 'war') && location.hostname === 'disco-games-git-guess-the-war-disco8.vercel.app' ? [{ id: 'war', name: 'Guess the War' }] : [])].filter(item => Object.hasOwn(leaderboardSources, item.id)).map(item => `
           <option value="${item.id}" ${item.id === rankingGame ? 'selected' : ''}>${item.name}</option>`).join('')}</select>
       </label>
     </form>
@@ -118,6 +119,10 @@ async function loadRankings() {
   rankingRequest = controller;
   const { rpc, filters, unit } = leaderboardSources[rankingGame];
   const user = publicPreview ? null : shellAuth.user;
+  if (rankingGame === 'war' && !user) {
+    results.innerHTML = '<p>Sign in to view the Guess the War leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+    return;
+  }
   results.textContent = 'Loading leaderboard…';
 
   try {
