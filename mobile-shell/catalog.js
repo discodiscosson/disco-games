@@ -39,6 +39,10 @@ const categories = [
       { id: 'patterns', name: 'Patterns' },
       { id: 'deduction', name: 'Deduction', inMore: true }
     ]
+  },
+  {
+    id: 'history', name: 'History', art: 'history', description: 'Explore the people and events that shaped our world.',
+    subcategories: [{ id: 'wars', name: 'Wars' }]
   }
 ];
 
@@ -47,5 +51,6 @@ const games = [
   { id: 'mumla', name: 'Mumla', category: 'words', tags: ['daily', 'word-puzzles'], art: 'words', description: 'Guess today’s Swedish word. Five letters, six tries.', url: '/play/mumla' },
   { id: 'career', name: 'Guess the Career', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/guess-the-career' },
   { id: 'flag', name: 'Flag Quiz', category: 'geography', tags: ['flags'], art: 'flag', description: 'Recognize flags from around the world.', url: '/play/flag-quiz' },
-  { id: 'airport', name: 'Guess the Airport', category: 'geography', tags: ['aviation'], art: 'airport', description: 'Identify the airport from its runway layout.', url: '/play/guess-the-airport' }
+  { id: 'airport', name: 'Guess the Airport', category: 'geography', tags: ['aviation'], art: 'airport', description: 'Identify the airport from its runway layout.', url: '/play/guess-the-airport' },
+  { id: 'war', name: 'Guess the War', category: 'history', tags: ['wars'], art: 'war', description: 'Identify historical wars from their opposing sides.', url: '/play/guess-the-war' }
 ];

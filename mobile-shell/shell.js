@@ -4,7 +4,7 @@ const profileGear = document.querySelector('.profile-gear');
 const featured = games.find(game => game.id === 'mumla');
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=history1#${id}"></use></svg>`;
 }
 
 function categoryGrid() {
@@ -87,7 +87,7 @@ function informationPage(route) {
       <p><a class="inline-link" href="#games">Browse all games</a></p></div>`;
   return `${back}<h1>Frequently asked questions</h1>
     <div class="empty">
-      <details><summary>Are the games free?</summary><p>Yes. All four games are free to play in your browser.</p></details>
+      <details><summary>Are the games free?</summary><p>Yes. Our games are free to play in your browser.</p></details>
       <details><summary>Do I need an account?</summary><p>You can play as a guest. An existing Google account lets you see saved progress and join the leaderboards.</p></details>
       <details><summary>Which devices and browsers work?</summary><p>Use a current browser on your phone, tablet or computer. There is nothing to install.</p></details>
       <details><summary>What happens to my data?</summary><p>See our <a class="inline-link" href="/privacy">Privacy policy</a> or open <a class="inline-link" href="#profile">Profile</a> for account management.</p></details>

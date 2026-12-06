@@ -59,6 +59,23 @@
       <path d="m50 28 4 9 10 1-7 7 2 10-9-5-9 5 2-10-7-7 10-1z" fill="#fff9d9" stroke="none"/>
     </g>
   </symbol>
+  <symbol id="history" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M25 25q-5-13 9-13h45q12 0 12 13H78v52q0 11-13 11H25q-12 0-12-13h12z" fill="#ffe5aa"/>
+      <path d="M78 25H34q-10 0-10-7m1 57h35q0 13 10 13M37 39h28M37 49h23M37 59h28" fill="none"/>
+      <path d="m18 7 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#f584cc" stroke-width="3"/>
+    </g>
+  </symbol>
+  <symbol id="war" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M23 20 76 88M77 20 24 88" fill="none" stroke-width="7"/>
+      <path d="M23 20 76 88M77 20 24 88" fill="none" stroke="#fffdf5" stroke-width="2"/>
+      <path d="M21 18c-6 10-10 22-13 34 15-1 24 8 36 7l13-32c-14 3-22-9-36-9z" fill="#7bdcf6"/>
+      <path d="M79 18c6 10 10 22 13 34-15-1-24 8-36 7L43 27c14 3 22-9 36-9z" fill="#f584cc"/>
+      <path d="M13 40c14 0 25 8 36 7M51 47c11 1 22-7 36-7" fill="none" stroke="#fffdf5" stroke-width="5"/>
+      <path d="m50 6 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke-width="3"/>
+    </g>
+  </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
   <symbol id="rankings" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/></symbol>
