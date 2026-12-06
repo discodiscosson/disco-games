@@ -7604,4 +7604,45 @@
   "artist": "This vector image includes elements that have been taken or adapted from this file:",
   "attributionRequired": "false"
  }
+,
+ "texas-1836.svg": {
+  "file": "Flag_of_Texas_(1835–1839).svg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/5/5b/Flag_of_Texas_%281835%E2%80%931839%29.svg",
+  "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Texas_(1835%E2%80%931839).svg",
+  "licence": "Public domain",
+  "licenceUrl": "",
+  "artist": "DevinCook; EclecticArkie (SVG simplification)",
+  "attributionRequired": "false",
+  "changes": "None; original image renamed for local storage."
+ },
+ "mexico-1823.png": {
+  "file": "Flag_of_Mexico_1823-1864.png",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Flag_of_Mexico_1823-1864.png",
+  "source": "https://commons.wikimedia.org/wiki/File:Flag_of_Mexico_1823-1864.png",
+  "licence": "Public domain (PD-Coa-Mexico)",
+  "licenceUrl": "",
+  "artist": "Unknown author; source: http://www.loeser.us/flags/mexico.html",
+  "attributionRequired": "false",
+  "changes": "None; original image renamed for local storage."
+ },
+ "granada.svg": {
+  "file": "Royal_Standard_of_Nasrid_Dynasty_Kingdom_of_Grenade.svg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/8/83/Royal_Standard_of_Nasrid_Dynasty_Kingdom_of_Grenade.svg",
+  "source": "https://commons.wikimedia.org/wiki/File:Royal_Standard_of_Nasrid_Dynasty_Kingdom_of_Grenade.svg",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+  "artist": "SanchoPanzaXXI; MDChaara (revised artwork)",
+  "attributionRequired": "true",
+  "changes": "None; original image renamed for local storage."
+ },
+ "toyotomi.svg": {
+  "file": "Goshichi_no_kiri.svg",
+  "url": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Goshichi_no_kiri.svg",
+  "source": "https://commons.wikimedia.org/wiki/File:Goshichi_no_kiri.svg",
+  "licence": "Public Domain Mark 1.0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+  "artist": "Zagyoso; TheodoresTomfooleries (SVG revision)",
+  "attributionRequired": "false",
+  "changes": "None; original image renamed for local storage."
+ }
 }
