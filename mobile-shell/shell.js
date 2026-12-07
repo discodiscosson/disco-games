@@ -99,6 +99,10 @@ function render() {
   // The skip link moves focus inside the current view without changing views.
   if (location.hash === '#view') return;
   if (location.hash === '#leaderboards') history.replaceState(null, '', '#rankings');
+  // Home uses the clean root URL; preserve any OAuth query parameters.
+  if (location.origin === 'https://www.disco.games' && location.pathname === '/' && location.hash === '#home') {
+    history.replaceState(null, '', '/' + location.search);
+  }
   const route = location.hash.slice(1);
   const [categoryId, filter] = route.split('/');
   const category = categories.find(item => item.id === categoryId);
@@ -184,5 +188,11 @@ document.querySelector('.skip').addEventListener('click', event => {
   view.focus();
 });
 
-render();
-startShellAuth();
+// Old production bookmarks keep their query and route, including OAuth returns.
+// Preview OAuth callbacks must remain on their original allowlisted path.
+if (location.origin === 'https://www.disco.games' && /^\/mobile-shell(?:\/|\/index(?:\.html)?)?$/.test(location.pathname)) {
+  location.replace('/' + location.search + location.hash);
+} else {
+  render();
+  startShellAuth();
+}

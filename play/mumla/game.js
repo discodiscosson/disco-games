@@ -211,7 +211,7 @@ byId('profile-menu').addEventListener('click', () => {
   panel.showModal();
 });
 content.addEventListener('click', event => {
-  const accountLink = event.target.closest('a[href="/mobile-shell#profile"]');
+  const accountLink = event.target.closest('a[href="/#profile"], a[href="/mobile-shell#profile"]');
   if (accountLink && hasGuest() && !window.confirm(
     'Kontobyte flyttar inte dina gästresultat. Om du loggar ut kan du förlora åtkomsten till dem. Vill du ändå fortsätta till profilen?'
   )) event.preventDefault();

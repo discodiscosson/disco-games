@@ -12,12 +12,12 @@
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/mumla/game.css?v=8">
-  <script type="module" src="/play/mumla/game.js?v=12"></script>
+  <script type="module" src="/play/mumla/game.js?v=clean-routes1"></script>
 </head>
 <body>
   <main class="game mumla-game">
     <nav class="game-header" aria-label="Spelmeny">
-      <a class="button back" href="/mobile-shell#games"><span class="back-chevron" aria-hidden="true"></span>Spel</a>
+      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Spel</a>
       <button class="button" type="button" id="profile-menu" aria-haspopup="dialog">Profil</button>
     </nav>
     <div class="game-title"><h1>Mumla</h1></div>
@@ -63,7 +63,7 @@
   </dialog>
   <template id="profile-options">
     <nav class="profile-options" aria-label="Profilalternativ">
-      <a class="button" href="/mobile-shell#profile">Disco Games-profil</a>
+      <a class="button" href="/#profile">Disco Games-profil</a>
       <button class="button" type="button" data-view="guest" hidden>Spela som gäst</button>
       <button class="button" type="button" data-view="statistics">Statistik</button>
       <button class="button" type="button" data-view="leaderboard">Topplista</button>
