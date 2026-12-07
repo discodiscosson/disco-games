@@ -180,13 +180,12 @@
     <path d="M82 8l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.5" stroke-linejoin="round"/>
   </symbol>
   <symbol id="elements" viewBox="0 0 100 100">
-    <g transform="rotate(-8 50 50)" stroke="#17131f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
-      <rect x="14" y="12" width="69" height="76" rx="9" fill="#bcebd7"/>
-      <path d="M27 21c-6 0-6 10 0 10s6-10 0-10zm0 10c-7 0-7 11 0 11s7-11 0-11z" fill="none" stroke-width="2.5" transform="translate(7 5) scale(.8)"/>
-      <ellipse cx="49" cy="53" rx="15" ry="20" fill="none" stroke-width="8"/>
-      <path d="M27 76h7m3 0h3m5 0h6m4 0h6m4 0h6" fill="none" stroke-width="2.7"/>
+    <g transform="rotate(-5 49 50)" stroke="#17131f" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="17" y="12" width="65" height="76" rx="8" fill="#bcebd7" stroke-width="4"/>
+      <path d="M29 22c-7 0-7 8 0 8s7-8 0-8zm0 8c-8 0-8 9 0 9s8-9 0-9z" fill="none" stroke-width="2.8"/>
+      <path d="M49.5 39c-12 0-19 8-19 20s7 20 19 20 19-8 19-20-7-20-19-20zm0 8c7 0 10 5 10 12s-3 12-10 12-10-5-10-12 3-12 10-12z" fill="#17131f" fill-rule="evenodd" stroke="none"/>
     </g>
-    <path d="M85 3l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M82 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.6" stroke-linejoin="round"/>
   </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
