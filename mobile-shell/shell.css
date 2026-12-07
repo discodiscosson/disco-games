@@ -354,7 +354,8 @@ h2 { font-size: 27px; }
 .ranking-overall-award { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; max-width: 100%; font-size: .85rem; line-height: 1.1; }
 .ranking-overall-award[hidden] { display: none; }
 .ranking-star { flex: 0 0 auto; }
-.rank-list .ranking-overall-award { justify-content: flex-start; }
+.rank-list .ranking-overall-award { justify-content: flex-end; }
+.rank-awards { min-width: 0; justify-self: stretch; }
 .podium:has(.ranking-overall-award:not([hidden])) .podium-place { height: auto; grid-template-rows: 24px minmax(2.5rem, 1fr) 1.35em auto; }
 .podium:has(.ranking-overall-award:not([hidden])) .place-1 { min-height: 184px; }
 .podium:has(.ranking-overall-award:not([hidden])) .place-2 { min-height: 168px; }
@@ -393,7 +394,12 @@ h2 { font-size: 27px; }
 }
 .rank-list strong { overflow-wrap: anywhere; }
 .rank-list .rank-country { text-align: left; overflow-wrap: anywhere; }
-.rank-list li > strong:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.rank-list .rank-score { text-align: right; font-variant-numeric: tabular-nums; }
+.rank-list-overall li { grid-template-columns: 2rem minmax(0, 1fr) clamp(3.5rem, 22%, 8rem) 4rem clamp(2.75rem, 16%, 5rem); }
+@media (max-width: 480px) {
+  .rank-list-overall li { grid-template-columns: 1.65rem minmax(0, 1fr) minmax(2.7rem, 21%) minmax(2.3rem, 13%) minmax(2.6rem, 16%); gap: 4px; }
+  .rank-list-overall .ranking-overall-award { font-size: .73rem; gap: 2px; }
+}
 .rank-country, .rank-position { color: var(--muted); font-size: .73rem; }
 .ranking-retry {
   min-height: 44px;
