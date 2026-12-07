@@ -1,6 +1,7 @@
 // The same RPC signatures and global scope as the existing homepage.
 const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
+  overall: { rpc: 'disco_overall_leaderboard', filters: {}, unit: 'points' },
   career: { rpc: 'get_leaderboard', filters: { p_league_id: null, p_club_id: null }, unit: 'players' },
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
@@ -18,7 +19,7 @@ const leaderboardSources = {
 };
 const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const rankingScores = new Intl.NumberFormat('en');
-let rankingGame = 'career';
+let rankingGame = 'overall';
 let rankingRequest;
 
 function escapeRankingText(text) {
@@ -50,14 +51,15 @@ function rankingResults(data, user, unit, publicPreview) {
   const mine = registered && data.me?.user_id === user.id ? rankingEntry(data.me) : null;
   const podium = entries[0]?.pos === 1 && entries[1]?.pos === 2 && entries[2]?.pos === 3 && entries[3]?.pos !== 3;
   const remaining = podium ? entries.slice(3) : entries;
-  const scoreLabel = unit === 'words' ? 'words solved' : `${unit} found`;
+  const overall = unit === 'points';
+  const scoreLabel = overall ? 'points' : unit === 'words' ? 'words solved' : `${unit} found`;
   const personal = publicPreview ? 'Sign in to see your personal rank.' : !registered
     ? 'Sign in to see your personal rank.'
-    : mine ? `#${mine.pos} · ${mine.score} ${scoreLabel}` : 'No personal rank is available for this game.';
+    : mine ? `#${mine.pos} · ${mine.score} ${scoreLabel}` : overall ? 'No overall rank yet. Play any game to earn points.' : 'No personal rank is available for this game.';
   return `
     <section aria-labelledby="ranking-scope">
-      <h2 id="ranking-scope">Global leaderboard</h2>
-      <p class="ranking-note">Ranked by ${scoreLabel}</p>
+      <h2 id="ranking-scope">${overall ? 'Overall Leaderboard' : 'Global leaderboard'}</h2>
+      <p class="ranking-note">${overall ? 'Ranked by total points across all games' : `Ranked by ${scoreLabel}`}</p>
       ${podium ? `<ol class="podium" aria-label="Top three placements">
         ${entries.slice(0, 3).map(entry => `
           <li class="podium-place place-${entry.pos}">
@@ -82,12 +84,12 @@ function rankingResults(data, user, unit, publicPreview) {
 function rankingsPage(games, graphic) {
   return `
     <div class="ranking-heading">
-      <div><h1>Leaderboards</h1><p class="welcome">Compare scores by game.</p></div>
+      <div><h1>Leaderboards</h1><p class="welcome">Compare scores across all games or by game.</p></div>
       ${graphic('trophy', 'ranking-sticker sticker')}
     </div>
     <form class="rank-filters" aria-label="Leaderboard filters">
       <label>Game
-        <select name="game">${[...games, ...(!games.some(item => item.id === 'war') && location.hostname === 'disco-games-git-guess-the-war-disco8.vercel.app' ? [{ id: 'war', name: 'Guess the War' }] : [])].filter(item => Object.hasOwn(leaderboardSources, item.id)).map(item => `
+        <select name="game">${[{ id: 'overall', name: 'Overall Leaderboard' }, ...games, ...(!games.some(item => item.id === 'war') && location.hostname === 'disco-games-git-guess-the-war-disco8.vercel.app' ? [{ id: 'war', name: 'Guess the War' }] : [])].filter(item => Object.hasOwn(leaderboardSources, item.id)).map(item => `
           <option value="${item.id}" ${item.id === rankingGame ? 'selected' : ''}>${item.name}</option>`).join('')}</select>
       </label>
     </form>

@@ -98,7 +98,7 @@ async function readOnlyShellFetch(input, init = {}) {
     '/rest/v1/rpc/get_leaderboard', '/rest/v1/rpc/get_flag_leaderboard',
     '/rest/v1/rpc/ap_get_leaderboard', '/rest/v1/rpc/get_my_flag_rewards',
     '/rest/v1/rpc/ap_my_progress', '/rest/v1/rpc/gw_get_leaderboard', '/rest/v1/rpc/gw_my_progress',
-    '/rest/v1/rpc/mumla_my_stats', '/rest/v1/rpc/mumla_get_leaderboard', '/rest/v1/rpc/ue_my_progress', '/rest/v1/rpc/ue_get_leaderboard', '/rest/v1/rpc/f1_my_progress', '/rest/v1/rpc/f1_get_leaderboard', '/rest/v1/rpc/us_state_my_progress', '/rest/v1/rpc/us_state_get_leaderboard', '/rest/v1/rpc/tc_my_progress', '/rest/v1/rpc/tc_get_leaderboard', '/rest/v1/rpc/el_my_progress', '/rest/v1/rpc/el_get_leaderboard', '/rest/v1/rpc/bp_my_progress', '/rest/v1/rpc/bp_get_leaderboard'
+    '/rest/v1/rpc/mumla_my_stats', '/rest/v1/rpc/mumla_get_leaderboard', '/rest/v1/rpc/ue_my_progress', '/rest/v1/rpc/ue_get_leaderboard', '/rest/v1/rpc/f1_my_progress', '/rest/v1/rpc/f1_get_leaderboard', '/rest/v1/rpc/us_state_my_progress', '/rest/v1/rpc/us_state_get_leaderboard', '/rest/v1/rpc/tc_my_progress', '/rest/v1/rpc/tc_get_leaderboard', '/rest/v1/rpc/el_my_progress', '/rest/v1/rpc/el_get_leaderboard', '/rest/v1/rpc/bp_my_progress', '/rest/v1/rpc/bp_get_leaderboard', '/rest/v1/rpc/disco_overall_leaderboard'
   ].includes(url.pathname);
   const authRead = url.pathname === '/auth/v1/user' && request.method === 'GET';
   const grant = url.searchParams.get('grant_type');
