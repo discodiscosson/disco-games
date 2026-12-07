@@ -546,3 +546,10 @@ h2 { font-size: 27px; }
 .profile-policy-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-block: 12px; }
 .profile-policy-links a { text-decoration: underline; }
 .profile-stat-card [data-progress] { margin-top: 5px; }
+
+/* Public player pages reuse the account's game-stat cards. */
+.ranking-player-link { text-decoration: underline; text-decoration-color: #a82b72; text-underline-offset: 3px; overflow-wrap: anywhere; }
+.ranking-player-link:hover { color: #a82b72; }
+.public-player-identity { margin-top: 8px; }
+.public-player-identity h1 { font-size: clamp(30px, 8vw, 46px); overflow-wrap: anywhere; }
+.profile-stats.public-player-stats { max-height: none; overflow: visible; }

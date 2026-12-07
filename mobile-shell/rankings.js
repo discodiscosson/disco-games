@@ -34,9 +34,14 @@ function rankingEntry(row) {
   const code = typeof row.country_code === 'string' ? row.country_code.toUpperCase() : '';
   return {
     pos, score: rankingScores.format(score),
+    profileId: typeof row.profile_id === 'string' && /^[0-9a-f]{32}$/.test(row.profile_id) ? row.profile_id : null,
     name: escapeRankingText(typeof row.username === 'string' && row.username.trim() ? row.username : 'Player'),
     country: /^[A-Z]{2}$/.test(code) ? escapeRankingText(rankingCountryNames.of(code)) : ''
   };
+}
+
+function rankingName(entry) {
+  return entry.profileId ? `<a class="ranking-player-link" href="#player/${entry.profileId}">${entry.name}</a>` : entry.name;
 }
 
 function rankingResults(data, user, unit, publicPreview) {
@@ -57,13 +62,13 @@ function rankingResults(data, user, unit, publicPreview) {
         ${entries.slice(0, 3).map(entry => `
           <li class="podium-place place-${entry.pos}">
             <span class="medal" aria-label="Place ${entry.pos}">${entry.pos}</span>
-            <strong>${entry.name}</strong><span>${entry.country}</span>
+            <strong>${rankingName(entry)}</strong><span>${entry.country}</span>
             <strong class="podium-score">${entry.score}</strong>
           </li>`).join('')}
       </ol>` : ''}
       ${remaining.length ? `${podium ? '<h3 class="other-placements">Other placements</h3>' : ''}
         <ol class="rank-list" aria-label="Placements">${remaining.map(entry => `
-          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span><strong>${entry.name}</strong>
+          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span><strong>${rankingName(entry)}</strong>
             <span class="rank-country">${entry.country}</span><strong>${entry.score}</strong></li>`).join('')}</ol>` : ''}
       ${entries.length ? '' : '<p class="ranking-note">No scores have been posted yet.</p>'}
     </section>

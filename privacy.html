@@ -73,6 +73,7 @@
         <dt>Mumla</dt>
         <dd>The public leaderboard ranks eligible players by current streak. Its API returns placement, display name, current streak and a Mumla-specific public profile ID. The profile API takes that ID and returns display name, completed rounds, wins, current and best streaks, and win counts by attempt from one to six. The profile UI derives win percentage from completed rounds and wins. These endpoints omit email addresses, submitted words and individual round history.</dd>
       </dl>
+      <p>The shared public player profile can be opened from a leaderboard entry. It returns an opaque public profile identifier, display name, country code when available, and per-game completed-item counts and longest streaks for games with at least one successful result. Guest accounts are excluded. It does not return email addresses, private account identifiers, individual guesses or session information.</p>
       <p>Personal game history and the private account view require the matching signed-in session. The public endpoints listed above do not return Google email addresses or session tokens.</p>
     </section>
     <section aria-labelledby="providers">

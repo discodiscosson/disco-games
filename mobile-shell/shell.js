@@ -188,6 +188,10 @@ function render() {
     active = 'rankings';
     title = 'Leaderboards';
     markup = rankingsPage(games, graphic);
+  } else if (categoryId === 'player' && /^[0-9a-f]{32}$/.test(filter || '') && route === 'player/' + filter) {
+    active = 'rankings';
+    title = 'Player profile';
+    markup = publicPlayerPage(filter);
   } else if (route === 'profile') {
     active = route;
     title = 'Profile';
@@ -241,6 +245,7 @@ function render() {
   });
   loadRankings();
   loadProfileProgress();
+  loadPublicPlayer();
   if (route === 'games') document.getElementById('games')?.scrollIntoView();
 }
 
