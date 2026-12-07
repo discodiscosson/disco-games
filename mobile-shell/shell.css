@@ -337,8 +337,7 @@ h2 { font-size: 27px; }
   text-align: center;
   font-size: .7rem;
 }
-.podium-place > strong:not(.podium-score),
-.rank-list li > strong:nth-child(2) {
+.ranking-name {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -347,7 +346,13 @@ h2 { font-size: 27px; }
   overflow: hidden;
   overflow-wrap: anywhere;
 }
-.podium-place > strong:not(.podium-score) { font-size: .92rem; line-height: 1.15; }
+.podium-place .ranking-name { font-size: .92rem; line-height: 1.15; }
+.ranking-identity { display: grid; min-width: 0; max-width: 100%; gap: 2px; }
+.podium-place .ranking-identity { justify-items: center; }
+.ranking-award { display: inline-flex; align-items: center; gap: 3px; font-size: .66rem; font-weight: 750; line-height: 1.1; color: #684500; }
+.ranking-award[hidden] { display: none; }
+.ranking-overall-award { font-size: .85rem; width: fit-content; }
+.rank-list .ranking-identity { justify-items: start; }
 .podium-place > span:not(.medal) {
   max-width: 100%;
   overflow: hidden;
