@@ -1,4 +1,4 @@
-import { api, guestControls, hasSession, validateSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=6';
+import { api, guestControls, validateSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=6';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -153,80 +153,9 @@ async function show(title, loader, renderBody) {
   }
 }
 
-function table(headers, rows) {
-  const table = el('table');
-  const head = table.createTHead().insertRow();
-  for (const label of headers) {
-    const th = el('th', label);
-    th.scope = 'col';
-    head.append(th);
-  }
-  const body = table.createTBody();
-  for (const values of rows) {
-    const tr = body.insertRow();
-    for (const value of values) {
-      const td = tr.insertCell();
-      td.append(value instanceof Node ? value : String(value));
-    }
-  }
-  return table;
-}
-
-function stats(data) {
-  const section = el('section');
-  section.className = 'mumla-stats';
-  const metrics = el('dl');
-  metrics.className = 'stats-metrics';
-  const winRate = data.played ? Math.round(100 * data.wins / data.played) : 0;
-  for (const [label, value] of [
-    ['Spelade rundor', data.played], ['Vinstprocent', `${winRate} %`],
-    ['Aktuell svit', data.streak], ['Bästa svit', data.best]
-  ]) {
-    const metric = el('div');
-    metric.append(el('dt', label), el('dd', String(value)));
-    metrics.append(metric);
-  }
-
-  const heading = el('h3', 'Gissningsfördelning');
-  heading.id = 'stats-distribution-title';
-  const chart = el('ol');
-  chart.className = 'stats-distribution';
-  chart.setAttribute('role', 'list');
-  chart.setAttribute('aria-labelledby', heading.id);
-  const maxWins = Math.max(0, ...data.dist);
-  for (const [index, count] of data.dist.entries()) {
-    const row = el('li');
-    const attempt = el('span', String(index + 1));
-    const bar = el('span', String(count));
-    row.setAttribute('aria-label', `Försök ${index + 1}: ${count} vinster`);
-    attempt.setAttribute('aria-hidden', 'true');
-    bar.setAttribute('aria-hidden', 'true');
-    bar.className = 'stats-bar';
-    if (count > 0 && count === maxWins) bar.classList.add('is-peak');
-    if (count === 0) bar.classList.add('is-empty');
-    bar.style.setProperty('--bar-width', maxWins ? `${100 * count / maxWins}%` : '0%');
-    const track = el('span');
-    track.append(bar);
-    row.append(attempt, track);
-    chart.append(row);
-  }
-  section.append(metrics, heading, chart);
-  return section;
-}
-
 byId('close-panel').addEventListener('click', () => panel.close());
-byId('profile-menu').addEventListener('click', () => {
-  panelRevision++;
-  panel.classList.remove('word-details-panel');
-  byId('panel-title').textContent = 'Profil';
-  content.replaceChildren(byId('profile-options').content.cloneNode(true));
-  content.querySelector('[data-view="guest"]').hidden = !guestControls || hasSession();
-  if (pilotAccountId()) content.append(el('p', 'Pilotkonto: ' + pilotAccountId()));
-  panel.showModal();
-});
-content.addEventListener('click', event => {
-  const accountLink = event.target.closest('a[href="/#profile"], a[href="/mobile-shell#profile"]');
-  if (accountLink && hasGuest() && !window.confirm(
+byId('profile-menu').addEventListener('click', event => {
+  if (hasGuest() && !window.confirm(
     'Kontobyte flyttar inte dina gästresultat. Om du loggar ut kan du förlora åtkomsten till dem. Vill du ändå fortsätta till profilen?'
   )) event.preventDefault();
 });
@@ -256,18 +185,6 @@ async function startGuest(button, dialog) {
 }
 welcomeGuest.addEventListener('click', () => startGuest(welcomeGuest, welcome));
 
-content.addEventListener('click', event => {
-  const view = event.target.closest('button[data-view]')?.dataset.view;
-  if (view === 'guest') startGuest(event.target.closest('button'), panel);
-  if (view === 'statistics') show('Din statistik', api.myStats, stats);
-  if (view === 'leaderboard') show('Topplista', api.leaderboard, rows =>
-  table(['Plats','Spelare','Aktuell svit'], rows.map(row => {
-    const name = el('button', row.username);
-    name.type = 'button';
-    name.addEventListener('click', () => show(row.username, () => api.playerStats(row.id), stats));
-    return [row.rank,name,row.streak];
-  })));
-});
 // Grammar labels from Mumla 1.0; only render information returned by the server.
 const FORM_LABELS = {
   'n-en': ['Obestämd form singular', 'Bestämd form singular', 'Obestämd form plural', 'Bestämd form plural'],
@@ -345,7 +262,7 @@ byId('word-details').addEventListener('click', showWordDetails);
 
 try {
   if (guestControls && !await validateSession()) {
-    feedback.textContent = 'Öppna Profil för att spela som gäst eller logga in.';
+    feedback.textContent = 'Ladda om sidan för att spela som gäst eller logga in.';
     for (const button of keys.values()) button.disabled = true;
     welcome.showModal();
   } else {
@@ -358,7 +275,7 @@ try {
 } catch {
   const id = pilotAccountId();
   if (pilot && id) {
-    feedback.textContent = 'Pilotkontot behöver godkännas. Öppna Profil för att se konto-ID.';
+    feedback.textContent = 'Pilotkontot behöver godkännas. Konto-ID: ' + id + '';
     for (const button of keys.values()) button.disabled = true;
   } else feedback.textContent = 'Kunde inte öppna Mumla. Ladda om och försök igen.';
 }

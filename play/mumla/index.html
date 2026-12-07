@@ -11,14 +11,14 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/mumla/game.css?v=learn1">
-  <script type="module" src="/play/mumla/game.js?v=result-messages1"></script>
+  <link rel="stylesheet" href="/play/mumla/game.css?v=shared-profile1">
+  <script type="module" src="/play/mumla/game.js?v=shared-profile1"></script>
 </head>
 <body>
   <main class="game mumla-game">
     <nav class="game-header" aria-label="Spelmeny">
       <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Spel</a>
-      <button class="button" type="button" id="profile-menu" aria-haspopup="dialog">Profil</button>
+      <a class="button mumla-profile-link" id="profile-menu" href="/#profile">Profil</a>
     </nav>
     <div class="game-title"><h1>Mumla (Swe)</h1></div>
     <p class="metrics" id="round-description"></p>
@@ -61,15 +61,6 @@
     <div id="guest-widget"></div>
     <button class="button" type="button" id="cancel-guest">Avbryt</button>
   </dialog>
-  <template id="profile-options">
-    <nav class="profile-options" aria-label="Profilalternativ">
-      <a class="button" href="/#profile">Disco Games-profil</a>
-      <button class="button" type="button" data-view="guest" hidden>Spela som gäst</button>
-      <button class="button" type="button" data-view="statistics">Statistik</button>
-      <button class="button" type="button" data-view="leaderboard">Topplista</button>
-      <a class="button" href="/play/mumla/LICENSE-wordlist-swedish.txt">Ordlistans licens</a>
-    </nav>
-  </template>
   <dialog id="panel" aria-labelledby="panel-title">
     <header class="filter-header"><h2 id="panel-title"></h2></header>
     <div class="filter-content" id="panel-content"></div>

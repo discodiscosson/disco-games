@@ -57,7 +57,7 @@
 .mumla-keys .disco-key-row > button { padding: 0; min-height: var(--key-height); }
 .mumla-keys .disco-enter { background: var(--mumla-yellow); }
 .actions { display: grid; place-items: center; }
-.profile-options { display: grid; gap: 8px; }
+.mumla-profile-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .actions button { min-width: 0; min-height: 34px; padding: 4px; font-size: .86rem; }
 #panel { border: 1px solid var(--line); border-radius: 18px; width: min(94vw, 480px); max-height: 82dvh; color: var(--ink); background: var(--paper); padding: 0; }
 #panel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
@@ -144,55 +144,6 @@
   border-top: 1px solid var(--line);
 }
 #welcome-feedback { margin: 16px 0 0; }
-
-.mumla-stats { font-variant-numeric: tabular-nums; }
-.stats-metrics {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 4px;
-  margin: 0 0 20px;
-  text-align: center;
-}
-.stats-metrics div {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 4px;
-}
-.stats-metrics dt { color: var(--muted); font-size: .75rem; line-height: 1.15; }
-.stats-metrics dd {
-  margin: 0;
-  font-size: clamp(1.05rem, 5vw, 1.65rem);
-  font-weight: 800;
-}
-.mumla-stats h3 { margin: 0 0 8px; }
-.stats-distribution {
-  display: grid;
-  gap: 4px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.stats-distribution li {
-  display: grid;
-  grid-template-columns: 1ch minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-}
-.stats-bar {
-  display: block;
-  box-sizing: border-box;
-  width: var(--bar-width);
-  min-width: max-content;
-  padding: 3px 7px;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--paper);
-  font-weight: 700;
-  text-align: right;
-}
-.stats-bar.is-peak { background: var(--mumla-yellow); color: var(--ink); }
-.stats-bar.is-empty { background: transparent; color: var(--muted); }
 
 /* The learning panel restores the labelled grammar and example sections from Mumla 1.0. */
 #word-details { width: min(100%, 220px); min-height: 36px; padding: 6px 20px; }
