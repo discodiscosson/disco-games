@@ -1,4 +1,4 @@
-import { api, guestControls, validateSession, hasGuest, playAsGuest } from './api.js?v=eng1';
+import { api, guestControls, validateSession, playAsGuest } from './api.js?v=eng1';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -157,11 +157,6 @@ async function show(title, loader, renderBody) {
 }
 
 byId('close-panel').addEventListener('click', () => panel.close());
-byId('profile-menu').addEventListener('click', event => {
-  if (hasGuest() && !window.confirm(
-    'Switching accounts does not transfer guest results. Signing out may lose access to them. Continue to Profile?'
-  )) event.preventDefault();
-});
 const challenge = byId('guest-check');
 byId('cancel-guest').addEventListener('click', () => challenge.close());
 const welcome = byId('welcome');

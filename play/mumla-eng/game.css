@@ -57,7 +57,8 @@
 .mumla-keys .disco-key-row > button { padding: 0; min-height: var(--key-height); }
 .mumla-keys .disco-enter { background: var(--mumla-yellow); }
 .actions { display: grid; place-items: center; }
-.mumla-profile-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.mumla-language-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; min-width: 46px; padding-inline: 12px; }
+.mumla-language-link svg { display: block; width: 30px; height: auto; border-radius: 3px; flex: none; }
 .actions button { min-width: 0; min-height: 34px; padding: 4px; font-size: .86rem; }
 #panel { border: 1px solid var(--line); border-radius: 18px; width: min(94vw, 480px); max-height: 82dvh; color: var(--ink); background: var(--paper); padding: 0; }
 #panel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }

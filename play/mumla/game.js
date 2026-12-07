@@ -1,4 +1,4 @@
-import { api, guestControls, validateSession, hasGuest, playAsGuest, pilot, pilotAccountId } from './api.js?v=6';
+import { api, guestControls, validateSession, playAsGuest, pilot, pilotAccountId } from './api.js?v=6';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -154,11 +154,6 @@ async function show(title, loader, renderBody) {
 }
 
 byId('close-panel').addEventListener('click', () => panel.close());
-byId('profile-menu').addEventListener('click', event => {
-  if (hasGuest() && !window.confirm(
-    'Kontobyte flyttar inte dina gästresultat. Om du loggar ut kan du förlora åtkomsten till dem. Vill du ändå fortsätta till profilen?'
-  )) event.preventDefault();
-});
 const challenge = byId('guest-check');
 byId('cancel-guest').addEventListener('click', () => challenge.close());
 const welcome = byId('welcome');
