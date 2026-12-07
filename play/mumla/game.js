@@ -93,7 +93,15 @@ async function flipRow(row, scores) {
 function finishedMessage(play) {
   if (!play.won) return 'Dagens försök är slut. Ett nytt ord väntar imorgon!';
   const attempts = play.guesses.length;
-  return `Snyggt! Du klarade dagens ord på ${attempts} försök!`;
+  const messages = [
+    'Otroligt! Rätt på första försöket!',
+    'Imponerande! Bara två försök!',
+    'Grymt jobbat! Rätt på tredje försöket!',
+    'Snyggt! Du klarade det på fyra försök!',
+    'Bra kämpat! Rätt på femte försöket!',
+    'Puh! Du klarade det precis – på sjätte försöket!'
+  ];
+  return messages[attempts - 1] ?? 'Snyggt! Du klarade dagens ord!';
 }
 
 async function press(key) {
