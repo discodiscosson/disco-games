@@ -92,10 +92,16 @@ function rankingName(entry) {
   return entry.profileId ? `<a class="ranking-player-link" href="#player/${entry.profileId}">${entry.name}</a>` : entry.name;
 }
 
-function rankingIdentity(entry, gameId) {
-  const completed = isCompletedGame(gameId, entry.scoreValue, fixedCompletionTotals);
-  const award = gameId === 'overall' && entry.profileId
+function rankingOverallAward(entry) {
+  return entry.profileId
     ? `<span class="ranking-overall-award" data-game-awards="${entry.profileId}" hidden></span>`
+    : '';
+}
+
+function rankingIdentity(entry, gameId, onPodium = true) {
+  const completed = isCompletedGame(gameId, entry.scoreValue, fixedCompletionTotals);
+  const award = gameId === 'overall'
+    ? (onPodium ? rankingOverallAward(entry) : '')
     : completed || dynamicCompletionGames.includes(gameId)
       ? `<span class="ranking-award ranking-completed" data-completion-score="${entry.scoreValue}" ${completed ? '' : 'hidden'}><span aria-hidden="true">⭐</span> Completed</span>`
       : '';
@@ -173,9 +179,9 @@ function rankingResults(data, user, unit, publicPreview, gameId) {
           </li>`).join('')}
       </ol>` : ''}
       ${remaining.length ? `${podium ? '<h3 class="other-placements">Other placements</h3>' : ''}
-        <ol class="rank-list" aria-label="Placements">${remaining.map(entry => `
-          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span>${rankingIdentity(entry, gameId)}
-            <span class="rank-country">${entry.country}</span><strong>${entry.score}</strong></li>`).join('')}</ol>` : ''}
+        <ol class="rank-list${overall ? ' rank-list-overall' : ''}" aria-label="Placements">${remaining.map(entry => `
+          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span>${rankingIdentity(entry, gameId, false)}
+            <span class="rank-country">${entry.country}</span><strong class="rank-score">${entry.score}</strong>${overall ? `<div class="rank-awards">${rankingOverallAward(entry)}</div>` : ''}</li>`).join('')}</ol>` : ''}
       ${entries.length ? '' : '<p class="ranking-note">No scores have been posted yet.</p>'}
     </section>
     <section class="empty personal-rank" aria-labelledby="personal-title">
