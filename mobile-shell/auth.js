@@ -106,6 +106,17 @@ async function readOnlyShellFetch(input, init = {}) {
     (url.pathname === '/auth/v1/token' && ['pkce', 'refresh_token'].includes(grant))
     || (url.pathname === '/auth/v1/logout' && url.searchParams.get('scope') === 'local')
   );
+  // Allow precisely one account write, only on the real production site.
+  // The server determines the target user from the verified JWT.
+  if (sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin
+      && url.pathname === '/rest/v1/rpc/disco_set_display_name'
+      && !url.search && request.method === 'POST') {
+    const params = await request.clone().json();
+    if (!params || Object.keys(params).length !== 1 || typeof params.p_username !== 'string') {
+      throw new Error('Invalid display name request');
+    }
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+  }
   if (authRead || authSession || ((readTable || readRPC) && request.method === 'GET')) {
     return fetch(request, { credentials: 'omit', redirect: 'error' });
   }

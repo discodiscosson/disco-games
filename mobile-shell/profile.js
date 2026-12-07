@@ -26,6 +26,17 @@ function profilePage(graphic) {
     <section class="profile-identity" aria-label="Account overview" aria-busy="${loading || busy}">
       <span class="profile-avatar">${graphic('disco', 'sticker')}</span>
       <h2 data-profile-name>${title}</h2>
+      ${registered && !loading && !busy && shellAuth.profile && canEditProfileName()
+        ? `<button class="profile-button profile-edit-name" data-profile-action="edit-name" type="button" aria-expanded="false">Edit name</button>
+          <form class="profile-name-form" data-profile-name-form hidden>
+            <label>Display name<input name="username" type="text" required maxlength="64" autocomplete="nickname" aria-describedby="profile-name-help"></label>
+            <p id="profile-name-help">2–32 characters. This name is public on leaderboards and your player profile.</p>
+            <p class="profile-name-error" role="alert" hidden></p>
+            <div class="profile-name-actions">
+              <button class="profile-button" type="button" data-profile-action="cancel-name">Cancel</button>
+              <button class="profile-button profile-name-save" type="submit">Save name</button>
+            </div>
+          </form>` : ''}
       <p>${loading ? 'Checking your account…' : status}</p>
       <p data-profile-country hidden></p>
       ${loading || !enabled ? '' : registered
@@ -83,6 +94,8 @@ function updateProfileIdentity() {
 document.addEventListener('click', event => {
   const action = event.target.closest('[data-profile-action]')?.dataset.profileAction;
   switch (action) {
+    case 'edit-name': toggleProfileNameEditor(true); break;
+    case 'cancel-name': toggleProfileNameEditor(false); break;
     case 'settings': openProfileSettings(); break;
     case 'done': document.querySelector('.profile-panel').close(); break;
     case 'google': signInWithGoogle(); break;
@@ -97,3 +110,60 @@ document.addEventListener('click', event => {
 function openProfileSettings() {
   document.querySelector('.profile-panel').showModal();
 }
+
+function canEditProfileName() {
+  return sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&
+    Boolean(shellAuth.user && !shellAuth.user.is_anonymous && shellAuth.privateClient);
+}
+
+function toggleProfileNameEditor(open) {
+  const form = document.querySelector('[data-profile-name-form]');
+  const trigger = document.querySelector('[data-profile-action="edit-name"]');
+  if (!form || !trigger || !canEditProfileName() || shellAuth.busy || shellAuth.loading) return;
+  form.hidden = !open;
+  trigger.setAttribute('aria-expanded', String(open));
+  if (open) {
+    const current = shellAuth.profile?.username;
+    form.elements.username.value = (current && current !== 'Guest' ? current : shellAuth.user.user_metadata?.full_name) || '';
+    form.querySelector('.profile-name-error').hidden = true;
+    form.elements.username.focus();
+    form.elements.username.select();
+  } else trigger.focus();
+}
+
+document.addEventListener('submit', async event => {
+  const form = event.target;
+  if (!form.matches('[data-profile-name-form]')) return;
+  event.preventDefault();
+  if (!canEditProfileName() || shellAuth.busy || shellAuth.loading) return;
+  const name = form.elements.username.value.trim();
+  const length = Array.from(name).length;
+  const errorBox = form.querySelector('.profile-name-error');
+  if (length < 2 || length > 32 || /[\p{Cc}\p{Cf}]/u.test(name) || name.toLowerCase() === 'guest') {
+    errorBox.textContent = 'Choose a name with 2–32 characters, without control characters. Guest is reserved.';
+    errorBox.hidden = false;
+    return;
+  }
+  const userId = shellAuth.user.id;
+  const client = shellAuth.privateClient;
+  const revision = authRevision;
+  updateShellAuth({ busy: true, notice: '', error: '' });
+  try {
+    const { data, error } = await client.rpc('disco_set_display_name', { p_username: name });
+    if (error) throw error;
+    if (typeof data !== 'string' || data !== name) throw new Error('Invalid response');
+    if (revision === authRevision && shellAuth.user?.id === userId) {
+      updateShellAuth({ profile: { ...shellAuth.profile, username: data }, notice: 'Display name saved.' });
+    }
+  } catch (error) {
+    if (revision === authRevision && shellAuth.user?.id === userId) {
+      const message = error?.code === '23505' ? 'That name is already in use. Choose another name.'
+        : error?.code === '22023' || error?.code === '22001' || error?.code === '23514'
+          ? 'That name is not allowed. Try a different name.' : 'Could not save your name. Try again.';
+      updateShellAuth({ error: message });
+    }
+  } finally {
+    updateShellAuth({ busy: false });
+    if (revision !== authRevision && authClient) void loadShellAccount();
+  }
+});
