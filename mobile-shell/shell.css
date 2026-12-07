@@ -66,9 +66,8 @@ h2 { font-size: 27px; }
   grid-template-columns: 51% minmax(0, 1fr);
   align-items: center;
   min-height: 225px;
-  margin-top: 17px;
   padding: 16px;
-  background: #ffa1d5;
+  background: var(--category, var(--peach));
   border-radius: 26px;
   isolation: isolate;
 }
@@ -77,14 +76,31 @@ h2 { font-size: 27px; }
   display: inline-block;
   border-radius: 99px;
   padding: 5px 10px;
-  background: var(--lime);
+  background: #fffdf5;
   color: var(--ink);
   font-size: .75rem;
   font-weight: 900;
   text-transform: uppercase;
 }
-.featured h2 { margin-block: 7px 5px; font-size: clamp(35px, 11vw, 52px); }
-.featured-war h2 { font-size: clamp(32px, 9.5vw, 49px); overflow-wrap: normal; }
+.featured h2 { margin-block: 7px 5px; font-size: clamp(29px, 8.6vw, 49px); overflow-wrap: normal; }
+.feature-carousel { margin-top: 17px; }
+.feature-slides { display: grid; grid-template-columns: minmax(0, 1fr); }
+.feature-slides .featured { grid-area: 1 / 1; visibility: hidden; opacity: 0; pointer-events: none; }
+.feature-slides .featured.is-active { visibility: visible; opacity: 1; pointer-events: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .feature-slides .featured.is-active { animation: feature-in 220ms ease-out; }
+  @keyframes feature-in { from { opacity: .35; } to { opacity: 1; } }
+}
+.feature-controls { position: relative; display: flex; justify-content: center; align-items: center; min-height: 36px; margin-top: 4px; }
+.feature-dots { display: flex; align-items: center; justify-content: center; gap: 2px; }
+.feature-dot, .feature-pause { display: grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.feature-dot span { width: 7px; height: 7px; border-radius: 99px; background: #aaa5ad; }
+.feature-dot[aria-pressed="true"] span { width: 19px; background: var(--ink); }
+.feature-pause { position: absolute; right: 3px; border-radius: 50%; }
+.feature-pause svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.feature-pause:hover { background: var(--line); }
+.feature-carousel + .section { margin-top: 10px; }
+@media (max-width: 350px) { .featured { grid-template-columns: 57% minmax(0, 1fr); } .featured h2 { font-size: 28px; } }
 .featured p { max-width: 19ch; font-weight: 650; font-size: .94rem; line-height: 1.26; }
 .play {
   display: inline-flex;

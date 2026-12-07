@@ -1,7 +1,13 @@
 const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
 const profileGear = document.querySelector('.profile-gear');
-const featured = games.find(game => game.id === 'war');
+// Add future releases to this ordered list. Cards inherit their category colour.
+const featuredGames = ['war', 'us-states', 'elections']
+  .map(id => games.find(game => game.id === id)).filter(Boolean);
+const featureMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+let featuredIndex = 0;
+let featurePaused = featureMotion.matches;
+let stopFeatured = () => {};
 
 function graphic(id, className) {
   return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=us-states2#${id}"></use></svg>`;
@@ -23,18 +29,88 @@ function gameList(items) {
     </a></li>`).join('')}</ul>`;
 }
 
+function featuredMarkup() {
+  if (!featuredGames.length) return '';
+  return `<section class="feature-carousel" aria-label="New releases" aria-roledescription="carousel">
+    <div class="feature-slides">
+      ${featuredGames.map((game, index) => `<a class="featured ${game.category}${index === featuredIndex ? ' is-active' : ''}" href="${game.url}" aria-label="Play ${game.name}, new release" ${index === featuredIndex ? '' : 'inert aria-hidden="true"'}>
+        <div class="feature-copy">
+          <span class="badge">New Release</span>
+          <h2>${game.name}</h2>
+          <p>${game.description}</p>
+          <span class="play">${graphic('play', 'icon')} Play now</span>
+        </div>
+        ${graphic(game.art, 'feature-art sticker')}
+        ${graphic('spark', 'feature-spark')}
+      </a>`).join('')}
+    </div>
+    ${featuredGames.length > 1 ? `<div class="feature-controls">
+      <div class="feature-dots" role="group" aria-label="Choose a featured game">
+        ${featuredGames.map((game, index) => `<button type="button" class="feature-dot" data-feature-index="${index}" aria-label="Show ${game.name}" aria-pressed="${index === featuredIndex}"><span></span></button>`).join('')}
+      </div>
+      <button type="button" class="feature-pause" aria-label="${featurePaused ? 'Start' : 'Pause'} automatic rotation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${featurePaused ? 'M8 5l12 7-12 7z' : 'M9 5v14M15 5v14'}"/></svg></button>
+    </div>` : ''}
+  </section>`;
+}
+
+function mountFeatured() {
+  const carousel = view.querySelector('.feature-carousel');
+  if (!carousel || featuredGames.length < 2) return;
+  const slides = [...carousel.querySelectorAll('.featured')];
+  const dots = [...carousel.querySelectorAll('.feature-dot')];
+  const pause = carousel.querySelector('.feature-pause');
+  let timer;
+  let hovering = false;
+  const controller = new AbortController();
+  const options = { signal: controller.signal };
+  function schedule() {
+    clearTimeout(timer);
+    if (featurePaused || hovering || carousel.contains(document.activeElement) ||
+        document.hidden || !carousel.isConnected) return;
+    timer = setTimeout(() => {
+      if (!featurePaused && !hovering && !carousel.contains(document.activeElement) &&
+          !document.hidden && carousel.isConnected) show(featuredIndex + 1);
+    }, 6500);
+  }
+  function show(index) {
+    featuredIndex = (index + slides.length) % slides.length;
+    slides.forEach((slide, i) => {
+      const current = i === featuredIndex;
+      slide.classList.toggle('is-active', current);
+      slide.inert = !current;
+      if (current) slide.removeAttribute('aria-hidden');
+      else slide.setAttribute('aria-hidden', 'true');
+      dots[i].setAttribute('aria-pressed', String(current));
+    });
+    schedule();
+  }
+  function updatePause() {
+    pause.setAttribute('aria-label', (featurePaused ? 'Start' : 'Pause') + ' automatic rotation');
+    pause.querySelector('path').setAttribute('d', featurePaused ? 'M8 5l12 7-12 7z' : 'M9 5v14M15 5v14');
+    schedule();
+  }
+  dots.forEach((dot, i) => dot.addEventListener('click', () => show(i), options));
+  pause.addEventListener('click', () => { featurePaused = !featurePaused; updatePause(); }, options);
+  carousel.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { hovering = true; schedule(); } }, options);
+  carousel.addEventListener('pointerleave', () => { hovering = false; schedule(); }, options);
+  carousel.addEventListener('focusin', schedule, options);
+  carousel.addEventListener('focusout', event => {
+    if (!carousel.contains(event.relatedTarget)) {
+      clearTimeout(timer);
+      if (!featurePaused && !hovering && !document.hidden) timer = setTimeout(() => {
+        if (!carousel.contains(document.activeElement) && carousel.isConnected && !document.hidden && !featurePaused && !hovering) show(featuredIndex + 1);
+      }, 6500);
+    }
+  }, options);
+  document.addEventListener('visibilitychange', schedule, options);
+  featureMotion.addEventListener('change', event => { if (event.matches) featurePaused = true; updatePause(); }, options);
+  stopFeatured = () => { clearTimeout(timer); controller.abort(); };
+  schedule();
+}
+
 function home() {
   return `<h1>Hi!</h1><p class="welcome">Your games are ready.</p>
-    <a class="featured featured-war" href="${featured.url}" aria-label="Play ${featured.name}, new release">
-      <div class="feature-copy">
-        <span class="badge">New Release</span>
-        <h2>${featured.name}</h2>
-        <p>${featured.description}</p>
-        <span class="play">${graphic('play', 'icon')} Play now</span>
-      </div>
-      ${graphic(featured.art, 'feature-art sticker')}
-      ${graphic('spark', 'feature-spark')}
-    </a>
+    ${featuredMarkup()}
     <section class="section" aria-labelledby="choose"><h2 id="choose">Pick a category</h2>${categoryGrid()}</section>
     <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">All games</h2>${gameList(games)}</section>
     <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
@@ -137,7 +213,9 @@ function render() {
     ? previousStrip.scrollLeft
     : null;
 
+  stopFeatured();
   view.innerHTML = markup;
+  mountFeatured();
   profileGear.hidden = active !== 'profile';
   if (!profileGear.hidden) updateProfileIdentity();
   const currentFilter = view.querySelector('.category-tabs :is([aria-current], [data-selected])');
