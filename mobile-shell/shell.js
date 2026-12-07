@@ -1,10 +1,10 @@
 const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
 const profileGear = document.querySelector('.profile-gear');
-const featured = games.find(game => game.id === 'war');
+const featured = games.find(game => game.id === 'elections') ?? games.find(game => game.id === 'war');
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=war-release1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=us-elections1#${id}"></use></svg>`;
 }
 
 function categoryGrid() {
