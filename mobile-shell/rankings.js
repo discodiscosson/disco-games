@@ -5,7 +5,8 @@ const leaderboardSources = {
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
   war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' },
-  elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' }
+  elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' },
+  mumla: { rpc: 'mumla_get_leaderboard', filters: {}, unit: 'words' }
 };
 const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const rankingScores = new Intl.NumberFormat('en');
@@ -36,13 +37,14 @@ function rankingResults(data, user, unit, publicPreview) {
   const mine = registered && data.me?.user_id === user.id ? rankingEntry(data.me) : null;
   const podium = entries[0]?.pos === 1 && entries[1]?.pos === 2 && entries[2]?.pos === 3 && entries[3]?.pos !== 3;
   const remaining = podium ? entries.slice(3) : entries;
+  const scoreLabel = unit === 'words' ? 'words solved' : `${unit} found`;
   const personal = publicPreview ? 'Sign in to see your personal rank.' : !registered
     ? 'Sign in to see your personal rank.'
-    : mine ? `#${mine.pos} · ${mine.score} ${unit} found` : 'No personal rank is available for this game.';
+    : mine ? `#${mine.pos} · ${mine.score} ${scoreLabel}` : 'No personal rank is available for this game.';
   return `
     <section aria-labelledby="ranking-scope">
       <h2 id="ranking-scope">Global leaderboard</h2>
-      <p class="ranking-note">Ranked by ${unit} found</p>
+      <p class="ranking-note">Ranked by ${scoreLabel}</p>
       ${podium ? `<ol class="podium" aria-label="Top three placements">
         ${entries.slice(0, 3).map(entry => `
           <li class="podium-place place-${entry.pos}">
@@ -120,6 +122,10 @@ async function loadRankings() {
   rankingRequest = controller;
   const { rpc, filters, unit } = leaderboardSources[rankingGame];
   const user = publicPreview ? null : shellAuth.user;
+  if (rankingGame === 'mumla' && !user) {
+    results.innerHTML = '<p>Sign in to view the Mumla leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+    return;
+  }
   if (rankingGame === 'elections' && !user) {
     results.innerHTML = '<p>Sign in to view the US Elections leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;
