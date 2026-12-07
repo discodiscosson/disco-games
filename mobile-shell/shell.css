@@ -93,12 +93,9 @@ h2 { font-size: 27px; }
 }
 .feature-controls { position: relative; display: flex; justify-content: center; align-items: center; min-height: 36px; margin-top: 4px; }
 .feature-dots { display: flex; align-items: center; justify-content: center; gap: 2px; }
-.feature-dot, .feature-pause { display: grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; touch-action: manipulation; }
+.feature-dot { display: grid; place-items: center; min-width: 32px; min-height: 32px; padding: 0; border: 0; background: transparent; color: var(--ink); cursor: pointer; touch-action: manipulation; }
 .feature-dot span { width: 7px; height: 7px; border-radius: 99px; background: #aaa5ad; }
 .feature-dot[aria-pressed="true"] span { width: 19px; background: var(--ink); }
-.feature-pause { position: absolute; right: 3px; border-radius: 50%; }
-.feature-pause svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.feature-pause:hover { background: var(--line); }
 .feature-carousel + .section { margin-top: 10px; }
 @media (max-width: 350px) { .featured { grid-template-columns: 57% minmax(0, 1fr); } .featured h2 { font-size: 28px; } }
 .featured p { max-width: 19ch; font-weight: 650; font-size: .94rem; line-height: 1.26; }
@@ -208,6 +205,17 @@ h2 { font-size: 27px; }
 
 
 .game-list { display: grid; gap: 7px; margin-top: 12px; }
+#games .game-list {
+  align-content: start;
+  max-height: min(360px, 50vh);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+  padding: 4px;
+  margin-inline-start: -4px;
+  margin-inline-end: -4px;
+}
+#games .game-list:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .game-card {
   display: grid;
   grid-template-columns: 60px minmax(0, 1fr) 29px;

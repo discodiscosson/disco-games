@@ -6,7 +6,6 @@ const featuredGames = ['war', 'us-states', 'elections']
   .map(id => games.find(game => game.id === id)).filter(Boolean);
 const featureMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let featuredIndex = 0;
-let featurePaused = featureMotion.matches;
 let stopFeatured = () => {};
 
 function graphic(id, className) {
@@ -20,8 +19,8 @@ function categoryGrid() {
     </a></li>`).join('')}</ul>`;
 }
 
-function gameList(items) {
-  return `<ul class="game-list">${items.map(game => `
+function gameList(items, scrollable = false) {
+  return `<ul class="game-list"${scrollable ? ' tabindex="0" aria-labelledby="all-games"' : ''}>${items.map(game => `
     <li><a class="game-card ${game.category}" href="${game.url}">
       <span class="game-art">${graphic(game.art, 'sticker')}</span>
       <span class="game-copy"><strong>${game.name}</strong><span>${game.description}</span></span>
@@ -48,7 +47,6 @@ function featuredMarkup() {
       <div class="feature-dots" role="group" aria-label="Choose a featured game">
         ${featuredGames.map((game, index) => `<button type="button" class="feature-dot" data-feature-index="${index}" aria-label="Show ${game.name}" aria-pressed="${index === featuredIndex}"><span></span></button>`).join('')}
       </div>
-      <button type="button" class="feature-pause" aria-label="${featurePaused ? 'Start' : 'Pause'} automatic rotation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${featurePaused ? 'M8 5l12 7-12 7z' : 'M9 5v14M15 5v14'}"/></svg></button>
     </div>` : ''}
   </section>`;
 }
@@ -58,17 +56,16 @@ function mountFeatured() {
   if (!carousel || featuredGames.length < 2) return;
   const slides = [...carousel.querySelectorAll('.featured')];
   const dots = [...carousel.querySelectorAll('.feature-dot')];
-  const pause = carousel.querySelector('.feature-pause');
   let timer;
   let hovering = false;
   const controller = new AbortController();
   const options = { signal: controller.signal };
   function schedule() {
     clearTimeout(timer);
-    if (featurePaused || hovering || carousel.contains(document.activeElement) ||
+    if (featureMotion.matches || hovering || carousel.contains(document.activeElement) ||
         document.hidden || !carousel.isConnected) return;
     timer = setTimeout(() => {
-      if (!featurePaused && !hovering && !carousel.contains(document.activeElement) &&
+      if (!featureMotion.matches && !hovering && !carousel.contains(document.activeElement) &&
           !document.hidden && carousel.isConnected) show(featuredIndex + 1);
     }, 6500);
   }
@@ -84,26 +81,20 @@ function mountFeatured() {
     });
     schedule();
   }
-  function updatePause() {
-    pause.setAttribute('aria-label', (featurePaused ? 'Start' : 'Pause') + ' automatic rotation');
-    pause.querySelector('path').setAttribute('d', featurePaused ? 'M8 5l12 7-12 7z' : 'M9 5v14M15 5v14');
-    schedule();
-  }
   dots.forEach((dot, i) => dot.addEventListener('click', () => show(i), options));
-  pause.addEventListener('click', () => { featurePaused = !featurePaused; updatePause(); }, options);
   carousel.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { hovering = true; schedule(); } }, options);
   carousel.addEventListener('pointerleave', () => { hovering = false; schedule(); }, options);
   carousel.addEventListener('focusin', schedule, options);
   carousel.addEventListener('focusout', event => {
     if (!carousel.contains(event.relatedTarget)) {
       clearTimeout(timer);
-      if (!featurePaused && !hovering && !document.hidden) timer = setTimeout(() => {
-        if (!carousel.contains(document.activeElement) && carousel.isConnected && !document.hidden && !featurePaused && !hovering) show(featuredIndex + 1);
+      if (!featureMotion.matches && !hovering && !document.hidden) timer = setTimeout(() => {
+        if (!carousel.contains(document.activeElement) && carousel.isConnected && !document.hidden && !featureMotion.matches && !hovering) show(featuredIndex + 1);
       }, 6500);
     }
   }, options);
   document.addEventListener('visibilitychange', schedule, options);
-  featureMotion.addEventListener('change', event => { if (event.matches) featurePaused = true; updatePause(); }, options);
+  featureMotion.addEventListener('change', schedule, options);
   stopFeatured = () => { clearTimeout(timer); controller.abort(); };
   schedule();
 }
@@ -112,7 +103,7 @@ function home() {
   return `<h1>Hi!</h1><p class="welcome">Your games are ready.</p>
     ${featuredMarkup()}
     <section class="section" aria-labelledby="choose"><h2 id="choose">Pick a category</h2>${categoryGrid()}</section>
-    <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">All games</h2>${gameList(games)}</section>
+    <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">All games</h2>${gameList(games, true)}</section>
     <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
       <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy policy</a>
       <a class="inline-link" href="/terms">Terms of service</a>
