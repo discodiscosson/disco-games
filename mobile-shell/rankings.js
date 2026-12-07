@@ -6,7 +6,8 @@ const leaderboardSources = {
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
   war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' },
   elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' },
-  mumla: { rpc: 'mumla_get_leaderboard', filters: {}, unit: 'words' }
+  mumla: { rpc: 'mumla_get_leaderboard', filters: {}, unit: 'words' },
+  f1: { rpc: 'f1_get_leaderboard', filters: {}, unit: 'tracks' }
 };
 const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const rankingScores = new Intl.NumberFormat('en');
@@ -124,6 +125,10 @@ async function loadRankings() {
   const user = publicPreview ? null : shellAuth.user;
   if (rankingGame === 'mumla' && !user) {
     results.innerHTML = '<p>Sign in to view the Mumla leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+    return;
+  }
+  if (rankingGame === 'f1' && !user) {
+    results.innerHTML = '<p>Sign in to view the F1 Tracks leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;
   }
   if (rankingGame === 'elections' && !user) {
