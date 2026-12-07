@@ -351,7 +351,14 @@ h2 { font-size: 27px; }
 .podium-place .ranking-identity { justify-items: center; }
 .ranking-award { display: inline-flex; align-items: center; gap: 3px; font-size: .66rem; font-weight: 750; line-height: 1.1; color: #684500; }
 .ranking-award[hidden] { display: none; }
-.ranking-overall-award { font-size: .85rem; width: fit-content; }
+.ranking-overall-award { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 3px; max-width: 100%; font-size: .85rem; line-height: 1.1; }
+.ranking-overall-award[hidden] { display: none; }
+.ranking-star { flex: 0 0 auto; }
+.rank-list .ranking-overall-award { justify-content: flex-start; }
+.podium:has(.ranking-overall-award:not([hidden])) .podium-place { height: auto; grid-template-rows: 24px minmax(2.5rem, 1fr) 1.35em auto; }
+.podium:has(.ranking-overall-award:not([hidden])) .place-1 { min-height: 184px; }
+.podium:has(.ranking-overall-award:not([hidden])) .place-2 { min-height: 168px; }
+.podium:has(.ranking-overall-award:not([hidden])) .place-3 { min-height: 152px; }
 .rank-list .ranking-identity { justify-items: start; }
 .podium-place > span:not(.medal) {
   max-width: 100%;
