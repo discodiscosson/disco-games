@@ -55,7 +55,7 @@ export function createFlagApi({ live = false } = {}) {
   let startedFlag;
 
   function isCurrentAccount() {
-    return Boolean(user && storedSession === readStored() && session.expires_at > Date.now() / 1000);
+    return Boolean(user && storedSession === readStored() && (live || session.expires_at > Date.now() / 1000));
   }
 
   function storeSession(raw, previous) {
@@ -114,8 +114,18 @@ export function createFlagApi({ live = false } = {}) {
     return { guest: Boolean(user.is_anonymous) };
   }
 
+  async function refreshIfNeeded() {
+    if (!isCurrentAccount()) throw new Error('Session changed');
+    if (session.expires_at > Date.now() / 1000 + 35) return;
+    if (!live || !session.refresh_token) throw new Error('Session ended');
+    const renewed = await request('/auth/v1/token', { grant_type: 'refresh_token' }, null, { refresh_token: session.refresh_token });
+    if (renewed.user?.id !== user.id) throw new Error('Account changed');
+    storedSession = storeSession(renewed, storedSession);
+    session = JSON.parse(storedSession);
+  }
   return {
     account,
+    refreshIfNeeded,
     hasStoredAccount: () => Boolean(readStored()),
     async createGuest(captchaToken) {
       if (!live || !captchaToken || readStored()) throw new Error('Guest sign-in unavailable');
@@ -143,6 +153,7 @@ export function createFlagApi({ live = false } = {}) {
     },
     async verifyCompleted(flagId) {
       if (!live || !isCurrentAccount()) return false;
+      await refreshIfNeeded();
       const rows = await request('/rest/v1/flag_completed', {
         select: 'flag_id', user_id: 'eq.' + user.id, flag_id: 'eq.' + flagId, limit: 1
       }, session.access_token);
@@ -151,11 +162,13 @@ export function createFlagApi({ live = false } = {}) {
     async rpc(name, params) {
       const path = '/rest/v1/rpc/' + name;
       if (publicRPCs.has(name)) return request(path, params);
-      if (privateRPCs.has(name) && isCurrentAccount()) return request(path, params, session.access_token);
+      if (privateRPCs.has(name) && isCurrentAccount()) { await refreshIfNeeded(); return request(path, params, session.access_token); }
       if (live && playRPCs.has(name) && isCurrentAccount()) {
         const flagId = params?.p_flag_id;
         if (name !== 'flag_start_round' && startedFlag !== flagId) throw new Error('Round is no longer active');
         startedFlag = null;
+        await refreshIfNeeded();
+        if (!isCurrentAccount()) throw new Error('Session changed');
         const result = await request(path, {}, session.access_token, params);
         if (name === 'flag_start_round' && isCurrentAccount()) startedFlag = flagId;
         return result;
@@ -193,7 +206,6 @@ export function createMockFlagApi(registered) {
   const completed = new Set(registered ? ['fr'] : []);
   let account = registered ? { guest: false } : null;
   let current;
-  let started;
   let streak = 0;
   let longest = registered ? 3 : 0;
   let free = registered ? 1 : 0;
@@ -227,7 +239,6 @@ export function createMockFlagApi(registered) {
         case 'flag_start_round':
           if (current) streak = 0;
           current = p_flag_id;
-          started = performance.now();
           return null;
         case 'use_free_flag':
         case 'submit_flag_guess': {
@@ -244,10 +255,6 @@ export function createMockFlagApi(registered) {
             return { status: 'revealed', display_name: flag.name, ...counters() };
           }
           current = null;
-          if (performance.now() - started > 25000) {
-            streak = 0;
-            return { status: 'timeout', ...counters() };
-          }
           let earned = false;
           if (!playedToday) {
             playedToday = true;

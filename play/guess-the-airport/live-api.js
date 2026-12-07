@@ -76,11 +76,22 @@ export function createAirportApi() {
   let verified;
   let armed;
 
-  function privateRequest(path, body) {
-    if (!verified || raw !== stored() || session.expires_at <= Date.now() / 1000) {
-      throw new Error('Airport session unavailable');
+  async function privateRequest(path, body) {
+    if (!verified || raw !== stored()) throw new Error('Airport session unavailable');
+    if (session.expires_at <= Date.now() / 1000 + 40) {
+      if (!session.refresh_token) throw new Error('Session expired');
+      const renewed = await request('/auth/v1/token?grant_type=refresh_token', {
+        body: { refresh_token: session.refresh_token }
+      });
+      if (renewed.user?.id !== verified.id) throw new Error('Account changed');
+      saveSession(renewed, raw);
+      raw = stored();
+      session = JSON.parse(raw);
     }
-    return request('/rest/v1/rpc/' + path, { token: session.access_token, body });
+    const previous = raw;
+    const data = await request('/rest/v1/rpc/' + path, { token: session.access_token, body });
+    if (stored() !== previous) throw new Error('Account changed');
+    return data;
   }
 
   return {

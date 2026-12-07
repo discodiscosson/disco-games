@@ -119,10 +119,11 @@ export async function readProgress({ play = false } = {}) {
     raw = JSON.stringify(session);
     writeStored(raw);
   }
-  const token = session.access_token;
+  let token = session.access_token;
   const user = await read('/auth/v1/user', {}, token);
   if (user.id !== session.user.id || readStored() !== raw) throw new Error('Session changed');
-  const isCurrent = () => raw === readStored() && session.expires_at > Date.now() / 1000;
+  const sameAccount = () => raw === readStored();
+  const isCurrent = () => sameAccount() && (play || session.expires_at > Date.now() / 1000);
   if (!isCurrent()) throw new Error('Session changed');
   const scope = { select: 'longest_streak', user_id: 'eq.' + user.id, limit: 1 };
   let profile = await read('/rest/v1/profiles', scope, token);
@@ -144,8 +145,27 @@ export async function readProgress({ play = false } = {}) {
   ]);
   if (!isCurrent()) throw new Error('Session changed');
   let started;
-  function playRpc(name, params) {
-    if (!play || !isCurrent()) throw new Error('Career session ended');
+  async function refreshIfNeeded() {
+    if (!play || !sameAccount()) throw new Error('Career session ended');
+    if (session.expires_at > Date.now() / 1000 + 35) return;
+    const previous = raw;
+    const renewed = await request('/auth/v1/token', { grant_type: 'refresh_token' }, undefined, {
+      refresh_token: session.refresh_token
+    });
+    const expires_at = renewed.expires_at ?? Math.floor(Date.now() / 1000) + renewed.expires_in;
+    if (renewed.user?.id !== user.id || !renewed.access_token || !renewed.refresh_token ||
+        !(expires_at > Date.now() / 1000 + 35) || readStored() !== previous) throw new Error('Session changed');
+    const next = { user: renewed.user, access_token: renewed.access_token, refresh_token: renewed.refresh_token, expires_at };
+    const nextRaw = JSON.stringify(next);
+    writeStored(nextRaw);
+    if (readStored() !== nextRaw) throw new Error('Session changed');
+    session = next;
+    raw = nextRaw;
+    token = next.access_token;
+  }
+  async function playRpc(name, params) {
+    await refreshIfNeeded();
+    if (!sameAccount()) throw new Error('Career session ended');
     return request('/rest/v1/rpc/' + name, {}, token, params);
   }
   return {
@@ -163,6 +183,7 @@ export async function readProgress({ play = false } = {}) {
     },
     async verify(id) {
       if (!play || !isCurrent()) return false;
+      await refreshIfNeeded();
       const rows = await read('/rest/v1/completed_players', {
         select: 'player_id', user_id: 'eq.' + user.id, player_id: 'eq.' + id, limit: 1
       }, token);

@@ -1,9 +1,8 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js?layout=career-flow';
-import { createRoundTimer } from '../shared/timer.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
-import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js';
+import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=untimed2';
 
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
@@ -45,9 +44,6 @@ let freePlayers = 1;
 let rewardDays = 4;
 let playedToday = false;
 
-const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
-  if (active) finishRound('timeout', 'Time’s up', true);
-});
 const keyboardRoot = byId('answer-keyboard');
 const keyboard = createDiscoKeyboard(keyboardRoot, {
   suggest: value => suggestions(value),
@@ -60,10 +56,6 @@ const keyboard = createDiscoKeyboard(keyboardRoot, {
   onSkip() {
     if (readOnly) { if (pool) startNext(); return; }
     if (!active) return;
-    if (timer.expired()) {
-      finishRound('timeout', 'Time’s up', true);
-      return;
-    }
     streak = 0;
     pool.retry(current);
     startNext();
@@ -90,7 +82,6 @@ function renderProgress() {
 
 function stopInput() {
   active = false;
-  timer.stop();
   keyboard.setEnabled(false);
   clearTimeout(advanceTimer);
   stagedResult = false;
@@ -149,13 +140,9 @@ async function startNext() {
   answerField.removeAttribute('data-result');
   resultText.textContent = '';
   renderProgress();
-  if (!current) {
-    timer.reset();
-    return;
-  }
+  if (!current) return;
   active = true;
   keyboard.setEnabled(true);
-  if (!readOnly) timer.start(20);
 }
 
 function queueNext() {
@@ -170,7 +157,6 @@ function finishRound(status, message, retry = false) {
     streak = 0;
     pool.retry(current);
   }
-  if (status === 'timeout') timer.reset();
   answerField.dataset.result = status;
   resultText.textContent = message;
   renderProgress();
@@ -180,10 +166,6 @@ function finishRound(status, message, retry = false) {
 
 function submit(guess) {
   if (readOnly || !active) return;
-  if (timer.expired()) {
-    finishRound('timeout', 'Time’s up', true);
-    return;
-  }
   if (live) { void submitLive(guess); return; }
   if (!playedToday) {
     rewardDays = 5;
@@ -234,7 +216,7 @@ async function submitLive(guess) {
         break;
       case 'timeout':
       case 'no_active_round':
-        finishRound('timeout', 'Time’s up', true);
+        recoverRound();
         break;
       case 'rate_limited':
         byId('metrics').textContent = 'Too many guesses. Wait before reloading.';
@@ -354,7 +336,7 @@ byId('apply-filters').addEventListener('click', () => {
 });
 filters.addEventListener('close', queueNext);
 byId('free-player').addEventListener('click', () => {
-  if (readOnly || !active || freePlayers === 0 || timer.expired()) return;
+  if (readOnly || !active || freePlayers === 0) return;
   if (live) { filters.close(); void submitLive(); return; }
   freePlayers--;
   completed.add(current.id);
@@ -392,8 +374,6 @@ if (live) {
 
 async function openBackend() {
   byId('career-mode').textContent = readOnly ? 'Read only' : productionPlay ? 'Play' : 'Live Preview';
-  byId('timer').hidden = readOnly;
-  byId('career-clock').hidden = readOnly;
   byId('free-player').hidden = readOnly;
   byId('career-profile').hidden = false;
   if (productionPlay) {

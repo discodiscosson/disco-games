@@ -1,9 +1,8 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js?layout=airport-release-v5';
-import { createRoundTimer } from '../shared/timer.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
-import { createAirportApi } from './live-api.js?layout=airport-release-v5';
+import { createAirportApi } from './live-api.js?v=untimed2';
 
 const normalize = text => normaliseAnswer(text).replace(/þ/g, 'th').replace(/ð/g, 'd').replace(/æ/g, 'ae');
 const words = text => text.split(/[\s\-()]+/).filter(Boolean);
@@ -37,7 +36,6 @@ export async function startLiveGame() {
   const rankRegion = byId('airport-rank-region');
   let rankRequest = 0;
   const keyboardRoot = byId('answer-keyboard');
-  const timer = createRoundTimer(byId('timer'), byId('seconds'), expire);
   const keyboard = createDiscoKeyboard(keyboardRoot, {
     placeholder: 'Airport, city or code…',
     suggestionMount: byId('airport-suggestions'),
@@ -55,7 +53,6 @@ export async function startLiveGame() {
     onSubmit: submit,
     onSkip() {
       if (state !== 'active') return;
-      if (timer.expired()) { expire(); return; }
       streak = 0;
       pool.retry(current);
       startNext();
@@ -70,7 +67,6 @@ export async function startLiveGame() {
 
   function lock(nextState) {
     state = nextState;
-    timer.stop();
     keyboard.setEnabled(false);
     clearTimeout(advance);
     filterButton.disabled = !['active', 'result', 'finished'].includes(state);
@@ -93,7 +89,6 @@ export async function startLiveGame() {
 
   function showGate(message, { canGuest = false, canRetry = false } = {}) {
     lock('idle');
-    timer.reset();
     photo.hidden = true;
     empty.textContent = message;
     empty.hidden = false;
@@ -115,7 +110,6 @@ export async function startLiveGame() {
     current = pool.next();
     if (!current) {
       lock('finished');
-      timer.reset();
       photo.hidden = true;
       empty.textContent = 'No airports left in this selection.';
       empty.hidden = false;
@@ -128,7 +122,6 @@ export async function startLiveGame() {
     const art = nextImage?.id === current.id ? nextImage : imageFor(current);
     try {
       if (!(await art.ready)) throw new Error('Image unavailable');
-      if (api.needsRefresh()) await api.account();
       await api.start(current.id);
       if (document.visibilityState === 'hidden') {
         lock('paused');
@@ -145,7 +138,6 @@ export async function startLiveGame() {
       state = 'active';
       filterButton.disabled = false;
       keyboard.setEnabled(true);
-      timer.start(20);
       nextImage = pool.peek() ? imageFor(pool.peek()) : null;
     } catch {
       showGate('Could not start the round. Try again.', { canRetry: true });
@@ -160,7 +152,6 @@ export async function startLiveGame() {
 
   function feedback(kind, label, delay = 500) {
     lock('result');
-    if (kind === 'timeout') timer.reset();
     field.dataset.result = kind;
     result.textContent = label;
     renderProgress();
@@ -168,16 +159,9 @@ export async function startLiveGame() {
     queueNext();
   }
 
-  function expire() {
-    if (state !== 'active') return;
-    streak = 0;
-    pool.retry(current);
-    feedback('timeout', 'Time’s up');
-  }
 
   async function submit(guess) {
     if (state !== 'active') return;
-    if (timer.expired()) { expire(); return; }
     lock('checking');
     try {
       const response = await api.guess(current.id, guess);
@@ -199,7 +183,7 @@ export async function startLiveGame() {
         case 'rate_limited':
           streak = 0;
           pool.retry(current);
-          if (response.status === 'timeout') feedback('timeout', 'Time’s up');
+          if (response.status === 'timeout') showGate('Round unavailable. Retry to reload saved progress.', { canRetry: true });
           else if (response.status === 'wrong') feedback('wrong', 'Incorrect');
           else feedback('wrong', 'Wait a moment', 3000);
           break;
@@ -330,7 +314,6 @@ export async function startLiveGame() {
   addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'hidden') return;
     if (state === 'paused') startNext();
-    else if (state === 'active' && timer.expired()) expire();
     else queueNext();
   });
   addEventListener('pageshow', event => { if (event.persisted) location.reload(); });

@@ -48,8 +48,6 @@ export async function startReadPreview() {
   byId('runways').hidden = true;
   byId('answer-keyboard').hidden = true;
   byId('airport-read-controls').hidden = false;
-  byId('timer').hidden = true;
-  byId('career-clock').hidden = true;
   addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
 
   function renderProgress() {

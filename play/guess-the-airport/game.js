@@ -1,9 +1,8 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js?layout=airport-read-v2';
-import { createRoundTimer } from '../shared/timer.js';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { airports, continents } from './fixtures.js?layout=airport-read-v2';
-import { startReadPreview } from './read-preview.js?layout=airport-runways-v3';
+import { startReadPreview } from './read-preview.js?v=untimed2';
 
 const preview = location.protocol === 'https:' &&
   location.hostname === 'disco-games-git-disco-20-disco8.vercel.app' &&
@@ -14,7 +13,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?layout=airport-release-v5').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=untimed2').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
@@ -39,9 +38,6 @@ function startSimulation() {
   const names = airports.map(airport => ({ airport, aliases: airport.aliases.map(normalize) }));
   const sketches = new Map(airports.map(airport => [airport.id, drawRunways(airport.layout)]));
 
-  const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
-    if (active) finish('timeout', 'Time’s up', true);
-  });
   const keyboardRoot = byId('answer-keyboard');
   const keyboard = createDiscoKeyboard(keyboardRoot, {
     placeholder: 'Airport, city or code…',
@@ -59,7 +55,6 @@ function startSimulation() {
     },
     onSubmit(guess) {
       if (!active) return;
-      if (timer.expired()) { finish('timeout', 'Time’s up', true); return; }
       if (current.aliases.some(alias => normalize(alias) === normalize(guess))) {
         completed.add(current.id);
         streak++;
@@ -69,7 +64,6 @@ function startSimulation() {
     },
     onSkip() {
       if (!active) return;
-      if (timer.expired()) { finish('timeout', 'Time’s up', true); return; }
       streak = 0;
       pool.retry(current);
       startNext();
@@ -142,7 +136,6 @@ function startSimulation() {
 
   function stop() {
     active = false;
-    timer.stop();
     keyboard.setEnabled(false);
     clearTimeout(advance);
     resultPending = false;
@@ -157,14 +150,13 @@ function startSimulation() {
     field.removeAttribute('data-result');
     result.textContent = '';
     renderProgress();
-    if (!current) { timer.reset(); return; }
+    if (!current) return;
     const sketch = sketches.get(current.id);
     image.width = sketch.width;
     image.height = sketch.height;
     image.getContext('2d').drawImage(sketch, 0, 0);
     active = true;
     keyboard.setEnabled(true);
-    timer.start(20);
   }
 
   function queueNext() {
@@ -179,7 +171,6 @@ function startSimulation() {
       streak = 0;
       pool.retry(current);
     }
-    if (status === 'timeout') timer.reset();
     field.dataset.result = status;
     result.textContent = label;
     renderProgress();

@@ -1,8 +1,7 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js';
-import { createRoundTimer } from '../shared/timer.js';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool } from '../shared/rounds.js';
-import { createMockFlagApi, createFlagApi, productionPlay } from './api.js';
+import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=untimed2';
 import { guestChallenge } from './turnstile.js';
 
 const query = new URLSearchParams(location.search);
@@ -47,9 +46,6 @@ let counters = {};
 let suggest = () => [];
 const art = new Map();
 const nameLists = new Map();
-const timer = createRoundTimer(byId('timer'), byId('seconds'), () => {
-  if (active) finishRound('timeout', 'Time’s up.', true, true);
-});
 const keyboardContainer = byId('answer-keyboard');
 const keyboard = createDiscoKeyboard(keyboardContainer, {
   submitOnSuggestion: true,
@@ -58,10 +54,6 @@ const keyboard = createDiscoKeyboard(keyboardContainer, {
   onSubmit: guess => submit('submit_flag_guess', guess),
   onSkip() {
     if (!active) return;
-    if (timer.expired()) {
-      finishRound('timeout', 'Time’s up.', true, true);
-      return;
-    }
     pool.retry(current);
     counters.streak = 0;
     void startNext();
@@ -108,7 +100,6 @@ function stopInput({ pending = false } = {}) {
   active = false;
   clearTimeout(nextRoundTimer);
   nextRoundPending = false;
-  timer.stop();
   keyboardContainer.toggleAttribute('data-pending', pending);
   keyboard.setEnabled(false, { preserveSuggestions: pending });
   rewardButton.disabled = pending;
@@ -188,7 +179,7 @@ async function startNext() {
         return;
       }
       if (live && api.needsRefresh()) {
-        account = await api.account({ refresh: true });
+        await api.refreshIfNeeded();
         if (run !== generation) return;
       }
       if (account) await api.rpc('flag_start_round', { p_flag_id: target.id });
@@ -216,7 +207,6 @@ async function startNext() {
     filterButton.disabled = false;
     updateMetrics();
     feedback.textContent = '';
-    timer.start(20);
 
     const next = pool.peek();
     if (next) getCached(art, next.id, () => api.rpc('get_flag_svg', { p_flag_id: next.id })).catch(() => {});
@@ -232,7 +222,6 @@ function finishRound(status, message, retry, resetStreak, { label = message, rev
   stopInput();
   if (retry && current) pool.retry(current);
   if (resetStreak) counters.streak = 0;
-  if (status === 'timeout') timer.reset();
   if (revealedAnswer) keyboard.setAnswer(revealedAnswer);
   if (status === 'error') feedback.textContent = message;
   else showRoundResult(status, label, message);
@@ -266,10 +255,6 @@ function queueNextRound() {
 
 async function submit(rpc, guess) {
   if (readOnly || !active) return;
-  if (timer.expired()) {
-    finishRound('timeout', 'Time’s up.', true, true);
-    return;
-  }
   const run = generation;
   const target = current;
   stopInput({ pending: true });
@@ -316,7 +301,7 @@ async function submit(rpc, guess) {
         finishRound('wrong', 'Incorrect' + earned, true, true, { label: 'Incorrect' });
         break;
       case 'timeout':
-        finishRound('timeout', 'Time’s up.', true, true);
+        recoverAfterWrite('Round unavailable. Reload progress before continuing.');
         break;
       default:
         finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
@@ -471,7 +456,6 @@ function clearStaleProgress() {
     flag.hidden = true;
     browseButton.hidden = true;
     clearAnswer();
-    timer.reset();
     filterButton.disabled = true;
     profileLink.hidden = false;
     retryButton.hidden = false;
@@ -495,8 +479,6 @@ if (usesRealData) {
 
 async function initialise() {
   if (readOnly) {
-    byId('timer').hidden = true;
-    byId('clock').hidden = true;
     byId('answer-keyboard').hidden = true;
   }
   stopInput();
