@@ -193,3 +193,23 @@
 }
 .stats-bar.is-peak { background: var(--mumla-yellow); color: var(--ink); }
 .stats-bar.is-empty { background: transparent; color: var(--muted); }
+
+/* The learning panel restores the labelled grammar and example sections from Mumla 1.0. */
+#word-details { width: min(100%, 220px); min-height: 36px; padding: 6px 20px; }
+#panel.word-details-panel .filter-header { padding: 18px 20px 10px; }
+#panel.word-details-panel .filter-content { padding: 4px 20px 20px; }
+#panel.word-details-panel .filter-actions { justify-content: center; }
+#panel.word-details-panel #close-panel { width: min(100%, 220px); }
+.word-details-card { display: grid; gap: 12px; }
+.word-details-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.word-details-heading h3 { margin: 0; font-size: 1.8rem; letter-spacing: -.035em; }
+.word-class { font-size: .78rem; font-weight: 650; color: var(--muted); background: var(--mumla-yellow); padding: 4px 9px; border-radius: 999px; }
+.word-details-card h4 { margin: 4px 0 -4px; font-size: .92rem; }
+.word-gloss { color: var(--muted); font-size: .9rem; }
+.word-explanation { line-height: 1.5; }
+.word-forms { margin: 0; }
+.word-forms > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 12px; border-top: 1px solid var(--line); padding: 7px 0; }
+.word-forms dt { color: var(--muted); font-size: .82rem; }
+.word-forms dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.word-example { padding: 12px; border-radius: 10px; background: #fff; line-height: 1.5; }
+.word-example strong { color: var(--hit); }

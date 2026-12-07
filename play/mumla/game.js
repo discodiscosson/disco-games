@@ -98,6 +98,7 @@ function finishedMessage(play) {
 
 async function press(key) {
   if (busy || !play || play.done || panel.open) return;
+  let justWon = false;
   if (key === 'Backspace') guess = guess.slice(0,-1);
   else if (key === 'Enter') {
     if (guess.length !== 5) { feedback.textContent = 'Skriv fem bokstäver.'; return; }
@@ -106,15 +107,18 @@ async function press(key) {
     try {
       const row = play.guesses.length;
       const response = await api.guess(guess);
-      await flipRow(row, response.result);
+      // A failed or interrupted animation must not prevent restoring the saved result.
+      try { await flipRow(row, response.result); } catch { /* render() restores the final row */ }
       guess = '';
       play = await api.myPlay();
+      justWon = Boolean(play.done && play.won);
       feedback.textContent = play.done ? finishedMessage(play) : '';
     } catch (error) { feedback.textContent = error.message === 'Finns inte i ordlistan.'
       ? error.message : 'Gissningen kunde inte sparas. Försök igen.'; }
     finally { busy = false; }
   } else if (guess.length < 5) guess += key.toLocaleLowerCase('sv-SE');
   render();
+  if (justWon) showWordDetails();
 }
 
 document.addEventListener('keydown', event => {
@@ -129,6 +133,7 @@ document.addEventListener('keydown', event => {
 let panelRevision = 0;
 async function show(title, loader, renderBody) {
   const revision = ++panelRevision;
+  panel.classList.toggle('word-details-panel', title === 'Lär dig ordet');
   byId('panel-title').textContent = title;
   content.replaceChildren(el('p','Hämtar…'));
   if (!panel.open) panel.showModal();
@@ -204,6 +209,7 @@ function stats(data) {
 byId('close-panel').addEventListener('click', () => panel.close());
 byId('profile-menu').addEventListener('click', () => {
   panelRevision++;
+  panel.classList.remove('word-details-panel');
   byId('panel-title').textContent = 'Profil';
   content.replaceChildren(byId('profile-options').content.cloneNode(true));
   content.querySelector('[data-view="guest"]').hidden = !guestControls || hasSession();
@@ -254,15 +260,80 @@ content.addEventListener('click', event => {
     return [row.rank,name,row.streak];
   })));
 });
-byId('word-details').addEventListener('click', () => show('Lär dig ordet', api.wordDetails, word => {
+// Grammar labels from Mumla 1.0; only render information returned by the server.
+const FORM_LABELS = {
+  'n-en': ['Obestämd form singular', 'Bestämd form singular', 'Obestämd form plural', 'Bestämd form plural'],
+  'n-ett': ['Obestämd form singular', 'Bestämd form singular', 'Obestämd form plural', 'Bestämd form plural'],
+  'n-pl': ['Obestämd form singular', 'Bestämd form singular', 'Obestämd form plural', 'Bestämd form plural'],
+  v: ['Infinitiv', 'Presens', 'Preteritum', 'Supinum', 'Imperativ'],
+  adj: ['Grundform (en)', 'Neutrum (ett)', 'Plural och bestämd form', 'Komparativ', 'Superlativ'],
+  adv: ['Grundform', 'Komparativ', 'Superlativ']
+};
+const CLASS_LABEL = {
+  'n-en': 'Substantiv, en-ord', 'n-ett': 'Substantiv, ett-ord',
+  'n-pl': 'Substantiv, används oftast i plural', v: 'Verb', adj: 'Adjektiv', adv: 'Adverb'
+};
+function renderWordDetails(word) {
   const section = el('section');
-  section.append(el('h3', word.word));
-  const explanation = word.forklaring_sv || [word.word_class, word.gloss_en].filter(Boolean).join(' · ');
-  if (explanation) section.append(el('p', explanation));
-  if (word.forms?.length) section.append(el('p', word.forms.join(' · ')));
-  if (word.example) section.append(el('p', word.example));
+  section.className = 'word-details-card';
+  const heading = el('div');
+  heading.className = 'word-details-heading';
+  heading.append(el('h3', String(word.word || '').toLocaleUpperCase('sv-SE')));
+  const rawClass = typeof word.word_class === 'string' ? word.word_class.trim() : '';
+  const wordClass = Object.hasOwn(CLASS_LABEL, rawClass) ? CLASS_LABEL[rawClass] : rawClass;
+  if (wordClass) {
+    const cls = el('span', wordClass);
+    cls.className = 'word-class';
+    heading.append(cls);
+  }
+  section.append(heading);
+  if (word.forklaring_sv) {
+    const explanation = el('p', word.forklaring_sv);
+    explanation.className = 'word-explanation';
+    section.append(explanation);
+  }
+  if (word.gloss_en) {
+    const gloss = el('p');
+    gloss.className = 'word-gloss';
+    gloss.append(el('strong', 'Engelska: '), document.createTextNode(word.gloss_en));
+    section.append(gloss);
+  }
+  const forms = Array.isArray(word.forms) ? word.forms : [];
+  const labels = Object.hasOwn(FORM_LABELS, rawClass) ? FORM_LABELS[rawClass] : [];
+  const rows = forms.map((form, index) => {
+    if (typeof form !== 'string' || !form.trim() || form.trim() === '-') return null;
+    const prefix = index === 0 && rawClass === 'n-en' ? 'en ' : index === 0 && rawClass === 'n-ett' ? 'ett ' : '';
+    return [labels[index] || '', prefix && !form.startsWith(prefix) ? prefix + form : form];
+  }).filter(Boolean);
+  if (rows.length) {
+    section.append(el('h4', 'Böjningar'));
+    const dl = el('dl');
+    dl.className = 'word-forms';
+    for (const [label, value] of rows) {
+      const row = el('div');
+      row.append(el('dt', label || 'Form'), el('dd', value));
+      dl.append(row);
+    }
+    section.append(dl);
+  }
+  if (word.example) {
+    section.append(el('h4', 'Exempelmening'));
+    const example = el('p');
+    example.className = 'word-example';
+    const known = new Set([word.word, ...forms].filter(f => typeof f === 'string' && f !== '-').map(f => f.toLocaleLowerCase('sv-SE')));
+    for (const token of String(word.example).split(/([\p{L}]+)/u)) {
+      if (known.has(token.toLocaleLowerCase('sv-SE'))) example.append(el('strong', token));
+      else example.append(document.createTextNode(token));
+    }
+    section.append(example);
+  }
   return section;
-}));
+}
+function showWordDetails() {
+  if (!play?.done) return;
+  return show('Lär dig ordet', api.wordDetails, renderWordDetails);
+}
+byId('word-details').addEventListener('click', showWordDetails);
 
 try {
   if (guestControls && !await validateSession()) {
