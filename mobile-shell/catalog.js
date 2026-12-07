@@ -54,5 +54,6 @@ const games = [
   { id: 'airport', name: 'Guess the Airport', category: 'geography', tags: ['aviation'], art: 'airport', description: 'Identify the airport from its runway layout.', url: '/play/guess-the-airport' },
   { id: 'war', name: 'Guess the War', category: 'history', tags: ['wars'], art: 'war', description: 'Identify historical wars from their opposing sides.', url: '/play/guess-the-war' },
   { id: 'elections', name: 'US Elections', category: 'history', tags: ['politics'], art: 'elections', description: 'Identify historical US presidential elections from their electoral maps.', url: '/play/us-elections' },
-  { id: 'f1', name: 'F1 Tracks', category: 'sport', tags: ['motorsport'], art: 'f1', description: 'Identify Formula 1 circuits from their track layouts.', url: '/play/f1-tracks' }
+  { id: 'f1', name: 'F1 Tracks', category: 'sport', tags: ['motorsport'], art: 'f1', description: 'Identify Formula 1 circuits from their track layouts.', url: '/play/f1-tracks' },
+  { id: 'us-states', name: 'US States', category: 'geography', tags: ['maps'], art: 'us-states', description: 'Identify the 50 US states from their location on a map.', url: '/play/us-states' }
 ];

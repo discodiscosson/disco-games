@@ -113,6 +113,14 @@
       <path d="m84 5 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke-width="2.8"/>
     </g>
   </symbol>
+  <symbol id="us-states" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M9 22L24 27 42 29 60 28 72 24 79 15 85 21 81 32 94 33 85 44 77 51 71 60 78 79 71 83 63 65 51 64 43 79 32 66 23 62 13 48Z" fill="#fffdf5" stroke-width="3.5"/>
+      <path d="M25 29L22 48 32 51 34 29M34 42H51V29M51 42L65 40 66 28M32 51L48 52 51 42M48 52L51 64M65 40L71 60M65 48L78 45" stroke-width="1.5" fill="none"/>
+      <path d="M32 51L48 52 51 64 43 76 33 65Z" fill="#e24d59" stroke-width="1.7"/>
+      <path d="M13 68L16 76 24 79 16 82 13 90 10 82 2 79 10 76Z" fill="#ffe54e" stroke-width="2"/>
+    </g>
+  </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
   <symbol id="rankings" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/></symbol>

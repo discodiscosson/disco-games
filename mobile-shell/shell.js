@@ -4,7 +4,7 @@ const profileGear = document.querySelector('.profile-gear');
 const featured = games.find(game => game.id === 'war');
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=f1-tracks1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=us-states1#${id}"></use></svg>`;
 }
 
 function categoryGrid() {
