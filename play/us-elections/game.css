@@ -8,3 +8,6 @@
 footer{max-width:520px;margin:0 auto;padding:10px 12px;color:var(--muted);font-size:.73rem}summary{cursor:pointer}.credits p{margin:8px 0;overflow-wrap:anywhere}.credits{max-height:300px;overflow:auto}@media(max-height:740px){.game{--key-height:42px;--keyboard-gap:4px;gap:4px}.answer-area{margin-top:2px}}@media(max-height:640px){.game{--key-height:36px;--suggestion-height:106px}.disco-suggestions{grid-auto-rows:26px}}
 
 .intro .button{margin:4px}.intro a{display:inline-block;text-decoration:none}.game footer{padding:0}
+
+/* Always-visible digits, slightly shorter than the letter keys. */
+.disco-keys .disco-number-row button { min-height: max(28px, calc(var(--key-height, 48px) - 12px)); }
