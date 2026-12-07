@@ -83,6 +83,22 @@
       <path d="m79 5 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke-width="3"/>
     </g>
   </symbol>
+  <symbol id="elections" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <g transform="rotate(-6 49 52)">
+        <path d="M8 24 26 15 85 19 89 83 26 88 8 77Z" fill="#fffdf5"/>
+        <path d="M8 24 26 15 26 88 8 77Z" fill="#bce8ff"/>
+        <path d="M26 15 85 19 89 83 26 88Z" fill="#fffdf5"/>
+        <path d="M34 27v33" stroke="#264774" stroke-width="3"/>
+        <path d="M35 28q12 4 22 0t21 3l2 24q-13-7-23-2t-22-1Z" fill="#fffdf5" stroke-width="2.3"/>
+        <path d="M36 31q12 4 22 0t20 3l.4 4q-12-5-21-1t-21-1zm0 10q12 4 21 0t22 3l.4 4q-12-5-22-1t-21-1zm0 9q12 4 21 0t23 3v2q-13-7-23-2t-21-1z" fill="#e24d59" stroke="none"/>
+        <path d="M35 28q10 3 19 1v15q-10 3-19-1Z" fill="#264774" stroke="none"/>
+        <path d="M39 32h.1m5 1h.1m5-1h.1m-8 6h.1m5 1h.1" stroke="#fffdf5" stroke-width="2.4"/>
+        <path d="m34 68 4 12 4-12m3 2q0-2 3-2t3 2v8q0 2-3 2t-3-2zm9-2h8m-4 0v12m15-12h-8v12h8m-8-6h6" fill="none" stroke="#264774" stroke-width="3.1"/>
+      </g>
+      <path d="m84 5 3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke-width="2.8"/>
+    </g>
+  </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
   <symbol id="rankings" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/></symbol>
