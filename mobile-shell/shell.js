@@ -9,7 +9,7 @@ let featuredIndex = 0;
 let stopFeatured = () => {};
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=ballparks1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=mumla-swe1#${id}"></use></svg>`;
 }
 
 function categoryGrid() {
