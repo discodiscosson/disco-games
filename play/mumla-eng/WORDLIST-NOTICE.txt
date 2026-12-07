@@ -1,0 +1,1 @@
+English accepted guesses: ENABLE (Enhanced North American Benchmark Lexicon), compiled by Alan Beale and M. Cooper, released into the public domain. Source: https://github.com/dolph/dictionary/blob/master/enable1.txt . Filtered to lowercase five-letter words. Daily answer explanations are separately authored.

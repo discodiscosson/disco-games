@@ -1,0 +1,166 @@
+:root {
+  --mumla-yellow: #fff2a2;
+  --hit: #1d5fa8;
+  --near: #f2c230;
+  --miss: #8b95a8;
+}
+.mumla-game {
+  height: 100vh;
+  height: 100dvh;
+  grid-template-rows: auto auto auto minmax(0, 1fr) 40px;
+  justify-items: stretch;
+  --mumla-layout-gap: clamp(5px, 1.3dvh, 12px);
+  gap: var(--mumla-layout-gap);
+}
+.mumla-game .game-title { justify-content: center; }
+.mumla-game .game-title h1 { margin-inline: auto; }
+.mumla-game .metrics, .feedback { text-align: center; }
+.mumla-game .metrics { width: fit-content; margin-inline: auto; background: var(--mumla-yellow); border-radius: 999px; padding: 4px 12px; }
+.round {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto 1.4rem;
+  gap: 4px;
+  min-height: 0;
+}
+.board-slot {
+  container-type: size;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  /* Match the outer gap above the board with the round's 4px gap below. */
+  margin-block-end: calc(var(--mumla-layout-gap) - 4px);
+}
+.board {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  width: min(100cqw, calc(100cqh * 5 / 6), 320px);
+  aspect-ratio: 5 / 6;
+}
+.tile {
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: white;
+  font-size: clamp(1.05rem, 3.8dvh, 1.7rem);
+  font-weight: 800;
+}
+.tile.has-letter { border-color: var(--muted); }
+.tile[data-score='hit'], .mumla-keys button[data-score='hit'] { background: var(--hit); color: white; }
+.tile[data-score='near'], .mumla-keys button[data-score='near'] { background: var(--near); color: #14213d; }
+.tile[data-score='miss'], .mumla-keys button[data-score='miss'] { background: var(--miss); color: #14213d; }
+.feedback { overflow: auto; color: var(--muted); font-size: .9rem; }
+.mumla-game .mumla-keys { grid-row: 2; --key-height: clamp(35px, 7.5dvh, 52px); }
+.mumla-keys .disco-key-row > button { padding: 0; min-height: var(--key-height); }
+.mumla-keys .disco-enter { background: var(--mumla-yellow); }
+.actions { display: grid; place-items: center; }
+.mumla-profile-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.actions button { min-width: 0; min-height: 34px; padding: 4px; font-size: .86rem; }
+#panel { border: 1px solid var(--line); border-radius: 18px; width: min(94vw, 480px); max-height: 82dvh; color: var(--ink); background: var(--paper); padding: 0; }
+#panel[open] { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; }
+#panel .filter-content { overflow: auto; padding: 12px; }
+#panel table { width: 100%; text-align: left; }
+#panel th, #panel td { padding: 4px; }
+#panel td:last-child, #panel th:last-child { text-align: right; }
+#panel td button { font: inherit; color: inherit; border: 0; background: none; text-decoration: underline; padding: 3px; cursor: pointer; }
+@media (max-height: 640px) {
+  .mumla-game .game-title h1 { font-size: clamp(2.1rem, 7.5dvh, 2.8rem); }
+  .mumla-game { --mumla-layout-gap: 5px; }
+}
+
+#welcome {
+  box-sizing: border-box;
+  width: min(calc(100% - 24px), 420px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  padding: 28px;
+  background: var(--paper);
+  color: var(--ink);
+  text-align: center;
+}
+.welcome-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 42px));
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 20px;
+}
+.welcome-tiles span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border: 2px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+}
+.welcome-tiles span:nth-child(3),
+#welcome #welcome-guest { background: #FFE43D; }
+#welcome h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.55rem, 6vw, 2rem);
+  line-height: 1.1;
+}
+#welcome h2:focus { outline: none; }
+.welcome-description { margin: 0 0 12px; }
+.welcome-note { margin: 0; color: var(--muted); font-size: .85rem; }
+.welcome-actions { display: grid; margin-top: 24px; }
+#welcome .button {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  justify-content: center;
+  text-decoration: none;
+}
+#welcome .button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+#welcome .welcome-google {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 20px;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+}
+.welcome-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 24px;
+  color: var(--muted);
+  font-size: .8rem;
+}
+.welcome-divider::before,
+.welcome-divider::after {
+  content: '';
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+#welcome-feedback { margin: 16px 0 0; }
+
+/* The learning panel restores the labelled grammar and example sections from Mumla (Eng). */
+#word-details { width: min(100%, 220px); min-height: 36px; padding: 6px 20px; }
+#panel.word-details-panel .filter-header { padding: 18px 20px 10px; }
+#panel.word-details-panel .filter-content { padding: 4px 20px 20px; }
+#panel.word-details-panel .filter-actions { justify-content: center; }
+#panel.word-details-panel #close-panel { width: min(100%, 220px); }
+.word-details-card { display: grid; gap: 12px; }
+.word-details-heading { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
+.word-details-heading h3 { margin: 0; font-size: 1.8rem; letter-spacing: -.035em; }
+.word-class { font-size: .78rem; font-weight: 650; color: var(--muted); background: var(--mumla-yellow); padding: 4px 9px; border-radius: 999px; }
+.word-details-card h4 { margin: 4px 0 -4px; font-size: .92rem; }
+.word-gloss { color: var(--muted); font-size: .9rem; }
+.word-explanation { line-height: 1.5; }
+.word-forms { margin: 0; }
+.word-forms > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 12px; border-top: 1px solid var(--line); padding: 7px 0; }
+.word-forms dt { color: var(--muted); font-size: .82rem; }
+.word-forms dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
+.word-example { padding: 12px; border-radius: 10px; background: #fff; line-height: 1.5; }
+.word-example strong { color: var(--hit); }
