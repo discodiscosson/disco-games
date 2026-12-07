@@ -122,6 +122,51 @@
       <path d="M16 73l2.5 6.5 6.5 2.5-6.5 2.5L16 91l-2.5-6.5L7 82l6.5-2.5z" fill="#ffe54e" stroke-width="2"/>
     </g>
   </symbol>
+  <symbol id="nhl-team-colors" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="12" y="17" width="34" height="48" rx="6" fill="#ff9ed2" transform="rotate(-17 29 41)"/>
+      <rect x="29" y="13" width="34" height="48" rx="6" fill="#ffe54e" transform="rotate(-2 46 37)"/>
+      <rect x="47" y="17" width="34" height="48" rx="6" fill="#7bdcf6" transform="rotate(16 64 41)"/>
+      <path d="M42 65v12c0 11 43 11 43 0V65" fill="#17131f"/>
+      <ellipse cx="63.5" cy="65" rx="21.5" ry="10" fill="#5b5964"/>
+      <path d="M49 65c4-3 10-4 16-4" stroke="#fffdf5" stroke-width="2.5" fill="none"/>
+      <path d="M12 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe54e" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="nba-team-colors" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="12" y="17" width="34" height="48" rx="6" fill="#ff9ed2" transform="rotate(-17 29 41)"/>
+      <rect x="29" y="13" width="34" height="48" rx="6" fill="#ffe54e" transform="rotate(-2 46 37)"/>
+      <rect x="47" y="17" width="34" height="48" rx="6" fill="#7bdcf6" transform="rotate(16 64 41)"/>
+      <circle cx="64" cy="67" r="23" fill="#ff9a48"/>
+      <path d="M43 58Q65 67 85 77M55 46Q64 68 74 87M44 79Q61 75 58 47M74 46Q67 70 86 65" fill="none" stroke-width="2.8"/>
+      <path d="M12 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe54e" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="nfl-team-colors" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="12" y="17" width="34" height="48" rx="6" fill="#ff9ed2" transform="rotate(-17 29 41)"/>
+      <rect x="29" y="13" width="34" height="48" rx="6" fill="#ffe54e" transform="rotate(-2 46 37)"/>
+      <rect x="47" y="17" width="34" height="48" rx="6" fill="#7bdcf6" transform="rotate(16 64 41)"/>
+      <g transform="rotate(-30 64 68)">
+        <path d="M36 68Q45 50 64 50T92 68Q83 86 64 86T36 68Z" fill="#b97043"/>
+        <path d="M44 58l7 21M83 58l-7 21" stroke="#fffdf5" stroke-width="5"/>
+        <path d="M54 68h20m-16-5v10m6-10v10m6-10v10" fill="none" stroke="#fffdf5" stroke-width="2.7"/>
+      </g>
+      <path d="M12 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe54e" stroke-width="2"/>
+    </g>
+  </symbol>
+  <symbol id="mlb-team-colors" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="12" y="17" width="34" height="48" rx="6" fill="#ff9ed2" transform="rotate(-17 29 41)"/>
+      <rect x="29" y="13" width="34" height="48" rx="6" fill="#ffe54e" transform="rotate(-2 46 37)"/>
+      <rect x="47" y="17" width="34" height="48" rx="6" fill="#7bdcf6" transform="rotate(16 64 41)"/>
+      <circle cx="64" cy="67" r="23" fill="#fffdf5"/>
+      <path d="M49 49Q66 67 49 85M79 49Q62 67 79 85" stroke="#df4557" fill="none" stroke-width="2.5"/>
+      <path d="M52 56l6-3m-2 10 6-1m-6 10 6 1m-10 6 6 3M76 56l-6-3m2 10-6-1m6 10-6 1m10 6-6 3" fill="none" stroke="#df4557" stroke-width="1.7"/>
+      <path d="M12 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe54e" stroke-width="2"/>
+    </g>
+  </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
   <symbol id="rankings" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/></symbol>

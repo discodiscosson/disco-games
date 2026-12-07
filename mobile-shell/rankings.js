@@ -8,7 +8,11 @@ const leaderboardSources = {
   elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' },
   mumla: { rpc: 'mumla_get_leaderboard', filters: {}, unit: 'words' },
   f1: { rpc: 'f1_get_leaderboard', filters: {}, unit: 'tracks' },
-  'us-states': { rpc: 'us_state_get_leaderboard', filters: {}, unit: 'states' }
+  'us-states': { rpc: 'us_state_get_leaderboard', filters: {}, unit: 'states' },
+  'nhl-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NHL' }, unit: 'teams' },
+  'nba-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NBA' }, unit: 'teams' },
+  'nfl-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NFL' }, unit: 'teams' },
+  'mlb-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'MLB' }, unit: 'teams' }
 };
 const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const rankingScores = new Intl.NumberFormat('en');
@@ -126,6 +130,10 @@ async function loadRankings() {
   const user = publicPreview ? null : shellAuth.user;
   if (rankingGame === 'mumla' && !user) {
     results.innerHTML = '<p>Sign in to view the Mumla leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+    return;
+  }
+  if (leaderboardSources[rankingGame].rpc === 'tc_get_leaderboard' && !user) {
+    results.innerHTML = '<p>Sign in to view the Team Colors leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;
   }
   if (rankingGame === 'us-states' && !user) {

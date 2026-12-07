@@ -5,6 +5,8 @@ const categories = [
       { id: 'football', name: 'Football' },
       { id: 'ice-hockey', name: 'Ice hockey' },
       { id: 'basketball', name: 'Basketball' },
+      { id: 'american-football', name: 'American football' },
+      { id: 'baseball', name: 'Baseball' },
       { id: 'tennis', name: 'Tennis' },
       { id: 'motorsport', name: 'Motorsport' },
       { id: 'rugby', name: 'Rugby', inMore: true }
@@ -55,5 +57,9 @@ const games = [
   { id: 'war', name: 'Guess the War', category: 'history', tags: ['wars'], art: 'war', description: 'Identify historical wars from their opposing sides.', url: '/play/guess-the-war' },
   { id: 'elections', name: 'US Elections', category: 'history', tags: ['politics'], art: 'elections', description: 'Identify historical US presidential elections from their electoral maps.', url: '/play/us-elections' },
   { id: 'f1', name: 'F1 Tracks', category: 'sport', tags: ['motorsport'], art: 'f1', description: 'Identify Formula 1 circuits from their track layouts.', url: '/play/f1-tracks' },
-  { id: 'us-states', name: 'US States', category: 'geography', tags: ['maps'], art: 'us-states', description: 'Identify the 50 US states from their location on a map.', url: '/play/us-states' }
+  { id: 'us-states', name: 'US States', category: 'geography', tags: ['maps'], art: 'us-states', description: 'Identify the 50 US states from their location on a map.', url: '/play/us-states' },
+  { id: 'nhl-team-colors', name: 'NHL Team Colors', category: 'sport', tags: ['ice-hockey'], art: 'nhl-team-colors', description: 'Identify NHL teams from their colors.', url: '/play/nhl-team-colors' },
+  { id: 'nba-team-colors', name: 'NBA Team Colors', category: 'sport', tags: ['basketball'], art: 'nba-team-colors', description: 'Identify NBA teams from their colors.', url: '/play/nba-team-colors' },
+  { id: 'nfl-team-colors', name: 'NFL Team Colors', category: 'sport', tags: ['american-football'], art: 'nfl-team-colors', description: 'Identify NFL teams from their colors.', url: '/play/nfl-team-colors' },
+  { id: 'mlb-team-colors', name: 'MLB Team Colors', category: 'sport', tags: ['baseball'], art: 'mlb-team-colors', description: 'Identify MLB teams from their colors.', url: '/play/mlb-team-colors' }
 ];
