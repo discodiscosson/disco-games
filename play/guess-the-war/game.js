@@ -1,4 +1,4 @@
-import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=war-numbers1';
 import { createSuggestions } from '../shared/suggestions.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 import { createWarApi, production, preview } from './live-api.js';
@@ -30,6 +30,7 @@ resizeObserver.observe(suggestionMount);
 
 const keyboard = createDiscoKeyboard(byId('answer-keyboard'), {
   placeholder: 'War name…',
+  numbers: true,
   suggestionMount: byId('war-suggestions'),
   suggestionLimit: 50,
   hideEmptySuggestions: true,

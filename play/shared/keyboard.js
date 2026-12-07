@@ -1,7 +1,7 @@
 'use strict';
 
 // The game supplies suggestions and receives the submitted text.
-function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, suggestionLimit = 2, hideEmptySuggestions = false, suggestionMount, placeholder = 'Type your answer' }) {
+function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, suggestionLimit = 2, hideEmptySuggestions = false, suggestionMount, numbers = false, placeholder = 'Type your answer' }) {
   const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   container.classList.add('disco-keyboard');
   container.innerHTML = `
@@ -13,11 +13,13 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
         `<button type="button" data-suggestion="${index}" disabled aria-hidden="true"></button>`).join('')}
     </div>
     <div class="disco-keys" role="group" aria-label="On-screen keyboard">
+      ${numbers ? '<div class="disco-key-row disco-number-row" hidden>'+Array.from('1234567890', digit => '<button type="button" data-key="'+digit+'">'+digit+'</button>').join('')+'</div>' : ''}
       ${rows.map((row, index) => `<div class="disco-key-row">
         ${Array.from(row, letter => `<button type="button" data-key="${letter}">${letter}</button>`).join('')}
         ${index === 2 ? '<button type="button" class="disco-action" data-key="Backspace" aria-label="Backspace">⌫</button>' : ''}
       </div>`).join('')}
       <div class="disco-key-row disco-controls">
+        ${numbers ? '<button type="button" class="disco-number-toggle" data-number-toggle aria-label="Show numbers" aria-expanded="false">123</button>' : ''}
         <button type="button" data-key="-" aria-label="Hyphen">-</button>
         <button type="button" data-key="'" aria-label="Apostrophe">'</button>
         <button type="button" class="disco-space" data-key=" " aria-label="Space">SPACE</button>
@@ -30,6 +32,8 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
   const suggestions = [...suggestionList.querySelectorAll('[data-suggestion]')];
   if (suggestionMount) suggestionMount.append(suggestionList);
   const keys = [...container.querySelectorAll('[data-key]')];
+  const numberRow = container.querySelector('.disco-number-row');
+  const numberToggle = container.querySelector('[data-number-toggle]');
   const pressEffects = new WeakMap();
   const enter = keys.find(button => button.dataset.key === 'Enter');
   const backspace = keys.find(button => button.dataset.key === 'Backspace');
@@ -45,6 +49,7 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
     answer.parentElement.setAttribute('aria-label', value ? `Your answer: ${value}` : 'Your answer: empty');
     answer.parentElement.scrollLeft = answer.parentElement.scrollWidth;
     for (const key of keys) key.disabled = !enabled;
+    if (numberToggle) numberToggle.disabled = !enabled;
     enter.disabled = !enabled || (!value.trim() && !onSkip);
     backspace.disabled = !enabled || !value;
 
@@ -98,7 +103,12 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
     const button = event.target.closest('button');
     if (!enabled || !button || !(container.contains(button) || suggestionList.contains(button))) return;
     if (event.detail > 0) button.blur();
-    if (button.hasAttribute('data-suggestion')) choose(Number(button.dataset.suggestion));
+    if (button === numberToggle && numberRow) {
+      numberRow.hidden = !numberRow.hidden;
+      numberToggle.setAttribute('aria-expanded', String(!numberRow.hidden));
+      numberToggle.setAttribute('aria-label', numberRow.hidden ? 'Show numbers' : 'Hide numbers');
+      numberToggle.textContent = numberRow.hidden ? '123' : 'ABC';
+    } else if (button.hasAttribute('data-suggestion')) choose(Number(button.dataset.suggestion));
     else if (button.hasAttribute('data-key')) {
       const key = button.dataset.key;
       press(key.length === 1 ? key.toLocaleLowerCase('en') : key);
@@ -134,7 +144,7 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
       matches = [];
       selected = -1;
       render();
-    } else if (key === 'Enter' || key === 'Backspace' || /^[\p{L}\p{M} '\-’]$/u.test(key)) {
+    } else if (key === 'Enter' || key === 'Backspace' || /^[\p{L}\p{M} '\-’]$/u.test(key) || (numbers && /^[0-9]$/.test(key))) {
       event.preventDefault();
       if (key === 'Enter' && event.repeat) return;
       const button = keys.find(candidate => candidate.dataset.key === (key.length === 1 ? key.toUpperCase() : key));
