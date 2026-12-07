@@ -45,6 +45,10 @@ const categories = [
   {
     id: 'history', name: 'History', art: 'history', description: 'Explore the people and events that shaped our world.',
     subcategories: [{ id: 'wars', name: 'Wars' }, { id: 'politics', name: 'Politics' }]
+  },
+  {
+    id: 'science', name: 'Science', art: 'science', description: 'Explore chemistry, biology, physics and astronomy.',
+    subcategories: [{ id: 'chemistry', name: 'Chemistry' }, { id: 'biology', name: 'Biology' }, { id: 'physics', name: 'Physics' }, { id: 'astronomy', name: 'Astronomy' }]
   }
 ];
 
@@ -61,5 +65,6 @@ const games = [
   { id: 'nhl-team-colors', name: 'NHL Team Colors', category: 'sport', tags: ['ice-hockey'], art: 'nhl-team-colors', description: 'Identify NHL teams from their colors.', url: '/play/nhl-team-colors' },
   { id: 'nba-team-colors', name: 'NBA Team Colors', category: 'sport', tags: ['basketball'], art: 'nba-team-colors', description: 'Identify NBA teams from their colors.', url: '/play/nba-team-colors' },
   { id: 'nfl-team-colors', name: 'NFL Team Colors', category: 'sport', tags: ['american-football'], art: 'nfl-team-colors', description: 'Identify NFL teams from their colors.', url: '/play/nfl-team-colors' },
-  { id: 'mlb-team-colors', name: 'MLB Team Colors', category: 'sport', tags: ['baseball'], art: 'mlb-team-colors', description: 'Identify MLB teams from their colors.', url: '/play/mlb-team-colors' }
+  { id: 'mlb-team-colors', name: 'MLB Team Colors', category: 'sport', tags: ['baseball'], art: 'mlb-team-colors', description: 'Identify MLB teams from their colors.', url: '/play/mlb-team-colors' },
+  { id: 'elements', name: 'Elements', category: 'science', tags: ['chemistry'], art: 'elements', description: 'Identify chemical elements and complete your periodic table.', url: '/play/elements' }
 ];

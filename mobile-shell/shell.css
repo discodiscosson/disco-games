@@ -10,6 +10,7 @@
   --blue: #7bdcf6;
   --purple: #d6b6fa;
   --peach: #ffc99b;
+  --orange: #ffb36b;
   --dock-height: 64px;
   background: var(--paper);
   color: var(--ink);
@@ -125,6 +126,7 @@ h2 { font-size: 27px; }
 .geography { --category: var(--blue); }
 .logic { --category: var(--purple); }
 .history { --category: var(--peach); }
+.science { --category: var(--orange); }
 .category-grid > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
 .category-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
 .category-tile {

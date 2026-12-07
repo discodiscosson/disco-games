@@ -167,6 +167,27 @@
       <path d="M12 70l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#ffe54e" stroke-width="2"/>
     </g>
   </symbol>
+  <symbol id="science" viewBox="0 0 100 100">
+    <g transform="rotate(-9 50 50)" stroke="#17131f" stroke-width="3.5" stroke-linejoin="round">
+      <path d="M37 12h26v12H37z" fill="#fffdf5"/>
+      <path d="M41 24v24L19 79Q12 91 28 91h44Q88 91 81 79L59 48V24Z" fill="#fffdf5"/>
+      <path d="M31 63Q44 57 53 64T70 63L82 81Q85 89 73 89H27Q16 89 22 80Z" fill="#83d8c4" stroke="none"/>
+      <path d="M41 24v24L19 79Q12 91 28 91h44Q88 91 81 79L59 48V24Z" fill="none"/>
+      <circle cx="40" cy="76" r="4" fill="white" stroke-width="1.5"/>
+      <circle cx="60" cy="72" r="3" fill="white" stroke-width="1.5"/>
+      <circle cx="52" cy="42" r="3" fill="#83d8c4" stroke-width="1.5"/>
+    </g>
+    <path d="M82 8l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.5" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="elements" viewBox="0 0 100 100">
+    <g transform="rotate(-8 50 50)" stroke="#17131f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="14" y="12" width="69" height="76" rx="9" fill="#bcebd7"/>
+      <path d="M27 21c-6 0-6 10 0 10s6-10 0-10zm0 10c-7 0-7 11 0 11s7-11 0-11z" fill="none" stroke-width="2.5" transform="translate(7 5) scale(.8)"/>
+      <ellipse cx="49" cy="53" rx="15" ry="20" fill="none" stroke-width="8"/>
+      <path d="M27 76h7m3 0h3m5 0h6m4 0h6m4 0h6" fill="none" stroke-width="2.7"/>
+    </g>
+    <path d="M85 3l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.5" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
   <symbol id="rankings" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/></symbol>
