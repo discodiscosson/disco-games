@@ -36,8 +36,40 @@ function isCompletedGame(gameId, score, totals) {
   return Object.hasOwn(totals, gameId) && Number.isSafeInteger(totals[gameId])
     && totals[gameId] > 0 && score === totals[gameId];
 }
-async function readCompletionTotals(client, signal, gameId) {
+// Cache public completion counts briefly within this browser tab.
+const awardCacheTTL = 120000;
+const awardCache = new Map();
+function readAwardCache(key) {
+  let item = awardCache.get(key);
+  if (!item) {
+    try { item = JSON.parse(sessionStorage.getItem('disco-awards-v1:' + key)); } catch {}
+  }
+  if (!item || !Number.isFinite(item.at) || Date.now() - item.at >= awardCacheTTL || item.at > Date.now()) {
+    awardCache.delete(key);
+    try { sessionStorage.removeItem('disco-awards-v1:' + key); } catch {}
+    return null;
+  }
+  return item.value;
+}
+function writeAwardCache(key, value) {
+  const item = { at: Date.now(), value };
+  awardCache.set(key, item);
+  try { sessionStorage.setItem('disco-awards-v1:' + key, JSON.stringify(item)); } catch {}
+}
+function knownCompletionTotals() {
   const totals = { ...fixedCompletionTotals };
+  for (const id of dynamicCompletionGames) {
+    const count = readAwardCache('total:' + id);
+    if (Number.isSafeInteger(count) && count > 0) totals[id] = count;
+  }
+  return totals;
+}
+function cachedAwardProfile(id, score) {
+  const item = readAwardCache('profile:' + id);
+  return item?.score === score && Array.isArray(item.games) ? item : null;
+}
+async function readCompletionTotals(client, signal, gameId) {
+  const totals = knownCompletionTotals();
   if (!client) return totals;
   const readers = {
     career: async () => {
@@ -56,10 +88,13 @@ async function readCompletionTotals(client, signal, gameId) {
       return data?.total;
     }
   };
-  await Promise.all(dynamicCompletionGames.filter(id => gameId === 'overall' || id === gameId).map(async id => {
+  await Promise.all(dynamicCompletionGames.filter(id => (gameId === 'overall' || id === gameId) && !Object.hasOwn(totals, id)).map(async id => {
     try {
       const count = await readers[id]();
-      if (Number.isSafeInteger(count) && count > 0) totals[id] = count;
+      if (!signal.aborted && Number.isSafeInteger(count) && count > 0) {
+        totals[id] = count;
+        writeAwardCache('total:' + id, count);
+      }
     } catch { /* No guessed completion totals. */ }
   }));
   return totals;
@@ -93,13 +128,14 @@ function rankingName(entry) {
 }
 
 function rankingOverallAward(entry) {
-  return entry.profileId
-    ? `<span class="ranking-overall-award" data-game-awards="${entry.profileId}" hidden></span>`
-    : '';
+  if (!entry.profileId) return '';
+  const cached = cachedAwardProfile(entry.profileId, entry.scoreValue);
+  const ids = completedAwardGames(cached, knownCompletionTotals());
+  return `<span class="ranking-overall-award" data-game-awards="${entry.profileId}" data-award-score="${entry.scoreValue}" ${ids.length ? '' : 'hidden'}>${awardStars(ids)}</span>`;
 }
 
 function rankingIdentity(entry, gameId, onPodium = true) {
-  const completed = isCompletedGame(gameId, entry.scoreValue, fixedCompletionTotals);
+  const completed = isCompletedGame(gameId, entry.scoreValue, knownCompletionTotals());
   const award = gameId === 'overall'
     ? (onPodium ? rankingOverallAward(entry) : '')
     : completed || dynamicCompletionGames.includes(gameId)
@@ -122,8 +158,7 @@ function awardStars(ids) {
   }).join('');
 }
 
-async function loadRankingAwards(results, signal, client, gameId) {
-  const totalsPromise = readCompletionTotals(client, signal, gameId);
+async function loadRankingAwards(results, signal, gameId, totalsPromise) {
   if (gameId !== 'overall') {
     const totals = await totalsPromise;
     if (signal.aborted) return;
@@ -138,19 +173,33 @@ async function loadRankingAwards(results, signal, client, gameId) {
     const id = badge.dataset.gameAwards;
     if (!/^[0-9a-f]{32}$/.test(id)) return;
     try {
-      const url = new URL('/rest/v1/rpc/disco_public_player', productionAuthOrigin);
-      url.searchParams.set('p_profile_id', id);
-      const response = await fetch(url, {
-        method: 'GET', headers: { apikey: SUPABASE_ANON_KEY },
-        credentials: 'omit', redirect: 'error', cache: 'no-store', signal
-      });
-      if (!response.ok) return;
-      const data = await response.json();
-      const totals = await totalsPromise;
-      if (signal.aborted || !badge.isConnected || data?.profile_id !== id) return;
-      const ids = completedAwardGames(data, totals);
-      badge.innerHTML = awardStars(ids);
-      badge.hidden = !ids.length;
+      const score = Number(badge.dataset.awardScore);
+      if (!Number.isSafeInteger(score) || score <= 0) return;
+      let profile = cachedAwardProfile(id, score);
+      if (!profile) {
+        const url = new URL('/rest/v1/rpc/disco_public_player', productionAuthOrigin);
+        url.searchParams.set('p_profile_id', id);
+        const response = await fetch(url, {
+          method: 'GET', headers: { apikey: SUPABASE_ANON_KEY },
+          credentials: 'omit', redirect: 'error', cache: 'no-store', signal
+        });
+        if (!response.ok) return;
+        const data = await response.json();
+        if (signal.aborted || data?.profile_id !== id || !Array.isArray(data.games)) return;
+        profile = { score, games: data.games.filter(game => game && Object.hasOwn(completionGameNames, game.game_id)
+          && Number.isSafeInteger(game.completed) && game.completed >= 0)
+          .map(({ game_id, completed }) => ({ game_id, completed })) };
+        writeAwardCache('profile:' + id, profile);
+      }
+      const show = totals => {
+        if (signal.aborted || !badge.isConnected) return;
+        const ids = completedAwardGames(profile, totals);
+        badge.innerHTML = awardStars(ids);
+        badge.hidden = !ids.length;
+      };
+      // Fixed awards must not wait for a slow dynamic catalog.
+      show(knownCompletionTotals());
+      show(await totalsPromise);
     } catch { /* Leave unverified awards hidden. */ }
   }));
 }
@@ -181,7 +230,7 @@ function rankingResults(data, user, unit, publicPreview, gameId) {
       ${remaining.length ? `${podium ? '<h3 class="other-placements">Other placements</h3>' : ''}
         <ol class="rank-list${overall ? ' rank-list-overall' : ''}" aria-label="Placements">${remaining.map(entry => `
           <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span>${rankingIdentity(entry, gameId, false)}
-            <span class="rank-country">${entry.country}</span><strong class="rank-score">${entry.score}</strong>${overall ? `<div class="rank-awards">${rankingOverallAward(entry)}</div>` : ''}</li>`).join('')}</ol>` : ''}
+            ${overall ? `<div class="rank-awards">${rankingOverallAward(entry)}</div>` : ''}<span class="rank-country">${entry.country}</span><strong class="rank-score">${entry.score}</strong></li>`).join('')}</ol>` : ''}
       ${entries.length ? '' : '<p class="ranking-note">No scores have been posted yet.</p>'}
     </section>
     <section class="empty personal-rank" aria-labelledby="personal-title">
@@ -285,11 +334,14 @@ async function loadRankings() {
   try {
     let data;
     let client = null;
+    let totalsPromise;
     if (publicPreview) {
+      totalsPromise = Promise.resolve(knownCompletionTotals());
       data = await readPublicPreviewLeaderboard(rpc, signal);
     } else {
       client = typeof previewGoogleReadOnly !== 'undefined' && previewGoogleReadOnly ? shellAuth.privateClient : authClient;
       if (!client) throw new Error('Ranking service unavailable');
+      totalsPromise = readCompletionTotals(client, signal, gameId);
       const response = await client.rpc(rpc, { ...filters, p_limit: 10 }).abortSignal(signal);
       if (response.error) throw new Error('Could not load leaderboard');
       data = response.data;
@@ -297,7 +349,7 @@ async function loadRankings() {
     if (data !== null && !Array.isArray(data?.entries)) throw new Error('Could not load leaderboard');
     if (!signal.aborted) {
       results.innerHTML = rankingResults(data ?? { entries: [] }, user, unit, publicPreview, gameId);
-      if (gameId === 'overall' || dynamicCompletionGames.includes(gameId)) void loadRankingAwards(results, signal, client, gameId);
+      if (gameId === 'overall' || dynamicCompletionGames.includes(gameId)) void loadRankingAwards(results, signal, gameId, totalsPromise);
     }
   } catch {
     if (signal.aborted) return;
