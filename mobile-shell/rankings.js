@@ -4,7 +4,8 @@ const leaderboardSources = {
   career: { rpc: 'get_leaderboard', filters: { p_league_id: null, p_club_id: null }, unit: 'players' },
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
-  war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' }
+  war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' },
+  elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' }
 };
 const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const rankingScores = new Intl.NumberFormat('en');
@@ -119,6 +120,10 @@ async function loadRankings() {
   rankingRequest = controller;
   const { rpc, filters, unit } = leaderboardSources[rankingGame];
   const user = publicPreview ? null : shellAuth.user;
+  if (rankingGame === 'elections' && !user) {
+    results.innerHTML = '<p>Sign in to view the US Elections leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+    return;
+  }
   if (rankingGame === 'war' && !user) {
     results.innerHTML = '<p>Sign in to view the Guess the War leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;
