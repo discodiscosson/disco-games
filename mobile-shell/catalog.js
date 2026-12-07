@@ -55,6 +55,7 @@ const categories = [
 // Confirmed titles and destinations come from the repository's root index.html.
 const games = [
   { id: 'mumla', name: 'Mumla (Swe)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-swe', description: 'Guess today’s Swedish word. Five letters, six tries.', url: '/play/mumla' },
+  { id: 'mumla-eng', name: 'Mumla (Eng)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-eng', description: 'Guess today’s English word. Five letters, six tries.', url: '/play/mumla-eng' },
   { id: 'career', name: 'Guess the Career', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/guess-the-career' },
   { id: 'flag', name: 'Flag Quiz', category: 'geography', tags: ['flags'], art: 'flag', description: 'Recognize flags from around the world.', url: '/play/flag-quiz' },
   { id: 'airport', name: 'Guess the Airport', category: 'geography', tags: ['aviation'], art: 'airport', description: 'Identify the airport from its runway layout.', url: '/play/guess-the-airport' },

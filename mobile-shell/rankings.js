@@ -8,6 +8,7 @@ const leaderboardSources = {
   war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' },
   elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' },
   mumla: { rpc: 'mumla_get_leaderboard', filters: {}, unit: 'words' },
+  'mumla-eng': { rpc: 'mumla_eng_get_leaderboard', filters: {}, unit: 'words' },
   f1: { rpc: 'f1_get_leaderboard', filters: {}, unit: 'tracks' },
   'us-states': { rpc: 'us_state_get_leaderboard', filters: {}, unit: 'states' },
   'nhl-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NHL' }, unit: 'teams' },
@@ -137,7 +138,7 @@ async function loadRankings() {
   rankingRequest = controller;
   const { rpc, filters, unit } = leaderboardSources[rankingGame];
   const user = publicPreview ? null : shellAuth.user;
-  if (rankingGame === 'mumla' && !user) {
+  if (['mumla', 'mumla-eng'].includes(rankingGame) && !user) {
     results.innerHTML = '<p>Sign in to view the Mumla leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;
   }

@@ -36,6 +36,24 @@
       <rect x="56" y="65" width="37" height="25" rx="3" fill="none" stroke-width="3"/>
     </g>
   </symbol>
+  <symbol id="mumla-eng" viewBox="0 0 100 100">
+    <g transform="translate(2 -1) scale(.86)">
+    <g stroke="#17131f" stroke-width="4" stroke-linejoin="round">
+      <g transform="rotate(-14 33 37)"><rect x="15" y="18" width="34" height="32" rx="7" fill="#ffe64c"/><path d="m23 42 2-16 7 8 7-8 2 16" fill="none"/></g>
+      <g transform="rotate(12 65 34)"><rect x="50" y="16" width="34" height="32" rx="7" fill="#d6adff"/><path d="M61 24v12q6 8 12 0V24" fill="none"/></g>
+      <g transform="rotate(-11 48 67)"><rect x="6" y="53" width="28" height="30" rx="7" fill="#ffe64c"/><rect x="35" y="53" width="28" height="30" rx="7" fill="#d6adff"/><rect x="64" y="53" width="28" height="30" rx="7" fill="#ffe64c"/><path d="m12 76 3-16 5 6 5-6 3 16m16-16v16h12m15 0 7-16 7 16m-11-5h8" fill="none" stroke-width="3.5"/></g>
+    </g>
+  </g>
+    <g transform="rotate(7 76 81)" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M56 65h37v25H56z" fill="#20477d" stroke="#fffdf5" stroke-width="8"/>
+      <rect x="56" y="65" width="37" height="25" rx="3" fill="#20477d"/>
+      <path d="M58 67l33 21m0-21L58 88" stroke="#fffdf5" stroke-width="6"/>
+      <path d="M58 67l33 21m0-21L58 88" stroke="#df4557" stroke-width="2.3"/>
+      <path d="M74.5 65v25M56 77.5h37" stroke="#fffdf5" stroke-width="8"/>
+      <path d="M74.5 65v25M56 77.5h37" stroke="#df4557" stroke-width="4.5"/>
+      <rect x="56" y="65" width="37" height="25" rx="3" fill="none" stroke="#17131f" stroke-width="3"/>
+    </g>
+  </symbol>
   <symbol id="geo" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round">
       <path d="M61 10a35 35 0 1 1-41 57m29 10v9m-16 4h35" fill="none" stroke-width="9"/>
