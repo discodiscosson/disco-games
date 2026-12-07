@@ -66,5 +66,6 @@ const games = [
   { id: 'nba-team-colors', name: 'NBA Team Colors', category: 'sport', tags: ['basketball'], art: 'nba-team-colors', description: 'Identify NBA teams from their colors.', url: '/play/nba-team-colors' },
   { id: 'nfl-team-colors', name: 'NFL Team Colors', category: 'sport', tags: ['american-football'], art: 'nfl-team-colors', description: 'Identify NFL teams from their colors.', url: '/play/nfl-team-colors' },
   { id: 'mlb-team-colors', name: 'MLB Team Colors', category: 'sport', tags: ['baseball'], art: 'mlb-team-colors', description: 'Identify MLB teams from their colors.', url: '/play/mlb-team-colors' },
-  { id: 'elements', name: 'Elements', category: 'science', tags: ['chemistry'], art: 'elements', description: 'Identify chemical elements and complete your periodic table.', url: '/play/elements' }
+  { id: 'elements', name: 'Elements', category: 'science', tags: ['chemistry'], art: 'elements', description: 'Identify chemical elements and complete your periodic table.', url: '/play/elements' },
+  { id: 'mlb-ballparks', name: 'MLB Ballparks', category: 'sport', tags: ['baseball'], art: 'mlb-ballparks', description: 'Identify MLB ballparks from their field dimensions.', url: '/play/mlb-ballparks' }
 ];

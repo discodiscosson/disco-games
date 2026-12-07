@@ -187,6 +187,18 @@
     </g>
     <path d="M82 5l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.6" stroke-linejoin="round"/>
   </symbol>
+  <symbol id="mlb-ballparks" viewBox="0 0 100 100">
+    <g transform="rotate(-8 45 45)" stroke="#17131f" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M7 39L32 10Q45 4 58 10L87 39L47 91Z" fill="#52b77e" stroke-width="4"/>
+      <path d="M22 56L47 32L72 56L47 81Z" fill="#eac297" stroke-width="2.5"/>
+      <path d="M33 56L47 42L61 56L47 70Z" fill="#52b77e" stroke="#fffdf5" stroke-width="2"/>
+      <circle cx="47" cy="56" r="4" fill="#fffdf5" stroke-width="2"/>
+    </g>
+    <circle cx="76" cy="73" r="20" fill="#fffdf5" stroke="#17131f" stroke-width="3.5"/>
+    <path d="M65 57Q79 73 65 89M87 57Q73 73 87 89" fill="none" stroke="#df4557" stroke-width="2.5"/>
+    <path d="M69 62l-6 3m9 6-7 1m6 7-6-2m18-15 6 3m-9 6 7 1m-6 7 6-2" fill="none" stroke="#df4557" stroke-width="1.8"/>
+    <path d="M85 2l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.5" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
   <symbol id="rankings" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/></symbol>

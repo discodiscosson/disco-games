@@ -13,7 +13,8 @@ const leaderboardSources = {
   'nba-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NBA' }, unit: 'teams' },
   'nfl-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NFL' }, unit: 'teams' },
   'mlb-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'MLB' }, unit: 'teams' },
-  elements: { rpc: 'el_get_leaderboard', filters: {}, unit: 'elements' }
+  elements: { rpc: 'el_get_leaderboard', filters: {}, unit: 'elements' },
+  'mlb-ballparks': { rpc: 'bp_get_leaderboard', filters: {}, unit: 'ballparks' }
 };
 const rankingCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 const rankingScores = new Intl.NumberFormat('en');
@@ -135,6 +136,10 @@ async function loadRankings() {
   }
   if (leaderboardSources[rankingGame].rpc === 'tc_get_leaderboard' && !user) {
     results.innerHTML = '<p>Sign in to view the Team Colors leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+    return;
+  }
+  if (rankingGame === 'mlb-ballparks' && !user) {
+    results.innerHTML = '<p>Sign in to view the MLB Ballparks leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;
   }
   if (rankingGame === 'elements' && !user) {
