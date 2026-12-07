@@ -35,7 +35,7 @@ function rankingEntry(row) {
   if (!Number.isSafeInteger(pos) || pos < 1 || !Number.isFinite(score) || score <= 0) return null;
   const code = typeof row.country_code === 'string' ? row.country_code.toUpperCase() : '';
   return {
-    pos, score: rankingScores.format(score),
+    pos, scoreValue: score, score: rankingScores.format(score),
     profileId: typeof row.profile_id === 'string' && /^[0-9a-f]{32}$/.test(row.profile_id) ? row.profile_id : null,
     name: escapeRankingText(typeof row.username === 'string' && row.username.trim() ? row.username : 'Player'),
     country: /^[A-Z]{2}$/.test(code) ? escapeRankingText(rankingCountryNames.of(code)) : ''
@@ -44,6 +44,40 @@ function rankingEntry(row) {
 
 function rankingName(entry) {
   return entry.profileId ? `<a class="ranking-player-link" href="#player/${entry.profileId}">${entry.name}</a>` : entry.name;
+}
+
+function rankingIdentity(entry, unit) {
+  const title = 'US States completed (50/50)';
+  const award = unit === 'states' && entry.scoreValue === 50
+    ? '<span class="ranking-award ranking-completed"><span aria-hidden="true">⭐</span> Completed</span>'
+    : unit === 'points' && entry.profileId
+      ? `<span class="ranking-award ranking-overall-award" data-us-states-award="${entry.profileId}" role="img" aria-label="${title}" title="${title}" hidden>⭐</span>`
+      : '';
+  return `<div class="ranking-identity"><strong class="ranking-name">${rankingName(entry)}</strong>${award}</div>`;
+}
+
+async function loadRankingAwards(results, signal) {
+  // Read only public game stats using opaque profile IDs, never display names.
+  // Awards load independently so an unavailable profile cannot block rankings.
+  if (location.origin !== 'https://www.disco.games' || SUPABASE_URL !== productionAuthOrigin) return;
+  await Promise.all(Array.from(results.querySelectorAll('[data-us-states-award]'), async badge => {
+    const id = badge.dataset.usStatesAward;
+    if (!/^[0-9a-f]{32}$/.test(id)) return;
+    try {
+      const url = new URL('/rest/v1/rpc/disco_public_player', productionAuthOrigin);
+      url.searchParams.set('p_profile_id', id);
+      const response = await fetch(url, {
+        method: 'GET', headers: { apikey: SUPABASE_ANON_KEY },
+        credentials: 'omit', redirect: 'error', cache: 'no-store', signal
+      });
+      if (!response.ok) return;
+      const data = await response.json();
+      if (!signal.aborted && badge.isConnected && data?.profile_id === id
+        && Array.isArray(data.games) && data.games.some(game => game?.game_id === 'us-states' && game.completed === 50)) {
+        badge.hidden = false;
+      }
+    } catch { /* Leave unverified awards hidden. */ }
+  }));
 }
 
 function rankingResults(data, user, unit, publicPreview) {
@@ -65,13 +99,13 @@ function rankingResults(data, user, unit, publicPreview) {
         ${entries.slice(0, 3).map(entry => `
           <li class="podium-place place-${entry.pos}">
             <span class="medal" aria-label="Place ${entry.pos}">${entry.pos}</span>
-            <strong>${rankingName(entry)}</strong><span>${entry.country}</span>
+            ${rankingIdentity(entry, unit)}<span>${entry.country}</span>
             <strong class="podium-score">${entry.score}</strong>
           </li>`).join('')}
       </ol>` : ''}
       ${remaining.length ? `${podium ? '<h3 class="other-placements">Other placements</h3>' : ''}
         <ol class="rank-list" aria-label="Placements">${remaining.map(entry => `
-          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span><strong>${rankingName(entry)}</strong>
+          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span>${rankingIdentity(entry, unit)}
             <span class="rank-country">${entry.country}</span><strong>${entry.score}</strong></li>`).join('')}</ol>` : ''}
       ${entries.length ? '' : '<p class="ranking-note">No scores have been posted yet.</p>'}
     </section>
@@ -184,7 +218,10 @@ async function loadRankings() {
       data = response.data;
     }
     if (data !== null && !Array.isArray(data?.entries)) throw new Error('Could not load leaderboard');
-    if (!signal.aborted) results.innerHTML = rankingResults(data ?? { entries: [] }, user, unit, publicPreview);
+    if (!signal.aborted) {
+      results.innerHTML = rankingResults(data ?? { entries: [] }, user, unit, publicPreview);
+      if (unit === 'points') void loadRankingAwards(results, signal);
+    }
   } catch {
     if (signal.aborted) return;
     results.innerHTML = `<p>Could not load the leaderboard. Check your connection and try again.</p>
