@@ -103,7 +103,7 @@ function home() {
   return `<h1>Hi!</h1><p class="welcome">Your games are ready.</p>
     ${featuredMarkup()}
     <section class="section" aria-labelledby="choose"><h2 id="choose">Pick a category</h2>${categoryGrid()}</section>
-    <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">All games</h2>${gameList(games, true)}</section>
+    <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">Popular Games</h2>${gameList(games, true)}</section>
     <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
       <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy policy</a>
       <a class="inline-link" href="/terms">Terms of service</a>
@@ -151,7 +151,7 @@ function informationPage(route) {
     <h1>About Disco Games</h1>
     <div class="empty"><p>Disco Games is an independent project made by David Larsson in Sweden.
       Play free trivia, sports and word games right in your browser.</p>
-      <p><a class="inline-link" href="#games">Browse all games</a></p></div>`;
+      <p><a class="inline-link" href="#categories">Browse all games</a></p></div>`;
   return `${back}<h1>Frequently asked questions</h1>
     <div class="empty">
       <details><summary>Are the games free?</summary><p>Yes. Our games are free to play in your browser.</p></details>
