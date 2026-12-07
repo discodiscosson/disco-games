@@ -9,7 +9,8 @@
   height: 100dvh;
   grid-template-rows: auto auto auto minmax(0, 1fr) 40px;
   justify-items: stretch;
-  gap: clamp(5px, 1.3dvh, 12px);
+  --mumla-layout-gap: clamp(5px, 1.3dvh, 12px);
+  gap: var(--mumla-layout-gap);
 }
 .mumla-game .game-title { justify-content: center; }
 .mumla-game .game-title h1 { margin-inline: auto; }
@@ -24,8 +25,10 @@
 .board-slot {
   container-type: size;
   display: grid;
-  place-items: end center;
+  place-items: center;
   min-height: 0;
+  /* Match the outer gap above the board with the round's 4px gap below. */
+  margin-block-end: calc(var(--mumla-layout-gap) - 4px);
 }
 .board {
   display: grid;
@@ -65,7 +68,7 @@
 #panel td button { font: inherit; color: inherit; border: 0; background: none; text-decoration: underline; padding: 3px; cursor: pointer; }
 @media (max-height: 640px) {
   .mumla-game .game-title h1 { font-size: clamp(2.1rem, 7.5dvh, 2.8rem); }
-  .mumla-game { gap: 5px; }
+  .mumla-game { --mumla-layout-gap: 5px; }
 }
 
 #welcome {
