@@ -1,4 +1,20 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="artist" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <circle cx="36" cy="48" r="30" fill="#34313b"/>
+      <circle cx="36" cy="48" r="24" fill="none" stroke="#777080" stroke-width="2"/>
+      <circle cx="36" cy="48" r="20" fill="none" stroke="#777080" stroke-width="2"/>
+      <circle cx="36" cy="48" r="12" fill="#f3e0b5"/>
+      <circle cx="36" cy="48" r="3" fill="#17131f" stroke="none"/>
+      <path d="M12 43Q14 29 28 24" fill="none" stroke="#fffdf5" stroke-width="3"/>
+      <g transform="rotate(29 70 46)">
+        <rect x="61" y="39" width="17" height="43" rx="8" fill="#d6b6fa"/>
+        <rect x="56" y="14" width="27" height="39" rx="13" fill="#f5b8c8"/>
+        <path d="M58 25h23m-24 8h25m-24 8h23" fill="none" stroke-width="2.5"/>
+      </g>
+      <path d="M91 7q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8Z" fill="#ffd743" stroke-width="2.5"/>
+    </g>
+  </symbol>
   <symbol id="movie" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
       <path d="M37 67Q28 78 8 77L10 91Q36 94 52 76L47 63Z" fill="#34313b"/>
