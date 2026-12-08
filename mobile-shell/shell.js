@@ -2,7 +2,7 @@ const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
 const profileGear = document.querySelector('.profile-gear');
 // Add future releases to this ordered list. Cards inherit their category colour.
-const featuredGames = ['artist', 'movie', 'elements', 'war', 'us-states', 'elections']
+const featuredGames = ['movie', 'elements', 'war', 'us-states', 'elections']
   .map(id => games.find(game => game.id === id)).filter(Boolean);
 const featureMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let featuredIndex = 0;
