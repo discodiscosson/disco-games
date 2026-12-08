@@ -2,14 +2,14 @@ const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
 const profileGear = document.querySelector('.profile-gear');
 // Add future releases to this ordered list. Cards inherit their category colour.
-const featuredGames = ['movie', 'elements', 'war', 'us-states', 'elections']
+const featuredGames = ['football-kits', 'movie', 'elements', 'war', 'us-states', 'elections']
   .map(id => games.find(game => game.id === id)).filter(Boolean);
 const featureMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 let featuredIndex = 0;
 let stopFeatured = () => {};
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=artist1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=kits1#${id}"></use></svg>`;
 }
 
 function categoryGrid() {

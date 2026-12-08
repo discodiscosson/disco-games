@@ -56,6 +56,7 @@ categories.push({ id: 'entertainment', name: 'Entertainment', art: 'movie', desc
 
 // Confirmed titles and destinations come from the repository's root index.html.
 const games = [
+  { id: 'football-kits', name: 'Football Kits', category: 'sport', tags: ['football'], art: 'football-kits', description: 'Guess the club from its match kits.', url: '/play/football-kits' },
   { id: 'artist', name: 'Guess the Artist', category: 'entertainment', tags: ['music'], art: 'artist', description: 'Guess the artist from their albums.', url: '/play/guess-the-artist' },
   { id: 'movie', name: 'Guess the Movie', category: 'entertainment', tags: ['movies'], art: 'movie', description: 'Guess the movie from its cast.', url: '/play/guess-the-movie' },
   { id: 'mumla', name: 'Mumla (Swe)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-swe', description: 'Guess today’s Swedish word. Five letters, six tries.', url: '/play/mumla' },

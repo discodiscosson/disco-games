@@ -1,4 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="football-kits" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M33 15l10 5q7 8 14 0l10-5 24 15-12 21-12-7v40H33V44l-12 7L9 30Z" fill="#9ad7f3"/>
+      <path d="M42 25v55m16-55v55" stroke="#fffdf5" stroke-width="8"/>
+      <path d="M33 44v40h34V44M43 20q7 8 14 0" fill="none"/>
+      <path d="M12 32l10 16m66-16L78 48" stroke="#fffdf5" stroke-width="3"/>
+      <circle cx="78" cy="76" r="16" fill="#fffdf5"/>
+      <path d="m78 68 7 5-3 8h-8l-3-8z" fill="#17131f" stroke-width="2"/>
+      <path d="M78 60v8m15 4-8 1m5 14-8-6m-15 6 7-6m-11-9 8 1" fill="none" stroke-width="2"/>
+      <path d="M87 7q1 7 7 8-6 1-7 8-1-7-7-8 6-1 7-8Z" fill="#ffd743" stroke-width="2.5"/>
+    </g>
+  </symbol>
   <symbol id="artist" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
       <circle cx="36" cy="48" r="30" fill="#34313b"/>
