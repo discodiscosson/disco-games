@@ -44,7 +44,7 @@ async function loadPublicPlayer() {
       f1: 'Tracks identified', 'us-states': 'States identified',
       'nhl-team-colors': 'Teams identified', 'nba-team-colors': 'Teams identified',
       'nfl-team-colors': 'Teams identified', 'mlb-team-colors': 'Teams identified',
-      elements: 'Elements identified', 'mlb-ballparks': 'Ballparks identified', movie: 'Movies found'
+      elements: 'Elements identified', 'mlb-ballparks': 'Ballparks identified', movie: 'Movies found', artist: 'Artists found'
     };
     const stats = new Map(data.games.filter(row => row && Object.hasOwn(labels, row.game_id)
       && Number.isSafeInteger(row.completed) && row.completed > 0
