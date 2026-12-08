@@ -1,6 +1,7 @@
 // The same RPC signatures and global scope as the existing homepage.
 const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
+  'football-kits': { rpc: 'fk_get_leaderboard', filters: {}, unit: 'clubs' },
   artist: { rpc: 'ar_get_leaderboard', filters: {}, unit: 'artists' },
   movie: { rpc: 'mv_get_leaderboard', filters: {}, unit: 'movies' },
   overall: { rpc: 'disco_overall_leaderboard', filters: {}, unit: 'points' },
@@ -22,13 +23,13 @@ const leaderboardSources = {
 };
 // A completion award requires every item in the game's global catalog.
 const fixedCompletionTotals = Object.freeze({
-  artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
+  'football-kits': 200, artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
   'nhl-team-colors': 32, 'nba-team-colors': 30, 'nfl-team-colors': 32,
   'mlb-team-colors': 30, elements: 118, 'mlb-ballparks': 30
 });
 const dynamicCompletionGames = ['career', 'flag', 'war'];
 const completionGameNames = Object.freeze({
-  artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flag Quiz', airport: 'Guess the Airport',
+  'football-kits': 'Football Kits', artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flag Quiz', airport: 'Guess the Airport',
   war: 'Guess the War', elections: 'US Elections', f1: 'F1 Tracks',
   'us-states': 'US States', 'nhl-team-colors': 'NHL Team Colors',
   'nba-team-colors': 'NBA Team Colors', 'nfl-team-colors': 'NFL Team Colors',
