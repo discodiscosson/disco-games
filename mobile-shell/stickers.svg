@@ -1,5 +1,29 @@
 <svg xmlns="http://www.w3.org/2000/svg">
-  <symbol id="movie" viewBox="0 0 100 100"><g stroke="#17131f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><rect x="14" y="40" width="72" height="44" rx="6" fill="#f3e0b5"/><path d="M14 40 8 24 80 7 86 23Z" fill="#17131f"/><path d="m20 21 9 14m11-19 9 14m11-19 9 14" stroke="#fffdf5" stroke-width="6"/><path d="M14 53H86" fill="none"/><path d="m43 59 19 10-19 10z" fill="#d84259"/></g></symbol>
+  <symbol id="movie" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+      <path d="M37 67Q28 78 8 77L10 91Q36 94 52 76L47 63Z" fill="#34313b"/>
+      <path d="M14 80l1 7m8-7 1 7m8-10 3 6m5-12 4 5" stroke="#fff9ed" stroke-width="3"/>
+      <circle cx="34" cy="43" r="29" fill="#b9c9de"/>
+      <circle cx="34" cy="43" r="24" fill="#e1e9f4" stroke-width="2.5"/>
+      <g fill="#34313b" stroke-width="2.5">
+        <circle cx="34" cy="27" r="7"/>
+        <circle cx="49" cy="38" r="7"/>
+        <circle cx="43" cy="55" r="7"/>
+        <circle cx="25" cy="55" r="7"/>
+        <circle cx="19" cy="38" r="7"/>
+      </g>
+      <circle cx="34" cy="43" r="4" fill="#fffdf5" stroke-width="2.5"/>
+      <path d="M60 83h26l5 8H55Z" fill="#39313a"/>
+      <rect x="57" y="77" width="32" height="9" rx="3" fill="#e6ac37"/>
+      <path d="M68 26Q57 28 59 39L64 53 66 64 66 77H80V64L82 53 87 39Q89 28 78 26Z" fill="#f8cb55"/>
+      <path d="M67 29 65 43 73 49 81 43 79 29" fill="#ffe18b" stroke-width="3"/>
+      <path d="M73 40v34m-4-17h8" stroke="#17131f" stroke-width="2.6"/>
+      <ellipse cx="73" cy="18" rx="8" ry="10" fill="#ffdb6c"/>
+      <path d="M66 62v12m14-18v18" stroke="#d79c32" stroke-width="2.5"/>
+      <path d="M94 17v12m-6-6h12" stroke="#17131f" stroke-width="4"/>
+      <path d="M94 17v12m-6-6h12" stroke="#fff4c4" stroke-width="2"/>
+    </g>
+  </symbol>
   <symbol id="disco" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="4" stroke-linejoin="round">
       <circle cx="43" cy="57" r="34" fill="#f9a8dc"/>
