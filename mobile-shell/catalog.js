@@ -52,8 +52,11 @@ const categories = [
   }
 ];
 
+categories.push({ id: 'entertainment', name: 'Entertainment', art: 'movie', description: 'Movies and popular culture.', subcategories: [{ id: 'movies', name: 'Movies' }] });
+
 // Confirmed titles and destinations come from the repository's root index.html.
 const games = [
+  { id: 'movie', name: 'Guess the Movie', category: 'entertainment', tags: ['movies'], art: 'movie', description: 'Guess the movie from its cast.', url: '/play/guess-the-movie' },
   { id: 'mumla', name: 'Mumla (Swe)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-swe', description: 'Guess today’s Swedish word. Five letters, six tries.', url: '/play/mumla' },
   { id: 'mumla-eng', name: 'Mumla (Eng)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-eng', description: 'Guess today’s English word. Five letters, six tries.', url: '/play/mumla-eng' },
   { id: 'career', name: 'Guess the Career', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/guess-the-career' },

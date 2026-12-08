@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="movie" viewBox="0 0 100 100"><g stroke="#17131f" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><rect x="14" y="40" width="72" height="44" rx="6" fill="#f3e0b5"/><path d="M14 40 8 24 80 7 86 23Z" fill="#17131f"/><path d="m20 21 9 14m11-19 9 14m11-19 9 14" stroke="#fffdf5" stroke-width="6"/><path d="M14 53H86" fill="none"/><path d="m43 59 19 10-19 10z" fill="#d84259"/></g></symbol>
   <symbol id="disco" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="4" stroke-linejoin="round">
       <circle cx="43" cy="57" r="34" fill="#f9a8dc"/>
