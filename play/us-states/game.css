@@ -13,3 +13,7 @@ footer{max-width:520px;margin:0 auto;padding:10px 12px;color:var(--muted);font-s
 
 .disco-suggestions button:last-child{border-bottom:0}
 @media(max-height:640px){.disco-suggestions{--suggestion-row:26px}}
+
+/* Prevent the keyboard from flashing grey during server-confirmed transitions. */
+#answer-keyboard[data-pending] .disco-keys button:disabled{opacity:1}
+#answer-keyboard[data-pending]:has(.disco-answer-value.is-placeholder) [data-key="Backspace"]:disabled{opacity:.53}
