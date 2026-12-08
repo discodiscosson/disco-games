@@ -1,4 +1,4 @@
-import { api, guestControls, validateSession, playAsGuest, pilot, pilotAccountId } from './api.js?v=6';
+import { api, guestControls, validateSession, playAsGuest, pilot, pilotAccountId } from './api.js?v=guess-errors1';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -116,13 +116,17 @@ async function press(key) {
       const row = play.guesses.length;
       const response = await api.guess(guess);
       // A failed or interrupted animation must not prevent restoring the saved result.
-      try { await flipRow(row, response.result); } catch { /* render() restores the final row */ }
+      if (response.status !== 'closed') {
+        try { await flipRow(row, response.result); } catch { /* render() restores the final row */ }
+      }
       guess = '';
       play = await api.myPlay();
-      justWon = Boolean(play.done && play.won);
+      justWon = response.status !== 'closed' && Boolean(play.done && play.won);
       feedback.textContent = play.done ? finishedMessage(play) : '';
-    } catch (error) { feedback.textContent = error.message === 'Finns inte i ordlistan.'
-      ? error.message : 'Gissningen kunde inte sparas. Försök igen.'; }
+    } catch (error) { feedback.textContent = error.code === 'invalid_word' || error.message === 'Finns inte i ordlistan.'
+      ? 'Finns inte i ordlistan.'
+      : error.code === 'day_changed' ? 'Ett nytt ord finns tillgängligt. Ladda om sidan för att spela.'
+      : 'Gissningen kunde inte sparas. Försök igen.'; }
     finally { busy = false; }
   } else if (guess.length < 5) guess += key.toLocaleLowerCase('sv-SE');
   render();

@@ -1,4 +1,4 @@
-import { api, guestControls, validateSession, playAsGuest } from './api.js?v=eng1';
+import { api, guestControls, validateSession, playAsGuest } from './api.js?v=guess-errors1';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');

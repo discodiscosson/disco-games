@@ -1,4 +1,5 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
+import { checkGuessResult, throwGuessRequestError } from '../shared/mumla-guess-errors.js?v=1';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
 const production = ['https://www.disco.games', 'https://disco.games'].includes(location.origin);
@@ -159,7 +160,10 @@ async function rpc(name, args = {}, personal = false) {
     method: 'POST', headers, body: JSON.stringify(args), credentials: 'omit',
     redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000)
   });
-  if (!response.ok) throw new Error('Mumla request failed');
+  if (!response.ok) {
+    if (name === 'check_guess') await throwGuessRequestError(response, args.p_guess, new URL('./allowed.txt', import.meta.url));
+    throw new Error('Mumla request failed');
+  }
   return response.json();
 }
 
@@ -173,7 +177,7 @@ const liveApi = {
   async myPlay() {
     return await rpc('my_play', {}, true) ?? { guesses: [], results: [], done: false, won: false };
   },
-  guess: guess => rpc('check_guess', { p_guess: guess }, true),
+  guess: async guess => checkGuessResult(await rpc('check_guess', { p_guess: guess }, true)),
   wordDetails: async () => {
     const word = await rpc('word_details', { p_day: day }, true);
     return { ...word, forms: word.forms ?? [] };

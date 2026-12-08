@@ -1,4 +1,5 @@
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
+import { checkGuessResult, throwGuessRequestError } from '../shared/mumla-guess-errors.js?v=1';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
 const production = ['https://www.disco.games', 'https://disco.games'].includes(location.origin);
@@ -128,7 +129,10 @@ async function rpc(name,args={},personal=false) {
   const response=await fetch(new URL('/rest/v1/rpc/mumla_eng_'+name,SUPABASE_URL),{
     method:'POST',headers,body:JSON.stringify(args),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)
   });
-  if(!response.ok) throw Error('Mumla request failed');
+  if(!response.ok) {
+    if(name==='check_guess') await throwGuessRequestError(response,args.p_guess,new URL('./allowed.txt',import.meta.url));
+    throw Error('Mumla request failed');
+  }
   return response.json();
 }
 const liveApi={
@@ -146,6 +150,7 @@ const liveApi={
   },
   async guess(guess){
     const data=await rpc('check_guess',{p_day:day,p_guess:guess},true);
+    checkGuessResult(data);
     if(data.status!=='ok'&&data.status!=='closed')throw Object.assign(Error('Guess rejected'),{code:data.status});
     return data;
   },
