@@ -24,3 +24,40 @@
 .capitals-game #keyboard .disco-verdict { flex: 0 0 auto; font-size: .85em; }
 .capitals-game #keyboard .disco-answer[data-result="correct"] .disco-verdict { color: #17613c; }
 .capitals-game #keyboard .disco-answer[data-result="wrong"] .disco-verdict { color: #a32132; }
+
+/* Match Football Kits: one scrollable suggestion list, without empty slots.
+   Anchor it above the answer so the clue and keyboard do not jump. */
+.capitals-game #keyboard { grid-template-rows: 38px auto; }
+.capitals-game #keyboard .disco-answer { grid-row: 1; }
+.capitals-game #keyboard .disco-keys { grid-row: 2; }
+.capitals-game #suggestion-mount {
+  position: absolute;
+  inset: auto 0 calc(100% + 5px);
+  z-index: 2;
+}
+.capitals-game #suggestion-mount:has(.disco-suggestions[hidden]) { display: none; }
+.capitals-game #suggestion-mount .disco-suggestions {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: 32px;
+  gap: 0;
+  min-height: 0;
+  max-height: min(110px, 18dvh);
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+}
+.capitals-game #suggestion-mount .disco-suggestions button {
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  text-align: left;
+  padding-inline: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .79rem;
+  font-weight: 500;
+}
+.capitals-game #suggestion-mount .disco-suggestions button.is-selected { background: var(--purple); }
