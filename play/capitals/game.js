@@ -1,0 +1,127 @@
+import { createCapitalsApi } from './api.js';
+import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createSuggestions } from '../shared/suggestions.js';
+import { createFlip } from '../shared/flip.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js';
+
+const byId = id => document.getElementById(id);
+const api = createCapitalsApi();
+const questions = ['What is the capital of this country?', 'Which country has this capital?'];
+let suggest = [() => [], () => []];
+let current;
+let busy = false;
+
+const keyboard = createDiscoKeyboard(byId('keyboard'), {
+  suggest: query => suggest[Number(current?.reverse ?? false)](query),
+  onSubmit: value => advance('guess', value),
+  onSkip: () => advance('skip'),
+  submitOnSuggestion: true,
+  suggestionLimit: 4
+});
+const flip = createFlip(byId('flip'), () => advance('flip'));
+const answer = byId('keyboard').querySelector('.disco-answer');
+const verdict = document.createElement('span');
+verdict.className = 'disco-verdict';
+verdict.setAttribute('role', 'status');
+answer.append(verdict);
+
+function lock(value) {
+  busy = value;
+  keyboard.setEnabled(!value && Boolean(current));
+  flip.setEnabled(!value && Boolean(current));
+}
+
+function resetAnswer() {
+  keyboard.reset();
+  delete answer.dataset.result;
+  verdict.textContent = '';
+}
+
+function showRound(round) {
+  if (typeof round?.round_id !== 'string' || typeof round?.reverse !== 'boolean'
+      || typeof round?.clue !== 'string' || round.total !== 195
+      || !Number.isInteger(round.completed) || round.completed < 0 || round.completed > round.total) {
+    throw new Error('Invalid round');
+  }
+  current = round;
+  resetAnswer();
+  byId('question').textContent = questions[Number(round.reverse)];
+  byId('clue').textContent = round.clue;
+  byId('metrics').textContent = `${round.completed} / ${round.total} countries found · Streak ${round.current_streak} · Best ${round.longest_streak}`;
+  flip.setReversed(round.reverse);
+  byId('gate').hidden = true;
+}
+
+function gate(message, { guest = false, retry = false, profile = true } = {}) {
+  current = null;
+  resetAnswer();
+  byId('clue').textContent = '';
+  byId('message').textContent = message;
+  byId('gate').hidden = false;
+  byId('guest').hidden = !guest;
+  byId('retry').hidden = !retry;
+  byId('profile').hidden = !profile;
+}
+
+async function advance(action, value = null) {
+  if (busy || !current) return;
+  lock(true);
+  try {
+    if (action !== 'guess') {
+      resetAnswer();
+      byId('clue').textContent = '';
+    }
+    const before = current.round_id;
+    const { status, next } = await api.advance(before, action, value);
+    if (!['correct', 'wrong', 'skip', 'stale'].includes(status)) throw new Error('Invalid result');
+    if (status === 'correct' || status === 'wrong') {
+      keyboard.setAnswer(value);
+      answer.dataset.result = status;
+      verdict.textContent = status === 'correct' ? 'Correct' : 'Incorrect';
+      await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    showRound(next);
+  } catch {
+    gate('Could not load the next question. Try again to resume your round.', { retry: true });
+  } finally { lock(false); }
+}
+
+async function connect() {
+  if (busy) return;
+  lock(true);
+  try {
+    const user = await api.account();
+    if (!user) {
+      gate('Sign in or play as a guest to save your progress.', { guest: true });
+      return;
+    }
+    const lists = [await api.names(false), await api.names(true)];
+    if (!lists.every(list => Array.isArray(list) && list.length > 0 && list.every(name => typeof name === 'string'))) {
+      throw new Error('Names unavailable');
+    }
+    suggest = lists.map(createSuggestions);
+    showRound(await api.start());
+  } catch {
+    gate('Could not connect. Check your connection and try again.', { retry: true });
+  } finally { lock(false); }
+}
+
+const challenge = byId('guest-check');
+byId('cancel').addEventListener('click', () => challenge.close());
+byId('retry').addEventListener('click', connect);
+byId('guest').addEventListener('click', async () => {
+  if (busy) return;
+  lock(true);
+  try {
+    const token = await guestChallenge(challenge, byId('turnstile'));
+    if (!token) return;
+    await api.createGuest(token);
+  } catch {
+    gate('Guest verification could not be completed. Try again.', { guest: true, retry: true });
+    return;
+  } finally { lock(false); }
+  await connect();
+});
+
+if (location.origin === 'https://www.disco.games') void connect();
+else gate('Live play is available on Disco Games after launch.', { profile: false });

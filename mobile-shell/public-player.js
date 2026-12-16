@@ -39,7 +39,7 @@ async function loadPublicPlayer() {
     }
     if (data.profile_id !== id || !Array.isArray(data.games) || typeof data.username !== 'string') throw new Error('Invalid public profile');
     const labels = {
-      career: 'Players identified', flag: 'Flags identified', airport: 'Airports identified',
+      career: 'Players identified', flag: 'Flags identified', airport: 'Airports identified', capitals: 'Countries identified',
       war: 'Wars identified', mumla: 'Words solved', 'mumla-eng': 'Words solved', elections: 'Elections identified',
       f1: 'Tracks identified', 'us-states': 'States identified',
       'nhl-team-colors': 'Teams identified', 'nba-team-colors': 'Teams identified',

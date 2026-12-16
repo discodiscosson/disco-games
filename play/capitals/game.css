@@ -1,0 +1,26 @@
+.capitals-game .game-title { justify-content: center; }
+.capitals-game .metrics { text-align: center; }
+.capitals-card {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  min-height: clamp(135px, 30dvh, 300px);
+  text-align: center;
+}
+.capitals-card h2 { font-size: clamp(1rem, 3.8vw, 1.4rem); }
+.capitals-clue {
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: clamp(1.75rem, 7vw, 3.1rem);
+  font-weight: 850;
+  line-height: 1.1;
+}
+.capitals-game #flip span { font-size: 1.35em; }
+.capitals-game #gate { padding: 8px; }
+.capitals-game #gate p { margin: 0 0 12px; }
+.capitals-game #keyboard .disco-answer { display: flex; justify-content: space-between; gap: 8px; }
+.capitals-game #keyboard .disco-answer-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.capitals-game #keyboard .disco-verdict { flex: 0 0 auto; font-size: .85em; }
+.capitals-game #keyboard .disco-answer[data-result="correct"] .disco-verdict { color: #17613c; }
+.capitals-game #keyboard .disco-answer[data-result="wrong"] .disco-verdict { color: #a32132; }

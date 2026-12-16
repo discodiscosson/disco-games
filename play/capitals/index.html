@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+  <title>Play Capitals · Disco Games</title>
+  <link rel="stylesheet" href="/play/shared/keyboard.css">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css">
+  <link rel="stylesheet" href="/play/capitals/game.css">
+  <script type="module" src="/play/capitals/game.js"></script>
+</head>
+<body>
+  <main class="game capitals-game">
+    <header class="game-header">
+      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+      <button class="button" type="button" id="flip" aria-label="Flip question direction" aria-pressed="false" disabled>
+        <span aria-hidden="true">⇄</span> Flip
+      </button>
+    </header>
+    <div class="game-title"><h1>Capitals</h1></div>
+    <p class="metrics" id="metrics"></p>
+    <section class="flag-card capitals-card" aria-labelledby="question">
+      <h2 id="question">What is the capital of this country?</h2>
+      <p class="capitals-clue" id="clue" aria-live="polite"></p>
+      <div id="gate">
+        <p id="message" role="status">Connecting…</p>
+        <a class="button" id="profile" href="/#profile" hidden>Go to Profile</a>
+        <button class="button primary" id="guest" type="button" hidden>Play as guest</button>
+        <button class="button" id="retry" type="button" hidden>Try again</button>
+      </div>
+    </section>
+    <div class="answer-area" id="keyboard"></div>
+  </main>
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <header class="filter-header"><h2 id="guest-title">Guest verification</h2></header>
+    <div class="filter-content" id="turnstile"></div>
+    <footer class="filter-actions"><button class="button" id="cancel" type="button">Cancel</button></footer>
+  </dialog>
+</body>
+</html>
