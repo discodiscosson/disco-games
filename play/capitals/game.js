@@ -1,6 +1,5 @@
 import { createCapitalsApi } from './api.js';
 import { createDiscoKeyboard } from '../shared/keyboard.js';
-import { createSuggestions } from '../shared/suggestions.js';
 import { createFlip } from '../shared/flip.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
@@ -11,12 +10,29 @@ let suggest = [() => [], () => []];
 let current;
 let busy = false;
 
+// Same substring matching and prefix priority as Football Kits, using
+// only the labels supplied by the existing Capitals names endpoint.
+const normal = value => String(value ?? '').normalize('NFD').replace(/\p{M}/gu, '')
+  .toLowerCase().replace(/ı/g, 'i').replace(/&/g, ' and ').replace(/[^a-z0-9]/g, '');
+function createNameSuggestions(names) {
+  const indexed = [...new Set(names)].map(label => ({ label, search: normal(label) }));
+  return value => {
+    const query = normal(value);
+    if (!query) return [];
+    return indexed.filter(item => item.search.includes(query))
+      .sort((a, b) => Number(!a.search.startsWith(query)) - Number(!b.search.startsWith(query))
+        || a.label.localeCompare(b.label, 'en')).map(item => item.label);
+  };
+}
+
 const keyboard = createDiscoKeyboard(byId('keyboard'), {
   suggest: query => suggest[Number(current?.reverse ?? false)](query),
   onSubmit: value => advance('guess', value),
   onSkip: () => advance('skip'),
   submitOnSuggestion: true,
-  suggestionLimit: 4
+  suggestionLimit: 30,
+  hideEmptySuggestions: true,
+  suggestionMount: byId('suggestion-mount')
 });
 const flip = createFlip(byId('flip'), () => advance('flip'));
 const answer = byId('keyboard').querySelector('.disco-answer');
@@ -27,6 +43,7 @@ answer.append(verdict);
 
 function lock(value) {
   busy = value;
+  byId('keyboard').toggleAttribute('data-pending', value && Boolean(current));
   keyboard.setEnabled(!value && Boolean(current));
   flip.setEnabled(!value && Boolean(current));
 }
@@ -67,10 +84,10 @@ async function advance(action, value = null) {
   if (busy || !current) return;
   lock(true);
   try {
-    if (action !== 'guess') {
-      resetAnswer();
-      byId('clue').textContent = '';
-    }
+    // Keep the existing clue and keyboard visible until the server returns
+    // the next round. Inputs remain locked to prevent duplicate submissions.
+    if (action === 'guess') keyboard.setAnswer(value);
+    else resetAnswer();
     const before = current.round_id;
     const { status, next } = await api.advance(before, action, value);
     if (!['correct', 'wrong', 'skip', 'stale'].includes(status)) throw new Error('Invalid result');
@@ -78,7 +95,7 @@ async function advance(action, value = null) {
       keyboard.setAnswer(value);
       answer.dataset.result = status;
       verdict.textContent = status === 'correct' ? 'Correct' : 'Incorrect';
-      await new Promise(resolve => setTimeout(resolve, 500));
+      await new Promise(resolve => setTimeout(resolve, 250));
     }
     showRound(next);
   } catch {
@@ -99,7 +116,7 @@ async function connect() {
     if (!lists.every(list => Array.isArray(list) && list.length > 0 && list.every(name => typeof name === 'string'))) {
       throw new Error('Names unavailable');
     }
-    suggest = lists.map(createSuggestions);
+    suggest = lists.map(createNameSuggestions);
     showRound(await api.start());
   } catch {
     gate('Could not connect. Check your connection and try again.', { retry: true });
