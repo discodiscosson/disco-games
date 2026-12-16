@@ -8,8 +8,8 @@
   <title>Play Capitals · Disco Games</title>
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/capitals/game.css">
-  <script type="module" src="/play/capitals/game.js"></script>
+  <link rel="stylesheet" href="/play/capitals/game.css?v=dropdown1">
+  <script type="module" src="/play/capitals/game.js?v=dropdown1"></script>
 </head>
 <body>
   <main class="game capitals-game">
@@ -31,7 +31,10 @@
         <button class="button" id="retry" type="button" hidden>Try again</button>
       </div>
     </section>
-    <div class="answer-area" id="keyboard"></div>
+    <div class="answer-area capitals-answer-area">
+      <div id="suggestion-mount"></div>
+      <div id="keyboard"></div>
+    </div>
   </main>
   <dialog id="guest-check" aria-labelledby="guest-title">
     <header class="filter-header"><h2 id="guest-title">Guest verification</h2></header>
