@@ -1,24 +1,46 @@
 {
-  "git": { "deploymentEnabled": { "football-play-offs": false, "shared-hockey-playoffs": false } },
+  "git": {
+    "deploymentEnabled": {
+      "football-play-offs": false,
+      "shared-hockey-playoffs": false
+    }
+  },
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
-    { "source": "/mumla", "destination": "https://www.disco.games/play/mumla", "permanent": false }
+    {
+      "source": "/mumla",
+      "destination": "https://www.disco.games/play/mumla",
+      "permanent": false
+    },
+    {
+      "source": "/play/football-play-offs/index",
+      "destination": "/play/football-play-offs",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/play/football-play-offs", "destination": "/play/shared/playoffs" },
-    { "source": "/play/hockey-play-offs", "destination": "/play/shared/playoffs" }
+    {
+      "source": "/play/football-play-offs",
+      "destination": "/play/shared/playoffs/game"
+    },
+    {
+      "source": "/play/hockey-play-offs",
+      "destination": "/play/shared/playoffs/game"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)",
-      "rewrites": [
-    { "source": "/play/football-play-offs", "destination": "/play/shared/playoffs" },
-    { "source": "/play/hockey-play-offs", "destination": "/play/shared/playoffs" }
-  ],
-  "headers": [
-        { "key": "X-Content-Type-Options", "value": "nosniff" },
-        { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
       ]
     }
   ]
