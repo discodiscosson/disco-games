@@ -87,51 +87,71 @@ const tree = byId('tree');
 const scroller = byId('tree-scroll');
 let treeObserver;
 
+// Place a match halfway between its actual feeder matches. Assign leaf
+// positions in final-bracket order, not in chronological question order.
+function bracketPositions(matches) {
+  const positions = new Map();
+  let next = 0;
+  function place(index) {
+    if (positions.has(index)) return positions.get(index);
+    const feeders = matches[index].slots.filter(slot => typeof slot === 'number');
+    const children = feeders.map(place);
+    const position = children.length
+      ? children.reduce((sum, value) => sum + value, 0) / children.length
+      : next++;
+    positions.set(index, position);
+    return position;
+  }
+  place(matches.length - 1);
+  matches.forEach((_, index) => place(index));
+  return positions;
+}
+
 function showTree() {
   if (!run || tree.open) return;
+  const snapshot = run;
+  const positions = bracketPositions(snapshot.matches);
   const stages = new Map();
   const endpoints = [];
   const columns = element('div');
   columns.className = 'bracket-columns';
-  run.matches.forEach((match, index) => {
+  snapshot.matches.forEach((match, index) => {
     if (!stages.has(match.stage)) {
       const section = element('section');
-      section.append(element('h3', match.stage));
-      stages.set(match.stage, section);
+      const body = element('div');
+      body.className = 'bracket-stage-body';
+      section.append(element('h3', match.stage), body);
+      stages.set(match.stage, {section, body});
       columns.append(section);
     }
     const card = element('article');
     card.id = 'tree-match-' + (index + 1);
-    if (!run.finished && index === run.step) card.setAttribute('aria-current', 'step');
-    if (run.finished) card.classList.add(match.choice === match.winner ? 'correct' : 'incorrect');
-    card.append(element('h4', 'Match ' + (index + 1) + (index === run.step ? ' · Current' : '')));
-    const slots = match.slots.map((slot, position) => {
-      const team = match.teams[position];
-      const line = element('p', team ?? 'Pending team');
+    card.setAttribute('aria-label', match.stage + ', match ' + (index + 1));
+    if (!snapshot.finished && index === snapshot.step) card.setAttribute('aria-current', 'step');
+    if (snapshot.finished) {
+      card.classList.add(match.choice === match.winner ? 'correct' : 'incorrect');
+      card.setAttribute('aria-label', card.getAttribute('aria-label') +
+        (match.choice === match.winner ? ', correct pick' : ', incorrect pick'));
+    }
+    // Never put a real result against an alternative, player-created matchup.
+    const teams = snapshot.finished ? match.historical_teams : match.teams;
+    const slots = teams.map(team => {
+      const line = element('p', team ?? '—');
       line.className = 'bracket-slot';
-      if (team && team === match.choice) {
+      if (team && team === (snapshot.finished ? match.winner : match.choice)) {
         line.classList.add('picked');
-        line.append(element('small', 'Your pick'));
-      }
-      if (typeof slot === 'number') {
-        const feed = element('button', 'From match ' + (slot + 1));
-        feed.type = 'button';
-        feed.className = 'match-detail bracket-feed';
-        feed.addEventListener('click', () =>
-          endpoints[slot].card.scrollIntoView({block:'nearest',inline:'nearest'}));
-        line.append(feed);
+        line.setAttribute('aria-label', team + (snapshot.finished ? ', winner' : ', selected'));
       }
       card.append(line);
       return line;
     });
-    const output = card.lastElementChild;
-    if (run.finished) {
-      card.append(element('p', 'Historical winner: ' + match.winner),
-        element('p', match.historical_teams.join(' vs ')),
-        element('p', [match.score, match.legs.length > 1 ? 'Legs: ' + match.legs.join(', ') : null, match.note].filter(Boolean).join(' · ')));
+    if (snapshot.finished && match.score) {
+      const score = element('p', match.score);
+      score.className = 'bracket-score';
+      card.append(score);
     }
-    endpoints.push({card, slots, output});
-    stages.get(match.stage).append(card);
+    endpoints.push({card, slots});
+    stages.get(match.stage).body.append(card);
   });
   const canvas = element('div');
   canvas.className = 'bracket-canvas';
@@ -141,39 +161,48 @@ function showTree() {
   lines.setAttribute('aria-hidden', 'true');
   canvas.append(lines, columns);
   scroller.replaceChildren(canvas);
-  if (run.finished && /^https:\/\/en\.wikipedia\.org\//.test(run.source)) {
+  if (snapshot.finished && /^https:\/\/en\.wikipedia\.org\//.test(snapshot.source)) {
     const source = element('a','Tournament source');
-    source.href = run.source;
+    source.href = snapshot.source;
     source.target = '_blank';
     source.rel = 'noopener noreferrer';
+    source.className = 'bracket-source';
     scroller.append(source);
   }
 
-  const edges = run.matches.flatMap((match, target) => match.slots.flatMap((slot, position) =>
+  const edges = snapshot.matches.flatMap((match, target) => match.slots.flatMap((slot, position) =>
     typeof slot === 'number' ? [{source: slot, target, position}] : []));
-  function drawLines() {
+  function layout() {
+    // All columns use the same row pitch, even for long, wrapped team names.
+    const height = Math.max(...endpoints.map(({card}) => card.offsetHeight));
+    const pitch = height + 12;
+    const maxPosition = Math.max(...positions.values());
+    for (const {body} of stages.values()) body.style.height = (maxPosition * pitch + height) + 'px';
+    endpoints.forEach(({card}, index) => {
+      card.style.top = (positions.get(index) * pitch + (height - card.offsetHeight) / 2) + 'px';
+    });
     const bounds = canvas.getBoundingClientRect();
-    lines.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+    lines.setAttribute('viewBox', '0 0 ' + bounds.width + ' ' + bounds.height);
     const center = rect => rect.top + rect.height / 2 - bounds.top;
     lines.replaceChildren(...edges.map(({source, target, position}) => {
-      const origin = endpoints[source].output.getBoundingClientRect();
+      const origin = endpoints[source].card.getBoundingClientRect();
       const destination = endpoints[target].slots[position].getBoundingClientRect();
-      const x1 = endpoints[source].card.getBoundingClientRect().right - bounds.left;
+      const x1 = origin.right - bounds.left;
       const x2 = endpoints[target].card.getBoundingClientRect().left - bounds.left;
       const y1 = center(origin);
       const y2 = center(destination);
-      const bend = (x1 + x2) / 2 + (position === 0 ? -6 : 6);
+      const bend = (x1 + x2) / 2;
       const path = document.createElementNS(ns, 'path');
-      path.setAttribute('d', `M ${x1} ${y1} H ${bend} V ${y2} H ${x2}`);
+      path.setAttribute('d', 'M ' + x1 + ' ' + y1 + ' H ' + bend + ' V ' + y2 + ' H ' + x2);
       return path;
     }));
   }
   tree.showModal();
   scroller.scrollTo(0,0);
-  treeObserver = new ResizeObserver(drawLines);
+  layout();
+  treeObserver = new ResizeObserver(layout);
   treeObserver.observe(canvas);
-  drawLines();
-  if (!run.finished) endpoints[run.step].card.scrollIntoView({block:'nearest',inline:'nearest'});
+  if (!snapshot.finished) endpoints[snapshot.step].card.scrollIntoView({block:'nearest',inline:'nearest'});
 }
 tree.addEventListener('close', () => treeObserver?.disconnect());
 
