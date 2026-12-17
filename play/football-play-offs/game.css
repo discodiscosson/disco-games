@@ -1,0 +1,56 @@
+.playoff { gap: 16px; }
+.playoff #status:empty { display: none; }
+.playoff #stats, .playoff #stage { color: var(--muted); }
+.playoff h2 { font-size: clamp(1.2rem, 5vw, 1.65rem); }
+.playoff .actions, .playoff .teams, .playoff .options { display: grid; gap: 10px; }
+.playoff .actions { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); }
+.playoff .options { margin-block: 12px; }
+.playoff .options .button { border-radius: 12px; padding: 10px 14px; text-align: left; }
+.playoff .options small { display: block; color: var(--muted); }
+.playoff .options progress, .playoff #progress { width: 100%; accent-color: #732fa2; }
+.playoff-card {
+  background: white;
+  border: 1px solid var(--line);
+  padding: clamp(16px, 4vw, 26px);
+  border-radius: 22px;
+  display: grid;
+  gap: 12px;
+}
+.playoff .teams button { min-height: 64px; font-size: clamp(1rem, 4vw, 1.25rem); }
+.playoff .teams button:disabled { opacity: .8; }
+.playoff dt { color: var(--muted); }
+.playoff dl { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 0; }
+.playoff dd { font-weight: 750; margin: 0; text-align: right; }
+#tree {
+  width: min(94vw, 1080px);
+  max-height: 88dvh;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--paper);
+  color: var(--ink);
+}
+#tree[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+#tree .filter-header { display: flex; justify-content: space-between; gap: 10px; }
+#tree-scroll { display: flex; align-items: flex-start; gap: 14px; overflow: auto; padding: 14px; }
+#tree-scroll section { flex: 0 0 min(238px, 75vw); }
+#tree-scroll article { background: white; border: 1px solid var(--line); padding: 10px; border-radius: 12px; margin: 8px 0; }
+#tree-scroll article[aria-current] { border: 3px solid #732fa2; }
+#tree-scroll .match-detail { color: var(--muted); font-size: .82em; }
+#tree-scroll .correct { background: #e4f8e6; }
+#tree-scroll .incorrect { background: #ffe9ec; }
+
+#tree-scroll { display: block; }
+.bracket-canvas { position: relative; width: max-content; min-width: 100%; }
+.bracket-columns { display: flex; align-items: flex-start; gap: clamp(36px, 6vw, 72px); }
+#tree-scroll .bracket-columns section { flex: 0 0 clamp(184px, 68vw, 238px); min-width: 0; }
+.bracket-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bracket-lines path { stroke: #80708c; stroke-width: 2; fill: none; }
+.bracket-slot { padding: 5px 8px; border-radius: 6px; overflow-wrap: anywhere; }
+.bracket-slot.picked { background: var(--lime); color: var(--ink); font-weight: 750; }
+.bracket-slot small { margin-inline-start: 5px; font-size: .75em; }
+#tree-scroll .bracket-feed { display: block; padding: 1px 0; border: 0; background: none; text-decoration: underline; cursor: pointer; }
+#tree-scroll article[aria-current] { border-width: 1px; outline: 3px solid #732fa2; outline-offset: -2px; }
+.playoff .teams button { min-height: 76px; }
+.playoff .teams button[aria-disabled='true'] { cursor: wait; }

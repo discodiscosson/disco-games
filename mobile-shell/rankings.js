@@ -1,6 +1,7 @@
 // The same RPC signatures and global scope as the existing homepage.
 const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
+  'football-play-offs': { rpc: 'fpo_get_leaderboard', filters: {}, unit: 'play-off points' },
   capitals: { rpc: 'capitals_get_leaderboard', filters: {}, unit: 'countries' },
   'football-kits': { rpc: 'fk_get_leaderboard', filters: {}, unit: 'clubs' },
   artist: { rpc: 'ar_get_leaderboard', filters: {}, unit: 'artists' },
@@ -24,6 +25,7 @@ const leaderboardSources = {
 };
 // A completion award requires every item in the game's global catalog.
 const fixedCompletionTotals = Object.freeze({
+  'football-play-offs': 1691,
   capitals: 195,
   'football-kits': 200, artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
   'nhl-team-colors': 32, 'nba-team-colors': 30, 'nfl-team-colors': 32,
@@ -31,6 +33,7 @@ const fixedCompletionTotals = Object.freeze({
 });
 const dynamicCompletionGames = ['career', 'flag', 'war'];
 const completionGameNames = Object.freeze({
+  'football-play-offs': 'Football Play-offs',
   capitals: 'Capitals',
   'football-kits': 'Football Kits', artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flag Quiz', airport: 'Guess the Airport',
   war: 'Guess the War', elections: 'US Elections', f1: 'F1 Tracks',
@@ -217,7 +220,7 @@ function rankingResults(data, user, unit, publicPreview, gameId) {
   const podium = entries[0]?.pos === 1 && entries[1]?.pos === 2 && entries[2]?.pos === 3 && entries[3]?.pos !== 3;
   const remaining = podium ? entries.slice(3) : entries;
   const overall = unit === 'points';
-  const scoreLabel = overall ? 'points' : unit === 'words' ? 'words solved' : `${unit} found`;
+  const scoreLabel = overall || unit === 'play-off points' ? 'points' : unit === 'words' ? 'words solved' : `${unit} found`;
   const personal = publicPreview ? 'Sign in to see your personal rank.' : !registered
     ? 'Sign in to see your personal rank.'
     : mine ? `#${mine.pos} · ${mine.score} ${scoreLabel}` : overall ? 'No overall rank yet. Play any game to earn points.' : 'No personal rank is available for this game.';

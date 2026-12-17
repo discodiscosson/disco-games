@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": { "football-play-offs": false } },
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
