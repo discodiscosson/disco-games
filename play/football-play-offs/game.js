@@ -83,44 +83,64 @@ function showRound(data) {
   view('round');
 }
 
+const tree = byId('tree');
+const scroller = byId('tree-scroll');
+let treeObserver;
+
 function showTree() {
-  if (!run) return;
+  if (!run || tree.open) return;
   const stages = new Map();
+  const endpoints = [];
+  const columns = element('div');
+  columns.className = 'bracket-columns';
   run.matches.forEach((match, index) => {
     if (!stages.has(match.stage)) {
       const section = element('section');
       section.append(element('h3', match.stage));
       stages.set(match.stage, section);
+      columns.append(section);
     }
     const card = element('article');
     card.id = 'tree-match-' + (index + 1);
     if (!run.finished && index === run.step) card.setAttribute('aria-current', 'step');
     if (run.finished) card.classList.add(match.choice === match.winner ? 'correct' : 'incorrect');
-    card.append(element('h4', 'Match ' + (index + 1)));
-    match.slots.forEach((slot, position) => {
-      const line = element('p', match.teams[position] ?? 'Pending team');
+    card.append(element('h4', 'Match ' + (index + 1) + (index === run.step ? ' · Current' : '')));
+    const slots = match.slots.map((slot, position) => {
+      const team = match.teams[position];
+      const line = element('p', team ?? 'Pending team');
+      line.className = 'bracket-slot';
+      if (team && team === match.choice) {
+        line.classList.add('picked');
+        line.append(element('small', 'Your pick'));
+      }
       if (typeof slot === 'number') {
-        const feed = element('a', 'From match ' + (slot + 1));
-        feed.href = '#tree-match-' + (slot + 1);
-        feed.className = 'match-detail';
-        feed.addEventListener('click', event => {
-          event.preventDefault();
-          byId('tree-match-' + (slot + 1)).scrollIntoView({block:'nearest',inline:'nearest'});
-        });
-        line.append(' · ', feed);
+        const feed = element('button', 'From match ' + (slot + 1));
+        feed.type = 'button';
+        feed.className = 'match-detail bracket-feed';
+        feed.addEventListener('click', () =>
+          endpoints[slot].card.scrollIntoView({block:'nearest',inline:'nearest'}));
+        line.append(feed);
       }
       card.append(line);
+      return line;
     });
-    if (match.choice) card.append(element('p', 'Your pick: ' + match.choice));
+    const output = card.lastElementChild;
     if (run.finished) {
       card.append(element('p', 'Historical winner: ' + match.winner),
         element('p', match.historical_teams.join(' vs ')),
         element('p', [match.score, match.legs.length > 1 ? 'Legs: ' + match.legs.join(', ') : null, match.note].filter(Boolean).join(' · ')));
     }
+    endpoints.push({card, slots, output});
     stages.get(match.stage).append(card);
   });
-  const scroller = byId('tree-scroll');
-  scroller.replaceChildren(...stages.values());
+  const canvas = element('div');
+  canvas.className = 'bracket-canvas';
+  const ns = 'http://www.w3.org/2000/svg';
+  const lines = document.createElementNS(ns, 'svg');
+  lines.classList.add('bracket-lines');
+  lines.setAttribute('aria-hidden', 'true');
+  canvas.append(lines, columns);
+  scroller.replaceChildren(canvas);
   if (run.finished && /^https:\/\/en\.wikipedia\.org\//.test(run.source)) {
     const source = element('a','Tournament source');
     source.href = run.source;
@@ -128,31 +148,62 @@ function showTree() {
     source.rel = 'noopener noreferrer';
     scroller.append(source);
   }
-  byId('tree').showModal();
+
+  const edges = run.matches.flatMap((match, target) => match.slots.flatMap((slot, position) =>
+    typeof slot === 'number' ? [{source: slot, target, position}] : []));
+  function drawLines() {
+    const bounds = canvas.getBoundingClientRect();
+    lines.setAttribute('viewBox', `0 0 ${bounds.width} ${bounds.height}`);
+    const center = rect => rect.top + rect.height / 2 - bounds.top;
+    lines.replaceChildren(...edges.map(({source, target, position}) => {
+      const origin = endpoints[source].output.getBoundingClientRect();
+      const destination = endpoints[target].slots[position].getBoundingClientRect();
+      const x1 = endpoints[source].card.getBoundingClientRect().right - bounds.left;
+      const x2 = endpoints[target].card.getBoundingClientRect().left - bounds.left;
+      const y1 = center(origin);
+      const y2 = center(destination);
+      const bend = (x1 + x2) / 2 + (position === 0 ? -6 : 6);
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('d', `M ${x1} ${y1} H ${bend} V ${y2} H ${x2}`);
+      return path;
+    }));
+  }
+  tree.showModal();
   scroller.scrollTo(0,0);
+  treeObserver = new ResizeObserver(drawLines);
+  treeObserver.observe(canvas);
+  drawLines();
+  if (!run.finished) endpoints[run.step].card.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+tree.addEventListener('close', () => treeObserver?.disconnect());
+
+function showConnectionError(action) {
+  retryAction = action;
+  byId('status').textContent = 'Could not connect. Try again to continue.';
+  if (!run) view('gate');
+  byId('retry').hidden = false;
+  byId('gate').hidden = false;
+  byId('guest').hidden = true;
 }
 
-async function act(action) {
+async function act(action, onRetry = action) {
   if (busy) return;
   busy = true;
   byId('status').textContent = '';
-  for (const button of teamButtons) button.disabled = true;
+  byId('round').setAttribute('aria-busy', 'true');
+  for (const button of teamButtons) button.setAttribute('aria-disabled', 'true');
   byId('guest').disabled = true;
   byId('retry').disabled = true;
   try {
     await action();
     byId('retry').hidden = true;
   } catch {
-    retryAction = action;
-    byId('status').textContent = 'Could not connect. Try again to continue.';
-    if (!run) view('gate');
-    byId('retry').hidden = false;
-    byId('gate').hidden = false;
-    byId('guest').hidden = true;
+    showConnectionError(onRetry);
   } finally {
     busy = false;
     const canChoose = Boolean(run && !run.finished && byId('retry').hidden);
-    for (const button of teamButtons) button.disabled = !canChoose;
+    byId('round').removeAttribute('aria-busy');
+    for (const button of teamButtons) button.setAttribute('aria-disabled', String(!canChoose));
     byId('guest').disabled = false;
     byId('retry').disabled = false;
   }
@@ -179,6 +230,7 @@ async function connect() {
 }
 
 teamButtons.forEach((button, slot) => button.addEventListener('click', () => {
+  if (busy || button.getAttribute('aria-disabled') === 'true' || !run || run.finished) return;
   const current = run;
   void act(async () => showRound(await api.choose(current.id, current.step, slot)));
 }));
@@ -189,11 +241,41 @@ byId('back-tournaments').addEventListener('click', () => showMenu());
 byId('again').addEventListener('click', () => start(run.edition));
 byId('another-season').addEventListener('click', () => act(() => loadMenu(selected)));
 byId('another-tournament').addEventListener('click', () => act(() => loadMenu()));
-byId('retry').addEventListener('click', () => act(retryAction));
-byId('cancel').addEventListener('click', () => byId('guest-check').close());
+byId('retry').addEventListener('click', () => {
+  const action = retryAction;
+  if (!action) return;
+  void act(async () => {
+    if (action !== connect && action !== createGuest && !await api.account()) {
+      await connect();
+      return;
+    }
+    await action();
+  }, action);
+});
+
+const challenge = byId('guest-check');
+let guestCancelled = false;
+function cancelGuest() { guestCancelled = true; }
+challenge.addEventListener('cancel', cancelGuest);
+byId('cancel').addEventListener('click', () => {
+  cancelGuest();
+  challenge.close();
+});
 async function createGuest() {
-  const token = await guestChallenge(byId('guest-check'), byId('turnstile'));
-  await api.createGuest(token);
+  // A signup may have succeeded before loading the menu failed.
+  if (await api.account()) return loadMenu();
+  guestCancelled = false;
+  let token;
+  try {
+    token = await guestChallenge(challenge, byId('turnstile'));
+  } catch (error) {
+    if (!guestCancelled) throw error;
+    byId('status').textContent = 'Guest verification cancelled. You can try again when ready.';
+    byId('guest').hidden = false;
+    return;
+  }
+  // Another tab can establish a session while the challenge is open.
+  if (!await api.account()) await api.createGuest(token);
   await connect();
 }
 byId('guest').addEventListener('click', () => act(createGuest));
