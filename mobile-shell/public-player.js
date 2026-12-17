@@ -39,7 +39,7 @@ async function loadPublicPlayer() {
     }
     if (data.profile_id !== id || !Array.isArray(data.games) || typeof data.username !== 'string') throw new Error('Invalid public profile');
     const labels = {
-      'football-play-offs': 'Perfect play-offs', 'hockey-play-offs': 'Perfect play-offs',
+      'football-play-offs': 'Perfect play-offs', 'hockey-play-offs': 'Perfect play-offs', 'basketball-play-offs': 'Perfect play-offs',
       career: 'Players identified', flag: 'Flags identified', airport: 'Airports identified', capitals: 'Countries identified',
       war: 'Wars identified', mumla: 'Words solved', 'mumla-eng': 'Words solved', elections: 'Elections identified',
       f1: 'Tracks identified', 'us-states': 'States identified',
