@@ -26,7 +26,7 @@ function view(id) {
   for (const name of ['gate', 'menu', 'round', 'results']) byId(name).hidden = name !== id;
   byId('open-tree').hidden = id !== 'round';
   const seasonMenu = id === 'menu' && Boolean(selected);
-  byId('back-tournaments').hidden = !seasonMenu;
+  byId('back-tournaments').hidden = !(seasonMenu || id === 'results');
   byId('back-games').hidden = seasonMenu;
 }
 
@@ -238,8 +238,7 @@ function showRound(data) {
     const values = [
       ['Correct answers', `${run.points} / ${run.maximum} · ${Math.round(100 * run.points / run.maximum)}%`],
       ['Previous personal best', run.old_best == null ? 'Not played' : `${run.old_best} / ${run.maximum}`],
-      ['Personal best', `${run.saved_best} / ${run.maximum}`],
-      ['Leaderboard points gained', '+' + Number(run.saved_best === run.maximum && run.old_best !== run.maximum)]
+      ['Personal best', `${run.saved_best} / ${run.maximum}`]
     ];
     byId('result-stats').replaceChildren(...values.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
     view('results');
@@ -463,12 +462,13 @@ matchFeed.addEventListener('click', event => {
   }
 });
 byId('open-tree').addEventListener('click', showTree);
-byId('result-tree').addEventListener('click', showTree);
 byId('close-tree').addEventListener('click', () => byId('tree').close());
-byId('back-tournaments').addEventListener('click', () => showMenu());
+byId('back-tournaments').addEventListener('click', () => {
+  if (busy) return;
+  if (!byId('results').hidden) void act(() => loadMenu());
+  else showMenu();
+});
 byId('again').addEventListener('click', () => start(run.edition));
-byId('another-season').addEventListener('click', () => act(() => loadMenu(selected)));
-byId('another-tournament').addEventListener('click', () => act(() => loadMenu()));
 byId('retry').addEventListener('click', () => {
   const action = retryAction;
   if (!action) return;

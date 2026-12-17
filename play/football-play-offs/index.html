@@ -7,14 +7,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <title>Play Football Play-offs · Disco Games</title>
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/football-play-offs/game.css?v=menu2">
-  <script type="module" src="/play/football-play-offs/game.js?v=menu2"></script>
+  <link rel="stylesheet" href="/play/football-play-offs/game.css?v=results2">
+  <script type="module" src="/play/football-play-offs/game.js?v=results2"></script>
 </head>
 <body>
   <main class="game playoff">
     <header class="game-header">
-      <a class="button back" id="back-games" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
-      <button class="button back" id="back-tournaments" type="button" hidden><span class="back-chevron" aria-hidden="true"></span>Tournaments</button>
+      <div class="playoff-header-nav">
+        <a class="button back" id="back-games" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+        <button class="button back" id="back-tournaments" type="button" hidden><span class="back-chevron" aria-hidden="true"></span>Tournaments</button>
+      </div>
       <button class="button" type="button" id="open-tree" aria-haspopup="dialog" hidden>Play-off tree</button>
     </header>
     <div class="game-title"><h1>Football Play-offs</h1></div>
@@ -44,12 +46,7 @@
       <p id="result-edition"></p>
       <p id="result-trophy" hidden>🏆 Perfect play-off</p>
       <dl id="result-stats"></dl>
-      <div class="actions">
-        <button class="button" id="result-tree" type="button">View play-off tree</button>
-        <button class="button primary" id="again" type="button">Play again</button>
-        <button class="button" id="another-season" type="button">Select another season</button>
-        <button class="button" id="another-tournament" type="button">Select another tournament</button>
-      </div>
+      <button class="button primary" id="again" type="button">Play again</button>
     </section>
   </main>
   <dialog id="tree" aria-labelledby="tree-title">
