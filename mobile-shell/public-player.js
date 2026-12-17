@@ -39,7 +39,7 @@ async function loadPublicPlayer() {
     }
     if (data.profile_id !== id || !Array.isArray(data.games) || typeof data.username !== 'string') throw new Error('Invalid public profile');
     const labels = {
-      'football-play-offs': 'Perfect play-offs',
+      'football-play-offs': 'Perfect play-offs', 'hockey-play-offs': 'Perfect play-offs',
       career: 'Players identified', flag: 'Flags identified', airport: 'Airports identified', capitals: 'Countries identified',
       war: 'Wars identified', mumla: 'Words solved', 'mumla-eng': 'Words solved', elections: 'Elections identified',
       f1: 'Tracks identified', 'us-states': 'States identified',
@@ -66,7 +66,7 @@ async function loadPublicPlayer() {
           return `<li class="profile-stat-card ${game.category}">
             <div class="profile-stat-heading">${graphic(game.art, 'sticker')}<h3>${game.name}</h3></div>
             <dl><div><dt>${labels[game.id]}</dt><dd>${rankingScores.format(row.completed)}</dd></div>
-            ${game.id === 'football-play-offs' ? '' : `<div><dt>Longest streak</dt><dd>${rankingScores.format(row.best_streak)}</dd></div>`}</dl>
+            ${game.id.endsWith('-play-offs') ? '' : `<div><dt>Longest streak</dt><dd>${rankingScores.format(row.best_streak)}</dd></div>`}</dl>
           </li>`;
         }).join('')}</ul>` : '<p class="ranking-note">No game stats to display yet.</p>'}
       </section>`;

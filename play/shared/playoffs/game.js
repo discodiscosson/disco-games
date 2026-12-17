@@ -1,8 +1,13 @@
-import { createPlayoffApi } from './api.js?v=edit1';
-import { guestChallenge } from '../flag-quiz/turnstile.js';
+import { sport } from './sports.js';
+import { createPlayoffApi } from './api.js?v=shared1';
+import { guestChallenge } from '../../flag-quiz/turnstile.js';
 
 const byId = id => document.getElementById(id);
-const api = createPlayoffApi();
+const api = createPlayoffApi(sport);
+if (sport) {
+  document.title = `Play ${sport.title} · Disco Games`;
+  document.querySelector('.game-title h1').textContent = sport.title;
+}
 let teamButtons = [];
 let feedRunId;
 let feedCards = [];
@@ -508,5 +513,5 @@ async function createGuest() {
 }
 byId('guest').addEventListener('click', () => act(createGuest));
 
-if (location.origin === 'https://www.disco.games') void act(connect);
+if (sport && location.origin === 'https://www.disco.games') void act(connect);
 else byId('status').textContent = 'Live play will be available on Disco Games after launch.';

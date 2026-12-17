@@ -1,6 +1,7 @@
 // The same RPC signatures and global scope as the existing homepage.
 const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
+  'hockey-play-offs': { rpc: 'hpo_get_leaderboard', filters: {}, unit: 'play-off points' },
   'football-play-offs': { rpc: 'fpo_get_leaderboard', filters: {}, unit: 'play-off points' },
   capitals: { rpc: 'capitals_get_leaderboard', filters: {}, unit: 'countries' },
   'football-kits': { rpc: 'fk_get_leaderboard', filters: {}, unit: 'clubs' },
@@ -25,6 +26,7 @@ const leaderboardSources = {
 };
 // A completion award requires every item in the game's global catalog.
 const fixedCompletionTotals = Object.freeze({
+  'hockey-play-offs': 199,
   'football-play-offs': 145,
   capitals: 195,
   'football-kits': 200, artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
@@ -33,6 +35,7 @@ const fixedCompletionTotals = Object.freeze({
 });
 const dynamicCompletionGames = ['career', 'flag', 'war'];
 const completionGameNames = Object.freeze({
+  'hockey-play-offs': 'Hockey Play-offs',
   'football-play-offs': 'Football Play-offs',
   capitals: 'Capitals',
   'football-kits': 'Football Kits', artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flag Quiz', airport: 'Guess the Airport',
