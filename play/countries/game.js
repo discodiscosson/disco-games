@@ -16,7 +16,8 @@ let suggest = () => [];
 const keyboardHost = byId('keyboard');
 const keyboard = createDiscoKeyboard(keyboardHost, {
   suggest: value => suggest(value), onSubmit: submit, onSkip: () => submit(null),
-  submitOnSuggestion: true, placeholder: 'Country name…'
+  submitOnSuggestion: true, suggestionLimit: 30, hideEmptySuggestions: true,
+  suggestionMount: byId('suggestion-mount'), placeholder: 'Country name…'
 });
 const answer = keyboardHost.querySelector('.disco-answer');
 const verdict = document.createElement('span');
