@@ -1,7 +1,7 @@
-import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
+import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=guestdiag1';
 import { createDiscoKeyboard } from '../shared/keyboard.js';
 import { createFlip } from '../shared/flip.js';
-import { guestChallenge } from '../flag-quiz/turnstile.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestdiag1';
 import { nameSuggestions } from './answers.js?v=1';
 
 const byId = id => document.getElementById(id);
@@ -141,9 +141,16 @@ byId('guest').onclick = () => void run(async () => {
       const token = await guestChallenge(challenge, byId('turnstile'));
       await api.createGuest(token);
     }
-  } catch {
-    if (!await api.account()) {
-      gate('Guest verification could not be completed. Try again.', { guest: true, retry: true });
+  } catch (error) {
+    let recovered = false;
+    try { recovered = Boolean(await api.account()); } catch {}
+    if (!recovered) {
+      const code = error?.diagnostic;
+      const safe = typeof code === 'string' && /^(?:turnstile|signup|guest-session)-[a-z0-9_-]{1,80}$/.test(code)
+        ? code : 'guest-account-check';
+      const text = safe === 'turnstile-cancelled' ? 'Guest verification cancelled.' :
+        'Guest verification could not be completed. Try again. (' + safe + ')';
+      gate(text, { guest: true, retry: true });
       return;
     }
   }

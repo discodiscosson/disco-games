@@ -48,7 +48,20 @@ async function request(path, { token, body } = {}) {
     signal: AbortSignal.timeout(12000),
     body: body === undefined ? undefined : JSON.stringify(body)
   });
-  if (!response.ok) throw new Error('Disco Games request failed');
+  if (!response.ok) {
+    const error = new Error('Disco Games request failed');
+    if (path === '/auth/v1/signup') {
+      let code;
+      try { code = (await response.json())?.error_code; } catch {}
+      const allowed = ['captcha_failed', 'anonymous_provider_disabled', 'signup_disabled',
+        'over_request_rate_limit', 'over_email_send_rate_limit', 'unexpected_failure',
+        'hook_timeout', 'hook_timeout_after_retry', 'hook_payload_invalid_content_type',
+        'validation_failed', 'bad_json'];
+      error.diagnostic = 'signup-http-' + response.status +
+        (allowed.includes(code) ? '-' + code : '');
+    }
+    throw error;
+  }
   const text = await response.text();
   return text ? JSON.parse(text) : null;
 }
@@ -110,9 +123,16 @@ export function createDiscoRpcClient() {
     },
     async createGuest(token) {
       if (!token || stored()) throw new Error('Guest sign-in unavailable');
-      const data = await request('/auth/v1/signup', { body: { gotrue_meta_security: { captcha_token: token } } });
-      if (!data?.user?.is_anonymous) throw new Error('Expected anonymous account');
-      saveSession(data, null);
+      let data;
+      try {
+        data = await request('/auth/v1/signup', { body: { gotrue_meta_security: { captcha_token: token } } });
+      } catch (error) {
+        if (error?.diagnostic) throw error;
+        throw Object.assign(new Error('Guest signup request failed'), { diagnostic: 'signup-network' });
+      }
+      if (!data?.user?.is_anonymous) throw Object.assign(new Error('Expected anonymous account'), { diagnostic: 'signup-unexpected-account' });
+      try { saveSession(data, null); }
+      catch { throw Object.assign(new Error('Guest session could not be saved'), { diagnostic: 'guest-session-save' }); }
     },
     rpc: privateRequest
   };

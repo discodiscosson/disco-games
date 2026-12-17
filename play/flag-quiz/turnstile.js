@@ -9,7 +9,7 @@ function loadTurnstile() {
     function fail() {
       clearTimeout(timeout);
       script.remove();
-      reject(new Error('Turnstile could not load'));
+      reject(Object.assign(new Error('Turnstile could not load'), { diagnostic: 'turnstile-script-load' }));
     }
     script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
     script.onload = () => {
@@ -32,32 +32,33 @@ export async function guestChallenge(dialog, container) {
   return new Promise((resolve, reject) => {
     let widget;
     let finished = false;
-    const timeout = setTimeout(() => finish(), 120000);
-    const cancel = () => finish();
+    const timeout = setTimeout(() => finish(null, 'turnstile-timeout'), 120000);
+    const cancel = () => finish(null, 'turnstile-cancelled');
     dialog.addEventListener('close', cancel, { once: true });
-    function finish(token) {
+    function finish(token, diagnostic = 'turnstile-failed') {
       if (finished) return;
       finished = true;
       clearTimeout(timeout);
       dialog.removeEventListener('close', cancel);
-      if (widget != null) window.turnstile.remove(widget);
+      try { if (widget != null) window.turnstile.remove(widget); } catch {}
       if (dialog.open) dialog.close();
       if (token) resolve(token);
-      else reject(new Error('Guest verification did not finish'));
+      else reject(Object.assign(new Error('Guest verification did not finish'), { diagnostic }));
     }
 
     try {
       widget = window.turnstile.render(container, {
         sitekey: siteKey,
         execution: 'execute',
-        callback: finish,
-        'error-callback': () => finish(),
-        'expired-callback': () => finish(),
-        'timeout-callback': () => finish()
+        callback: token => finish(token),
+        'error-callback': code => finish(null, /^\d{3,8}$/.test(String(code)) ? 'turnstile-' + code : 'turnstile-error'),
+        'expired-callback': () => finish(null, 'turnstile-expired'),
+        'timeout-callback': () => finish(null, 'turnstile-timeout'),
+        'unsupported-callback': () => finish(null, 'turnstile-unsupported')
       });
       window.turnstile.execute(widget);
     } catch {
-      finish();
+      finish(null, 'turnstile-render');
     }
   });
 }
