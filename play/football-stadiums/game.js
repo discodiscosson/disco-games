@@ -1,7 +1,7 @@
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=guestdiag1';
 import { createDiscoKeyboard } from '../shared/keyboard.js';
 import { createFlip } from '../shared/flip.js';
-import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestdiag1';
+import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 import { nameSuggestions } from './answers.js?v=1';
 
 const byId = id => document.getElementById(id);
@@ -138,7 +138,7 @@ byId('retry').onclick = () => void run(connect);
 byId('guest').onclick = () => void run(async () => {
   try {
     if (!await api.account()) {
-      const token = await guestChallenge(challenge, byId('turnstile'));
+      const token = await guestChallenge(challenge, byId('guest-turnstile-widget'));
       await api.createGuest(token);
     }
   } catch (error) {

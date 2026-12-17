@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/capitals/game.css?v=dropdown1">
-  <script type="module" src="/play/capitals/game.js?v=dropdown1"></script>
+  <script type="module" src="/play/capitals/game.js?v=guestfix2"></script>
 </head>
 <body>
   <main class="game capitals-game">
@@ -38,7 +38,7 @@
   </main>
   <dialog id="guest-check" aria-labelledby="guest-title">
     <header class="filter-header"><h2 id="guest-title">Guest verification</h2></header>
-    <div class="filter-content" id="turnstile"></div>
+    <div class="filter-content" id="guest-turnstile-widget"></div>
     <footer class="filter-actions"><button class="button" id="cancel" type="button">Cancel</button></footer>
   </dialog>
 </body>

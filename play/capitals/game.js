@@ -1,7 +1,7 @@
 import { createCapitalsApi } from './api.js';
 import { createDiscoKeyboard } from '../shared/keyboard.js';
 import { createFlip } from '../shared/flip.js';
-import { guestChallenge } from '../flag-quiz/turnstile.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 
 const byId = id => document.getElementById(id);
 const api = createCapitalsApi();
@@ -130,7 +130,7 @@ byId('guest').addEventListener('click', async () => {
   if (busy) return;
   lock(true);
   try {
-    const token = await guestChallenge(challenge, byId('turnstile'));
+    const token = await guestChallenge(challenge, byId('guest-turnstile-widget'));
     if (!token) return;
     await api.createGuest(token);
   } catch {

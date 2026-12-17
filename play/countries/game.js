@@ -1,6 +1,6 @@
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js';
-import { guestChallenge } from '../flag-quiz/turnstile.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 import { countrySuggestions } from './answers.js?v=1';
 
 const api = createDiscoRpcClient();
@@ -174,7 +174,7 @@ byId('cancel-guest').onclick = () => byId('guest-check').close();
 byId('guest').onclick = () => void run(async () => {
   try {
     if (!await api.account()) {
-      const challenge = await guestChallenge(byId('guest-check'), byId('turnstile'));
+      const challenge = await guestChallenge(byId('guest-check'), byId('guest-turnstile-widget'));
       await api.createGuest(challenge);
     }
   } catch {

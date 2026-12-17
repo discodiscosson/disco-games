@@ -1,5 +1,5 @@
 import {createDiscoKeyboard} from '../shared/keyboard.js';
-import {guestChallenge} from '../flag-quiz/turnstile.js';
+import {guestChallenge} from '../flag-quiz/turnstile.js?v=guestfix2';
 import {createKitsApi} from './live-api.js?v=1';
 const api=createKitsApi(), $=id=>document.getElementById(id);
 const normal=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase() .replace(/ı/g,'i').replace(/&/g,' and ').replace(/[^a-z0-9]/g,'');
@@ -41,7 +41,7 @@ function submit(value){if(normal(value))void finish(value);}
 function skip(){void finish(null);}
 async function connect(){if(busy)return;toggleInput(true);try{const user=await api.account();if(!user){gate('Football Kits','Sign in or play as a guest.',{guest:true,retry:false});return;}const data=await api.names();if(!Array.isArray(data)||data.length!==200||!data.every(n=>typeof n.label==='string'&&Array.isArray(n.aliases)&&n.aliases.every(a=>typeof a==='string')))throw Error('Club catalog unavailable');names=data.map(n=>({label:n.label,search:[n.label,...n.aliases].map(normal)}));await begin();}catch{fail();}finally{toggleInput(false);}}
 $('retry').addEventListener('click',connect);
-$('guest').addEventListener('click',async()=>{if(busy)return;$('guest').disabled=true;try{const token=await guestChallenge($('guest-check'),$('turnstile'));if(!token)return;await api.createGuest(token);await connect();}catch{fail();}finally{$('guest').disabled=false;}});
+$('guest').addEventListener('click',async()=>{if(busy)return;$('guest').disabled=true;try{const token=await guestChallenge($('guest-check'),$('guest-turnstile-widget'));if(!token)return;await api.createGuest(token);await connect();}catch{fail();}finally{$('guest').disabled=false;}});
 $('cancel-guest').addEventListener('click',()=>$('guest-check').close());
 toggleInput(false);
 if(location.origin==='https://www.disco.games')void connect();else gate('Preview','Live play is disabled outside Disco Games.',{retry:false,profile:false});

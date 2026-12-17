@@ -1,6 +1,6 @@
 import { sport, tournamentStyle } from './sports.js?v=design2';
 import { createPlayoffApi } from './api.js?v=shared1';
-import { guestChallenge } from '../../flag-quiz/turnstile.js';
+import { guestChallenge } from '../../flag-quiz/turnstile.js?v=guestfix2';
 
 const byId = id => document.getElementById(id);
 const api = createPlayoffApi(sport);
@@ -615,7 +615,7 @@ async function createGuest() {
   guestCancelled = false;
   let token;
   try {
-    token = await guestChallenge(challenge, byId('turnstile'));
+    token = await guestChallenge(challenge, byId('guest-turnstile-widget'));
   } catch (error) {
     if (!guestCancelled) throw error;
     byId('status').textContent = 'Guest verification cancelled. You can try again when ready.';
