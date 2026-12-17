@@ -59,6 +59,7 @@ const games = [
   { id: 'basketball-play-offs', name: 'Basketball Play-offs', category: 'sport', tags: ['basketball'], art: 'basketball-play-offs', description: 'Pick the teams that advanced through historic basketball play-offs.', url: '/play/basketball-play-offs' },
   { id: 'hockey-play-offs', name: 'Hockey Play-offs', category: 'sport', tags: ['ice-hockey'], art: 'hockey-play-offs', description: 'Pick the teams that advanced through historic hockey play-offs.', url: '/play/hockey-play-offs' },
   { id: 'football-play-offs', name: 'Football Play-offs', category: 'sport', tags: ['football'], art: 'football-play-offs', description: 'Pick the teams that advanced through historic knockout rounds.', url: '/play/football-play-offs' },
+  { id: 'football-stadiums', name: 'Football Stadiums', category: 'sport', tags: ['football'], art: 'football-stadiums', description: 'Match football clubs with the stadiums they call home.', url: '/play/football-stadiums' },
   { id: 'football-kits', name: 'Football Kits', category: 'sport', tags: ['football'], art: 'football-kits', description: 'Guess the club from its match kits.', url: '/play/football-kits' },
   { id: 'artist', name: 'Guess the Artist', category: 'entertainment', tags: ['music'], art: 'artist', description: 'Guess the artist from their albums.', url: '/play/guess-the-artist' },
   { id: 'movie', name: 'Guess the Movie', category: 'entertainment', tags: ['movies'], art: 'movie', description: 'Guess the movie from its cast.', url: '/play/guess-the-movie' },

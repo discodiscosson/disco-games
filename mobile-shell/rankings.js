@@ -4,6 +4,7 @@ const leaderboardSources = {
   'basketball-play-offs': { rpc: 'bpo_get_leaderboard', filters: {}, unit: 'play-off points' },
   'hockey-play-offs': { rpc: 'hpo_get_leaderboard', filters: {}, unit: 'play-off points' },
   'football-play-offs': { rpc: 'fpo_get_leaderboard', filters: {}, unit: 'play-off points' },
+  'football-stadiums': { rpc: 'stadiums_get_leaderboard', filters: {}, unit: 'clubs' },
   countries: { rpc: 'countries_get_leaderboard', filters: {}, unit: 'countries' },
   capitals: { rpc: 'capitals_get_leaderboard', filters: {}, unit: 'countries' },
   'football-kits': { rpc: 'fk_get_leaderboard', filters: {}, unit: 'clubs' },
@@ -32,6 +33,7 @@ const fixedCompletionTotals = Object.freeze({
   'hockey-play-offs': 199,
   'football-play-offs': 145,
   capitals: 195,
+  'football-stadiums': 202,
   countries: 197,
   'football-kits': 200, artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
   'nhl-team-colors': 32, 'nba-team-colors': 30, 'nfl-team-colors': 32,
@@ -43,6 +45,7 @@ const completionGameNames = Object.freeze({
   'hockey-play-offs': 'Hockey Play-offs',
   'football-play-offs': 'Football Play-offs',
   capitals: 'Capitals',
+  'football-stadiums': 'Football Stadiums',
   countries: 'Countries',
   'football-kits': 'Football Kits', artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flag Quiz', airport: 'Guess the Airport',
   war: 'Guess the War', elections: 'US Elections', f1: 'F1 Tracks',
@@ -331,7 +334,7 @@ async function loadRankings() {
     results.innerHTML = '<p>Sign in to view the Elements leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;
   }
-  if (['us-states', 'countries'].includes(rankingGame) && !user) {
+  if (['us-states', 'countries', 'football-stadiums'].includes(rankingGame) && !user) {
     results.innerHTML = `<p>Sign in to view the ${completionGameNames[rankingGame]} leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>`;
     return;
   }

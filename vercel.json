@@ -6,7 +6,8 @@
       "add-basketball-playoffs": false,
       "playoffs-design-v2": false,
       "quiz-shuffle-decks": false,
-      "countries": false
+      "countries": false,
+      "football-stadiums": false
     }
   },
   "cleanUrls": true,

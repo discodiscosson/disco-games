@@ -1,0 +1,179 @@
+import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
+import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createFlip } from '../shared/flip.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js';
+import { nameSuggestions } from './answers.js?v=1';
+
+const byId = id => document.getElementById(id);
+const api = createDiscoRpcClient();
+const questions = ['What is the home stadium?', 'Which club plays here?'];
+let suggestions = [() => [], () => []];
+let current;
+let busy = false;
+
+const keyboard = createDiscoKeyboard(byId('keyboard'), {
+  suggest: query => suggestions[Number(current?.reverse ?? false)](query),
+  onSubmit: value => advance('guess', value),
+  onSkip: () => advance('skip'),
+  submitOnSuggestion: true,
+  suggestionLimit: 30,
+  hideEmptySuggestions: true,
+  suggestionMount: byId('suggestion-mount'),
+  numbers: true
+});
+const flip = createFlip(byId('flip'), () => advance('flip'));
+const answer = byId('keyboard').querySelector('.disco-answer');
+const verdict = document.createElement('span');
+verdict.className = 'disco-verdict';
+verdict.setAttribute('role', 'status');
+answer.append(verdict);
+
+function lock(value) {
+  busy = value;
+  const active = Boolean(current?.round_id);
+  byId('keyboard').toggleAttribute('data-pending', value && active);
+  keyboard.setEnabled(!value && active, { preserveSuggestions: !value });
+  flip.setEnabled(!value && active);
+  byId('open-filters').disabled = value || !current;
+  for (const id of ['guest', 'retry', 'show-all']) byId(id).disabled = value;
+}
+
+function clearFeedback() {
+  delete answer.dataset.result;
+  verdict.textContent = '';
+  byId('round-note').textContent = '';
+}
+
+function gate(message, { guest = false, retry = false, profile = true, showAll = false } = {}) {
+  keyboard.reset();
+  clearFeedback();
+  byId('clue').textContent = '';
+  byId('message').textContent = message;
+  byId('gate').hidden = false;
+  byId('guest').hidden = !guest;
+  byId('retry').hidden = !retry;
+  byId('profile').hidden = !profile;
+  byId('show-all').hidden = !showAll;
+}
+
+function showRound(data, note = '') {
+  if (typeof data?.reverse !== 'boolean' || data.total !== 202 ||
+      !Number.isInteger(data.completed) || data.completed < 0 || data.completed > data.total ||
+      !Array.isArray(data.leagues) || data.leagues.length !== 12 ||
+      !data.leagues.some(region => region.name === data.league) ||
+      (!data.done && (typeof data.round_id !== 'string' || typeof data.clue !== 'string'))) {
+    throw new Error('Invalid round');
+  }
+  current = data;
+  keyboard.reset();
+  clearFeedback();
+  byId('question').textContent = questions[Number(data.reverse)];
+  byId('clue').textContent = data.clue ?? '';
+  byId('metrics').textContent = `${data.completed} / 202 clubs found · Streak ${data.current_streak} · Best ${data.best_streak} · ${data.league}`;
+  flip.setReversed(data.reverse);
+  byId('gate').hidden = true;
+  if (data.done) {
+    gate(data.league === 'All' ? 'All 202 clubs found!' : `${data.league} complete!`, {
+      profile: false, showAll: data.league !== 'All'
+    });
+  }
+  byId('round-note').textContent = note;
+}
+
+async function run(action) {
+  if (busy) return;
+  lock(true);
+  try {
+    await action();
+  } catch {
+    current = null;
+    gate('Could not connect. Try again to resume your saved round.', { retry: true });
+  } finally { lock(false); }
+}
+
+function advance(action, value = null) {
+  if (busy || !current || (!current.round_id && action !== 'filter')) return;
+  return run(async () => {
+    clearFeedback();
+    if (action === 'guess') keyboard.setAnswer(value);
+    else keyboard.reset();
+    const { status, next } = await api.rpc('stadiums_advance', {
+      p_round_id: current.round_id ?? null, p_action: action, p_value: value
+    });
+    if (status === 'shared') {
+      if (next.round_id !== current.round_id || next.clue !== current.clue) throw new Error('Invalid shared result');
+      showRound(next);
+      keyboard.setAnswer(value);
+      answer.dataset.result = 'shared';
+      verdict.textContent = 'Shared with another team';
+      return;
+    }
+    if (status === 'correct' || status === 'wrong') {
+      answer.dataset.result = status;
+      verdict.textContent = status === 'correct' ? 'Correct' : 'Incorrect';
+      await new Promise(resolve => setTimeout(resolve, 250));
+    } else if (!['skip', 'flip', 'filter', 'stale', 'flip_unavailable'].includes(status)) {
+      throw new Error('Invalid result');
+    }
+    showRound(next, status === 'flip_unavailable' ? 'Finish this question or change leagues to flip.' : '');
+  });
+}
+
+async function connect() {
+  if (!await api.account()) {
+    current = null;
+    gate('Sign in or play as a guest to save your progress.', { guest: true });
+    return;
+  }
+  const names = await api.rpc('stadiums_all_names', {});
+  if (!Array.isArray(names?.stadiums) || names.stadiums.length !== 196 ||
+      !Array.isArray(names?.clubs) || names.clubs.length !== 202) throw new Error('Names unavailable');
+  suggestions = [nameSuggestions(names.stadiums), nameSuggestions(names.clubs)];
+  showRound(await api.rpc('stadiums_start', {}));
+}
+
+const challenge = byId('guest-check');
+byId('cancel').onclick = () => challenge.close();
+byId('retry').onclick = () => void run(connect);
+byId('guest').onclick = () => void run(async () => {
+  try {
+    if (!await api.account()) {
+      const token = await guestChallenge(challenge, byId('turnstile'));
+      await api.createGuest(token);
+    }
+  } catch {
+    if (!await api.account()) {
+      gate('Guest verification could not be completed. Try again.', { guest: true, retry: true });
+      return;
+    }
+  }
+  await connect();
+});
+
+const filters = byId('filters');
+byId('open-filters').onclick = () => {
+  const list = byId('leagues');
+  list.querySelectorAll('label').forEach(label => label.remove());
+  for (const region of current.leagues) {
+    const label = document.createElement('label');
+    const radio = document.createElement('input');
+    const counter = document.createElement('small');
+    radio.type = 'radio';
+    radio.name = 'league';
+    radio.value = region.name;
+    radio.checked = current.league === region.name;
+    counter.textContent = `${region.completed}/${region.total}`;
+    label.append(radio, region.name, counter);
+    list.append(label);
+  }
+  filters.showModal();
+};
+function setLeague(value) {
+  if (filters.open) filters.close();
+  if (value && value !== current?.league) void advance('filter', value);
+}
+byId('apply-filters').onclick = () => setLeague(filters.querySelector('input:checked')?.value);
+byId('reset-filters').onclick = () => setLeague('All');
+byId('show-all').onclick = () => setLeague('All');
+
+void run(connect);
