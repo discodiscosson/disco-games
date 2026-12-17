@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <title>Play Football Play-offs · Disco Games</title>
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/shared/playoffs/game.css?v=shared1">
-  <script type="module" src="/play/shared/playoffs/game.js?v=basketball1"></script>
+  <link rel="stylesheet" href="/play/shared/playoffs/game.css?v=design2">
+  <script type="module" src="/play/shared/playoffs/game.js?v=design2"></script>
 </head>
 <body>
   <main class="game playoff">
@@ -17,7 +17,8 @@
         <a class="button back" id="back-games" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
         <button class="button back" id="back-tournaments" type="button" hidden><span class="back-chevron" aria-hidden="true"></span>Tournaments</button>
       </div>
-      <button class="button" type="button" id="open-tree" aria-haspopup="dialog" hidden>Play-off tree</button>
+      <button class="button back" type="button" id="back-seasons" hidden><span class="back-chevron" aria-hidden="true"></span>Seasons</button>
+      <a class="playoff-brand" href="/" aria-label="Disco Games">Disco<br><span>Games</span></a>
     </header>
     <div class="game-title"><h1>Football Play-offs</h1></div>
     <p id="status" role="status">Connecting…</p>
@@ -27,33 +28,41 @@
       <button class="button" id="retry" type="button" hidden>Try again</button>
     </div>
     <section id="menu" hidden aria-labelledby="menu-title">
-      <p id="stats"></p>
-      <h2 id="menu-title"></h2>
-      <p id="menu-note" class="ranking-note"></p>
+      <div id="menu-intro"></div>
+      <h2 id="menu-title" class="view-label"></h2>
+
       <div id="menu-options" class="options"></div>
     </section>
-    <section id="round" class="playoff-flow" aria-labelledby="question" hidden>
+    <section id="round" class="playoff-flow" aria-labelledby="edition" hidden>
       <div class="flow-summary">
-        <p id="edition"></p>
-        <p id="stage" aria-live="polite"></p>
+        <div><h2 id="edition"></h2><p id="stage" aria-live="polite"></p></div>
+        <strong id="pick-count"></strong>
         <progress id="progress" aria-label="Tournament progress"></progress>
-        <h2 id="question"></h2>
+      </div>
+      <div class="playoff-tabs" role="group" aria-label="Round view">
+        <button id="pick-tab" type="button" aria-pressed="true" aria-controls="match-feed">Pick</button>
+        <button id="tree-tab" type="button" aria-pressed="false" aria-controls="tree">Tree</button>
       </div>
       <div id="match-feed" role="region" aria-label="Tournament matches" tabindex="0"></div>
+      <section id="tree" aria-label="Play-off tree" hidden>
+        <div class="tree-toolbar"><strong>Your bracket</strong><span>Scroll to explore →</span></div>
+        <div id="tree-scroll" tabindex="0" role="region" aria-label="Tournament bracket"></div>
+        <p class="tree-caption">Your pick · Purple outline = current match · TBD = not decided</p>
+      </section>
     </section>
     <section id="results" class="playoff-card" aria-labelledby="results-title" hidden>
-      <h2 id="results-title" tabindex="-1">Tournament complete!</h2>
-      <p id="result-edition"></p>
-      <p id="result-trophy" hidden>🏆 Perfect play-off</p>
+      <div class="result-hero" id="result-hero">
+        <div id="result-art"></div>
+        <p class="eyebrow" id="result-trophy"></p>
+        <h2 id="results-title" tabindex="-1">Tournament complete!</h2>
+        <strong id="result-score"></strong>
+        <p id="result-percent"></p>
+        <progress id="result-progress" aria-label="Correct answers"></progress>
+      </div>
       <dl id="result-stats"></dl>
       <button class="button primary" id="again" type="button">Play again</button>
     </section>
   </main>
-  <dialog id="tree" aria-labelledby="tree-title">
-    <header class="filter-header"><h2 id="tree-title">Play-off tree</h2>
-      <button class="button" id="close-tree" type="button" autofocus>Back to game</button></header>
-    <div id="tree-scroll" tabindex="0" role="region" aria-label="Tournament bracket"></div>
-  </dialog>
   <dialog id="guest-check" aria-labelledby="guest-title">
     <header class="filter-header"><h2 id="guest-title">Guest verification</h2></header>
     <div class="filter-content" id="turnstile"></div>

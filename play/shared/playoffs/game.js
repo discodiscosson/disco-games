@@ -1,4 +1,4 @@
-import { sport } from './sports.js?v=basketball1';
+import { sport, tournamentStyle } from './sports.js?v=design2';
 import { createPlayoffApi } from './api.js?v=shared1';
 import { guestChallenge } from '../../flag-quiz/turnstile.js';
 
@@ -29,10 +29,11 @@ function element(tag, value) {
 
 function view(id) {
   for (const name of ['gate', 'menu', 'round', 'results']) byId(name).hidden = name !== id;
-  byId('open-tree').hidden = id !== 'round';
   const seasonMenu = id === 'menu' && Boolean(selected);
   byId('back-tournaments').hidden = !(seasonMenu || id === 'results');
-  byId('back-games').hidden = seasonMenu;
+  byId('back-games').hidden = seasonMenu || id === 'round';
+  byId('back-seasons').hidden = id !== 'round';
+  document.querySelector('.game-title').hidden = id !== 'gate';
 }
 
 function optionsButton(label, action) {
@@ -43,61 +44,161 @@ function optionsButton(label, action) {
   return button;
 }
 
+function sticker(id) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  const use = document.createElementNS(ns, 'use');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.classList.add('playoff-sticker');
+  use.setAttribute('href', '/mobile-shell/stickers.svg?v=playoffs-design2#' + id);
+  svg.append(use);
+  return svg;
+}
+
+function meter(value, maximum, label) {
+  const bar = element('progress');
+  bar.max = maximum;
+  bar.value = value;
+  bar.setAttribute('aria-label', label);
+  return bar;
+}
+
+function perfectCount(items) {
+  return items.filter(e => e.best === e.maximum).length;
+}
+
+function isActive(edition) {
+  return Number.isInteger(edition.active_step) && edition.active_step >= 0
+    && edition.active_step < edition.maximum;
+}
+
+function year(edition) {
+  return Number(edition.season.match(/\d{4}/)?.[0]) || 0;
+}
+
 function showMenu(tournament) {
   selected = tournament;
   const editions = catalog.editions;
-  const titles = new Map(editions.map(e => [e.tournament, e.title]));
-  const pool = tournament ? editions.filter(e => e.tournament === tournament) : editions;
-  const perfect = pool.filter(e => e.best === e.maximum).length;
-  byId('stats').textContent = perfect + ' / ' + pool.length + ' points';
-  byId('menu-note').textContent = tournament
-    ? 'Select a season'
-    : 'Get every match right in an edition to earn 1 point.';
-  byId('menu-title').textContent = tournament ? titles.get(tournament) : 'Select a tournament';
-  const menu = byId('menu-options');
-  menu.classList.toggle('season-grid', Boolean(tournament));
-  menu.classList.toggle('tournament-grid', !tournament);
+  const items = tournament ? editions.filter(e => e.tournament === tournament) : editions;
+  const intro = byId('menu-intro');
+  const options = byId('menu-options');
+  intro.replaceChildren();
+  options.replaceChildren();
+  byId('menu-title').textContent = tournament ? items[0].title : 'Select a tournament';
+  if (!tournament) {
+    const hero = element('section');
+    hero.className = 'playoff-hero';
+    const title = element('h1', sport.title);
+    const art = sticker(sport.id);
+    const header = element('div');
+    header.className = 'hero-heading';
+    const eyebrow = element('p', 'Build your bracket');
+    eyebrow.className = 'eyebrow';
+    header.append(eyebrow, title);
+    const total = element('div');
+    total.className = 'hero-summary';
+    total.append(element('strong', `${catalog.perfect} / ${editions.length}`),
+      element('span', 'Perfect editions · 1 point per perfect edition'),
+      meter(catalog.perfect, editions.length, 'Perfect editions'));
+    hero.append(header, art, total);
+    intro.append(hero);
 
-  const options = tournament
-    ? pool.map(e => {
-      const button = optionsButton('', () => start(e.id));
-      button.classList.add('season-tile');
-      const full = e.best === e.maximum;
-      const title = element('span', e.season);
-      title.className = 'menu-tile-title';
-      const score = element('span', (e.best ?? 0) + '/' + e.maximum);
-      score.className = 'menu-tile-score';
-      button.classList.toggle('is-unplayed', e.best == null);
-      button.classList.toggle('is-perfect', full);
-      if (full) {
-        const star = element('span', '★');
-        star.className = 'season-star';
-        star.setAttribute('aria-hidden', 'true');
-        title.append(star);
+    // The backend has no recency field. Use the existing catalog order.
+    const active = editions.find(isActive);
+    if (active) {
+      const resume = optionsButton('', () => start(active.id));
+      resume.className = 'continue-card';
+      const label = element('span', 'Continue playing');
+      label.className = 'eyebrow';
+      const arrow = element('span', '▶');
+      arrow.className = 'resume-arrow';
+      arrow.setAttribute('aria-hidden', 'true');
+      resume.append(label, element('strong', `${active.title} · ${active.season}`),
+        element('small', `${active.active_step} of ${active.maximum} picks made`),
+        meter(active.active_step, active.maximum, 'Picks made'), arrow);
+      intro.append(resume);
+    }
+
+    const remaining = new Set(editions.map(e => e.tournament));
+    for (const [label, ids] of [...sport.groups, ['Other tournaments', [...remaining]]]) {
+      const available = ids.filter(id => remaining.delete(id));
+      if (!available.length) continue;
+      const section = element('section');
+      if (sport.groups.length > 1 || label === 'Other tournaments') section.append(element('h2', label));
+      const grid = element('div');
+      grid.className = 'tournament-grid';
+      for (const id of available) {
+        const list = editions.filter(e => e.tournament === id);
+        const [color, icon] = tournamentStyle(id);
+        const years = list.map(year).filter(Boolean);
+        const range = years.length ? `${Math.min(...years)}–${Math.max(...years)} · ` : '';
+        const card = optionsButton('', () => showMenu(id));
+        card.className = `tournament-tile accent-${color}`;
+        const chevron = element('span', '›');
+        chevron.className = 'tile-chevron';
+        chevron.setAttribute('aria-hidden', 'true');
+        const count = perfectCount(list);
+        card.append(sticker(icon), chevron, element('strong', list[0].title),
+          element('small', range + list.length + ' editions'),
+          meter(count, list.length, 'Perfect editions'), element('b', `${count}/${list.length} perfect`));
+        grid.append(card);
       }
-      button.append(title, score);
-      button.setAttribute('aria-label', e.season + ', ' +
-        (e.best == null ? 'not played, ' + e.maximum + ' matches' :
-          e.best + ' of ' + e.maximum + ' correct' + (full ? ', perfect play-off' : '')));
-      return button;
-    })
-    : [...titles].sort((a,b) => a[1].localeCompare(b[1], 'en')).map(([id,title]) => {
-      const items = editions.filter(e => e.tournament === id);
-      const points = items.filter(e => e.best === e.maximum).length;
-      const button = optionsButton('', () => showMenu(id));
-      button.classList.add('tournament-tile');
-      button.classList.toggle('is-perfect', points === items.length);
-      const name = element('span', title);
-      name.className = 'menu-tile-title';
-      const score = element('span', points + '/' + items.length);
-      score.className = 'menu-tile-score';
-      button.append(name, score);
-      button.setAttribute('aria-label', title + ', ' + points + ' of ' + items.length + ' points');
-      return button;
-    });
-  menu.replaceChildren(...options);
+      section.append(grid);
+      options.append(section);
+    }
+  } else {
+    const [color, icon] = tournamentStyle(tournament);
+    const heading = element('div');
+    heading.className = `season-hero accent-${color}`;
+    const eyebrow = element('p', sport.title);
+    eyebrow.className = 'eyebrow';
+    heading.append(eyebrow, element('h1', items[0].title), sticker(icon));
+    const summary = element('div');
+    summary.className = 'season-summary';
+    const count = perfectCount(items);
+    const randomPool = items.filter(e => !isActive(e) && e.best !== e.maximum);
+    const choices = randomPool.length ? randomPool : items.filter(e => !isActive(e));
+    const random = optionsButton('⇄ Random', () => start(choices[Math.floor(Math.random() * choices.length)].id));
+    random.disabled = !choices.length;
+    summary.append(element('strong', `${count} / ${items.length} perfect`),
+      meter(count, items.length, 'Perfect editions'), random);
+    intro.append(heading, summary, element('p', 'Choose a season and collect every star.'));
+    const decades = new Map();
+    for (const edition of [...items].sort((a,b) => b.season.localeCompare(a.season, 'en', {numeric:true}))) {
+      const decade = Math.floor(year(edition) / 10) * 10;
+      if (!decades.has(decade)) decades.set(decade, []);
+      decades.get(decade).push(edition);
+    }
+    for (const [decade, list] of decades) {
+      const section = element('section');
+      section.append(element('h2', decade ? decade + 's' : 'Other editions'));
+      const grid = element('div');
+      grid.className = 'season-grid';
+      for (const e of list) {
+        const full = e.best === e.maximum;
+        const active = isActive(e);
+        const tile = optionsButton('', () => start(e.id));
+        tile.className = 'season-tile ' + (full ? 'is-perfect' : active ? 'is-active' : e.best == null ? 'is-unplayed' : 'is-played');
+        const text = e.best != null ? `${e.best}/${e.maximum} correct`
+          : e.maximum === 1 ? 'Final only' : `${e.maximum} matchups`;
+        tile.append(element('strong', e.season + (full ? ' ★' : '')), element('small', text));
+        if (active) tile.append(element('small', `${e.active_step}/${e.maximum} picks · ${full ? 'Continue replay' : 'Continue'}`));
+        grid.append(tile);
+      }
+      section.append(grid);
+      options.append(section);
+    }
+    const legend = element('div');
+    legend.className = 'season-legend';
+    for (const [kind,label] of [['unplayed','Not played'],['played','Played'],['active','In progress'],['perfect','Perfect']]) {
+      const item = element('span', label);
+      item.className = 'legend-' + kind;
+      legend.append(item);
+    }
+    options.append(legend);
+  }
   view('menu');
-  window.scrollTo({top: 0, behavior: 'instant'});
+  window.scrollTo({top:0, behavior:'instant'});
 }
 
 // Each round is a column with its own vertical scroll. The server's
@@ -140,6 +241,8 @@ function renderMatchFeed(data) {
       card.className = 'feed-match';
       const label = element('p');
       label.className = 'feed-match-label';
+      const prompt = element('h3');
+      prompt.className = 'feed-question';
       const teams = element('div');
       teams.className = 'feed-teams';
       const buttons = [0, 1].map(slot => {
@@ -162,8 +265,8 @@ function renderMatchFeed(data) {
       cancel.className = 'feed-edit-cancel';
       cancel.dataset.cancelEdit = '';
       cancel.hidden = true;
-      card.append(label, teams, edit, cancel);
-      feedCards.push({card, label, buttons, stage, edit, cancel});
+      card.append(label, prompt, teams, edit, cancel);
+      feedCards.push({card, label, prompt, buttons, stage, edit, cancel});
       stage.list.append(card);
     });
     matchFeed.replaceChildren(...nodes);
@@ -171,7 +274,7 @@ function renderMatchFeed(data) {
   }
   const active = feedCards[editingStep ?? data.step];
   data.matches.forEach((match, index) => {
-    const {card, label, buttons, stage, edit, cancel} = feedCards[index];
+    const {card, label, prompt, buttons, stage, edit, cancel} = feedCards[index];
     const current = index === (editingStep ?? data.step);
     const played = index < data.step;
     const editable = played && stage === feedCards[data.step].stage && !current;
@@ -181,12 +284,22 @@ function renderMatchFeed(data) {
     card.dataset.state = current ? 'current' : played ? 'played' : 'upcoming';
     if (current) card.setAttribute('aria-current', 'step');
     else card.removeAttribute('aria-current');
-    label.textContent = 'Match ' + (index + 1) + (current
-      ? (editingStep === null ? ' · Your turn' : ' · Change your pick')
-      : editable ? ' · Edit' : '');
+    label.textContent = current ? (editingStep === null ? 'Your turn' : 'Change your pick')
+      : editable ? 'Edit ›' : played ? '' : 'Upcoming';
+    prompt.hidden = !current;
+    prompt.textContent = index === data.maximum - 1 ? 'Who won the tournament?' : 'Which team advanced?';
     buttons.forEach((button, slot) => {
       const team = match.teams[slot];
-      button.textContent = team ?? '—';
+      const initials = (team ?? '').split(/\s+/).slice(0,3).map(word => word[0] ?? '').join('').toUpperCase();
+      const emblem = element('span', initials);
+      emblem.className = 'team-initials';
+      emblem.setAttribute('aria-hidden', 'true');
+      const name = element('span', team ?? 'TBD');
+      name.className = 'team-name';
+      const arrow = element('span', '›');
+      arrow.className = 'team-arrow';
+      arrow.setAttribute('aria-hidden','true');
+      button.replaceChildren(emblem, name, arrow);
       button.classList.toggle('picked', Boolean(played && team && team === match.choice));
       button.disabled = !current;
       button.setAttribute('aria-disabled', String(!current || busy));
@@ -238,12 +351,18 @@ function showRound(data) {
   run = data;
   editingStep = null;
   if (run.finished) {
-    byId('result-edition').textContent = `${run.title} · ${run.season}`;
-    byId('result-trophy').hidden = run.points !== run.maximum;
+    byId('results-title').textContent = `${run.title} · ${run.season}`;
+    const perfect = run.points === run.maximum;
+    byId('result-hero').classList.toggle('perfect-result', perfect);
+    byId('result-art').replaceChildren(sticker(perfect ? 'trophy' : sport.id));
+    byId('result-trophy').textContent = perfect ? 'Perfect play-off' : 'Tournament complete';
+    byId('result-score').textContent = `${run.points}/${run.maximum}`;
+    byId('result-percent').textContent = `${Math.round(100 * run.points / run.maximum)}% correct${perfect ? ' · ★' : ''}`;
+    byId('result-progress').max = run.maximum;
+    byId('result-progress').value = run.points;
     const values = [
-      ['Correct answers', `${run.points} / ${run.maximum} · ${Math.round(100 * run.points / run.maximum)}%`],
-      ['Previous personal best', run.old_best == null ? 'Not played' : `${run.old_best} / ${run.maximum}`],
-      ['Personal best', `${run.saved_best} / ${run.maximum}`]
+      ['Previous personal best', run.old_best == null ? 'Not played' : `${run.old_best}/${run.maximum}`],
+      ['Personal best', `${run.saved_best}/${run.maximum}`]
     ];
     byId('result-stats').replaceChildren(...values.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
     view('results');
@@ -253,11 +372,12 @@ function showRound(data) {
   const match = run.matches[run.step];
   if (!match?.teams.every(team => typeof team === 'string' && team)) throw new Error('Invalid match');
   byId('edition').textContent = `${run.title} · ${run.season}`;
-  byId('stage').textContent = `${match.stage} · Match ${run.step + 1} of ${run.maximum}`;
+  byId('stage').textContent = match.stage;
+  byId('pick-count').textContent = `${run.step}/${run.maximum} picks`;
   byId('progress').max = run.maximum;
   byId('progress').value = run.step;
-  byId('question').textContent = run.step === run.maximum - 1 ? 'Who won the tournament?' : 'Which team advanced?';
   view('round');
+  setRoundTab(false);
   renderMatchFeed(run);
 }
 
@@ -286,7 +406,8 @@ function bracketPositions(matches) {
 }
 
 function showTree() {
-  if (!run || tree.open) return;
+  if (!run || run.finished) return;
+  treeObserver?.disconnect();
   const snapshot = run;
   const positions = bracketPositions(snapshot.matches);
   const stages = new Map();
@@ -305,16 +426,9 @@ function showTree() {
     const card = element('article');
     card.id = 'tree-match-' + (index + 1);
     card.setAttribute('aria-label', match.stage + ', match ' + (index + 1));
-    if (!snapshot.finished && index === snapshot.step) card.setAttribute('aria-current', 'step');
-    if (snapshot.finished) {
-      card.classList.add(match.choice === match.winner ? 'correct' : 'incorrect');
-      card.setAttribute('aria-label', card.getAttribute('aria-label') +
-        (match.choice === match.winner ? ', correct pick' : ', incorrect pick'));
-    }
-    // Always display the player's own bracket. Historical winners are used
-    // only for the post-final point indicator, never as displayed team names.
+    if (index === snapshot.step) card.setAttribute('aria-current', 'step');
     const slots = match.teams.map(team => {
-      const line = element('p', team ?? '—');
+      const line = element('p', team ?? 'TBD');
       line.className = 'bracket-slot';
       if (team && team === match.choice) {
         line.classList.add('picked');
@@ -334,15 +448,6 @@ function showTree() {
   lines.setAttribute('aria-hidden', 'true');
   canvas.append(lines, columns);
   scroller.replaceChildren(canvas);
-  if (snapshot.finished && /^https:\/\/en\.wikipedia\.org\//.test(snapshot.source)) {
-    const source = element('a','Tournament source');
-    source.href = snapshot.source;
-    source.target = '_blank';
-    source.rel = 'noopener noreferrer';
-    source.className = 'bracket-source';
-    scroller.append(source);
-  }
-
   const edges = snapshot.matches.flatMap((match, target) => match.slots.flatMap((slot, position) =>
     typeof slot === 'number' ? [{source: slot, target, position}] : []));
   function layout() {
@@ -370,14 +475,20 @@ function showTree() {
       return path;
     }));
   }
-  tree.showModal();
   scroller.scrollTo(0,0);
   layout();
   treeObserver = new ResizeObserver(layout);
   treeObserver.observe(canvas);
-  if (!snapshot.finished) endpoints[snapshot.step].card.scrollIntoView({block:'nearest',inline:'nearest'});
+  endpoints[snapshot.step].card.scrollIntoView({block:'nearest',inline:'nearest'});
 }
-tree.addEventListener('close', () => treeObserver?.disconnect());
+function setRoundTab(showBracket) {
+  byId('pick-tab').setAttribute('aria-pressed', String(!showBracket));
+  byId('tree-tab').setAttribute('aria-pressed', String(showBracket));
+  matchFeed.hidden = showBracket;
+  tree.hidden = !showBracket;
+  if (showBracket) showTree();
+  else treeObserver?.disconnect();
+}
 
 function showConnectionError(action) {
   retryAction = action;
@@ -466,8 +577,12 @@ matchFeed.addEventListener('click', event => {
     void act(async () => showRound(await api.choose(current.id, current.step, slot)));
   }
 });
-byId('open-tree').addEventListener('click', showTree);
-byId('close-tree').addEventListener('click', () => byId('tree').close());
+byId('tree-tab').addEventListener('click', () => setRoundTab(true));
+byId('pick-tab').addEventListener('click', () => setRoundTab(false));
+byId('back-seasons').addEventListener('click', () => {
+  const edition = catalog.editions.find(e => e.id === run?.edition);
+  if (edition) void act(() => loadMenu(edition.tournament));
+});
 byId('back-tournaments').addEventListener('click', () => {
   if (busy) return;
   if (!byId('results').hidden) void act(() => loadMenu());
