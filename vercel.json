@@ -27,15 +27,15 @@
   "rewrites": [
     {
       "source": "/play/football-play-offs",
-      "destination": "/play/shared/playoffs/game"
+      "destination": "/play/shared/playoffs/pages/football"
     },
     {
       "source": "/play/hockey-play-offs",
-      "destination": "/play/shared/playoffs/game"
+      "destination": "/play/shared/playoffs/pages/hockey"
     },
     {
       "source": "/play/basketball-play-offs",
-      "destination": "/play/shared/playoffs/game"
+      "destination": "/play/shared/playoffs/pages/basketball"
     }
   ],
   "headers": [
@@ -52,5 +52,7 @@
         }
       ]
     }
-  ]
+  ],
+  "buildCommand": "node scripts/build-playoffs-pages.mjs",
+  "outputDirectory": "."
 }
