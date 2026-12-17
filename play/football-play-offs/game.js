@@ -39,15 +39,15 @@ function showMenu(tournament) {
   selected = tournament;
   const editions = catalog.editions;
   const titles = new Map(editions.map(e => [e.tournament, e.title]));
-  byId('stats').textContent = `${catalog.total} total points · ${catalog.played} editions played · ${catalog.perfect} perfect play-offs`;
+  byId('stats').textContent = `${catalog.perfect} / ${catalog.editions.length} points · ${catalog.played} editions played`;
   byId('menu-title').textContent = tournament ? titles.get(tournament) : 'Select a tournament';
   byId('back-tournaments').hidden = !tournament;
   const options = tournament
     ? editions.filter(e => e.tournament === tournament).map(e => {
       const button = optionsButton(e.best === e.maximum ? `${e.season} 🏆` : e.season, () => start(e.id));
       button.append(element('small', e.best === null
-        ? `Not played · ${e.maximum} points available`
-        : `Personal best: ${e.best} / ${e.maximum} points`));
+        ? `Not played · ${e.maximum} matches`
+        : `Personal best: ${e.best} / ${e.maximum} correct`));
       const progress = element('progress');
       progress.max = e.maximum;
       progress.value = e.best ?? 0;
@@ -203,9 +203,9 @@ function showRound(data) {
     byId('result-trophy').hidden = run.points !== run.maximum;
     const values = [
       ['Correct answers', `${run.points} / ${run.maximum} · ${Math.round(100 * run.points / run.maximum)}%`],
-      ['Previous personal best', run.old_best ?? 'Not played'],
-      ['Personal best', run.saved_best],
-      ['Leaderboard points gained', '+' + run.increase]
+      ['Previous personal best', run.old_best == null ? 'Not played' : `${run.old_best} / ${run.maximum}`],
+      ['Personal best', `${run.saved_best} / ${run.maximum}`],
+      ['Leaderboard points gained', '+' + Number(run.saved_best === run.maximum && run.old_best !== run.maximum)]
     ];
     byId('result-stats').replaceChildren(...values.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
     view('results');

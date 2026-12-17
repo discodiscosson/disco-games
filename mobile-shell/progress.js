@@ -82,11 +82,11 @@ function loadProfileProgress(onlyGame) {
       () => careerStreak(privateClient, user.id, signal)],
     flag: ['Flags identified', () => countCompleted(privateClient, 'flag_completed', 'flag_id', user.id, signal),
       async () => progressCount((await progressRPC(privateClient, 'get_my_flag_rewards', signal)).longest_streak)],
-    'football-play-offs': ['Play-off points', async () => {
+    'football-play-offs': ['Perfect play-offs', async () => {
       const data = await progressRPC(privateClient, 'fpo_my_progress', signal);
       const [count, played, perfect] = [data.total, data.played, data.perfect].map(progressCount);
       if ([count, played, perfect].includes(null)) throw new Error('Progress unavailable');
-      return { count, played, perfect };
+      return { count: perfect, played, perfect };
     }],
     capitals: ['Countries identified', async () => {
       const data = await progressRPC(privateClient, 'capitals_my_progress', signal);
@@ -194,8 +194,7 @@ function loadProfileProgress(onlyGame) {
       card.innerHTML = `<dl>
         ${total == null ? '' : `<div><dt>${label}</dt><dd>${progressNumber.format(total)}</dd></div>`}
         ${card.dataset.progress === 'football-play-offs' && count.status === 'fulfilled'
-          ? `<div><dt>Editions played</dt><dd>${progressNumber.format(count.value.played)}</dd></div>
-             <div><dt>Perfect play-offs</dt><dd>${progressNumber.format(count.value.perfect)}</dd></div>` : ''}
+          ? `<div><dt>Editions played</dt><dd>${progressNumber.format(count.value.played)}</dd></div>` : ''}
         ${best == null ? '' : `<div><dt>Longest streak</dt><dd>${progressNumber.format(best)}</dd></div>`}
       </dl>${count.status === 'rejected' || streak.status === 'rejected'
         ? '<p class="ranking-note">Some progress could not be loaded.</p><button class="profile-button" data-progress-retry type="button">Try again</button>' : ''}`;
