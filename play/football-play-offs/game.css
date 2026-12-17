@@ -137,3 +137,31 @@
   .playoff:has(#round:not([hidden])) { min-height: 360px; gap: 5px; }
   .playoff .flow-summary { gap: 2px; }
 }
+
+/* Reopen a played match within the current round without showing correctness. */
+.feed-match { position: relative; }
+.feed-edit-hit[hidden], .feed-edit-cancel[hidden] { display: none; }
+.feed-edit-hit {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: transparent;
+  border: 0;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.feed-match[data-editable='true'] .feed-match-label { color: #632f9c; }
+@media (hover: hover) {
+  .feed-match[data-editable='true']:hover { border-color: #9c7ab8; }
+}
+.feed-match[data-state='current'] .feed-team.picked { background: #e4f3af; }
+.feed-edit-cancel {
+  justify-self: center;
+  font-size: .75rem;
+  color: #632f9c;
+  text-decoration: underline;
+  border: 0;
+  background: transparent;
+  padding: 5px 12px;
+  cursor: pointer;
+}
