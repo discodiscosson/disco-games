@@ -2,7 +2,8 @@
   "git": {
     "deploymentEnabled": {
       "football-play-offs": false,
-      "shared-hockey-playoffs": false
+      "shared-hockey-playoffs": false,
+      "add-basketball-playoffs": false
     }
   },
   "cleanUrls": true,
@@ -26,6 +27,10 @@
     },
     {
       "source": "/play/hockey-play-offs",
+      "destination": "/play/shared/playoffs/game"
+    },
+    {
+      "source": "/play/basketball-play-offs",
       "destination": "/play/shared/playoffs/game"
     }
   ],

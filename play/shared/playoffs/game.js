@@ -1,4 +1,4 @@
-import { sport } from './sports.js';
+import { sport } from './sports.js?v=basketball1';
 import { createPlayoffApi } from './api.js?v=shared1';
 import { guestChallenge } from '../../flag-quiz/turnstile.js';
 

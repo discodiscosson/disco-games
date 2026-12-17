@@ -37,7 +37,7 @@ async function careerStreak(client, userId, signal) {
 function progressMarkup(graphic) {
   return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
     <h2 id="progress-title">Game stats</h2>
-    <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${['hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'nhl-team-colors', 'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits'].filter(id => games.some(game => game.id === id)).map(id => {
+    <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'nhl-team-colors', 'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits'].filter(id => games.some(game => game.id === id)).map(id => {
       const game = games.find(item => item.id === id);
       return `<li class="profile-stat-card ${game.category}">
         <div class="profile-stat-heading">${graphic(game.art, 'sticker')}<h3>${game.name}</h3></div>
@@ -63,6 +63,7 @@ function loadProfileProgress(onlyGame) {
     return { count, played, perfect };
   }];
   const gamesToLoad = {
+    'basketball-play-offs': playOffProgress('bpo_my_progress'),
     'hockey-play-offs': playOffProgress('hpo_my_progress'),
     'football-kits': ['Clubs found', async () => {
       const data = await progressRPC(privateClient, 'fk_my_progress', signal);

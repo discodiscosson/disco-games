@@ -4,6 +4,9 @@ const games = {
   },
   '/play/hockey-play-offs': {
     id: 'hockey-play-offs', title: 'Hockey Play-offs', rpc: 'hpo'
+  },
+  '/play/basketball-play-offs': {
+    id: 'basketball-play-offs', title: 'Basketball Play-offs', rpc: 'bpo'
   }
 };
 

@@ -326,4 +326,18 @@
     <path d="M66 14 L41 67 Q38 74 28 74 H15 V85 H31 Q46 85 51 74 L78 18 Z" fill="#d6b6fa" stroke="#17131f" stroke-width="4" stroke-linejoin="round"/>
     <ellipse cx="70" cy="79" rx="14" ry="7" fill="#17131f" stroke="#fffdf5" stroke-width="3"/>
   </symbol>
+  <symbol id="basketball-play-offs" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M25 21H39V35H52M25 49H39V35M25 66H39V79H52M25 91H39V79M52 35H64V57H78M52 79H64V57" fill="none" stroke-width="4.5"/>
+      <rect x="7" y="13" width="21" height="16" rx="4" fill="#9ad7f3"/>
+      <rect x="7" y="41" width="21" height="16" rx="4" fill="#d6b6fa"/>
+      <rect x="7" y="58" width="21" height="16" rx="4" fill="#20bd72"/>
+      <rect x="7" y="83" width="21" height="14" rx="4" fill="#ffb5ce"/>
+      <rect x="46" y="27" width="17" height="16" rx="4" fill="#d7fa54"/>
+      <rect x="46" y="71" width="17" height="16" rx="4" fill="#d7fa54"/>
+      <circle cx="78" cy="57" r="18" fill="#ff9a48"/>
+      <path d="M61 52L95 62M74 40L82 74M63 67Q77 57 69 42M87 42Q79 55 95 54" fill="none" stroke-width="2.2"/>
+      <path d="M77 9l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffd743" stroke-width="2.5"/>
+    </g>
+  </symbol>
 </svg>
