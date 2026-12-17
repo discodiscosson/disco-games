@@ -1,4 +1,4 @@
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../flag-quiz/public-config.js';
+import { SUPABASE_URL, SUPABASE_ANON_KEY } from '../../flag-quiz/public-config.js';
 
 const production = location.origin === 'https://www.disco.games';
 const sessionKey = `sb-${new URL(SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
@@ -35,8 +35,8 @@ function persist(value) {
 }
 
 async function request(path, { token, body } = {}) {
-  if (!production || location.pathname !== '/play/football-play-offs') {
-    throw new Error('Football Play-offs game origin required');
+  if (!production) {
+    throw new Error('Play-offs game origin required');
   }
 
   const headers = { apikey: SUPABASE_ANON_KEY };
@@ -48,7 +48,7 @@ async function request(path, { token, body } = {}) {
     signal: AbortSignal.timeout(12000),
     body: body === undefined ? undefined : JSON.stringify(body)
   });
-  if (!response.ok) throw new Error('Football Play-offs request failed');
+  if (!response.ok) throw new Error('Play-offs request failed');
   const text = await response.text();
   return text ? JSON.parse(text) : null;
 }
@@ -63,13 +63,13 @@ function saveSession(raw, previous) {
   }));
 }
 
-export function createPlayoffApi() {
+export function createPlayoffApi(sport) {
   let raw;
   let session;
   let verified;
 
   async function privateRequest(path, body) {
-    if (!verified || raw !== stored()) throw new Error('Football Play-offs session unavailable');
+    if (!verified || raw !== stored()) throw new Error('Play-offs session unavailable');
     if (session.expires_at <= Date.now() / 1000 + 40) {
       if (!session.refresh_token) throw new Error('Session expired');
       const renewed = await request('/auth/v1/token?grant_type=refresh_token', {
@@ -114,10 +114,10 @@ export function createPlayoffApi() {
       if (!data?.user?.is_anonymous) throw new Error('Expected anonymous account');
       saveSession(data, null);
     },
-    menu: () => privateRequest('fpo_menu', {}),
-    start: edition => privateRequest('fpo_start', { p_edition: edition }),
-    choose: (run, step, slot) => privateRequest('fpo_choose', { p_run: run, p_step: step, p_slot: slot }),
-    revise: (run, step, slot, expectedStep, expectedChoice) => privateRequest('fpo_revise', {
+    menu: () => privateRequest(sport.rpc + '_menu', {}),
+    start: edition => privateRequest(sport.rpc + '_start', { p_edition: edition }),
+    choose: (run, step, slot) => privateRequest(sport.rpc + '_choose', { p_run: run, p_step: step, p_slot: slot }),
+    revise: (run, step, slot, expectedStep, expectedChoice) => privateRequest(sport.rpc + '_revise', {
       p_run: run, p_step: step, p_slot: slot, p_expected_step: expectedStep, p_expected_choice: expectedChoice
     })
   };

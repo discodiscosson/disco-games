@@ -1,14 +1,22 @@
 {
-  "git": { "deploymentEnabled": { "football-play-offs": false } },
+  "git": { "deploymentEnabled": { "football-play-offs": false, "shared-hockey-playoffs": false } },
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [
     { "source": "/mumla", "destination": "https://www.disco.games/play/mumla", "permanent": false }
   ],
+  "rewrites": [
+    { "source": "/play/football-play-offs", "destination": "/play/shared/playoffs" },
+    { "source": "/play/hockey-play-offs", "destination": "/play/shared/playoffs" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
-      "headers": [
+      "rewrites": [
+    { "source": "/play/football-play-offs", "destination": "/play/shared/playoffs" },
+    { "source": "/play/hockey-play-offs", "destination": "/play/shared/playoffs" }
+  ],
+  "headers": [
         { "key": "X-Content-Type-Options", "value": "nosniff" },
         { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" }
       ]

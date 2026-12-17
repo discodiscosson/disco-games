@@ -321,4 +321,9 @@
   <symbol id="google" viewBox="0 0 24 24">
     <path d="M20 12h-8m7.5-5A8 8 0 1 0 20 12" fill="none" stroke="currentColor"/>
   </symbol>
+  <symbol id="hockey-play-offs" viewBox="0 0 100 100">
+    <path d="M66 14 L41 67 Q38 74 28 74 H15 V85 H31 Q46 85 51 74 L78 18 Z" fill="#d6b6fa" stroke="#fffdf5" stroke-width="12" stroke-linejoin="round"/>
+    <path d="M66 14 L41 67 Q38 74 28 74 H15 V85 H31 Q46 85 51 74 L78 18 Z" fill="#d6b6fa" stroke="#17131f" stroke-width="4" stroke-linejoin="round"/>
+    <ellipse cx="70" cy="79" rx="14" ry="7" fill="#17131f" stroke="#fffdf5" stroke-width="3"/>
+  </symbol>
 </svg>
