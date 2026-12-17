@@ -3,7 +3,10 @@ import { guestChallenge } from '../flag-quiz/turnstile.js';
 
 const byId = id => document.getElementById(id);
 const api = createPlayoffApi();
-const teamButtons = [byId('team-0'), byId('team-1')];
+let teamButtons = [];
+let feedRunId;
+let feedCards = [];
+const matchFeed = byId('match-feed');
 let catalog;
 let selected;
 let run;
@@ -55,6 +58,75 @@ function showMenu(tournament) {
   view('menu');
 }
 
+// Keep match cards mounted across answers so the next card slides into view
+// instead of replacing the contents of the current card.
+function renderMatchFeed(data) {
+  const fresh = feedRunId !== data.id || feedCards.length !== data.matches.length;
+  const moveFocus = teamButtons.includes(document.activeElement);
+  if (fresh) {
+    feedRunId = data.id;
+    feedCards = [];
+    const nodes = [];
+    let lastStage;
+    data.matches.forEach((match, index) => {
+      if (match.stage !== lastStage) {
+        const heading = element('h3', match.stage);
+        heading.className = 'feed-stage';
+        nodes.push(heading);
+        lastStage = match.stage;
+      }
+      const card = element('article');
+      card.className = 'feed-match';
+      const label = element('p');
+      label.className = 'feed-match-label';
+      const teams = element('div');
+      teams.className = 'feed-teams';
+      const buttons = [0, 1].map(slot => {
+        const button = element('button');
+        button.type = 'button';
+        button.className = 'button feed-team';
+        button.dataset.step = String(index);
+        button.dataset.slot = String(slot);
+        teams.append(button);
+        return button;
+      });
+      card.append(label, teams);
+      feedCards.push({card, label, buttons});
+      nodes.push(card);
+    });
+    matchFeed.replaceChildren(...nodes);
+    matchFeed.scrollTop = 0;
+  }
+  data.matches.forEach((match, index) => {
+    const {card, label, buttons} = feedCards[index];
+    const current = index === data.step;
+    const played = index < data.step;
+    card.dataset.state = current ? 'current' : played ? 'played' : 'upcoming';
+    if (current) card.setAttribute('aria-current', 'step');
+    else card.removeAttribute('aria-current');
+    label.textContent = 'Match ' + (index + 1) + (played ? ' · Selected' : current ? '' : ' · Upcoming');
+    buttons.forEach((button, slot) => {
+      const team = match.teams[slot];
+      button.textContent = team ?? '—';
+      button.classList.toggle('picked', Boolean(played && team && team === match.choice));
+      button.disabled = !current;
+      button.setAttribute('aria-disabled', String(!current || busy));
+      if (played && team && team === match.choice) button.setAttribute('aria-label', team + ', selected');
+      else button.removeAttribute('aria-label');
+    });
+    if (current) teamButtons = buttons;
+  });
+  const active = feedCards[data.step].card;
+  if (moveFocus) teamButtons[0].focus({preventScroll: true});
+  // Scroll the feed only. Header, progress and tree button remain stationary.
+  const top = matchFeed.scrollTop + active.getBoundingClientRect().top
+    - matchFeed.getBoundingClientRect().top - 12;
+  matchFeed.scrollTo({
+    top: Math.max(0, top),
+    behavior: fresh || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  });
+}
+
 function showRound(data) {
   if (!data || !Array.isArray(data.matches) || data.matches.length !== data.maximum) throw new Error('Invalid run');
   run = data;
@@ -79,8 +151,8 @@ function showRound(data) {
   byId('progress').max = run.maximum;
   byId('progress').value = run.step;
   byId('question').textContent = run.step === run.maximum - 1 ? 'Who won the tournament?' : 'Which team advanced?';
-  teamButtons.forEach((button, index) => { button.textContent = match.teams[index]; });
   view('round');
+  renderMatchFeed(run);
 }
 
 const tree = byId('tree');
@@ -258,11 +330,16 @@ async function connect() {
   byId('guest').hidden = false;
 }
 
-teamButtons.forEach((button, slot) => button.addEventListener('click', () => {
-  if (busy || button.getAttribute('aria-disabled') === 'true' || !run || run.finished) return;
+matchFeed.addEventListener('click', event => {
+  const button = event.target.closest('button[data-step][data-slot]');
+  if (!button || busy || button.disabled || button.getAttribute('aria-disabled') === 'true'
+      || !run || run.finished || Number(button.dataset.step) !== run.step) return;
+  const slot = Number(button.dataset.slot);
+  if (slot !== 0 && slot !== 1) return;
+  if (event.detail > 0) button.blur();
   const current = run;
   void act(async () => showRound(await api.choose(current.id, current.step, slot)));
-}));
+});
 byId('open-tree').addEventListener('click', showTree);
 byId('result-tree').addEventListener('click', showTree);
 byId('close-tree').addEventListener('click', () => byId('tree').close());

@@ -61,3 +61,35 @@
 .bracket-source { display: inline-block; font-size: .72rem; color: var(--muted); margin-top: 14px; }
 .playoff .teams button { min-height: 76px; }
 .playoff .teams button[aria-disabled='true'] { cursor: wait; }
+
+/* Vertical match feed: only this region scrolls during a round. */
+.playoff:has(#round:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  gap: 10px;
+}
+.playoff:has(#round:not([hidden])) > :not(#round) { flex-shrink: 0; }
+.playoff-flow { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; gap: 8px; }
+.flow-summary { display: grid; gap: 5px; text-align: center; flex-shrink: 0; }
+.flow-summary #edition { font-size: .95rem; font-weight: 750; }
+.flow-summary #stage { font-size: .78rem; }
+.flow-summary #progress { height: 7px; accent-color: #732fa2; }
+.playoff .flow-summary h2 { font-size: clamp(1.05rem, 4vw, 1.35rem); }
+#match-feed { flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; overflow-anchor: none; padding: 3px 4px 12px; }
+#match-feed::after { content: ''; display: block; height: max(0px, calc(100dvh - 360px)); pointer-events: none; }
+.feed-stage { text-align: center; margin: 14px 0 8px; color: var(--muted); font-size: .83rem; font-weight: 750; }
+.feed-stage:first-child { margin-top: 4px; }
+.feed-match { display: grid; gap: 7px; padding: 10px 12px; margin: 0 0 10px; border: 1px solid var(--line); border-radius: 14px; background: #eeece7; }
+.feed-match[data-state='current'] { background: white; border-color: #afa7b5; box-shadow: 0 2px 6px #17131f12; }
+.feed-match-label { font-size: .75rem; color: var(--muted); text-align: center; }
+.feed-teams { display: grid; gap: 6px; }
+.playoff .feed-team { min-height: 38px; border-radius: 9px; font-size: .95rem; font-weight: 650; padding: 7px 10px; overflow-wrap: anywhere; }
+.feed-match[data-state='current'] .feed-team { background: var(--lime); }
+.feed-match[data-state='current'] .feed-team[aria-disabled='true'] { cursor: wait; }
+.feed-match:not([data-state='current']) .feed-team { background: #e4e1dc; color: #59535e; cursor: default; opacity: 1; }
+.feed-match[data-state='played'] .feed-team.picked { background: #e4f3af; color: var(--ink); }
+@media (max-height: 460px) {
+  .playoff:has(#round:not([hidden])) { min-height: 360px; gap: 5px; }
+  .playoff .flow-summary { gap: 2px; }
+}

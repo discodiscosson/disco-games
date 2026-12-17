@@ -7,8 +7,8 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <title>Play Football Play-offs · Disco Games</title>
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/football-play-offs/game.css?v=tree2">
-  <script type="module" src="/play/football-play-offs/game.js?v=tree2"></script>
+  <link rel="stylesheet" href="/play/football-play-offs/game.css?v=flow1">
+  <script type="module" src="/play/football-play-offs/game.js?v=flow1"></script>
 </head>
 <body>
   <main class="game playoff">
@@ -29,15 +29,14 @@
       <div id="menu-options" class="options"></div>
       <button class="button" id="back-tournaments" type="button" hidden>All tournaments</button>
     </section>
-    <section id="round" class="playoff-card" aria-labelledby="question" hidden>
-      <p id="edition"></p>
-      <p id="stage"></p>
-      <progress id="progress" aria-label="Tournament progress"></progress>
-      <h2 id="question"></h2>
-      <div class="teams">
-        <button class="button primary" type="button" id="team-0"></button>
-        <button class="button primary" type="button" id="team-1"></button>
+    <section id="round" class="playoff-flow" aria-labelledby="question" hidden>
+      <div class="flow-summary">
+        <p id="edition"></p>
+        <p id="stage" aria-live="polite"></p>
+        <progress id="progress" aria-label="Tournament progress"></progress>
+        <h2 id="question"></h2>
       </div>
+      <div id="match-feed" role="region" aria-label="Tournament matches" tabindex="0"></div>
     </section>
     <section id="results" class="playoff-card" aria-labelledby="results-title" hidden>
       <h2 id="results-title" tabindex="-1">Tournament complete!</h2>
