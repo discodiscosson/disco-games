@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,follow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src data: 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+  <title>Play Countries · Disco Games</title>
+  <link rel="icon" href="/favicon.svg?v=disco1" type="image/svg+xml">
+  <link rel="canonical" href="https://www.disco.games/countries">
+  <link rel="stylesheet" href="/play/shared/keyboard.css">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css">
+  <link rel="stylesheet" href="/play/countries/game.css?v=1">
+  <script type="module" src="/play/countries/game.js?v=1"></script>
+</head>
+<body>
+  <main class="game countries">
+    <header class="game-header">
+      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+      <button class="button" id="open-filters" aria-haspopup="dialog" type="button" disabled>Filters</button>
+    </header>
+    <div class="game-title"><h1>Countries</h1></div>
+    <p class="metrics" id="metrics"></p>
+    <section class="country-round" aria-labelledby="question">
+      <header class="country-question">
+        <h2 id="question">Which country is highlighted?</h2>
+        <span id="selection" class="country-selection"></span>
+      </header>
+      <div class="map-stage">
+        <div class="country-intro" id="intro">
+          <h2 id="intro-title">Countries</h2>
+          <p id="notice" role="status">Connecting…</p>
+          <div class="country-actions">
+            <a class="button" id="profile-link" href="/#profile" hidden>Go to Profile</a>
+            <button class="button primary" id="guest" type="button" hidden>Play as guest</button>
+            <button class="button" id="retry" type="button" hidden>Try again</button>
+            <button class="button primary" id="show-all" type="button" hidden>Show all countries</button>
+          </div>
+        </div>
+        <img id="map" alt="Map with the country to identify highlighted in blue" hidden>
+      </div>
+    </section>
+    <div id="keyboard"></div>
+    <footer><a href="/credits#countries">Map credits</a></footer>
+  </main>
+  <dialog id="filters" aria-labelledby="filters-title">
+    <header class="filter-header"><h2 id="filters-title">Continents</h2></header>
+    <div class="filter-content"><fieldset id="continents" class="filter-group"><legend>Choose a region</legend></fieldset></div>
+    <footer class="filter-actions">
+      <button class="button" id="reset-filters" type="button">Show all</button>
+      <button class="button primary" id="apply-filters" type="button">Done</button>
+    </footer>
+  </dialog>
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <h2 id="guest-title">Guest verification</h2>
+    <div id="turnstile"></div>
+    <button class="button" id="cancel-guest" type="button">Cancel</button>
+  </dialog>
+</body>
+</html>
