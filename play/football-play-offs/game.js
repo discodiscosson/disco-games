@@ -129,12 +129,8 @@ function renderMatchFeed(data) {
     label.textContent = 'Match ' + (index + 1);
     buttons.forEach((button, slot) => {
       const team = match.teams[slot];
-      const feeder = match.slots[slot];
       button.textContent = team ?? '—';
       button.classList.toggle('picked', Boolean(played && team && team === match.choice));
-      button.classList.toggle('advanced', Boolean(!played && !current && team && typeof feeder === 'number'));
-      button.classList.toggle('just-advanced', Boolean(!played && !current && team &&
-        previousStep >= 0 && feeder >= previousStep && feeder < data.step && typeof feeder === 'number'));
       button.disabled = !current;
       button.setAttribute('aria-disabled', String(!current || busy));
       if (played && team && team === match.choice) button.setAttribute('aria-label', team + ', selected');
@@ -258,23 +254,18 @@ function showTree() {
       card.setAttribute('aria-label', card.getAttribute('aria-label') +
         (match.choice === match.winner ? ', correct pick' : ', incorrect pick'));
     }
-    // Never put a real result against an alternative, player-created matchup.
-    const teams = snapshot.finished ? match.historical_teams : match.teams;
-    const slots = teams.map(team => {
+    // Always display the player's own bracket. Historical winners are used
+    // only for the post-final point indicator, never as displayed team names.
+    const slots = match.teams.map(team => {
       const line = element('p', team ?? '—');
       line.className = 'bracket-slot';
-      if (team && team === (snapshot.finished ? match.winner : match.choice)) {
+      if (team && team === match.choice) {
         line.classList.add('picked');
-        line.setAttribute('aria-label', team + (snapshot.finished ? ', winner' : ', selected'));
+        line.setAttribute('aria-label', team + ', selected');
       }
       card.append(line);
       return line;
     });
-    if (snapshot.finished && match.score) {
-      const score = element('p', match.score);
-      score.className = 'bracket-score';
-      card.append(score);
-    }
     endpoints.push({card, slots});
     stages.get(match.stage).body.append(card);
   });

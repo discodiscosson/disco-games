@@ -55,9 +55,8 @@
 .bracket-lines path { stroke: #a29ba7; stroke-width: 1.5; fill: none; }
 .bracket-slot { padding: 5px 6px; border-radius: 4px; overflow-wrap: anywhere; min-height: 25px; }
 .bracket-slot.picked { background: var(--lime); color: var(--ink); font-weight: 750; }
-.bracket-score { text-align: center; color: var(--muted); font-size: .75rem; padding: 3px 4px 1px; border-top: 1px solid var(--line); margin-top: 3px; font-variant-numeric: tabular-nums; }
-#tree-scroll .correct { border-color: #82b68b; }
-#tree-scroll .incorrect { border-color: #d78c94; }
+#tree-scroll .correct { border-color: #39834b; box-shadow: inset 0 0 0 1px #39834b; }
+#tree-scroll .incorrect { border-color: #c74c58; box-shadow: inset 0 0 0 1px #c74c58; }
 .bracket-source { display: inline-block; font-size: .72rem; color: var(--muted); margin-top: 14px; }
 .playoff .teams button { min-height: 76px; }
 .playoff .teams button[aria-disabled='true'] { cursor: wait; }
@@ -124,9 +123,7 @@
 .feed-match[data-state='current'] .feed-team { background: var(--lime); }
 .feed-match[data-state='current'] .feed-team[aria-disabled='true'] { cursor: wait; }
 .feed-match:not([data-state='current']) .feed-team { background: #e4e1dc; color: #59535e; cursor: default; opacity: 1; }
-.feed-match[data-state='played'] .feed-team.picked,
-.feed-match[data-state='upcoming'] .feed-team.advanced { background: #e4f3af; color: var(--ink); }
-.feed-match[data-state='upcoming'] .feed-team.just-advanced { background: var(--lime); }
+.feed-match[data-state='played'] .feed-team.picked { background: #e4f3af; color: var(--ink); }
 @media (max-height: 460px) {
   .playoff:has(#round:not([hidden])) { min-height: 360px; gap: 5px; }
   .playoff .flow-summary { gap: 2px; }
