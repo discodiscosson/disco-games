@@ -1,4 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="football-play-offs" viewBox="0 0 100 100">
+    <g stroke="#17131f" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M25 21H39V35H52M25 49H39V35M25 66H39V79H52M25 91H39V79M52 35H64V57H78M52 79H64V57" fill="none" stroke="#17131f" stroke-width="4.5"/>
+      <rect x="7" y="13" width="21" height="16" rx="4" fill="#9ad7f3"/>
+      <rect x="7" y="41" width="21" height="16" rx="4" fill="#d6b6fa"/>
+      <rect x="7" y="58" width="21" height="16" rx="4" fill="#20bd72"/>
+      <rect x="7" y="83" width="21" height="14" rx="4" fill="#ffb5ce"/>
+      <rect x="46" y="27" width="17" height="16" rx="4" fill="#d7fa54"/>
+      <rect x="46" y="71" width="17" height="16" rx="4" fill="#d7fa54"/>
+      <circle cx="78" cy="57" r="18" fill="#fffdf5"/>
+      <path d="m78 49 8 6-3 9h-10l-3-9z" fill="#17131f" stroke-width="2"/>
+      <path d="M78 39v10m17 3-9 3m2 17-5-8m-15 8 5-8m-12-12 9 3" fill="none" stroke-width="2"/>
+      <path d="M77 9l4 9 9 4-9 4-4 9-4-9-9-4 9-4z" fill="#ffd743" stroke-width="2.5"/>
+    </g>
+  </symbol>
   <symbol id="football-kits" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
       <path d="M33 15l10 5q7 8 14 0l10-5 24 15-12 21-12-7v40H33V44l-12 7L9 30Z" fill="#9ad7f3"/>
