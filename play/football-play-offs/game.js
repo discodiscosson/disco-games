@@ -6,6 +6,8 @@ const api = createPlayoffApi();
 let teamButtons = [];
 let feedRunId;
 let feedCards = [];
+let feedStages = [];
+let feedStep = -1;
 const matchFeed = byId('match-feed');
 let catalog;
 let selected;
@@ -58,21 +60,40 @@ function showMenu(tournament) {
   view('menu');
 }
 
-// Keep match cards mounted across answers so the next card slides into view
-// instead of replacing the contents of the current card.
+// Each round is a column with its own vertical scroll. The server's
+// chronological question order stays intact, even for irregular brackets.
+function scrollFeedCard(entry, behavior) {
+  const list = entry.stage.list;
+  const top = list.scrollTop + entry.card.getBoundingClientRect().top
+    - list.getBoundingClientRect().top - 4;
+  list.scrollTo({top: Math.max(0, top), behavior});
+}
+
 function renderMatchFeed(data) {
   const fresh = feedRunId !== data.id || feedCards.length !== data.matches.length;
+  const previousStep = fresh ? -1 : feedStep;
   const moveFocus = teamButtons.includes(document.activeElement);
   if (fresh) {
     feedRunId = data.id;
     feedCards = [];
+    feedStages = [];
     const nodes = [];
     let lastStage;
+    let stage;
     data.matches.forEach((match, index) => {
       if (match.stage !== lastStage) {
+        const column = element('section');
+        column.className = 'feed-column';
         const heading = element('h3', match.stage);
         heading.className = 'feed-stage';
-        nodes.push(heading);
+        const list = element('div');
+        list.className = 'feed-column-list';
+        list.setAttribute('role', 'group');
+        list.setAttribute('aria-label', match.stage + ' matches');
+        column.append(heading, list);
+        stage = {column, list, index: feedStages.length};
+        feedStages.push(stage);
+        nodes.push(column);
         lastStage = match.stage;
       }
       const card = element('article');
@@ -91,12 +112,16 @@ function renderMatchFeed(data) {
         return button;
       });
       card.append(label, teams);
-      feedCards.push({card, label, buttons});
-      nodes.push(card);
+      feedCards.push({card, label, buttons, stage});
+      stage.list.append(card);
     });
-    matchFeed.replaceChildren(...nodes);
-    matchFeed.scrollTop = 0;
+    const tail = element('div');
+    tail.className = 'feed-tail';
+    tail.setAttribute('aria-hidden', 'true');
+    matchFeed.replaceChildren(...nodes, tail);
+    matchFeed.scrollLeft = 0;
   }
+  const active = feedCards[data.step];
   data.matches.forEach((match, index) => {
     const {card, label, buttons} = feedCards[index];
     const current = index === data.step;
@@ -104,11 +129,15 @@ function renderMatchFeed(data) {
     card.dataset.state = current ? 'current' : played ? 'played' : 'upcoming';
     if (current) card.setAttribute('aria-current', 'step');
     else card.removeAttribute('aria-current');
-    label.textContent = 'Match ' + (index + 1) + (played ? ' · Selected' : current ? '' : ' · Upcoming');
+    label.textContent = 'Match ' + (index + 1);
     buttons.forEach((button, slot) => {
       const team = match.teams[slot];
+      const feeder = match.slots[slot];
       button.textContent = team ?? '—';
       button.classList.toggle('picked', Boolean(played && team && team === match.choice));
+      button.classList.toggle('advanced', Boolean(!played && !current && team && typeof feeder === 'number'));
+      button.classList.toggle('just-advanced', Boolean(!played && !current && team &&
+        previousStep >= 0 && feeder >= previousStep && feeder < data.step && typeof feeder === 'number'));
       button.disabled = !current;
       button.setAttribute('aria-disabled', String(!current || busy));
       if (played && team && team === match.choice) button.setAttribute('aria-label', team + ', selected');
@@ -116,15 +145,40 @@ function renderMatchFeed(data) {
     });
     if (current) teamButtons = buttons;
   });
-  const active = feedCards[data.step].card;
+  const stageChanged = fresh || previousStep < 0 ||
+    feedCards[previousStep]?.stage !== active.stage;
+  for (const stage of feedStages) {
+    stage.column.dataset.state = stage === active.stage ? 'current'
+      : stage.index < active.stage.index ? 'played' : 'upcoming';
+  }
+  const behavior = fresh || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
   if (moveFocus) teamButtons[0].focus({preventScroll: true});
-  // Scroll the feed only. Header, progress and tree button remain stationary.
-  const top = matchFeed.scrollTop + active.getBoundingClientRect().top
-    - matchFeed.getBoundingClientRect().top - 12;
-  matchFeed.scrollTo({
-    top: Math.max(0, top),
-    behavior: fresh || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth'
+  // Advance down the current column. Only change horizontal position when
+  // the server advances to a different round.
+  scrollFeedCard(active, stageChanged ? 'instant' : behavior);
+  if (stageChanged) {
+    const left = matchFeed.scrollLeft + active.stage.column.getBoundingClientRect().left
+      - matchFeed.getBoundingClientRect().left;
+    matchFeed.scrollTo({left: Math.max(0, left), behavior});
+  }
+
+  // Follow the actual feeder link, not an assumed pair of adjacent matches.
+  // Show the destination of the last confirmed pick; on entering a round,
+  // preview the destination of its first/current match.
+  const source = stageChanged ? data.step : previousStep;
+  let destination = data.matches.findIndex((match, index) =>
+    feedCards[index].stage.index === active.stage.index + 1 && match.slots.includes(source));
+  if (destination < 0) destination = data.matches.findIndex((match, index) =>
+    feedCards[index].stage.index === active.stage.index + 1 && match.slots.includes(data.step));
+  if (destination >= 0) {
+    const entry = feedCards[destination];
+    entry.card.classList.add('feed-destination');
+    scrollFeedCard(entry, stageChanged ? 'instant' : behavior);
+  }
+  feedCards.forEach(({card}, index) => {
+    if (index !== destination) card.classList.remove('feed-destination');
   });
+  feedStep = data.step;
 }
 
 function showRound(data) {
