@@ -25,7 +25,7 @@ const leaderboardSources = {
 };
 // A completion award requires every item in the game's global catalog.
 const fixedCompletionTotals = Object.freeze({
-  'football-play-offs': 1691,
+  'football-play-offs': 145,
   capitals: 195,
   'football-kits': 200, artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
   'nhl-team-colors': 32, 'nba-team-colors': 30, 'nfl-team-colors': 32,
@@ -227,7 +227,7 @@ function rankingResults(data, user, unit, publicPreview, gameId) {
   return `
     <section aria-labelledby="ranking-scope">
       <h2 id="ranking-scope">${overall ? 'Overall Leaderboard' : 'Global leaderboard'}</h2>
-      <p class="ranking-note">${overall ? 'Ranked by total points across all games' : `Ranked by ${scoreLabel}`}</p>
+      <p class="ranking-note">${overall ? 'Ranked by total points across all games' : unit === 'play-off points' ? '1 point per perfect play-off' : `Ranked by ${scoreLabel}`}</p>
       ${podium ? `<ol class="podium" aria-label="Top three placements">
         ${entries.slice(0, 3).map(entry => `
           <li class="podium-place place-${entry.pos}">
