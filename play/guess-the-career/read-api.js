@@ -169,6 +169,12 @@ export async function readProgress({ play = false } = {}) {
     return request('/rest/v1/rpc/' + name, {}, token, params);
   }
   return {
+    async deck(ids, previous) {
+      if (!productionPlay || !play || !isCurrent()) throw new Error('Deck session unavailable');
+      const result = await playRpc('quiz_deck_next', { p_game: 'career', p_ids: ids, p_previous: previous });
+      if (!isCurrent()) throw new Error('Career session changed');
+      return result;
+    },
     async start(id) {
       started = null;
       await playRpc('start_round', { p_player_id: id });

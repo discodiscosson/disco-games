@@ -1,8 +1,8 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js?layout=career-flow';
-import { createRoundPool } from '../shared/rounds.js';
+import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
-import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=untimed2';
+import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=deck1';
 
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
@@ -121,7 +121,15 @@ async function startNext() {
     renderProgress();
     return;
   }
-  const next = pool.next();
+  let next;
+  byId('open-filters').disabled = true;
+  try {
+    next = await pool.next();
+  } catch {
+    if (run === revision) recoverRound();
+    return;
+  }
+  if (run !== revision || (live && !progress?.isCurrent())) { checkSession(); return; }
   if (live && next) {
     byId('open-filters').disabled = true;
     try {
@@ -255,7 +263,10 @@ function rebuildPool() {
   const clubs = [...groups.querySelectorAll('[data-club]:checked')].map(input => input.value);
   const eligible = players.filter(player => (readOnly || !completed.has(player.id)) &&
     (easyMode.checked ? player.easy : clubs.length < 5 || clubs.includes(player.club)));
-  pool = createRoundPool(eligible, { shuffle: real });
+  pool = productionPlay && live && progress ? createServerRoundPool(eligible, {
+    choose: (ids, previous) => progress.deck(ids, previous),
+    isEligible: item => !completed.has(item.id)
+  }) : createRoundPool(eligible, { shuffle: real });
   streak = 0;
   startNext();
 }

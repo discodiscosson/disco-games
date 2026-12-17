@@ -1,7 +1,7 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js';
 import { createSuggestions } from '../shared/suggestions.js';
-import { createRoundPool } from '../shared/rounds.js';
-import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=untimed2';
+import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
+import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=deck1';
 import { guestChallenge } from './turnstile.js';
 
 const query = new URLSearchParams(location.search);
@@ -151,7 +151,11 @@ async function startNext() {
     updateMetrics();
     return;
   }
-  current = pool.next();
+  let target;
+  try {
+    current = await pool.next();
+    if (run !== generation) return;
+    if (live && !api.isCurrentAccount()) { clearStaleProgress(); return; }
 
   if (!current) {
     clearAnswer();
@@ -162,8 +166,7 @@ async function startNext() {
     updateMetrics();
     return;
   }
-  const target = current;
-  try {
+    target = current;
     const svg = await getCached(art, target.id, () => api.rpc('get_flag_svg', { p_flag_id: target.id }));
     if (run !== generation) return;
     if (typeof svg !== 'string' || !svg.includes('<svg')) throw new Error('Missing flag artwork');
@@ -212,7 +215,7 @@ async function startNext() {
     if (next) getCached(art, next.id, () => api.rpc('get_flag_svg', { p_flag_id: next.id })).catch(() => {});
   } catch {
     if (run !== generation) return;
-    pool.retry(target);
+    if (target) pool.retry(target);
     feedback.textContent = 'Could not load this round. Try again.';
     retryButton.hidden = false;
   }
@@ -376,7 +379,11 @@ async function rebuild(message = '') {
   feedback.textContent = message || 'Loading selection…';
   try {
     suggest = createSuggestions(await namesForSelection());
-    pool = createRoundPool(catalog.filter(item => (readOnly || !completed.has(item.id)) && matchesSelection(item)));
+    const eligible = catalog.filter(item => (readOnly || !completed.has(item.id)) && matchesSelection(item));
+    pool = productionPlay && live && account ? createServerRoundPool(eligible, {
+      choose: (ids, previous) => api.deck(ids, previous),
+      isEligible: item => !completed.has(item.id)
+    }) : createRoundPool(eligible);
     counters.streak = account && !readOnly ? 0 : counters.streak;
     feedback.textContent = message;
     updateMetrics();

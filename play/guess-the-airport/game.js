@@ -13,7 +13,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=untimed2').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=deck1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }

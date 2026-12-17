@@ -131,6 +131,10 @@ export function createAirportApi() {
       return verified ? privateRequest('ap_get_leaderboard', body)
         : request('/rest/v1/rpc/ap_get_leaderboard', { body });
     },
+    deck(ids, previous) {
+      if (!production) throw new Error('Deck session unavailable');
+      return privateRequest('quiz_deck_next', { p_game: 'airport', p_ids: ids, p_previous: previous });
+    },
     async start(id) {
       armed = null;
       await privateRequest('ap_start_round', { p_airport_id: id });

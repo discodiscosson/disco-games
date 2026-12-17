@@ -126,6 +126,16 @@ export function createFlagApi({ live = false } = {}) {
   return {
     account,
     refreshIfNeeded,
+    async deck(ids, previous) {
+      if (!productionPlay || !live || !isCurrentAccount()) throw new Error('Deck session unavailable');
+      await refreshIfNeeded();
+      if (!isCurrentAccount()) throw new Error('Session changed');
+      const result = await request('/rest/v1/rpc/quiz_deck_next', {}, session.access_token, {
+        p_game: 'flag', p_ids: ids, p_previous: previous
+      });
+      if (!isCurrentAccount()) throw new Error('Session changed');
+      return result;
+    },
     hasStoredAccount: () => Boolean(readStored()),
     async createGuest(captchaToken) {
       if (!live || !captchaToken || readStored()) throw new Error('Guest sign-in unavailable');

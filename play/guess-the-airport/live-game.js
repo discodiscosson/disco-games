@@ -1,8 +1,8 @@
 import { createDiscoKeyboard } from '../shared/keyboard.js?layout=airport-release-v5';
-import { createRoundPool } from '../shared/rounds.js';
+import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
-import { createAirportApi } from './live-api.js?v=untimed2';
+import { createAirportApi } from './live-api.js?v=deck1';
 
 const normalize = text => normaliseAnswer(text).replace(/þ/g, 'th').replace(/ð/g, 'd').replace(/æ/g, 'ae');
 const words = text => text.split(/[\s\-()]+/).filter(Boolean);
@@ -107,7 +107,14 @@ export async function startLiveGame() {
   async function startNext() {
     lock('transition');
     pendingDelay = undefined;
-    current = pool.next();
+    const currentPool = pool;
+    try {
+      current = await currentPool.next();
+    } catch {
+      if (pool === currentPool) showGate('Could not load the next question. Try again.', { canRetry: true });
+      return;
+    }
+    if (pool !== currentPool) return;
     if (!current) {
       lock('finished');
       photo.hidden = true;
@@ -199,8 +206,12 @@ export async function startLiveGame() {
     selected = [...inputs].filter(([, { input }]) => input.checked).map(([code]) => code);
     nextImage = null;
     streak = 0;
-    pool = createRoundPool(catalog.airports.filter(airport => !completed.has(airport.id) &&
-      (!selected.length || selected.includes(airport.continent))));
+    const eligible = catalog.airports.filter(airport => !completed.has(airport.id) &&
+      (!selected.length || selected.includes(airport.continent)));
+    pool = location.origin === 'https://www.disco.games' ? createServerRoundPool(eligible, {
+      choose: (ids, previous) => api.deck(ids, previous),
+      isEligible: item => !completed.has(item.id)
+    }) : createRoundPool(eligible);
     startNext();
   }
 
