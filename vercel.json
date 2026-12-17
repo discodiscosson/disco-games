@@ -53,6 +53,6 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/build-playoffs-pages.mjs",
+  "buildCommand": "node scripts/build-playoffs-pages.mjs && node scripts/build-guest-google.mjs",
   "outputDirectory": "."
 }

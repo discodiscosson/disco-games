@@ -41,7 +41,12 @@ function profilePage(graphic) {
       <p data-profile-country hidden></p>
       ${loading || !enabled ? '' : registered
         ? `<button class="profile-button" data-profile-action="logout" type="button" ${disabled}>Log out</button>`
-        : user ? '<p class="ranking-note">Manage this guest session in the game where you play.</p>'
+        : user ? (sharesGameSession && !previewGoogleReadOnly
+          ? `<button class="profile-button google-button" data-profile-action="guest-google" type="button" ${disabled}>
+              ${graphic('google', 'icon')} Sign in with Google</button>
+            <p class="ranking-note">Switching to Google uses a separate account. Guest progress will not transfer and may no longer be accessible.</p>
+            ${guestReturnPath() ? '<a class="inline-link" href="' + guestReturnPath() + '">Keep playing as guest</a>' : ''}`
+          : '<p class="ranking-note">Manage this guest session in the game where you play.</p>')
         : `<button class="profile-button google-button" data-profile-action="google" type="button" ${disabled}>
             ${graphic('google', 'icon')} Sign in with Google</button>`}
       ${busy ? '<p class="ranking-note">Connecting to the account service…</p>' : ''}
@@ -99,6 +104,7 @@ document.addEventListener('click', event => {
     case 'settings': openProfileSettings(); break;
     case 'done': document.querySelector('.profile-panel').close(); break;
     case 'google': signInWithGoogle(); break;
+    case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;
     case 'logout': signOutShellAccount(); break;
     case 'retry':
       if (authClient) loadShellAccount();

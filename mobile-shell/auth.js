@@ -10,6 +10,7 @@ const previewOAuthRedirect = previewGoogleReadOnly ? location.origin + '/mobile-
 const authStorageKey = previewGoogleReadOnly ? 'disco-preview-google-auth-v1'
   : 'sb-' + new URL(SUPABASE_URL).hostname.split('.')[0] + '-auth-token';
 const authAttemptKey = 'disco-google-attempt';
+const guestSwitchStorageKey = 'disco-guest-google-switch-v1';
 const authCookieLimit = 10;
 const authCookieSize = 3000;
 const authCookieMaxAge = 60 * 60 * 24 * 400;
@@ -220,6 +221,78 @@ async function loadShellAccount() {
   }
 }
 
+// Keep guest OAuth credentials separate until a registered account is verified.
+function clearGuestSwitchStorage() {
+  for (let i = sessionStorage.length - 1; i >= 0; i--) {
+    const key = sessionStorage.key(i);
+    if (key === guestSwitchStorageKey || key?.startsWith(guestSwitchStorageKey + '-')) sessionStorage.removeItem(key);
+  }
+}
+
+function createGuestSwitchClient() {
+  if (!sharesGameSession || previewGoogleReadOnly) throw new Error('Guest switching is production only');
+  return window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    global: { fetch: readOnlyShellFetch },
+    auth: {
+      storage: {
+        getItem: key => sessionStorage.getItem(key),
+        setItem: (key, value) => sessionStorage.setItem(key, value),
+        removeItem: key => sessionStorage.removeItem(key)
+      },
+      storageKey: guestSwitchStorageKey, persistSession: true,
+      autoRefreshToken: false, detectSessionInUrl: false, flowType: 'pkce'
+    }
+  });
+}
+
+function allowedGameReturn(path) {
+  return typeof path === 'string' && games.some(game => game.url === path) ? path : null;
+}
+
+function guestReturnPath() {
+  return allowedGameReturn(new URL(location.href).searchParams.get('guest-return'));
+}
+
+async function finishGuestSwitch(code, attempt) {
+  if (!sharesGameSession || previewGoogleReadOnly || !authClient) throw new Error('Guest switching unavailable');
+  await authClient.auth.stopAutoRefresh();
+  try {
+    const current = await authClient.auth.getSession();
+    const guest = current.data?.session;
+    if (current.error || !guest?.user?.is_anonymous || guest.user.id !== attempt.switchGuestId) {
+      throw new Error('Guest session changed');
+    }
+    const verifiedGuest = await authClient.auth.getUser(guest.access_token);
+    if (verifiedGuest.error || !verifiedGuest.data?.user?.is_anonymous ||
+        verifiedGuest.data.user.id !== attempt.switchGuestId) throw new Error('Guest account changed');
+
+    const client = createGuestSwitchClient();
+    const { data, error } = await client.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
+    if (error || !data.session || !data.user?.id || data.user.is_anonymous) throw new Error('Google session unavailable');
+    const verified = await client.auth.getUser(data.session.access_token);
+    if (verified.error || !verified.data?.user || verified.data.user.is_anonymous ||
+        verified.data.user.id !== data.user.id) throw new Error('Google account not verified');
+
+    // Never overwrite an account that changed while Google sign-in was in flight.
+    const previous = shellAuthStorage.getItem(authStorageKey);
+    const latest = JSON.parse(previous);
+    if (!latest?.user?.is_anonymous || latest.user.id !== attempt.switchGuestId) throw new Error('Guest session changed');
+    try {
+      shellAuthStorage.setItem(authStorageKey, JSON.stringify(data.session));
+    } catch (error) {
+      // Restore the guest if storing the new session failed.
+      shellAuthStorage.setItem(authStorageKey, previous);
+      throw error;
+    }
+    clearGuestSwitchStorage();
+    location.replace(allowedGameReturn(attempt.returnToGame) || '/#profile');
+    return true;
+  } catch (error) {
+    await authClient.auth.startAutoRefresh();
+    throw error;
+  }
+}
+
 async function completeGoogleReturn() {
   const url = new URL(location.href);
   const fragment = new URLSearchParams(url.hash.slice(1));
@@ -243,6 +316,7 @@ async function completeGoogleReturn() {
       throw new Error('Google sign-in did not complete');
     }
     if (attempt.guestId) throw new Error('Guest linking is disabled');
+    if (attempt.switchGuestId) return await finishGuestSwitch(code, attempt);
     const { data, error } = await authClient.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
     if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
@@ -251,8 +325,10 @@ async function completeGoogleReturn() {
     else if (attempt.returnToMumla === true) location.replace('/play/mumla');
     else updateShellAuth({ notice: 'Signed in with Google.' });
   } catch {
+    try { clearGuestSwitchStorage(); } catch {}
     updateShellAuth({ notice: 'Google sign-in did not finish. Try again. If you played as a guest, return to that game to check your progress.' });
   }
+  return false;
 }
 
 async function startShellAuth() {
@@ -272,7 +348,7 @@ async function startShellAuth() {
         autoRefreshToken: true, detectSessionInUrl: false, flowType: 'pkce'
       }
     });
-    await completeGoogleReturn();
+    if (await completeGoogleReturn()) return;
     authClient.auth.onAuthStateChange((event, session) => {
       // Clear private state before rendering an identity transition. Defer SDK
       // calls until its auth callback has returned.
@@ -289,17 +365,24 @@ async function startShellAuth() {
   }
 }
 
-async function signInWithGoogle(returnPath) {
+async function signInWithGoogle(returnPath, switchGuest = false) {
   if (!authClient || shellAuth.busy || shellAuth.loading) return;
+  if (switchGuest && (!sharesGameSession || previewGoogleReadOnly || !shellAuth.user?.is_anonymous)) return;
+  if (switchGuest && !window.confirm('Switch from your guest account to Google? Guest progress will not transfer to your Google account and may no longer be accessible on this browser. You can cancel and keep playing as a guest.')) return;
   updateShellAuth({ busy: true, error: '', notice: '' });
   try {
     // Re-read storage in case a sibling game created or changed the session.
     const { data: { session }, error } = await authClient.auth.getSession();
     if (error) throw error;
-    if (session) throw new Error('An existing session must be managed before signing in');
+    let client = authClient;
+    if (switchGuest) {
+      if (!session?.user?.is_anonymous || session.user.id !== shellAuth.user?.id) throw new Error('Guest session changed');
+      clearGuestSwitchStorage();
+      client = createGuestSwitchClient();
+    } else if (session) throw new Error('An existing session must be managed before signing in');
     // Match the exact root origin on the production redirect allowlist.
     const redirectTo = previewOAuthRedirect || (sharesGameSession ? location.origin : location.origin + location.pathname);
-    const result = await authClient.auth.signInWithOAuth({
+    const result = await client.auth.signInWithOAuth({
       provider: 'google', options: { redirectTo, skipBrowserRedirect: true }
     });
     if (result.error || !result.data?.url || !result.data.flowId) throw new Error('Google redirect unavailable');
@@ -308,11 +391,16 @@ async function signInWithGoogle(returnPath) {
       throw new Error('Unexpected Google redirect');
     }
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
-      flowId: result.data.flowId, started: Date.now(), returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng'
+      flowId: result.data.flowId, started: Date.now(),
+      ...(switchGuest ? { switchGuestId: session.user.id, returnToGame: allowedGameReturn(returnPath) }
+        : { returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' })
     }));
     location.assign(destination);
   } catch {
-    try { sessionStorage.removeItem(authAttemptKey); } catch { /* Storage may be disabled. */ }
+    try {
+      sessionStorage.removeItem(authAttemptKey);
+      if (switchGuest) clearGuestSwitchStorage();
+    } catch { /* Storage may be disabled. */ }
     updateShellAuth({ busy: false, error: 'Could not start Google sign-in. Try again. If you have guest progress, return to the game before switching accounts.' });
   }
 }
