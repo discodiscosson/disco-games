@@ -5,7 +5,8 @@
       "shared-hockey-playoffs": false,
       "add-basketball-playoffs": false,
       "playoffs-design-v2": false,
-      "quiz-shuffle-decks": false
+      "quiz-shuffle-decks": false,
+      "countries": false
     }
   },
   "cleanUrls": true,

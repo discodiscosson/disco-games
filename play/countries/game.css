@@ -1,0 +1,44 @@
+.countries {
+  --geography: #7bdcf6;
+  height: 100dvh;
+  min-height: 490px;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+}
+.countries .primary, .countries .disco-keys .disco-enter { background: var(--geography); }
+.countries .metrics, .countries > footer { text-align: center; }
+.countries > footer { color: var(--muted); font-size: .68rem; }
+.country-round, .map-stage { min-width: 0; min-height: 0; }
+.country-round { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 5px; }
+.country-question { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 30px; }
+.country-question h2 { font-size: clamp(.85rem, 3.8vw, 1.05rem); }
+.country-selection {
+  border-radius: 999px;
+  background: #d3f0f8;
+  font-size: .69rem;
+  font-weight: 650;
+  padding: 3px 7px;
+  text-align: center;
+}
+.country-selection:empty { display: none; }
+.map-stage {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: white;
+}
+.map-stage img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+.country-intro { padding: 12px; text-align: center; }
+.country-intro h2 { font-size: 1.12rem; }
+.country-intro p { margin-block: 6px; font-size: .84rem; }
+.country-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.country-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+.countries .disco-suggestions button { white-space: normal; line-height: 1.05; }
+.countries .disco-answer { grid-row: 2; }
+#filters .primary { background: #7bdcf6; }
+#continents label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+#continents input { accent-color: #007ca6; }
+@media (max-height: 670px) {
+  .countries { --key-height: 36px; --keyboard-gap: 4px; }
+}
