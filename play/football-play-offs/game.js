@@ -126,7 +126,7 @@ function renderMatchFeed(data) {
     card.dataset.state = current ? 'current' : played ? 'played' : 'upcoming';
     if (current) card.setAttribute('aria-current', 'step');
     else card.removeAttribute('aria-current');
-    label.textContent = 'Match ' + (index + 1);
+    label.textContent = 'Match ' + (index + 1) + (current ? ' · Your turn' : '');
     buttons.forEach((button, slot) => {
       const team = match.teams[slot];
       button.textContent = team ?? '—';

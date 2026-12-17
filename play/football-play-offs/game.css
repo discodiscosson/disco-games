@@ -120,7 +120,16 @@
 .feed-match-label { font-size: .67rem; color: var(--muted); text-align: center; }
 .feed-teams { display: grid; gap: 4px; }
 .playoff .feed-team { min-height: 40px; border-radius: 8px; font-size: .95rem; font-weight: 650; line-height: 1.2; padding: 7px 10px; overflow-wrap: anywhere; }
-.feed-match[data-state='current'] .feed-team { background: var(--lime); }
+.feed-match[data-state='current'] .feed-team {
+  background: #e4e1dc;
+  color: var(--ink);
+  border-color: #bdb8b2;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .feed-match[data-state='current'] .feed-team[aria-disabled='false']:hover { background: #d7d4cf; }
+}
+.feed-match[data-state='current'] .feed-match-label { color: #632f9c; font-weight: 750; }
 .feed-match[data-state='current'] .feed-team[aria-disabled='true'] { cursor: wait; }
 .feed-match:not([data-state='current']) .feed-team { background: #e4e1dc; color: #59535e; cursor: default; opacity: 1; }
 .feed-match[data-state='played'] .feed-team.picked { background: #e4f3af; color: var(--ink); }
