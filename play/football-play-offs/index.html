@@ -7,13 +7,14 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <title>Play Football Play-offs · Disco Games</title>
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/football-play-offs/game.css?v=perfect1">
-  <script type="module" src="/play/football-play-offs/game.js?v=perfect1"></script>
+  <link rel="stylesheet" href="/play/football-play-offs/game.css?v=menu2">
+  <script type="module" src="/play/football-play-offs/game.js?v=menu2"></script>
 </head>
 <body>
   <main class="game playoff">
     <header class="game-header">
-      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+      <a class="button back" id="back-games" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+      <button class="button back" id="back-tournaments" type="button" hidden><span class="back-chevron" aria-hidden="true"></span>Tournaments</button>
       <button class="button" type="button" id="open-tree" aria-haspopup="dialog" hidden>Play-off tree</button>
     </header>
     <div class="game-title"><h1>Football Play-offs</h1></div>
@@ -25,10 +26,9 @@
     </div>
     <section id="menu" hidden aria-labelledby="menu-title">
       <p id="stats"></p>
-      <p class="ranking-note">Get every match right in an edition to earn 1 point.</p>
       <h2 id="menu-title"></h2>
+      <p id="menu-note" class="ranking-note"></p>
       <div id="menu-options" class="options"></div>
-      <button class="button" id="back-tournaments" type="button" hidden>All tournaments</button>
     </section>
     <section id="round" class="playoff-flow" aria-labelledby="question" hidden>
       <div class="flow-summary">

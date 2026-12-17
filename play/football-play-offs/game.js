@@ -25,6 +25,9 @@ function element(tag, value) {
 function view(id) {
   for (const name of ['gate', 'menu', 'round', 'results']) byId(name).hidden = name !== id;
   byId('open-tree').hidden = id !== 'round';
+  const seasonMenu = id === 'menu' && Boolean(selected);
+  byId('back-tournaments').hidden = !seasonMenu;
+  byId('back-games').hidden = seasonMenu;
 }
 
 function optionsButton(label, action) {
@@ -39,26 +42,57 @@ function showMenu(tournament) {
   selected = tournament;
   const editions = catalog.editions;
   const titles = new Map(editions.map(e => [e.tournament, e.title]));
-  byId('stats').textContent = `${catalog.perfect} / ${catalog.editions.length} points · ${catalog.played} editions played`;
+  const pool = tournament ? editions.filter(e => e.tournament === tournament) : editions;
+  const perfect = pool.filter(e => e.best === e.maximum).length;
+  byId('stats').textContent = perfect + ' / ' + pool.length + ' points';
+  byId('menu-note').textContent = tournament
+    ? 'Select a season'
+    : 'Get every match right in an edition to earn 1 point.';
   byId('menu-title').textContent = tournament ? titles.get(tournament) : 'Select a tournament';
-  byId('back-tournaments').hidden = !tournament;
+  const menu = byId('menu-options');
+  menu.classList.toggle('season-grid', Boolean(tournament));
+  menu.classList.toggle('tournament-grid', !tournament);
+
   const options = tournament
-    ? editions.filter(e => e.tournament === tournament).map(e => {
-      const button = optionsButton(e.best === e.maximum ? `${e.season} 🏆` : e.season, () => start(e.id));
-      button.append(element('small', e.best === null
-        ? `Not played · ${e.maximum} matches`
-        : `Personal best: ${e.best} / ${e.maximum} correct`));
-      const progress = element('progress');
-      progress.max = e.maximum;
-      progress.value = e.best ?? 0;
-      progress.setAttribute('aria-label', e.season + ' progress');
-      button.append(progress);
+    ? pool.map(e => {
+      const button = optionsButton('', () => start(e.id));
+      button.classList.add('season-tile');
+      const full = e.best === e.maximum;
+      const title = element('span', e.season);
+      title.className = 'menu-tile-title';
+      const score = element('span', (e.best ?? 0) + '/' + e.maximum);
+      score.className = 'menu-tile-score';
+      button.classList.toggle('is-unplayed', e.best == null);
+      button.classList.toggle('is-perfect', full);
+      if (full) {
+        const star = element('span', '★');
+        star.className = 'season-star';
+        star.setAttribute('aria-hidden', 'true');
+        title.append(star);
+      }
+      button.append(title, score);
+      button.setAttribute('aria-label', e.season + ', ' +
+        (e.best == null ? 'not played, ' + e.maximum + ' matches' :
+          e.best + ' of ' + e.maximum + ' correct' + (full ? ', perfect play-off' : '')));
       return button;
     })
-    : [...titles].sort((a,b) => a[1].localeCompare(b[1], 'en'))
-      .map(([id,title]) => optionsButton(title, () => showMenu(id)));
-  byId('menu-options').replaceChildren(...options);
+    : [...titles].sort((a,b) => a[1].localeCompare(b[1], 'en')).map(([id,title]) => {
+      const items = editions.filter(e => e.tournament === id);
+      const points = items.filter(e => e.best === e.maximum).length;
+      const button = optionsButton('', () => showMenu(id));
+      button.classList.add('tournament-tile');
+      button.classList.toggle('is-perfect', points === items.length);
+      const name = element('span', title);
+      name.className = 'menu-tile-title';
+      const score = element('span', points + '/' + items.length);
+      score.className = 'menu-tile-score';
+      button.append(name, score);
+      button.setAttribute('aria-label', title + ', ' + points + ' of ' + items.length + ' points');
+      return button;
+    });
+  menu.replaceChildren(...options);
   view('menu');
+  window.scrollTo({top: 0, behavior: 'instant'});
 }
 
 // Each round is a column with its own vertical scroll. The server's
