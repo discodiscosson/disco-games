@@ -116,6 +116,9 @@ export function createPlayoffApi() {
     },
     menu: () => privateRequest('fpo_menu', {}),
     start: edition => privateRequest('fpo_start', { p_edition: edition }),
-    choose: (run, step, slot) => privateRequest('fpo_choose', { p_run: run, p_step: step, p_slot: slot })
+    choose: (run, step, slot) => privateRequest('fpo_choose', { p_run: run, p_step: step, p_slot: slot }),
+    revise: (run, step, slot, expectedStep, expectedChoice) => privateRequest('fpo_revise', {
+      p_run: run, p_step: step, p_slot: slot, p_expected_step: expectedStep, p_expected_choice: expectedChoice
+    })
   };
 }

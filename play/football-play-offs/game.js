@@ -1,4 +1,4 @@
-import { createPlayoffApi } from './api.js';
+import { createPlayoffApi } from './api.js?v=edit1';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
 const byId = id => document.getElementById(id);
@@ -8,6 +8,7 @@ let feedRunId;
 let feedCards = [];
 let feedStages = [];
 let feedStep = -1;
+let editingStep = null;
 const matchFeed = byId('match-feed');
 let catalog;
 let selected;
@@ -111,22 +112,39 @@ function renderMatchFeed(data) {
         teams.append(button);
         return button;
       });
-      card.append(label, teams);
-      feedCards.push({card, label, buttons, stage});
+      const edit = element('button');
+      edit.type = 'button';
+      edit.className = 'feed-edit-hit';
+      edit.dataset.editStep = String(index);
+      edit.setAttribute('aria-label', 'Edit match ' + (index + 1));
+      edit.hidden = true;
+      const cancel = element('button', 'Cancel');
+      cancel.type = 'button';
+      cancel.className = 'feed-edit-cancel';
+      cancel.dataset.cancelEdit = '';
+      cancel.hidden = true;
+      card.append(label, teams, edit, cancel);
+      feedCards.push({card, label, buttons, stage, edit, cancel});
       stage.list.append(card);
     });
     matchFeed.replaceChildren(...nodes);
     matchFeed.scrollLeft = 0;
   }
-  const active = feedCards[data.step];
+  const active = feedCards[editingStep ?? data.step];
   data.matches.forEach((match, index) => {
-    const {card, label, buttons} = feedCards[index];
-    const current = index === data.step;
+    const {card, label, buttons, stage, edit, cancel} = feedCards[index];
+    const current = index === (editingStep ?? data.step);
     const played = index < data.step;
+    const editable = played && stage === feedCards[data.step].stage && !current;
+    edit.hidden = !editable;
+    cancel.hidden = !(current && editingStep !== null);
+    card.dataset.editable = String(editable);
     card.dataset.state = current ? 'current' : played ? 'played' : 'upcoming';
     if (current) card.setAttribute('aria-current', 'step');
     else card.removeAttribute('aria-current');
-    label.textContent = 'Match ' + (index + 1) + (current ? ' · Your turn' : '');
+    label.textContent = 'Match ' + (index + 1) + (current
+      ? (editingStep === null ? ' · Your turn' : ' · Change your pick')
+      : editable ? ' · Edit' : '');
     buttons.forEach((button, slot) => {
       const team = match.teams[slot];
       button.textContent = team ?? '—';
@@ -167,7 +185,7 @@ const feedResize = new ResizeObserver(() => {
   if (!width || width === feedWidth) return;
   feedWidth = width;
   if (!run || run.finished || byId('round').hidden) return;
-  const active = feedCards[run.step];
+  const active = feedCards[editingStep ?? run.step];
   if (!active) return;
   const left = matchFeed.scrollLeft + active.stage.column.getBoundingClientRect().left
     - matchFeed.getBoundingClientRect().left;
@@ -179,6 +197,7 @@ feedResize.observe(matchFeed);
 function showRound(data) {
   if (!data || !Array.isArray(data.matches) || data.matches.length !== data.maximum) throw new Error('Invalid run');
   run = data;
+  editingStep = null;
   if (run.finished) {
     byId('result-edition').textContent = `${run.title} · ${run.season}`;
     byId('result-trophy').hidden = run.points !== run.maximum;
@@ -363,6 +382,7 @@ async function loadMenu(tournament) {
   if (!Array.isArray(data?.editions)) throw new Error('Editions unavailable');
   catalog = data;
   run = null;
+  editingStep = null;
   showMenu(tournament);
 }
 
@@ -375,14 +395,38 @@ async function connect() {
 }
 
 matchFeed.addEventListener('click', event => {
+  if (busy || !run || run.finished || !byId('retry').hidden) return;
+  const cancel = event.target.closest('button[data-cancel-edit]');
+  if (cancel && !cancel.hidden) {
+    editingStep = null;
+    renderMatchFeed(run);
+    teamButtons[0].focus({preventScroll: true});
+    return;
+  }
+  const edit = event.target.closest('button[data-edit-step]');
+  if (edit && !edit.hidden) {
+    const index = Number(edit.dataset.editStep);
+    if (!Number.isInteger(index) || index < 0 || index >= run.step ||
+        feedCards[index].stage !== feedCards[run.step].stage) return;
+    editingStep = index;
+    renderMatchFeed(run);
+    if (event.detail === 0) teamButtons[0].focus({preventScroll: true});
+    return;
+  }
   const button = event.target.closest('button[data-step][data-slot]');
-  if (!button || busy || button.disabled || button.getAttribute('aria-disabled') === 'true'
-      || !run || run.finished || Number(button.dataset.step) !== run.step) return;
+  if (!button || button.disabled || button.getAttribute('aria-disabled') === 'true'
+      || Number(button.dataset.step) !== (editingStep ?? run.step)) return;
   const slot = Number(button.dataset.slot);
   if (slot !== 0 && slot !== 1) return;
   if (event.detail > 0) button.blur();
   const current = run;
-  void act(async () => showRound(await api.choose(current.id, current.step, slot)));
+  const revision = editingStep;
+  if (revision !== null) {
+    void act(async () => showRound(await api.revise(current.id, revision, slot,
+      current.step, current.matches[revision].choice)));
+  } else {
+    void act(async () => showRound(await api.choose(current.id, current.step, slot)));
+  }
 });
 byId('open-tree').addEventListener('click', showTree);
 byId('result-tree').addEventListener('click', showTree);
