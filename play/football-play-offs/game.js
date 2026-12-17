@@ -115,10 +115,7 @@ function renderMatchFeed(data) {
       feedCards.push({card, label, buttons, stage});
       stage.list.append(card);
     });
-    const tail = element('div');
-    tail.className = 'feed-tail';
-    tail.setAttribute('aria-hidden', 'true');
-    matchFeed.replaceChildren(...nodes, tail);
+    matchFeed.replaceChildren(...nodes);
     matchFeed.scrollLeft = 0;
   }
   const active = feedCards[data.step];
@@ -150,6 +147,7 @@ function renderMatchFeed(data) {
   for (const stage of feedStages) {
     stage.column.dataset.state = stage === active.stage ? 'current'
       : stage.index < active.stage.index ? 'played' : 'upcoming';
+    stage.column.inert = stage !== active.stage;
   }
   const behavior = fresh || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
   if (moveFocus) teamButtons[0].focus({preventScroll: true});
@@ -162,24 +160,25 @@ function renderMatchFeed(data) {
     matchFeed.scrollTo({left: Math.max(0, left), behavior});
   }
 
-  // Follow the actual feeder link, not an assumed pair of adjacent matches.
-  // Show the destination of the last confirmed pick; on entering a round,
-  // preview the destination of its first/current match.
-  const source = stageChanged ? data.step : previousStep;
-  let destination = data.matches.findIndex((match, index) =>
-    feedCards[index].stage.index === active.stage.index + 1 && match.slots.includes(source));
-  if (destination < 0) destination = data.matches.findIndex((match, index) =>
-    feedCards[index].stage.index === active.stage.index + 1 && match.slots.includes(data.step));
-  if (destination >= 0) {
-    const entry = feedCards[destination];
-    entry.card.classList.add('feed-destination');
-    scrollFeedCard(entry, stageChanged ? 'instant' : behavior);
-  }
-  feedCards.forEach(({card}, index) => {
-    if (index !== destination) card.classList.remove('feed-destination');
-  });
   feedStep = data.step;
 }
+
+// Keep the active full-width round aligned after viewport changes (rotation,
+// browser resizing). This never changes the server-selected match.
+let feedWidth = 0;
+const feedResize = new ResizeObserver(() => {
+  const width = matchFeed.clientWidth;
+  if (!width || width === feedWidth) return;
+  feedWidth = width;
+  if (!run || run.finished || byId('round').hidden) return;
+  const active = feedCards[run.step];
+  if (!active) return;
+  const left = matchFeed.scrollLeft + active.stage.column.getBoundingClientRect().left
+    - matchFeed.getBoundingClientRect().left;
+  matchFeed.scrollTo({left: Math.max(0, left), behavior: 'instant'});
+  scrollFeedCard(active, 'instant');
+});
+feedResize.observe(matchFeed);
 
 function showRound(data) {
   if (!data || !Array.isArray(data.matches) || data.matches.length !== data.maximum) throw new Error('Invalid run');

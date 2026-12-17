@@ -83,13 +83,13 @@
   flex: 1 1 0;
   min-height: 0;
   min-width: 0;
-  overflow-x: auto;
+  overflow-x: hidden;
   overflow-y: hidden;
   overscroll-behavior: contain;
   overflow-anchor: none;
   scrollbar-width: thin;
 }
-.feed-column, .feed-tail { flex: 0 0 calc((100% - 8px) / 2); min-width: 0; }
+.feed-column { flex: 0 0 100%; min-width: 0; }
 .feed-column { display: flex; flex-direction: column; min-height: 0; gap: 6px; }
 .feed-column-list {
   flex: 1 1 0;
@@ -118,11 +118,10 @@
 .feed-column[data-state='current'] .feed-stage { background: var(--purple); color: var(--ink); }
 .feed-match { display: grid; gap: 5px; padding: 6px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; background: #eeece7; }
 .feed-match[data-state='current'] { background: white; border-color: #732fa2; box-shadow: 0 0 0 1px #732fa2; }
-.feed-match.feed-destination:not([data-state='current']) { border-color: #aaa1b0; }
 .feed-match-label { font-size: .67rem; color: var(--muted); text-align: center; }
 .feed-teams { display: grid; gap: 4px; }
-.playoff .feed-team { min-height: 34px; border-radius: 6px; font-size: clamp(.72rem, 3vw, .88rem); font-weight: 650; line-height: 1.2; padding: 6px 4px; overflow-wrap: anywhere; }
-.feed-match[data-state='current'] .feed-team { background: var(--lime); min-height: 40px; }
+.playoff .feed-team { min-height: 40px; border-radius: 8px; font-size: .95rem; font-weight: 650; line-height: 1.2; padding: 7px 10px; overflow-wrap: anywhere; }
+.feed-match[data-state='current'] .feed-team { background: var(--lime); }
 .feed-match[data-state='current'] .feed-team[aria-disabled='true'] { cursor: wait; }
 .feed-match:not([data-state='current']) .feed-team { background: #e4e1dc; color: #59535e; cursor: default; opacity: 1; }
 .feed-match[data-state='played'] .feed-team.picked,
