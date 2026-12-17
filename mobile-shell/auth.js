@@ -98,6 +98,7 @@ async function readOnlyShellFetch(input, init = {}) {
     '/rest/v1/rpc/bpo_my_progress', '/rest/v1/rpc/bpo_get_leaderboard',
     '/rest/v1/rpc/hpo_my_progress', '/rest/v1/rpc/hpo_get_leaderboard',
     '/rest/v1/rpc/fpo_my_progress', '/rest/v1/rpc/fpo_get_leaderboard',
+    '/rest/v1/rpc/stadiums_my_progress', '/rest/v1/rpc/stadiums_get_leaderboard',
     '/rest/v1/rpc/countries_my_progress', '/rest/v1/rpc/countries_get_leaderboard',
     '/rest/v1/rpc/capitals_my_progress', '/rest/v1/rpc/capitals_get_leaderboard',
     '/rest/v1/rpc/get_leaderboard', '/rest/v1/rpc/get_flag_leaderboard',

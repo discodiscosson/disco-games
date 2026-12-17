@@ -1,0 +1,22 @@
+.stadium-game .game-header { justify-content: flex-start; }
+.stadium-game #open-filters { margin-inline-start: auto; }
+.stadium-game .capitals-card { background: #eaf5bb; border: 1px solid #d5e59d; border-radius: 20px; padding: 14px; }
+.stadium-note { font-size: .75rem; color: var(--muted); min-height: 1em; }
+#leagues label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
+#leagues input { accent-color: #537100; }
+.stadium-game #keyboard .disco-answer[data-result="shared"] {
+  background: #fff1ad;
+  border-color: #b28a00;
+}
+.stadium-game #keyboard .disco-answer[data-result="shared"] .disco-verdict {
+  color: #574200;
+  flex: 0 1 auto;
+  max-width: 62%;
+  text-align: right;
+  font-size: .75rem;
+  line-height: 1.05;
+  white-space: normal;
+}
+@media (max-height: 625px) {
+  .stadium-game { --key-height: 34px; --keyboard-gap: 4px; }
+}

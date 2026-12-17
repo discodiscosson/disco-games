@@ -42,7 +42,7 @@ async function loadPublicPlayer() {
       'football-play-offs': 'Perfect play-offs', 'hockey-play-offs': 'Perfect play-offs', 'basketball-play-offs': 'Perfect play-offs',
       career: 'Players identified', flag: 'Flags identified', airport: 'Airports identified', capitals: 'Countries identified',
       war: 'Wars identified', mumla: 'Words solved', 'mumla-eng': 'Words solved', elections: 'Elections identified',
-      f1: 'Tracks identified', countries: 'Countries identified', 'us-states': 'States identified',
+      f1: 'Tracks identified', 'football-stadiums': 'Clubs found', countries: 'Countries identified', 'us-states': 'States identified',
       'nhl-team-colors': 'Teams identified', 'nba-team-colors': 'Teams identified',
       'nfl-team-colors': 'Teams identified', 'mlb-team-colors': 'Teams identified',
       elements: 'Elements identified', 'mlb-ballparks': 'Ballparks identified', movie: 'Movies found', artist: 'Artists found', 'football-kits': 'Clubs found'
