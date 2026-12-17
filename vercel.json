@@ -3,7 +3,8 @@
     "deploymentEnabled": {
       "football-play-offs": false,
       "shared-hockey-playoffs": false,
-      "add-basketball-playoffs": false
+      "add-basketball-playoffs": false,
+      "playoffs-design-v2": false
     }
   },
   "cleanUrls": true,
