@@ -11,20 +11,21 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <script type="module" src="/play/flag-quiz/game.js?v=leaderboards1"></script>
+  <script type="module" src="/play/flag-quiz/game.js?v=gameframe1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
+  <link rel="stylesheet" href="/play/shared/game-frame.css?v=1">
 </head>
 <body>
-  <main class="game">
+  <main class="game flag-game">
     <header class="game-header">
       <a class="button back" href="/#games" aria-label="Back to Disco Games">
         <span class="back-chevron" aria-hidden="true"></span>
         Games
-      </a><a class="button game-leaderboard" href="/#rankings/flag">Leaderboard</a>
+      </a>
       <button class="button" id="reward" type="button" hidden>Use free flag</button>
       <span class="mode-label" id="mode-label"></span>
       <button class="button" id="open-filters" type="button" aria-haspopup="dialog">Filters</button>
-    </header>
+    <a class="button game-leaderboard" href="/#rankings/flag">Leaderboard</a></header>
     <div class="game-title">
       <h1>Flag Quiz</h1>
     </div>

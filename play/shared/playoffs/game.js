@@ -33,7 +33,7 @@ function view(id) {
   byId('back-tournaments').hidden = !(seasonMenu || id === 'results');
   byId('back-games').hidden = seasonMenu || id === 'round';
   byId('back-seasons').hidden = id !== 'round';
-  document.querySelector('.game-title').hidden = id !== 'gate';
+
 }
 
 function optionsButton(label, action) {
@@ -79,6 +79,7 @@ function year(edition) {
 function showMenu(tournament) {
   selected = tournament;
   const editions = catalog.editions;
+  byId('metrics').textContent = `${catalog.perfect} / ${editions.length} perfect editions completed`;
   const items = tournament ? editions.filter(e => e.tournament === tournament) : editions;
   const intro = byId('menu-intro');
   const options = byId('menu-options');
@@ -88,13 +89,11 @@ function showMenu(tournament) {
   if (!tournament) {
     const hero = element('section');
     hero.className = 'playoff-hero';
-    const title = element('h1', sport.title);
+    const title = element('h2', 'Build your bracket');
     const art = sticker(sport.id);
     const header = element('div');
     header.className = 'hero-heading';
-    const eyebrow = element('p', 'Build your bracket');
-    eyebrow.className = 'eyebrow';
-    header.append(eyebrow, title);
+    header.append(title);
     const total = element('div');
     total.className = 'hero-summary';
     total.append(element('strong', `${catalog.perfect} / ${editions.length}`),
@@ -353,6 +352,10 @@ function showRound(data) {
   if (run.finished) {
     byId('results-title').textContent = `${run.title} · ${run.season}`;
     const perfect = run.points === run.maximum;
+    if (catalog) {
+      const newlyPerfect = run.saved_best === run.maximum && run.old_best !== run.maximum ? 1 : 0;
+      byId('metrics').textContent = `${Math.min(catalog.editions.length, catalog.perfect + newlyPerfect)} / ${catalog.editions.length} perfect editions completed`;
+    }
     byId('result-hero').classList.toggle('perfect-result', perfect);
     byId('result-art').replaceChildren(sticker(perfect ? 'trophy' : sport.id));
     byId('result-trophy').textContent = perfect ? 'Perfect play-off' : 'Tournament complete';

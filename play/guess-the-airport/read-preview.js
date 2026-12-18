@@ -52,7 +52,7 @@ export async function startReadPreview() {
 
   function renderProgress() {
     byId('metrics').textContent = progress
-      ? `${progress.completed.size} ${progress.completed.size === 1 ? 'airport' : 'airports'} found`
+      ? `${progress.completed.size} / ${catalog.length} airports found`
       : progressText;
     byId('progress-details').textContent = progress
       ? `${progress.completed.size} / ${catalog.length} airports`

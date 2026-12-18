@@ -10,6 +10,7 @@ const priority = { miss: 1, near: 2, hit: 3 };
 let play;
 let guess = '';
 let busy = false;
+let dayLabel = '';
 
 function el(tag, value) {
   const node = document.createElement(tag);
@@ -25,12 +26,13 @@ const tiles = Array.from({ length: 30 }, () => {
 });
 const keys = new Map();
 
-for (const row of [[...'QWERTYUIOP'], [...'ASDFGHJKL'], ['Enter', ...'ZXCVBNM', 'Backspace']]) {
+for (const row of [[...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM', 'Backspace'], ['Enter']]) {
   const line = el('div');
   line.className = 'disco-key-row';
   for (const key of row) {
     const button = el('button', key === 'Backspace' ? '⌫' : key === 'Enter' ? 'ENTER' : key);
     button.type = 'button';
+    button.dataset.key = key;
     if (key === 'Enter') button.className = 'disco-enter';
     if (key === 'Backspace') button.setAttribute('aria-label','Delete');
     button.addEventListener('click', event => {
@@ -44,6 +46,8 @@ for (const row of [[...'QWERTYUIOP'], [...'ASDFGHJKL'], ['Enter', ...'ZXCVBNM', 
 }
 
 function render() {
+  byId('round-description').textContent = `${play.won ? 1 : 0} / 1 words found`;
+  byId('round-description').title = dayLabel;
   const colors = new Map();
   for (let i=0; i<30; i++) {
     const row = Math.floor(i/5);
@@ -241,7 +245,7 @@ try {
   } else {
   const puzzle = await api.puzzle();
   play = await api.myPlay();
-  byId('round-description').textContent = puzzle.label;
+  dayLabel = puzzle.label;
   feedback.textContent = play.done ? finishedMessage(play) : 'Five letters · Six tries';
   render();
   }
