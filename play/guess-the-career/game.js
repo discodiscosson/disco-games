@@ -67,7 +67,7 @@ function renderProgress() {
   const count = `${completed.size} players found`;
   byId('metrics').textContent = real && (readOnly || !progress)
     ? progress ? count : progressError ? 'Could not verify your session' : 'Open Profile to see progress'
-    : `Streak ${streak} · ${count}`;
+    : count;
 }
 
 function stopInput() {
