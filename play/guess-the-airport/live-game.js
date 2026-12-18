@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=2';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { normaliseAnswer } from '../shared/suggestions.js';

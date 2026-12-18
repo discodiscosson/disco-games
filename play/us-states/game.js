@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
 
 import { createStateApi } from './live-api.js?v=1';
 import { guestChallenge } from '../flag-quiz/turnstile.js';

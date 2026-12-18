@@ -38,9 +38,9 @@ for (const [, id, dir] of catalog) {
       throw Error('Missing shared quiz question card: ' + path);
     }
   }
-  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=3') ||
+  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=4') ||
       !page.includes('id="quiz-show-answers"') ||
-      !page.includes('aria-label="Settings"'))) throw Error('Missing quiz settings: ' + path);
+      !page.includes('aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
 }
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
@@ -114,7 +114,7 @@ for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airpor
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
     throw Error('Missing collapsed filter section: '+dir);
   }
-  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v=2')) throw Error('Stale settings module: '+dir);
+  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v=3')) throw Error('Stale settings module: '+dir);
 }
 console.log('Verified collapsed filter panels.');
 
@@ -124,3 +124,37 @@ if (!airportSettings || /progress-details|airport-leaderboard|airport-rank-/.tes
 for (const name of ['game.js','live-game.js','read-preview.js']) {
   if (/progress-details|airport-rank-|airport-leaderboard|renderLeaderboard/.test(read('play/guess-the-airport/'+name))) throw Error('Stale Airport settings handler: '+name);
 }
+
+// Exercise the shared settings transaction with fake controls and dialog events.
+for (const withFilters of [false,true]) {
+  const handlers = new Map();
+  const control = () => ({checked:false, value:'', indeterminate:false, addEventListener(type,fn){handlers.set(this, {...handlers.get(this),[type]:fn});}});
+  const emit = (target,type,event={}) => handlers.get(target)?.[type]?.(event);
+  const toggle=control(), trigger=control(), apply=control(), cancel=control(), choice=control(), disclosure=control();
+  const dialog=control(), doc=control(), note={textContent:'All clubs'};
+  const store=new Map();
+  trigger.contains=target=>target===trigger;
+  dialog.querySelectorAll=()=>withFilters?[choice]:[];
+  dialog.open=false; dialog.showModal=()=>{dialog.open=true;};
+  dialog.close=()=>{dialog.open=false;emit(dialog,'close');};
+  const ids={'quiz-show-answers':toggle,'cancel-settings':cancel,'quiz-filter-disclosure':disclosure,'filter-note':note};
+  Object.assign(ids,withFilters?{filters:dialog,'open-filters':trigger,'apply-filters':apply}:{'quiz-settings':dialog,'open-settings':trigger,'close-settings':apply});
+  doc.getElementById=id=>ids[id]||null;doc.readyState='complete';
+  const pref=new Function('location','localStorage','document',moduleText+'\nreturn {wrongAnswer};')({pathname:'/play/test'},{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},doc);
+  function open(){dialog.showModal();emit(doc,'click',{target:trigger});}
+  const event={preventDefault(){},stopImmediatePropagation(){}};
+  open();toggle.checked=true;choice.checked=true;note.textContent='One club';
+  if(pref.wrongAnswer(wrong)!=='' || store.size) throw Error('Settings changed before Apply');
+  emit(cancel,'click');
+  if(dialog.open||toggle.checked||(withFilters&&(choice.checked||note.textContent!=='All clubs'))||store.size) throw Error('Cancel did not restore settings');
+  open();toggle.checked=true;emit(apply,'click',event);
+  if(pref.wrongAnswer(wrong)!=='Example'||store.get('disco.quiz.showAnswers.test')!=='true') throw Error('Apply did not save settings');
+  open();toggle.checked=false;emit(dialog,'cancel',event);
+  if(!toggle.checked||pref.wrongAnswer(wrong)!=='Example') throw Error('Escape did not restore settings');
+  if(withFilters){
+    open();choice.checked=true;let stopped=false;emit(apply,'click',{stopImmediatePropagation(){stopped=true;}});
+    if(stopped||!choice.checked)throw Error('Changed filters must reach original Apply handler');
+    dialog.close();
+  }
+}
+console.log('Verified transactional settings Apply, Cancel and Escape.');

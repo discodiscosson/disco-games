@@ -9,11 +9,11 @@
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/capitals/game.css?v=dropdown1">
-  <script type="module" src="/play/capitals/game.js?v=feedback2"></script>
+  <script type="module" src="/play/capitals/game.js?v=cancelsettings1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=2">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=1">
-  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=3">
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=4">
 </head>
 <body>
   <main class="game capitals-game">
@@ -47,6 +47,6 @@
     <div class="filter-content" id="guest-turnstile-widget"></div>
     <footer class="filter-actions"><button class="button" id="cancel" type="button">Cancel</button></footer>
   </dialog>
-<dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title"><header><h2 id="quiz-settings-title">Settings</h2></header><div class="quiz-settings-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label></div><footer><button type="button" class="button primary" id="close-settings">Apply</button></footer></dialog>
+<dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title"><header><h2 id="quiz-settings-title">Settings</h2></header><div class="quiz-settings-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label></div><footer><button class="button" id="cancel-settings" type="button">Cancel</button><button type="button" class="button primary" id="close-settings">Apply</button></footer></dialog>
 </body>
 </html>

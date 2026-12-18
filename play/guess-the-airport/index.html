@@ -13,11 +13,11 @@
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/guess-the-career/game.css?layout=career-flow">
   <link rel="stylesheet" href="/play/guess-the-airport/game.css?layout=airport-release-v5">
-  <script type="module" src="/play/guess-the-airport/game.js?v=cleansettings1"></script>
+  <script type="module" src="/play/guess-the-airport/game.js?v=cancelsettings1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=2">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=1">
-  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=3">
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=4">
 </head>
 <body>
   <main class="game career-game airport-game">
@@ -69,7 +69,7 @@
     <div class="filter-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label><details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary><div class="quiz-filter-body">
       <fieldset class="filter-group" id="continents"><legend>Continents</legend></fieldset></div></details>
     </div>
-    <footer class="filter-actions">
+    <footer class="filter-actions"><button class="button" id="cancel-settings" type="button">Cancel</button>
       <button class="button" id="reset-filters" type="button">Show all</button>
       <button class="button primary" id="apply-filters" type="button">Apply</button>
     </footer>

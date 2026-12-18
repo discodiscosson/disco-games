@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
 import { createTrackApi } from './live-api.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 const api=createTrackApi(), $=id=>document.getElementById(id);
