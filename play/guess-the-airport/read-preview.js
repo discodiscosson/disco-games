@@ -54,9 +54,6 @@ export async function startReadPreview() {
     byId('metrics').textContent = progress
       ? `${progress.completed.size} / ${catalog.length} airports found`
       : progressText;
-    byId('progress-details').textContent = progress
-      ? `${progress.completed.size} / ${catalog.length} airports`
-      : progressText;
     for (const [code, { count }] of inputs) {
       const group = catalog.filter(airport => airport.continent === code);
       count.textContent = progress ? `${group.filter(airport => progress.completed.has(airport.id)).length}/${group.length}`

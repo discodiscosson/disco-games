@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/guess-the-career/game.css?layout=career-flow">
   <link rel="stylesheet" href="/play/guess-the-airport/game.css?layout=airport-release-v5">
-  <script type="module" src="/play/guess-the-airport/game.js?v=settingsfold1"></script>
+  <script type="module" src="/play/guess-the-airport/game.js?v=cleansettings1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=2">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=1">
@@ -68,20 +68,6 @@
     <header class="filter-header"><h2 id="filters-title">Settings</h2></header>
     <div class="filter-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label><details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary><div class="quiz-filter-body">
       <fieldset class="filter-group" id="continents"><legend>Continents</legend></fieldset></div></details>
-      <section class="career-rewards" aria-labelledby="progress-title">
-        <h3 id="progress-title">Progress</h3>
-        <p id="progress-details"></p>
-      </section>
-      <section id="airport-leaderboard" hidden aria-labelledby="airport-rank-heading">
-        <h3 id="airport-rank-heading">Leaderboard</h3>
-        <label for="airport-rank-region">Region</label>
-        <select id="airport-rank-region"><option value="">Worldwide</option></select>
-        <p id="airport-rank-message" role="status"></p>
-        <table id="airport-rank-list" aria-label="Airport leaderboard" hidden>
-          <thead><tr><th scope="col">Rank</th><th scope="col">Player</th><th scope="col">Country</th><th scope="col">Score</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </section>
     </div>
     <footer class="filter-actions">
       <button class="button" id="reset-filters" type="button">Show all</button>
