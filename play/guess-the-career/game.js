@@ -1,3 +1,4 @@
+import { revealedAnswer } from '../shared/quiz-settings.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
@@ -159,7 +160,7 @@ function finishRound(status, message, retry = false, correctName = '') {
   }
   answerField.dataset.result = status;
   resultText.textContent = message;
-  if (status === 'wrong' && typeof correctName === 'string' && correctName.trim()) {
+  if (revealedAnswer(status, correctName)) {
     keyboard.setAnswer(correctName.trim());
     resultText.textContent = 'Correct answer';
     resultText.setAttribute('aria-label', 'Incorrect. Correct answer: ' + correctName.trim());

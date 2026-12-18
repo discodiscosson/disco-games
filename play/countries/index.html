@@ -11,17 +11,18 @@
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/countries/game.css?v=dropdown1">
-  <script type="module" src="/play/countries/game.js?v=alwaysdigits1"></script>
+  <script type="module" src="/play/countries/game.js?v=quizsettings1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=2">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=1">
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=1">
 </head>
 <body>
   <main class="game countries">
     <header class="game-header">
       <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
-      <button class="button" id="open-filters" aria-haspopup="dialog" type="button" disabled>Filters</button>
-    <a class="button game-leaderboard" href="/#rankings/countries">Leaderboard</a></header>
+      
+    <a class="button game-leaderboard" href="/#rankings/countries">Leaderboard</a><button class="button quiz-settings-button" id="open-filters" aria-haspopup="dialog" type="button" disabled aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.5-2 .9-2.2-1.3-2.4 4.1 2.1 1.7v2.2l-2.1 1.7 2.4 4.1 2.2-1.3 2 .9.6 2.5h5l.6-2.5 2-.9 2.2 1.3 2.4-4.1-2.1-1.7v-2.2l2.1-1.7-2.4-4.1-2.2 1.3-2-.9-.6-2.5z"/></svg></button></header>
     <div class="game-title"><h1>Countries</h1></div>
     <p class="metrics" id="metrics"></p>
     <section class="country-round quiz-card" aria-labelledby="question">
@@ -48,8 +49,8 @@
     <footer><a href="/credits#countries">Map credits</a></footer>
   </main>
   <dialog id="filters" aria-labelledby="filters-title">
-    <header class="filter-header"><h2 id="filters-title">Continents</h2></header>
-    <div class="filter-content"><fieldset id="continents" class="filter-group"><legend>Choose a region</legend></fieldset></div>
+    <header class="filter-header"><h2 id="filters-title">Settings</h2></header>
+    <div class="filter-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label><h3 class="quiz-filter-heading">Filters</h3><fieldset id="continents" class="filter-group"><legend>Choose a region</legend></fieldset></div>
     <footer class="filter-actions">
       <button class="button" id="reset-filters" type="button">Show all</button>
       <button class="button primary" id="apply-filters" type="button">Apply</button>

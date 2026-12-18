@@ -1,3 +1,4 @@
+import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { normaliseAnswer } from '../shared/suggestions.js';
@@ -184,7 +185,11 @@ export async function startLiveGame() {
           streak = 0;
           pool.retry(current);
           if (response.status === 'timeout') showGate('Round unavailable. Retry to reload saved progress.', { canRetry: true });
-          else if (response.status === 'wrong') feedback('wrong', 'Incorrect');
+          else if (response.status === 'wrong') {
+            const reveal = typeof guess === 'string' && guess.trim() ? wrongAnswer(response) : '';
+            if (reveal) keyboard.setAnswer(reveal);
+            feedback('wrong', reveal ? 'Correct answer' : 'Incorrect', reveal ? 1400 : 500);
+          }
           else feedback('wrong', 'Wait a moment', 3000);
           break;
         default:

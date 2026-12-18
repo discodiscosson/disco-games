@@ -13,9 +13,13 @@ for (const [, id, dir] of catalog) {
   const page = read(path);
   const header = page.match(/<(header|nav)\b[^>]*class="(?:game-header|top)"[^>]*>[\s\S]*?<\/\1>/)?.[0];
   const link = header?.match(/<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>/g);
+  const quiz = id !== 'mumla-eng' && !/play-offs$/.test(dir);
+  const lastControl = quiz
+    ? /<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/
+    : /<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>\s*<\/(header|nav)>$/;
   if (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
-      !header.match(/<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>\s*<\/(header|nav)>$/)) {
-    throw Error('Leaderboard must be last in the game header: ' + path);
+      !lastControl.test(header)) {
+    throw Error('Unexpected game header control order: ' + path);
   }
   if (!header.includes('/#games') || !page.includes('/play/shared/game-frame.css?v=' + (/play-offs$/.test(dir) ? '1' : '2')) ||
       !page.match(/class="metrics"/)) throw Error('Missing standard game frame: ' + path);
@@ -34,6 +38,9 @@ for (const [, id, dir] of catalog) {
       throw Error('Missing shared quiz question card: ' + path);
     }
   }
+  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=1') ||
+      !page.includes('id="quiz-show-answers"') ||
+      !page.includes('aria-label="Settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
 }
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
@@ -66,3 +73,17 @@ for (const script of scripts) {
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
 if (keyboardSyntax.status !== 0) throw Error(keyboardSyntax.stderr);
 console.log('Verified permanent digit row for shared and custom keyboards.');
+
+const settingsSource = read('play/shared/quiz-settings.js');
+const fakeDocument = {readyState:'complete',getElementById:()=>null};
+const store = new Map();
+const storage = {getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)};
+const moduleText = settingsSource.replaceAll('export function ', 'function ');
+const settingsFor = pathname => new Function('location','localStorage','document', moduleText+'\nreturn {wrongAnswer};')({pathname},storage,fakeDocument);
+const wrong = {status:'wrong',answer:'Example'};
+if(settingsFor('/play/capitals').wrongAnswer(wrong)!=='') throw Error('Answers must be hidden by default');
+store.set('disco.quiz.showAnswers.capitals','true');
+if(settingsFor('/play/capitals').wrongAnswer(wrong)!=='Example' ||
+   settingsFor('/play/countries').wrongAnswer(wrong)!=='' ||
+   settingsFor('/play/capitals').wrongAnswer({status:'skip',answer:'Example'})!=='') throw Error('Incorrect reveal preference or skip behavior');
+console.log('Verified per-game answer preference and skip protection.');

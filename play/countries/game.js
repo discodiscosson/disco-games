@@ -1,3 +1,4 @@
+import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
@@ -112,11 +113,13 @@ function submit(value) {
     const data = await api.rpc('countries_submit_guess', { p_round_id: id, p_guess: value });
     if (!['correct', 'wrong', 'skip'].includes(data?.status)) throw Error('Invalid result');
     updateProgress(data);
+    const reveal = value?.trim() ? wrongAnswer(data) : '';
     if (data.status !== 'skip') {
       answer.dataset.result = data.status;
-      verdict.textContent = data.status === 'correct' ? 'Correct' : 'Incorrect';
+      if (reveal) keyboard.setAnswer(reveal);
+      verdict.textContent = reveal ? 'Correct answer' : data.status === 'correct' ? 'Correct' : 'Incorrect';
     }
-    await start(data.status === 'skip' ? 0 : 500);
+    await start(data.status === 'skip' ? 0 : reveal ? 1400 : 500);
   });
 }
 
@@ -160,7 +163,7 @@ byId('open-filters').onclick = () => {
   filters.showModal();
 };
 byId('apply-filters').onclick = () => {
-  const selected = filters.querySelector('input:checked')?.value;
+  const selected = byId('continents').querySelector('input:checked')?.value;
   filters.close();
   if (selected) applyContinent(selected);
 };

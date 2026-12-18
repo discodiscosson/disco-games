@@ -1,3 +1,4 @@
+import { revealedAnswer } from '../shared/quiz-settings.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
@@ -13,7 +14,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=alwaysdigits1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=quizsettings1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
@@ -155,7 +156,7 @@ function startSimulation() {
   function queueNext() {
     if (!resultPending || filters.open) return;
     clearTimeout(advance);
-    advance = setTimeout(startNext, 500);
+    advance = setTimeout(startNext, result.textContent === 'Correct answer' ? 1400 : 500);
   }
 
   function finish(status, label, retry = false) {
@@ -165,7 +166,9 @@ function startSimulation() {
       pool.retry(current);
     }
     field.dataset.result = status;
-    result.textContent = label;
+    const reveal = revealedAnswer(status, current?.name);
+    if (reveal) keyboard.setAnswer(reveal);
+    result.textContent = reveal ? 'Correct answer' : label;
     renderProgress();
     resultPending = true;
     queueNext();
