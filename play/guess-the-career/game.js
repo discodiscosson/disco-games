@@ -35,6 +35,7 @@ let pool;
 let current;
 let active = false;
 let stagedResult = false;
+let resultDelay = 500;
 let advanceTimer;
 let revision = 0;
 let streak = 0;
@@ -74,9 +75,11 @@ function stopInput() {
   keyboard.setEnabled(false);
   clearTimeout(advanceTimer);
   stagedResult = false;
+  resultDelay = 500;
 }
 
 function renderCareer(player) {
+  byId('question').textContent = 'Which player is this?';
   byId('career-table').hidden = !player;
   byId('empty-careers').hidden = Boolean(player);
   let apps = 0;
@@ -145,10 +148,10 @@ async function startNext() {
 function queueNext() {
   if (!stagedResult || filters.open) return;
   clearTimeout(advanceTimer);
-  advanceTimer = setTimeout(startNext, 500);
+  advanceTimer = setTimeout(startNext, resultDelay);
 }
 
-function finishRound(status, message, retry = false) {
+function finishRound(status, message, retry = false, correctName = '') {
   stopInput();
   if (retry) {
     streak = 0;
@@ -156,19 +159,23 @@ function finishRound(status, message, retry = false) {
   }
   answerField.dataset.result = status;
   resultText.textContent = message;
+  if (status === 'wrong' && typeof correctName === 'string' && correctName.trim()) {
+    byId('question').textContent = 'Correct answer: ' + correctName.trim();
+    resultDelay = 2200;
+  }
   renderProgress();
   stagedResult = true;
   queueNext();
 }
 
 function submit(guess) {
-  if (readOnly || !active) return;
+  if (readOnly || !active || typeof guess !== 'string' || !guess.trim()) return;
   if (live) { void submitLive(guess); return; }
   if (normaliseAnswer(guess) === normaliseAnswer(current.name)) {
     completed.add(current.id);
     streak++;
     finishRound('correct', 'Correct');
-  } else finishRound('wrong', 'Incorrect', true);
+  } else finishRound('wrong', 'Incorrect', true, current.name);
 }
 
 function recoverRound() {
@@ -198,7 +205,7 @@ async function submitLive(guess) {
         finishRound('correct', result.status === 'already_completed' ? 'Already found' : 'Correct');
         break;
       case 'wrong':
-        finishRound('wrong', 'Incorrect', true);
+        finishRound('wrong', 'Incorrect', true, result.correct_name ?? result.display_name);
         break;
       case 'timeout':
       case 'no_active_round':
@@ -226,6 +233,7 @@ function checkSession() {
     keyboard.reset();
     answerField.removeAttribute('data-result');
     resultText.textContent = '';
+    byId('question').textContent = 'Which player is this?';
     byId('open-filters').disabled = false;
   }
   progress = null;
