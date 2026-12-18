@@ -163,7 +163,7 @@ function finishRound(status, message, retry = false, correctName = '') {
     keyboard.setAnswer(correctName.trim());
     resultText.textContent = 'Correct answer';
     resultText.setAttribute('aria-label', 'Incorrect. Correct answer: ' + correctName.trim());
-    resultDelay = 2200;
+    resultDelay = 1400;
   }
   renderProgress();
   stagedResult = true;
