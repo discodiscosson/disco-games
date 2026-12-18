@@ -3,7 +3,12 @@
   --career-height: clamp(150px, calc(100dvh - var(--career-chrome)), 350px);
 }
 .career-game .game-title h1 { font-size: clamp(1.65rem, 7.6vw, 2.45rem); }
-.career-game .mode-label { background: var(--lime); }
+.career-game .game-header .career-leaderboard {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
 .career-game #timer::-webkit-progress-value { background: #6a8300; }
 .career-game #timer::-moz-progress-bar { background: #6a8300; }
 
