@@ -2,7 +2,7 @@ import { createDiscoKeyboard } from '../shared/keyboard.js?layout=career-flow';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
-import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=deck1';
+import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=simplefilters1';
 
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
@@ -22,7 +22,6 @@ let progressError = false;
 const byId = id => document.getElementById(id);
 const filters = byId('filters');
 const groups = byId('filter-groups');
-const easyMode = byId('easy-mode');
 const stage = byId('career-stage');
 const more = byId('career-more');
 const rows = byId('career-rows');
@@ -39,10 +38,6 @@ let stagedResult = false;
 let advanceTimer;
 let revision = 0;
 let streak = 0;
-let bestStreak = 0;
-let freePlayers = 1;
-let rewardDays = 4;
-let playedToday = false;
 
 const keyboardRoot = byId('answer-keyboard');
 const keyboard = createDiscoKeyboard(keyboardRoot, {
@@ -68,16 +63,10 @@ resultText.setAttribute('role', 'status');
 answerField.append(resultText);
 
 function renderProgress() {
-  const days = rewardDays % 5 || (rewardDays ? 5 : 0);
   const count = `${completed.size} players found`;
   byId('metrics').textContent = real && (readOnly || !progress)
     ? progress ? count : progressError ? 'Could not verify your session' : 'Open Profile to see progress'
     : `Streak ${streak} · ${count}`;
-  byId('progress-details').textContent = real && !progress
-    ? `${players.length} players in the catalog`
-    : `${completed.size} / ${players.length} players · Best streak ${bestStreak}`;
-  byId('reward-details').textContent = real && !progress ? ''
-    : `${days}/5 reward days · ${freePlayers} free ${freePlayers === 1 ? 'player' : 'players'}`;
 }
 
 function stopInput() {
@@ -175,15 +164,9 @@ function finishRound(status, message, retry = false) {
 function submit(guess) {
   if (readOnly || !active) return;
   if (live) { void submitLive(guess); return; }
-  if (!playedToday) {
-    rewardDays = 5;
-    freePlayers = Math.min(3, freePlayers + 1);
-    playedToday = true;
-  }
   if (normaliseAnswer(guess) === normaliseAnswer(current.name)) {
     completed.add(current.id);
     streak++;
-    bestStreak = Math.max(bestStreak, streak);
     finishRound('correct', 'Correct');
   } else finishRound('wrong', 'Incorrect', true);
 }
@@ -202,12 +185,8 @@ async function submitLive(guess) {
     const result = await progress.submit(target.id, guess);
     if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
     if (Number.isInteger(result.streak)) streak = result.streak;
-    if (Number.isInteger(result.longest_streak)) bestStreak = result.longest_streak;
-    if (Number.isInteger(result.play_days)) rewardDays = result.play_days;
-    if (Number.isInteger(result.free_players)) freePlayers = result.free_players;
     switch (result.status) {
       case 'correct':
-      case 'revealed':
       case 'already_completed':
         if (result.status === 'correct') {
           answerField.dataset.result = 'correct';
@@ -216,8 +195,7 @@ async function submitLive(guess) {
         if (!(await progress.verify(target.id))) throw new Error('Progress not confirmed');
         if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
         completed.add(target.id);
-        if (result.status === 'revealed') keyboard.setAnswer(result.display_name ?? '');
-        finishRound('correct', result.status === 'revealed' ? 'Free player' : result.status === 'already_completed' ? 'Already found' : 'Correct');
+        finishRound('correct', result.status === 'already_completed' ? 'Already found' : 'Correct');
         break;
       case 'wrong':
         finishRound('wrong', 'Incorrect', true);
@@ -252,7 +230,6 @@ function checkSession() {
   }
   progress = null;
   completed.clear();
-  freePlayers = rewardDays = bestStreak = 0;
   progressError = true;
   if (live) showEntry();
   if (filters.open) filters.close();
@@ -262,7 +239,7 @@ function checkSession() {
 function rebuildPool() {
   const clubs = [...groups.querySelectorAll('[data-club]:checked')].map(input => input.value);
   const eligible = players.filter(player => (readOnly || !completed.has(player.id)) &&
-    (easyMode.checked ? player.easy : clubs.length < 5 || clubs.includes(player.club)));
+    (clubs.length === 0 || clubs.includes(player.club)));
   pool = productionPlay && live && progress ? createServerRoundPool(eligible, {
     choose: (ids, previous) => progress.deck(ids, previous),
     isEligible: item => !completed.has(item.id)
@@ -293,9 +270,7 @@ function buildFilters() {
       input.type = 'checkbox';
       input.value = typeof club === 'string' ? club : club.id;
       input.dataset.club = '';
-      label.append(input, document.createTextNode((typeof club === 'string' ? club : club.name) + ' '));
-      const progress = document.createElement('small');
-      label.append(progress);
+      label.append(input, document.createTextNode(typeof club === 'string' ? club : club.name));
       fieldset.append(label);
     }
     groups.append(fieldset);
@@ -304,20 +279,13 @@ function buildFilters() {
 
 function updateFilters() {
   const count = groups.querySelectorAll('[data-club]:checked').length;
-  byId('filter-note').textContent = easyMode.checked ? 'Club filters are paused in Easy Mode.'
-    : count < 5 ? 'Select at least five clubs to filter the player pool.' : `${count} clubs selected`;
+  byId('filter-note').textContent = count === 0 ? 'All clubs' : `${count} ${count === 1 ? 'club' : 'clubs'} selected`;
   for (const fieldset of groups.children) {
-    fieldset.disabled = easyMode.checked;
     const clubs = [...fieldset.querySelectorAll('[data-club]')];
     const selected = clubs.filter(club => club.checked).length;
     const league = fieldset.querySelector('[data-league]');
     league.checked = selected === clubs.length;
     league.indeterminate = selected > 0 && selected < clubs.length;
-    for (const club of clubs) {
-      const team = players.filter(player => player.club === club.value);
-      const found = team.filter(player => completed.has(player.id)).length;
-      club.nextElementSibling.textContent = real && !progress ? String(team.length) : `${found}/${team.length}`;
-    }
   }
 }
 
@@ -329,15 +297,11 @@ groups.addEventListener('change', event => {
   }
   updateFilters();
 });
-easyMode.addEventListener('change', updateFilters);
 byId('open-filters').addEventListener('click', () => {
-  renderProgress();
   updateFilters();
-  byId('free-player').disabled = !active || freePlayers === 0;
   filters.showModal();
 });
 byId('reset-filters').addEventListener('click', () => {
-  easyMode.checked = false;
   for (const club of groups.querySelectorAll('[data-club]')) club.checked = false;
   updateFilters();
 });
@@ -346,15 +310,6 @@ byId('apply-filters').addEventListener('click', () => {
   rebuildPool();
 });
 filters.addEventListener('close', queueNext);
-byId('free-player').addEventListener('click', () => {
-  if (readOnly || !active || freePlayers === 0) return;
-  if (live) { filters.close(); void submitLive(); return; }
-  freePlayers--;
-  completed.add(current.id);
-  filters.close();
-  keyboard.setAnswer(current.name);
-  finishRound('correct', 'Free player');
-});
 
 stage.addEventListener('scroll', updateMoreIndicator, { passive: true });
 const tableResize = new ResizeObserver(updateMoreIndicator);
@@ -385,8 +340,6 @@ if (live) {
 
 async function openBackend() {
   byId('career-mode').textContent = readOnly ? 'Read only' : productionPlay ? 'Play' : 'Live Preview';
-  byId('free-player').hidden = readOnly;
-  byId('career-profile').hidden = false;
   if (productionPlay) {
     for (const link of document.querySelectorAll('a[href="/mobile-shell#profile"]')) link.href = '/#profile';
   }
@@ -398,7 +351,7 @@ async function openBackend() {
     names = allNames;
     players = catalog.map(player => ({
       id: player.id, club: String(player.club_id), clubName: player.club_name,
-      league: player.league_id, easy: player.is_easy,
+      league: player.league_id,
       rows: player.rows.map(([years, team, apps, goals]) => ({ years, team, apps, goals }))
     }));
     if (!players.length || !Array.isArray(names) || !names.every(name => typeof name === 'string')) throw new Error('Invalid catalog');
@@ -413,7 +366,6 @@ async function openBackend() {
     progress = await readProgress({ play: live });
     if (progress?.isCurrent()) {
       for (const id of progress.ids) completed.add(id);
-      ({ freePlayers, rewardDays, bestStreak } = progress);
     } else progress = null;
   } catch {
     progressError = true;
