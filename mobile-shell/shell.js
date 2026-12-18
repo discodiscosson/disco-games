@@ -108,7 +108,7 @@ function home() {
       <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
       <a class="inline-link" href="/terms">Terms</a>
       <a class="inline-link" href="/credits">Credits</a>
-      <a class="inline-link" href="mailto:info@disco.games">Contact</a></footer>`;
+      <a class="inline-link" href="#contact">Contact</a></footer>`;
 }
 
 function subcategoryNavigation(category, items, selected) {
@@ -153,13 +153,19 @@ function informationPage(route) {
     <div class="empty"><p>Disco Games is an independent collection of free trivia, sports and word games.
       Made for curious minds and a little friendly competition. Play right in your browser. No downloads, no ads, just games.</p>
       <p><a class="inline-link" href="#categories">Browse all games</a></p></div>`;
+  if (route === 'contact') return `${back}
+    <h1>Contact</h1>
+    <div class="empty">
+      <p>Questions, feedback or found a bug? We'd love to hear from you.</p>
+      <p><strong>Email:</strong> info@disco.games</p>
+    </div>`;
   return `${back}<h1>Frequently asked questions</h1>
     <div class="empty">
       <details><summary>Are the games free?</summary><p>Yes. Our games are free to play in your browser.</p></details>
       <details><summary>Do I need an account?</summary><p>You can play as a guest. An existing Google account lets you see saved progress and join the leaderboards.</p></details>
       <details><summary>Which devices and browsers work?</summary><p>Use a current browser on your phone, tablet or computer. There is nothing to install.</p></details>
       <details><summary>What happens to my data?</summary><p>See our <a class="inline-link" href="/privacy">Privacy policy</a> or open <a class="inline-link" href="#profile">Profile</a> for account management.</p></details>
-      <details><summary>How can I contact you?</summary><p><a class="inline-link" href="mailto:info@disco.games">info@disco.games</a></p></details>
+      <details><summary>How can I contact you?</summary><p><a class="inline-link" href="#contact">Contact Disco Games</a></p></details>
     </div>`;
 }
 
@@ -212,8 +218,8 @@ function render() {
     active = route;
     title = 'Profile';
     markup = profilePage(graphic);
-  } else if (route === 'about' || route === 'faq') {
-    title = route === 'about' ? 'About' : 'FAQ';
+  } else if (route === 'about' || route === 'faq' || route === 'contact') {
+    title = route === 'about' ? 'About' : route === 'contact' ? 'Contact' : 'FAQ';
     markup = informationPage(route);
   } else {
     markup = home();
