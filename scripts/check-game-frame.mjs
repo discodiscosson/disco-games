@@ -12,7 +12,7 @@ for (const [, id, dir] of catalog) {
     : 'play/' + dir + '/index.html';
   const page = read(path);
   const header = page.match(/<(header|nav)\b[^>]*class="(?:game-header|top)"[^>]*>[\s\S]*?<\/\1>/)?.[0];
-  const leaderboardLabel = id === 'va' ? 'Topplista' : 'Leaderboard';
+  const leaderboardLabel = 'Leaderboard';
   const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
   const link = header?.match(new RegExp(linkPattern, 'g'));
   const quiz = id !== 'mumla-eng' && !/play-offs$/.test(dir);
@@ -45,6 +45,8 @@ for (const [, id, dir] of catalog) {
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
 }
+// Swedish Mumla is exempt from the frame, but uses the same leaderboard label.
+if (!/<a\b[^>]*class="button game-leaderboard"[^>]*href="\/#rankings\/mumla">Leaderboard<\/a>/.test(read('play/mumla/index.html'))) throw Error('Swedish Mumla leaderboard label mismatch');
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
 const scripts = [
   'capitals/game.js','countries/game.js','elements/game.js','f1-tracks/game.js',
