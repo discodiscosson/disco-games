@@ -24,17 +24,19 @@ function profileActivityMarkup() {
   </section>`;
 }
 
-function paintProfileCalendar(panel, days = null, dates = profileDates()) {
+function paintProfileCalendar(panel, days = null, dates = profileDates(), knownFrom = null) {
   const grid = panel.querySelector('.profile-calendar-grid');
   const detail = panel.querySelector('[data-profile-day-detail]');
   const active = days ? new Set(days) : null;
-  panel.querySelector('[data-profile-days]').textContent = active ? `${active.size} of 28 days played` : 'Activity unavailable';
-  const fallback = active ? 'Dates use UTC.' : 'Complete point history is unavailable.';
+  const complete = active && knownFrom && knownFrom <= dates[0];
+  panel.querySelector('[data-profile-days]').textContent = complete ? `${active.size} of 28 days played`
+    : active?.size ? `${active.size} days confirmed` : 'Activity unavailable';
+  const fallback = complete ? 'Dates use UTC.' : 'Complete point history is unavailable.';
   detail.textContent = fallback;
   grid.replaceChildren(...dates.map(day => {
     const item = document.createElement('li');
     const button = document.createElement('button');
-    const state = !active ? 'unknown' : active.has(day) ? 'played' : 'idle';
+    const state = active?.has(day) ? 'played' : active && knownFrom && day >= knownFrom ? 'idle' : 'unknown';
     const label = profileCalendarDate.format(new Date(day + 'T00:00:00Z')) + ' · ' +
       ({ played: 'Played', idle: 'No play', unknown: 'Activity unavailable' })[state];
     button.type = 'button';
@@ -82,6 +84,8 @@ async function loadProfileActivity() {
     const dates = Array.from({ length: 28 }, (_, i) =>
       new Date(today - (27 - i) * 86400000).toISOString().slice(0, 10));
     if (!Array.isArray(data.active_dates) || !data.active_dates.every(day => dates.includes(day))) return;
-    paintProfileCalendar(panel, data.active_dates, dates);
+    const knownFrom = typeof data.known_from === 'string' && dates.includes(data.known_from)
+      ? data.known_from : null;
+    paintProfileCalendar(panel, data.active_dates, dates, knownFrom);
   } catch { /* Unavailable stays distinct from a verified zero. */ }
 }
