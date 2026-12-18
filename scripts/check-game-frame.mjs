@@ -117,3 +117,10 @@ for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airpor
   if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v=2')) throw Error('Stale settings module: '+dir);
 }
 console.log('Verified collapsed filter panels.');
+
+// Airport settings must not duplicate progress or the standalone leaderboard.
+const airportSettings = read('play/guess-the-airport/index.html').match(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+if (!airportSettings || /progress-details|airport-leaderboard|airport-rank-/.test(airportSettings)) throw Error('Unexpected extra Airport settings sections');
+for (const name of ['game.js','live-game.js','read-preview.js']) {
+  if (/progress-details|airport-rank-|airport-leaderboard|renderLeaderboard/.test(read('play/guess-the-airport/'+name))) throw Error('Stale Airport settings handler: '+name);
+}

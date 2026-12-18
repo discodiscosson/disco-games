@@ -33,8 +33,6 @@ export async function startLiveGame() {
   let advance;
   let nextImage;
   let pendingDelay;
-  const rankRegion = byId('airport-rank-region');
-  let rankRequest = 0;
   const keyboardRoot = byId('answer-keyboard');
   const keyboard = createDiscoKeyboard(keyboardRoot, {
     placeholder: 'Airport, city or code…',
@@ -74,7 +72,6 @@ export async function startLiveGame() {
 
   function renderProgress() {
     byId('metrics').textContent = `${completed.size} / ${catalog.airports.length} airports found`;
-    byId('progress-details').textContent = `${completed.size} / ${catalog.airports.length} airports`;
     for (const [code, { count }] of inputs) {
       const group = catalog.airports.filter(airport => airport.continent === code);
       count.textContent = `${group.filter(airport => completed.has(airport.id)).length}/${group.length}`;
@@ -224,7 +221,6 @@ export async function startLiveGame() {
         if (catalog.airports.length !== 294 || catalog.airports.some(a => !/^[a-f0-9]{12}$/.test(a.id))) {
           throw new Error('Invalid airport catalog');
         }
-        for (const [code, name] of Object.entries(catalog.continents)) rankRegion.add(new Option(name, code));
         names = labels.filter(label => typeof label === 'string').map(label => {
           const query = normalize(label);
           return { label, query, words: words(query) };
@@ -257,39 +253,7 @@ export async function startLiveGame() {
     }
   }
 
-  async function renderLeaderboard() {
-    const request = ++rankRequest;
-    const table = byId('airport-rank-list');
-    const message = byId('airport-rank-message');
-    table.hidden = true;
-    message.textContent = 'Loading leaderboard…';
-    try {
-      const data = await api.leaderboard(rankRegion.value);
-      if (request !== rankRequest) return;
-      const entries = Array.isArray(data?.entries) ? [...data.entries] : [];
-      if (data?.me && !entries.some(entry => entry.user_id === data.me.user_id)) entries.push(data.me);
-      const rows = entries.map(entry => {
-        const tr = document.createElement('tr');
-        const username = entry.user_id === account?.id ? 'You · ' + (entry.username || 'Player') : entry.username || 'Player';
-        for (const value of [entry.pos, username, entry.country_code || '—', entry.score]) {
-          tr.insertCell().textContent = String(value ?? '—');
-        }
-        return tr;
-      });
-      table.tBodies[0].replaceChildren(...rows);
-      table.hidden = !rows.length;
-      message.textContent = rows.length ? '' : 'No scores yet.';
-    } catch {
-      if (request === rankRequest) message.textContent = 'Leaderboard unavailable.';
-    }
-  }
-
-  rankRegion.addEventListener('change', renderLeaderboard);
-  filterButton.addEventListener('click', () => {
-    byId('airport-leaderboard').hidden = false;
-    filters.showModal();
-    renderLeaderboard();
-  });
+  filterButton.addEventListener('click', () => filters.showModal());
   byId('reset-filters').addEventListener('click', () => {
     for (const { input } of inputs.values()) input.checked = false;
   });
