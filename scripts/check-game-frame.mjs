@@ -17,7 +17,7 @@ for (const [, id, dir] of catalog) {
       !header.match(/<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>\s*<\/(header|nav)>$/)) {
     throw Error('Leaderboard must be last in the game header: ' + path);
   }
-  if (!header.includes('/#games') || !page.includes('/play/shared/game-frame.css?v=1') ||
+  if (!header.includes('/#games') || !page.includes('/play/shared/game-frame.css?v=' + (/play-offs$/.test(dir) ? '1' : '2')) ||
       !page.match(/class="metrics"/)) throw Error('Missing standard game frame: ' + path);
   if (!rankings.includes(id + ': { rpc:') && !rankings.includes("'" + id + "': { rpc:")) {
     throw Error('Missing ranking source: ' + id);
@@ -38,3 +38,19 @@ for (const script of scripts) {
   if (result.status !== 0) throw Error('Invalid game script: ' + script + '\n' + result.stderr);
 }
 console.log('Verified shared game frame for ' + count + ' games and syntax for ' + scripts.length + ' scripts.');
+
+// All typed-answer quiz keyboards have the same permanent number row.
+const sharedKeyboard = read('play/shared/keyboard.js');
+if (!sharedKeyboard.includes("Array.from('1234567890'") || !sharedKeyboard.includes('disco-key-row disco-number-row">') || /numberToggle|data-number-toggle|disco-number-row" hidden/.test(sharedKeyboard)) throw Error('Shared keyboard must show digits without a toggle');
+const customKeys = ['elements','f1-tracks','mlb-ballparks','us-states','us-elections','team-colors-shared','mumla-eng'];
+for (const dir of customKeys) {
+  const code = read('play/' + dir + '/game.js');
+  if (!code.includes('1234567890') || !code.includes('disco-number-row')) throw Error('Missing number row: ' + dir);
+}
+for (const script of scripts) {
+  const source = read('play/' + script);
+  if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=alwaysdigits1')) throw Error('Stale shared keyboard import: ' + script);
+}
+const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
+if (keyboardSyntax.status !== 0) throw Error(keyboardSyntax.stderr);
+console.log('Verified permanent digit row for shared and custom keyboards.');

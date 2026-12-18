@@ -1,4 +1,4 @@
-import {createDiscoKeyboard} from '../shared/keyboard.js';
+import {createDiscoKeyboard} from '../shared/keyboard.js?v=alwaysdigits1';
 import {guestChallenge} from '../flag-quiz/turnstile.js';
 import {createMovieApi} from './live-api.js?v=1';
 const api=createMovieApi(), $=id=>document.getElementById(id);
@@ -8,7 +8,7 @@ function showClue(showSynopsis=false,animate=false){flipped=!!showSynopsis&&syno
 function clearClue(){synopsisAvailable=false;showClue();$('movie-screen').hidden=true;$('flip-clue').hidden=true;$('synopsis-text').textContent='';}
 $('flip-clue').addEventListener('click',()=>{if(!busy&&current&&synopsisAvailable)showClue(!flipped,true);});
 function suggest(value){const q=normal(value);if(!q)return [];return names.filter(e=>e.search.some(n=>n.includes(q))).sort((a,b)=>Number(!a.search.some(n=>n.startsWith(q)))-Number(!b.search.some(n=>n.startsWith(q)))||a.label.localeCompare(b.label)).map(e=>e.label)}
-const keyboard=createDiscoKeyboard($('keyboard'),{suggest,onSubmit:submit,onSkip:skip,submitOnSuggestion:true,suggestionLimit:30,hideEmptySuggestions:true,suggestionMount:$('suggestion-mount'),numbers:true,placeholder:'Enter movie title...'});
+const keyboard=createDiscoKeyboard($('keyboard'),{suggest,onSubmit:submit,onSkip:skip,submitOnSuggestion:true,suggestionLimit:30,hideEmptySuggestions:true,suggestionMount:$('suggestion-mount'),placeholder:'Enter movie title...'});
 const field=$('keyboard').querySelector('.disco-answer'),verdict=document.createElement('span');verdict.className='disco-answer-result';verdict.setAttribute('role','status');field.append(verdict);
 // Keep the keys visually stable while the server saves a guess and prepares the next cast.
 function toggleInput(disabled){busy=disabled;$('flip-clue').disabled=disabled;$('keyboard').toggleAttribute('data-pending',disabled&&!!current);keyboard.setEnabled(!disabled&&!!current);}

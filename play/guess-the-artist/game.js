@@ -1,11 +1,11 @@
-import {createDiscoKeyboard} from '../shared/keyboard.js';
+import {createDiscoKeyboard} from '../shared/keyboard.js?v=alwaysdigits1';
 import {guestChallenge} from '../flag-quiz/turnstile.js';
 import {createArtistApi} from './live-api.js?v=1';
 const api=createArtistApi(), $=id=>document.getElementById(id);
 const normal=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]/g,'');
 let names=[],current=null,busy=false;
 function suggest(value){const q=normal(value);if(!q)return [];return names.filter(e=>e.search.some(n=>n.includes(q))).sort((a,b)=>Number(!a.search.some(n=>n.startsWith(q)))-Number(!b.search.some(n=>n.startsWith(q)))||a.label.localeCompare(b.label)).map(e=>e.label)}
-const keyboard=createDiscoKeyboard($('keyboard'),{suggest,onSubmit:submit,onSkip:skip,submitOnSuggestion:true,suggestionLimit:30,hideEmptySuggestions:true,suggestionMount:$('suggestion-mount'),numbers:true,placeholder:'Enter artist name...'});
+const keyboard=createDiscoKeyboard($('keyboard'),{suggest,onSubmit:submit,onSkip:skip,submitOnSuggestion:true,suggestionLimit:30,hideEmptySuggestions:true,suggestionMount:$('suggestion-mount'),placeholder:'Enter artist name...'});
 const field=$('keyboard').querySelector('.disco-answer'),verdict=document.createElement('span');verdict.className='disco-answer-result';verdict.setAttribute('role','status');field.append(verdict);
 // Keep the keys visually stable while the server saves a guess and prepares the next album list.
 function toggleInput(disabled){busy=disabled;$('keyboard').toggleAttribute('data-pending',disabled&&!!current);keyboard.setEnabled(!disabled&&!!current);}

@@ -1,5 +1,5 @@
 import { createCapitalsApi } from './api.js';
-import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 
