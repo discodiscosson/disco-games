@@ -105,9 +105,10 @@ function home() {
     <section class="section" aria-labelledby="choose"><h2 id="choose">Pick a category</h2>${categoryGrid()}</section>
     <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">Popular Games</h2>${gameList(games, true)}</section>
     <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
-      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy policy</a>
-      <a class="inline-link" href="/terms">Terms of service</a>
-      <a class="inline-link" href="/credits">Credits &amp; Licenses</a></footer>`;
+      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
+      <a class="inline-link" href="/terms">Terms</a>
+      <a class="inline-link" href="/credits">Credits</a>
+      <a class="inline-link" href="mailto:info@disco.games">Contact</a></footer>`;
 }
 
 function subcategoryNavigation(category, items, selected) {
@@ -149,8 +150,8 @@ function informationPage(route) {
   const back = `<a class="back" href="#home">${graphic('arrow', 'icon')} Home</a>`;
   if (route === 'about') return `${back}
     <h1>About Disco Games</h1>
-    <div class="empty"><p>Disco Games is an independent project made by David Larsson in Sweden.
-      Play free trivia, sports and word games right in your browser.</p>
+    <div class="empty"><p>Disco Games is an independent collection of free trivia, sports and word games.
+      Made for curious minds and a little friendly competition. Play right in your browser. No downloads, no ads, just games.</p>
       <p><a class="inline-link" href="#categories">Browse all games</a></p></div>`;
   return `${back}<h1>Frequently asked questions</h1>
     <div class="empty">

@@ -66,3 +66,10 @@
 }
 .legal-footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 18px; }
 .legal-footer a[aria-current="page"] { font-weight: 800; }
+
+/* Compact credits: native disclosure keeps attribution accessible without JS. */
+.legal-document .credit-group { margin-top: 12px; padding-top: 12px; }
+.credit-details > summary { cursor: pointer; font-size: 1.1rem; font-weight: 800; padding-block: 4px; }
+.credit-details > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.credit-body { padding: 4px 0 8px; }
+.credit-details:target { scroll-margin-top: 16px; }
