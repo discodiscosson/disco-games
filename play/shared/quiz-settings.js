@@ -75,3 +75,5 @@ function initSettings() {
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSettings, {once:true});
 else initSettings();
+
+export function shouldShowAnswers() { return showAnswers; }

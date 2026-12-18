@@ -43,7 +43,7 @@
     path.setAttribute('d', d);
     icon.append(path);
   }
-  link.append(icon, document.createTextNode('Sign in with Google'));
+  link.append(icon, document.createTextNode(header.dataset.googleLabel || 'Sign in with Google'));
   header.append(link);
   function update() {
     const show = isGuest() && !(header.classList.contains('masthead') &&

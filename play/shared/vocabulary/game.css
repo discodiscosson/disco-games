@@ -1,0 +1,55 @@
+.vocabulary {
+  --words-accent: #ffe54e;
+  gap: 8px;
+}
+.game.vocabulary > .game-header > .game-leaderboard { order: 0; }
+.game.vocabulary .quiz-card > .quiz-question { background: var(--words-accent); }
+.game.vocabulary .quiz-card.quiz-text-card { min-height: clamp(112px, 22dvh, 185px); }
+.vocabulary #word {
+  font-size: clamp(1.65rem, 8vw, 3rem);
+  font-weight: 900;
+  line-height: 1.05;
+  letter-spacing: -.04em;
+}
+.vocabulary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
+.vocabulary-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+.vocabulary #answers { display: grid; gap: 6px; }
+.vocabulary .choice {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1.7rem minmax(0, 1fr);
+  gap: 8px;
+  min-height: 44px;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: white;
+  text-align: left;
+  font: inherit;
+  font-size: .9rem;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.vocabulary .choice[aria-disabled="true"] { cursor: default; }
+.vocabulary .choice-letter {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #f3f1ec;
+  border-radius: 50%;
+  font-size: .75rem;
+  font-weight: 800;
+}
+.vocabulary .choice[data-result="correct"] { background: #e2f5df; border-color: #689c69; }
+.vocabulary .choice[data-result="wrong"] { background: #fbe0de; border-color: #bf6d65; }
+.vocabulary #skip { display: block; margin: 8px auto 0; }
+.vocabulary-feedback { min-height: 1.2em; text-align: center; font-size: .78rem; color: var(--muted); }
+@media (max-height: 650px) {
+  .vocabulary { gap: 5px; }
+  .vocabulary #answers { gap: 4px; }
+}
+@media (max-height: 600px) {
+  .game.vocabulary .quiz-card.quiz-text-card { min-height: 94px; }
+  .vocabulary .choice { padding-block: 4px; font-size: .86rem; line-height: 1.2; }
+  .vocabulary #skip { margin-top: 5px; }
+}

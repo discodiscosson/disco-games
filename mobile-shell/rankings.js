@@ -1,6 +1,8 @@
 // The same RPC signatures and global scope as the existing homepage.
 const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
+  what: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'what' }, unit: 'words' },
+  va: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'va' }, unit: 'words' },
   'basketball-play-offs': { rpc: 'bpo_get_leaderboard', filters: {}, unit: 'play-off points' },
   'hockey-play-offs': { rpc: 'hpo_get_leaderboard', filters: {}, unit: 'play-off points' },
   'football-play-offs': { rpc: 'fpo_get_leaderboard', filters: {}, unit: 'play-off points' },
@@ -318,6 +320,10 @@ async function loadRankings() {
   const gameId = rankingGame;
   const { rpc, filters, unit } = leaderboardSources[gameId];
   const user = publicPreview ? null : shellAuth.user;
+  if (['what', 'va'].includes(rankingGame) && !user) {
+    results.innerHTML = '<p>Sign in to view the vocabulary leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+    return;
+  }
   if (['mumla', 'mumla-eng'].includes(rankingGame) && !user) {
     results.innerHTML = '<p>Sign in to view the Mumla leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
     return;

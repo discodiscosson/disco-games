@@ -7,7 +7,8 @@
       "playoffs-design-v2": false,
       "quiz-shuffle-decks": false,
       "countries": false,
-      "football-stadiums": false
+      "football-stadiums": false,
+      "vocabulary-games": false
     }
   },
   "cleanUrls": true,

@@ -13,7 +13,7 @@ const categories = [
     ]
   },
   {
-    id: 'words', name: 'Words', art: 'words', description: 'Swedish word games with a fresh challenge every day.',
+    id: 'words', name: 'Words', art: 'words', description: 'Play daily word puzzles and test your vocabulary in English or Swedish.',
     subcategories: [
       { id: 'daily', name: 'Daily' },
       { id: 'crosswords', name: 'Crosswords' },
@@ -63,6 +63,8 @@ const games = [
   { id: 'football-kits', name: 'Football Kits', category: 'sport', tags: ['football'], art: 'football-kits', description: 'Guess the club from its match kits.', url: '/play/football-kits' },
   { id: 'artist', name: 'Guess the Artist', category: 'entertainment', tags: ['music'], art: 'artist', description: 'Guess the artist from their albums.', url: '/play/guess-the-artist' },
   { id: 'movie', name: 'Guess the Movie', category: 'entertainment', tags: ['movies'], art: 'movie', description: 'Guess the movie from its cast.', url: '/play/guess-the-movie' },
+  { id: 'what', name: 'What?', category: 'words', tags: ['word-puzzles'], art: 'what', description: 'Match uncommon English words to their meanings.', url: '/play/what' },
+  { id: 'va', name: 'Va?', category: 'words', tags: ['word-puzzles'], art: 'va', description: 'Hitta betydelsen av kluriga svenska ord.', url: '/play/va' },
   { id: 'mumla', name: 'Mumla (Swe)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-swe', description: 'Guess today’s Swedish word. Five letters, six tries.', url: '/play/mumla' },
   { id: 'mumla-eng', name: 'Mumla (Eng)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-eng', description: 'Guess today’s English word. Five letters, six tries.', url: '/play/mumla-eng' },
   { id: 'career', name: 'Guess the Career', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/guess-the-career' },
