@@ -73,3 +73,6 @@
 .credit-details > summary:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
 .credit-body { padding: 4px 0 8px; }
 .credit-details:target { scroll-margin-top: 16px; }
+
+.legal-back { margin-bottom: 12px; }
+.legal-back:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
