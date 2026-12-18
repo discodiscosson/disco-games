@@ -111,7 +111,7 @@ function advance(action, value = null) {
       return;
     }
     if (status === 'correct' || status === 'wrong') {
-      const reveal = wrongAnswer(response);
+      const reveal = action === 'guess' && typeof value === 'string' && value.trim() ? wrongAnswer(response) : '';
       if (reveal) keyboard.setAnswer(reveal);
       answer.dataset.result = status;
       verdict.textContent = reveal ? 'Correct answer' : status === 'correct' ? 'Correct' : 'Incorrect';
@@ -183,7 +183,7 @@ function setLeague(value) {
   if (filters.open) filters.close();
   if (value && value !== current?.league) void advance('filter', value);
 }
-byId('apply-filters').onclick = () => setLeague(filters.querySelector('input:checked')?.value);
+byId('apply-filters').onclick = () => setLeague(byId('leagues').querySelector('input:checked')?.value);
 byId('reset-filters').onclick = () => setLeague('All');
 byId('show-all').onclick = () => setLeague('All');
 

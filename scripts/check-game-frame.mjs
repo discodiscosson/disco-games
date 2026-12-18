@@ -79,7 +79,7 @@ const fakeDocument = {readyState:'complete',getElementById:()=>null};
 const store = new Map();
 const storage = {getItem:key=>store.get(key),setItem:(key,value)=>store.set(key,value)};
 const moduleText = settingsSource.replaceAll('export function ', 'function ');
-const settingsFor = pathname => new Function('location','localStorage','document', moduleText+'\\nreturn {wrongAnswer};'.replace('\\n','\n'))({pathname},storage,fakeDocument);
+const settingsFor = pathname => new Function('location','localStorage','document', moduleText+'\nreturn {wrongAnswer};')({pathname},storage,fakeDocument);
 const wrong = {status:'wrong',answer:'Example'};
 if(settingsFor('/play/capitals').wrongAnswer(wrong)!=='') throw Error('Answers must be hidden by default');
 store.set('disco.quiz.showAnswers.capitals','true');

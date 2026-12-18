@@ -163,7 +163,7 @@ byId('open-filters').onclick = () => {
   filters.showModal();
 };
 byId('apply-filters').onclick = () => {
-  const selected = filters.querySelector('input:checked')?.value;
+  const selected = byId('continents').querySelector('input:checked')?.value;
   filters.close();
   if (selected) applyContinent(selected);
 };

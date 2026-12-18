@@ -22,6 +22,26 @@ function initSettings() {
   if (dialog) {
     document.getElementById('open-settings').addEventListener('click', () => dialog.showModal());
     document.getElementById('close-settings').addEventListener('click', () => dialog.close());
+  } else {
+    // Existing filters retain their handlers. Applying only the answer preference
+    // should not discard the current question or rebuild the filtered deck.
+    const filters = document.getElementById('filters');
+    const trigger = document.getElementById('open-filters');
+    const apply = document.getElementById('apply-filters');
+    if (!filters || !trigger || !apply) return;
+    const selection = () => JSON.stringify([...filters.querySelectorAll('input:not(#quiz-show-answers), select')]
+      .map(input => [input.type, input.value, input.checked]));
+    let before = null;
+    document.addEventListener('click', event => {
+      if (trigger.contains(event.target) && filters.open) before = selection();
+    });
+    apply.addEventListener('click', event => {
+      if (before !== null && before === selection()) {
+        event.stopImmediatePropagation();
+        filters.close();
+      }
+    }, true);
+    filters.addEventListener('close', () => { before = null; });
   }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSettings, {once:true});
