@@ -60,6 +60,9 @@
 .career-game #answer-keyboard { grid-template-rows: 38px auto; }
 .career-game .disco-answer { grid-row: 1; }
 .career-game .disco-keys { grid-row: 2; }
+/* Keep keys visually steady while the next round loads, without unlocking input. */
+.career-game .disco-keys button:disabled { opacity: 1; }
+.career-game .disco-keyboard:has(.is-placeholder) [data-key="Backspace"]:disabled { opacity: .53; }
 .career-game .disco-suggestions {
   margin-top: 4px;
   display: grid;
