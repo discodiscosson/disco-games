@@ -1,3 +1,4 @@
+import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=guestdiag1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';
@@ -97,9 +98,10 @@ function advance(action, value = null) {
     clearFeedback();
     if (action === 'guess') keyboard.setAnswer(value);
     else keyboard.reset();
-    const { status, next } = await api.rpc('stadiums_advance', {
+    const response = await api.rpc('stadiums_advance', {
       p_round_id: current.round_id ?? null, p_action: action, p_value: value
     });
+    const { status, next } = response;
     if (status === 'shared') {
       if (next.round_id !== current.round_id || next.clue !== current.clue) throw new Error('Invalid shared result');
       showRound(next);
@@ -109,9 +111,11 @@ function advance(action, value = null) {
       return;
     }
     if (status === 'correct' || status === 'wrong') {
+      const reveal = wrongAnswer(response);
+      if (reveal) keyboard.setAnswer(reveal);
       answer.dataset.result = status;
-      verdict.textContent = status === 'correct' ? 'Correct' : 'Incorrect';
-      await new Promise(resolve => setTimeout(resolve, 250));
+      verdict.textContent = reveal ? 'Correct answer' : status === 'correct' ? 'Correct' : 'Incorrect';
+      await new Promise(resolve => setTimeout(resolve, reveal ? 1400 : 250));
     } else if (!['skip', 'flip', 'filter', 'stale', 'flip_unavailable'].includes(status)) {
       throw new Error('Invalid result');
     }

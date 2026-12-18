@@ -1,3 +1,4 @@
+import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
 
 import { createStateApi } from './live-api.js?v=1';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
@@ -64,12 +65,14 @@ async function finish(guess,reason='guess'){
     const data=await api.guess(current,guess);if(t!==token)return;metrics(data);
     if(!['correct','wrong','skip'].includes(data.status))throw Error('Invalid response');
     const skipped=reason==='skip'||data.status==='skip';
+    const reveal=!skipped&&typeof guess==='string'&&guess.trim()?wrongAnswer(data):'';
     if(!skipped){
       field.dataset.result=data.status==='correct'?'correct':'wrong';
-      $('verdict').textContent=data.status==='correct'?'Correct':'Incorrect';render();
+      if(reveal)value=reveal;
+      $('verdict').textContent=reveal?'Correct answer':data.status==='correct'?'Correct':'Incorrect';render();
     }
     // Start the server request immediately; feedback and image loading overlap.
-    await begin(skipped?0:250);
+    await begin(skipped?0:reveal?1400:250);
   }catch{if(t===token)fail();}
   finally{if(t===token||!active){busy=false;render();}}
 }

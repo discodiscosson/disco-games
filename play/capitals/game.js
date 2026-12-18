@@ -1,3 +1,4 @@
+import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
 import { createCapitalsApi } from './api.js';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';
@@ -89,13 +90,15 @@ async function advance(action, value = null) {
     if (action === 'guess') keyboard.setAnswer(value);
     else resetAnswer();
     const before = current.round_id;
-    const { status, next } = await api.advance(before, action, value);
+    const response = await api.advance(before, action, value);
+    const { status, next } = response;
     if (!['correct', 'wrong', 'skip', 'stale'].includes(status)) throw new Error('Invalid result');
     if (status === 'correct' || status === 'wrong') {
-      keyboard.setAnswer(value);
+      const reveal = action === 'guess' && value?.trim() ? wrongAnswer(response) : '';
+      keyboard.setAnswer(reveal || value);
       answer.dataset.result = status;
-      verdict.textContent = status === 'correct' ? 'Correct' : 'Incorrect';
-      await new Promise(resolve => setTimeout(resolve, 250));
+      verdict.textContent = reveal ? 'Correct answer' : status === 'correct' ? 'Correct' : 'Incorrect';
+      await new Promise(resolve => setTimeout(resolve, reveal ? 1400 : 250));
     }
     showRound(next);
   } catch {

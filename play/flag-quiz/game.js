@@ -1,3 +1,4 @@
+import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
@@ -252,7 +253,7 @@ function queueNextRound() {
   clearTimeout(nextRoundTimer);
   nextRoundTimer = setTimeout(() => {
     if (run === generation && nextRoundPending && !filterDialog.open) void startNext();
-  }, 500);
+  }, answerResult.textContent === 'Correct answer' ? 1400 : 500);
 }
 
 async function submit(rpc, guess) {
@@ -300,7 +301,9 @@ async function submit(rpc, guess) {
         });
         break;
       case 'wrong':
-        finishRound('wrong', 'Incorrect' + earned, true, true, { label: 'Incorrect' });
+        { const reveal = typeof guess === 'string' && guess.trim() ? wrongAnswer(result) : '';
+        finishRound('wrong', 'Incorrect' + earned, true, true, { label: reveal ? 'Correct answer' : 'Incorrect', revealedAnswer: reveal }); }
+
         break;
       case 'timeout':
         recoverAfterWrite('Round unavailable. Reload progress before continuing.');
