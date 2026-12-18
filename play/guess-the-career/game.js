@@ -379,7 +379,6 @@ if (live) {
 }
 
 async function openBackend() {
-  byId('career-mode').textContent = readOnly ? 'Read only' : productionPlay ? 'Play' : 'Live Preview';
   if (productionPlay) {
     for (const link of document.querySelectorAll('a[href="/mobile-shell#profile"]')) link.href = '/#profile';
   }

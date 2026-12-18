@@ -279,7 +279,7 @@ function rankingsPage(games, graphic) {
 function isPublicRankingsPreview() {
   return location.protocol === 'https:'
     && location.hostname === publicRankingsPreviewHost
-    && location.hash === '#rankings'
+    && (location.hash === '#rankings' || location.hash.startsWith('#rankings/'))
     && SUPABASE_URL === productionAuthOrigin
     && (!shellAuth.enabled || !shellAuth.user);
 }
@@ -383,6 +383,7 @@ document.addEventListener('change', event => {
   const input = event.target;
   if (!input.matches('.rank-filters select[name="game"]') || !Object.hasOwn(leaderboardSources, input.value)) return;
   rankingGame = input.value;
+  if (location.hash.startsWith('#rankings/')) history.replaceState(null, '', '#rankings/' + rankingGame);
   loadRankings();
 });
 

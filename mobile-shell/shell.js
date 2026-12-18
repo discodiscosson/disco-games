@@ -203,7 +203,10 @@ function render() {
     active = route;
     title = 'Categories';
     markup = `<h1>Categories</h1><p class="welcome">What would you like to play?</p>${categoryGrid()}`;
-  } else if (route === 'rankings' || route === 'friends') {
+  } else if (route === 'rankings' || route === 'friends' ||
+      (categoryId === 'rankings' && route === 'rankings/' + filter && Object.hasOwn(leaderboardSources, filter) &&
+        (filter === 'overall' || games.some(game => game.id === filter)))) {
+    if (categoryId === 'rankings' && filter) rankingGame = filter;
     active = 'rankings';
     title = 'Leaderboards';
     markup = rankingsPage(games, graphic);
