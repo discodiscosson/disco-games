@@ -112,9 +112,9 @@ function advance(action, value = null) {
     }
     if (status === 'correct' || status === 'wrong') {
       const reveal = action === 'guess' && typeof value === 'string' && value.trim() ? wrongAnswer(response) : '';
-      if (reveal) keyboard.setAnswer(reveal);
+      if (action === 'guess') keyboard.setAnswer(value);
       answer.dataset.result = status;
-      verdict.textContent = reveal ? 'Correct answer' : status === 'correct' ? 'Correct' : 'Incorrect';
+      verdict.textContent = reveal || (status === 'correct' ? 'Correct' : 'Incorrect');
       await new Promise(resolve => setTimeout(resolve, reveal ? 1400 : 250));
     } else if (!['skip', 'flip', 'filter', 'stale', 'flip_unavailable'].includes(status)) {
       throw new Error('Invalid result');

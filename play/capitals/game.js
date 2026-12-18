@@ -95,9 +95,9 @@ async function advance(action, value = null) {
     if (!['correct', 'wrong', 'skip', 'stale'].includes(status)) throw new Error('Invalid result');
     if (status === 'correct' || status === 'wrong') {
       const reveal = action === 'guess' && value?.trim() ? wrongAnswer(response) : '';
-      keyboard.setAnswer(reveal || value);
+      keyboard.setAnswer(value);
       answer.dataset.result = status;
-      verdict.textContent = reveal ? 'Correct answer' : status === 'correct' ? 'Correct' : 'Incorrect';
+      verdict.textContent = reveal || (status === 'correct' ? 'Correct' : 'Incorrect');
       await new Promise(resolve => setTimeout(resolve, reveal ? 1400 : 250));
     }
     showRound(next);

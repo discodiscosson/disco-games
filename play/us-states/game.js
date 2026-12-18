@@ -68,8 +68,8 @@ async function finish(guess,reason='guess'){
     const reveal=!skipped&&typeof guess==='string'&&guess.trim()?wrongAnswer(data):'';
     if(!skipped){
       field.dataset.result=data.status==='correct'?'correct':'wrong';
-      if(reveal)value=reveal;
-      $('verdict').textContent=reveal?'Correct answer':data.status==='correct'?'Correct':'Incorrect';render();
+      value=guess;
+      $('verdict').textContent=reveal||(data.status==='correct'?'Correct':'Incorrect');render();
     }
     // Start the server request immediately; feedback and image loading overlap.
     await begin(skipped?0:reveal?1400:250);

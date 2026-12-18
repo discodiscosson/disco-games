@@ -26,3 +26,27 @@
 .quiz-switch:focus-visible { outline: 2px solid #63349c; outline-offset: 3px; }
 .quiz-filter-heading { font-size: .95rem; margin: 14px 0 8px; }
 @media (max-width:380px) { .game > :is(.game-header,.top) > .quiz-settings-button { min-width:32px; width:32px; min-height:32px; } }
+
+/* Keep the submitted guess on the left and the revealed name on the right.
+   Let long names wrap instead of overlapping or disappearing. */
+.game .disco-keyboard:has(.disco-answer[data-result="wrong"]) {
+  grid-template-rows: minmax(38px, auto) auto !important;
+}
+.game .disco-answer[data-result="wrong"] {
+  white-space: normal;
+  height: auto;
+}
+.game .disco-answer[data-result="wrong"] .disco-answer-value {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  overflow: visible;
+}
+.game .disco-answer[data-result="wrong"] .disco-answer-result:not(:empty) {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 58%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: right;
+  font-weight: 650;
+}

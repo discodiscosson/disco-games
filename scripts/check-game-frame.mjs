@@ -38,7 +38,7 @@ for (const [, id, dir] of catalog) {
       throw Error('Missing shared quiz question card: ' + path);
     }
   }
-  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=1') ||
+  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=2') ||
       !page.includes('id="quiz-show-answers"') ||
       !page.includes('aria-label="Settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
@@ -98,3 +98,11 @@ for (const league of ['nba','nhl','nfl','mlb']) {
     if(!card || card.includes('id="suggestions"') || !page.includes('<div id="answer-keyboard" class="answer-area disco-keyboard"><div id="suggestions"></div>')) throw Error('Invalid Team Colors suggestion mount: '+league);
   }
 }
+
+// A wrong-answer reveal belongs in the verdict, never in the submitted-answer field.
+for (const script of scripts) {
+  const source = read('play/' + script);
+  if (!source.includes('quiz-settings.js')) continue;
+  if (/keyboard\.setAnswer\(reveal\b|value\s*=\s*reveal\b|textContent\s*=\s*['"]Correct answer['"]/.test(source)) throw Error('Wrong-answer feedback overwrites the guess: ' + script);
+}
+console.log('Verified split answer feedback across quiz scripts.');

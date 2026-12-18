@@ -218,8 +218,8 @@ async function submit(guess) {
     const labels = {correct:'Correct',wrong:'Incorrect',skip:'',timeout:'Round unavailable'};
     field.dataset.result = data.status;
     const reveal = typeof guess === 'string' && guess.trim() ? wrongAnswer(data) : '';
-    if (reveal) keyboard.setAnswer(reveal);
-    result.textContent = reveal ? 'Correct answer' : labels[data.status];
+    if (typeof guess === 'string' && guess.trim()) keyboard.setAnswer(guess);
+    result.textContent = reveal || labels[data.status];
     byId('round-answer').textContent = data.status === 'correct' && typeof data.title === 'string' ? data.title : '';
     advance = setTimeout(() => { startNext().catch(fail); }, data.status === 'skip' ? 0 : reveal ? 1400 : 500);
   } catch (error) {
