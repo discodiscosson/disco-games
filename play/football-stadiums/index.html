@@ -13,6 +13,7 @@
   <script type="module" src="/play/football-stadiums/game.js?v=stadiumsfound1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=2">
+  <link rel="stylesheet" href="/play/shared/quiz-card.css?v=1">
 </head>
 <body>
   <main class="game capitals-game stadium-game">
@@ -25,8 +26,9 @@
     <a class="button game-leaderboard" href="/#rankings/football-stadiums">Leaderboard</a></header>
     <div class="game-title"><h1>Football Stadiums</h1></div>
     <p class="metrics" id="metrics"></p>
-    <section class="flag-card capitals-card" aria-labelledby="question">
-      <h2 id="question">What is the home stadium?</h2>
+    <section class="flag-card capitals-card quiz-card quiz-text-card" aria-labelledby="question">
+      <header class="quiz-question"><h2 id="question">What is the home stadium?</h2></header>
+      <div class="quiz-text-body">
       <p class="capitals-clue" id="clue" aria-live="polite"></p>
       <p id="round-note" class="stadium-note" role="status"></p>
       <div id="gate">
@@ -36,6 +38,7 @@
         <button class="button primary" id="show-all" type="button" hidden>Show all leagues</button>
         <button class="button" id="retry" type="button" hidden>Try again</button>
       </div>
+    </div>
     </section>
     <div class="answer-area capitals-answer-area">
       <div id="suggestion-mount"></div>

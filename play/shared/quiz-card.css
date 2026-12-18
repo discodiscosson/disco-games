@@ -1,0 +1,97 @@
+/* Disco Quiz Engine: shared question card, based on Football Kits.
+   Only the clue content differs between the 19 quiz games. */
+.game .quiz-card {
+  --quiz-card-line: #e2ded7;
+  --quiz-card-radius: 19px;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  box-sizing: border-box;
+  background: #fff;
+  border: 1px solid var(--quiz-card-line);
+  border-radius: var(--quiz-card-radius);
+  padding: 0;
+  gap: 0;
+}
+.game .quiz-card > .quiz-question {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  gap: 8px;
+  min-width: 0;
+  min-height: 44px;
+  width: 100%;
+  margin: 0;
+  padding: 9px 13px;
+  background: #d7fa54;
+  color: #17131f;
+  border-radius: 18px 18px 0 0;
+  text-align: left;
+}
+.game .quiz-card > .quiz-question h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: inherit;
+  font-size: .9rem;
+  font-weight: 850;
+  letter-spacing: -.02em;
+  line-height: 1.2;
+  text-align: left;
+}
+.game .quiz-question > svg { width: 24px; height: 24px; flex: none; }
+.game .quiz-card :is(.workspace, .career-workspace, .war-workspace) {
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+}
+.game .quiz-card :is(.map-stage, .flag-frame, .airport-image) {
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+}
+.game .quiz-card .map-stage { padding: 4px; }
+.game .quiz-card .flag-frame {
+  box-sizing: border-box;
+  margin: 8px auto;
+  width: calc(100% - 24px);
+}
+.game .quiz-card .flag-frame img { object-position: center; }
+/* Text clues: the question stays in the heading, only the clue is centered. */
+.game .quiz-card.quiz-text-card {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-content: stretch;
+  justify-items: stretch;
+  min-height: clamp(150px, 30dvh, 300px);
+}
+.game .quiz-text-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.game .quiz-text-body > [hidden] { display: none !important; }
+.game .quiz-text-body .capitals-clue { max-width: 100%; }
+.game .quiz-text-body .stadium-note:empty { display: none; }
+/* Internal table and clue detail headings remain separate from the question. */
+.game .quiz-card .career-table thead th { background: #f3f2ef; }
+.game .quiz-card .war-stage { border: 0; border-radius: 0; }
+.game .quiz-card .war-stage-header { background: #f3f2ef; }
+.game .quiz-card .color-board { background: #fff; }
+.game .quiz-card .color-board .swatch { outline: 1px solid rgba(0,0,0,.12); outline-offset: -1px; }
+/* The search list still uses the original game-specific mounts. */
+.game .quiz-card > #suggestion-mount { margin-inline: 8px; }
+@media (max-height: 740px) {
+  .game .quiz-card > .quiz-question { min-height: 36px; padding: 6px 11px; }
+  .game .quiz-card :is(.workspace, .career-workspace, .war-workspace) { padding: 5px; }
+  .game .quiz-text-body { padding: 8px; }
+}

@@ -27,6 +27,13 @@ for (const [, id, dir] of catalog) {
       throw Error('Filter confirmation must say Apply: ' + path);
     }
   }
+  if (id !== 'mumla-eng' && !/play-offs$/.test(dir)) {
+    if (!page.includes('/play/shared/quiz-card.css?v=1') ||
+        !/class="[^"]*\bquiz-card\b[^"]*"/.test(page) ||
+        !/class="[^"]*\bquiz-question\b[^"]*"/.test(page)) {
+      throw Error('Missing shared quiz question card: ' + path);
+    }
+  }
   count++;
 }
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
