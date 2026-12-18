@@ -12,11 +12,13 @@ for (const [, id, dir] of catalog) {
     : 'play/' + dir + '/index.html';
   const page = read(path);
   const header = page.match(/<(header|nav)\b[^>]*class="(?:game-header|top)"[^>]*>[\s\S]*?<\/\1>/)?.[0];
-  const link = header?.match(/<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>/g);
+  const leaderboardLabel = id === 'va' ? 'Topplista' : 'Leaderboard';
+  const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
+  const link = header?.match(new RegExp(linkPattern, 'g'));
   const quiz = id !== 'mumla-eng' && !/play-offs$/.test(dir);
-  const lastControl = quiz
-    ? /<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/
-    : /<a\b[^>]*\bgame-leaderboard\b[^>]*>Leaderboard<\/a>\s*<\/(header|nav)>$/;
+  const lastControl = new RegExp(linkPattern + (quiz
+    ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
+    : String.raw`\s*</(header|nav)>$`));
   if (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header)) {
     throw Error('Unexpected game header control order: ' + path);
@@ -40,7 +42,7 @@ for (const [, id, dir] of catalog) {
   }
   if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=4') ||
       !page.includes('id="quiz-show-answers"') ||
-      !page.includes('aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
+      !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
 }
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
@@ -50,7 +52,8 @@ const scripts = [
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mumla-eng/game.js',
-  'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js'
+  'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
+  'shared/vocabulary/game.js'
 ];
 for (const script of scripts) {
   const result = spawnSync(process.execPath, ['--input-type=module','--check'], {input:read('play/' + script),encoding:'utf8'});
