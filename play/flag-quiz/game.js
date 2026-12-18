@@ -49,6 +49,8 @@ const nameLists = new Map();
 const keyboardContainer = byId('answer-keyboard');
 const keyboard = createDiscoKeyboard(keyboardContainer, {
   submitOnSuggestion: true,
+  suggestionLimit: 30,
+  hideEmptySuggestions: true,
   suggest: text => suggest(text),
   placeholder: 'Type a country or region',
   onSubmit: guess => submit('submit_flag_guess', guess),
@@ -72,9 +74,8 @@ const matchesSelection = item => !selected.size || selected.has(groupKey(item));
 
 function updateMetrics() {
   const values = [];
-  if (current) values.push(categories.find(([id]) => id === current.category)?.[1] ?? 'Flags');
   if (account || !usesRealData) {
-    values.push(`${completed.size} flags found`);
+    values.push(`${completed.size} / ${catalog.length} flags found`);
   } else {
     values.push(accountReadFailed ? 'Could not verify session' : 'Sign in to see progress');
   }

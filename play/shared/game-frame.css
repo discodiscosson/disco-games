@@ -1,0 +1,212 @@
+/* Common game frame. Load after game-local styles. Mumla (Swe) is intentionally excluded.
+   Local clue layouts and game-specific answer validation stay in their respective games. */
+.game {
+  width: min(100%, 520px);
+  margin-inline: auto;
+  padding-inline: max(12px, env(safe-area-inset-left)) max(12px, env(safe-area-inset-right));
+  padding-top: max(8px, env(safe-area-inset-top));
+  --frame-keys-height: 48px;
+  --frame-keys-gap: 6px;
+  --frame-suggestion-row: 36px;
+  --frame-suggestion-cap: 218px;
+}
+.game > :is(.game-header, .top) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.game > :is(.game-header, .top) > :is(a[href$="/#games"], .playoff-header-nav, #back-seasons) {
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+}
+.game > .game-header > .playoff-header-nav:not(:has(> :not([hidden]))) { display: none; }
+.game > :is(.game-header, .top) > .mode-label { display: none; }
+.game > :is(.game-header, .top) > :is(.button, .pill),
+.game > .game-header .playoff-header-nav > .button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 5px 11px;
+  border: 1px solid #e2ded7;
+  border-radius: 999px;
+  background: #fff;
+  color: #17131f;
+  font: inherit;
+  font-size: .8rem;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  flex: 0 0 auto;
+  box-shadow: none;
+}
+.game > :is(.game-header, .top) > :is(.button, .pill):disabled { opacity: .53; }
+.game > :is(.game-header, .top) > :is(.game-leaderboard, #reward, .table-open, .flip-clue) {
+  margin-inline-start: 0;
+}
+.game > :is(.game-header, .top) > .game-leaderboard { order: 1; }
+/* Guest account upgrade is a separate row; it must not displace Leaderboard. */
+.game > :is(.game-header, .top) > .disco-guest-google {
+  order: 2;
+  flex-basis: 100%;
+  margin-inline-start: 0;
+}
+.game > .game-header > .playoff-header-nav { min-width: 0; }
+.game > .metrics, .game > .heading > .metrics {
+  display: block;
+  text-align: center;
+  min-height: 1.35em;
+  font-size: .75rem;
+  font-weight: 500;
+  color: #504954;
+  font-variant-numeric: tabular-nums;
+}
+.game > .heading > .metrics { margin: 6px 0 0; }
+.game > .heading > .metrics strong { color: inherit; font-weight: inherit; }
+.game > .heading > h1, .game > .game-title > h1 {
+  font-size: clamp(1.65rem, 7.6vw, 2.45rem);
+  font-weight: 950;
+  letter-spacing: -.06em;
+  line-height: 1;
+}
+.game.mumla-game > .metrics { background: transparent; padding: 0; border-radius: 0; }
+
+/* Shared answer keyboard. Game-specific digit toggles and Wordle color states are retained. */
+.game .disco-keyboard { grid-template-rows: 38px auto !important; row-gap: 4px; }
+.game .disco-keyboard .disco-answer {
+  grid-row: 1 !important;
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+  gap: 8px;
+  border: 1px solid #e2ded7;
+  border-radius: 12px;
+  padding: 7px 12px;
+  font-size: .95rem;
+  font-weight: 500;
+}
+.game .disco-keyboard .disco-answer-value {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.game .disco-keyboard .disco-answer-value.is-placeholder { font-weight: 400; }
+.game .disco-keyboard .disco-keys { grid-row: 2 !important; }
+.game .disco-keys { display: grid; gap: var(--frame-keys-gap) !important; }
+.game .disco-keys .disco-key-row { display: flex; justify-content: center; gap: clamp(2px, 1vw, 5px); }
+.game .disco-keys:not(.mumla-keys) .disco-key-row > button {
+  min-height: var(--frame-keys-height) !important;
+  max-width: 48px;
+  min-width: 0;
+  flex: 1;
+  padding: 0;
+  border: 1px solid #e2ded7;
+  border-radius: 8px;
+  background: white;
+  color: #17131f;
+  box-shadow: 0 2px 0 #e2ded7;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.game .disco-keys:not(.mumla-keys) .disco-key-row > :is(.disco-action, .disco-number-toggle, [data-key="Backspace"]) {
+  flex: 1.35; max-width: 63px; background: #d6b6fa;
+}
+.game .disco-keys:not(.mumla-keys) .disco-key-row > .disco-space { flex: 4; max-width: 190px; }
+.game .disco-keys:not(.mumla-keys) .disco-key-row > .disco-enter { flex: 2.4; max-width: 110px; background: #d7fa54; }
+.game .disco-keys:not(.mumla-keys) .disco-number-row > button { min-height: max(26px, calc(var(--frame-keys-height) - 13px)) !important; }
+.game .disco-keys:not(.mumla-keys) button:disabled { opacity: 1; }
+.game .disco-keyboard:has(.is-placeholder) .disco-keys:not(.mumla-keys) [data-key="Backspace"]:disabled { opacity: .53; }
+.game .disco-keys:not(.mumla-keys) button.is-pressed { background: #dce8ee; }
+.game .disco-keys:not(.mumla-keys) button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
+/* Mumla (Eng) is a five-letter daily puzzle: keep the letter-color feedback. */
+.game.mumla-game .mumla-keys .disco-key-row > button {
+  min-height: var(--frame-keys-height);
+  border-radius: 8px;
+  font-size: .85rem;
+  font-weight: 600;
+}
+.game.mumla-game .mumla-keys .disco-enter { background: #d7fa54; }
+.game.mumla-game .mumla-keys [data-key="Backspace"] { background: #d6b6fa; flex: 1.35; max-width: 63px; }
+.game > .top .back-chevron {
+  width: 7px; height: 7px;
+  border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+
+/* One content-sized search list. Existing mounts can stay in-flow or above the answer. */
+.game :is(#suggestions, #war-suggestions, #career-suggestions, #airport-suggestions, #suggestion-mount) {
+  min-width: 0;
+  min-height: 0;
+  height: auto !important;
+}
+.game :is(#suggestions, #war-suggestions, #career-suggestions, #airport-suggestions, #suggestion-mount):not(:has(.disco-suggestions:not([hidden]))) {
+  display: none;
+}
+.game .disco-suggestions:not([hidden]) {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-auto-rows: var(--frame-suggestion-row) !important;
+  align-content: start;
+  gap: 0 !important;
+  width: 100%;
+  height: auto !important;
+  min-height: 0 !important;
+  max-height: var(--frame-suggestion-cap) !important;
+  margin: 0 !important;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  border: 1px solid #e2ded7;
+  border-radius: 12px;
+  background: white;
+}
+.game .disco-suggestions button:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 12px !important;
+  border: 0 !important;
+  border-bottom: 1px solid #e2ded7 !important;
+  border-radius: 0 !important;
+  color: #17131f;
+  background: white !important;
+  font-size: .79rem !important;
+  font-weight: 500 !important;
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.game .disco-suggestions button.is-selected:not([hidden]) { background: #d7fa54 !important; }
+.game .disco-suggestions button[hidden], .game .disco-suggestions[hidden] { display: none !important; }
+/* Flag Quiz uses an inline list in the shared keyboard; anchor it above the answer. */
+.flag-game .disco-keyboard { position: relative; }
+.flag-game .disco-keyboard > .disco-suggestions:not([hidden]) {
+  position: absolute;
+  inset: auto 0 calc(100% + 5px);
+  z-index: 3;
+}
+.career-game .disco-suggestions:not([hidden]) {
+  max-height: min(var(--frame-suggestion-cap), max(34px, calc(var(--career-height) - 48px))) !important;
+}
+@media (max-height: 740px) {
+  .game { --frame-keys-height: 42px; --frame-keys-gap: 4px; --frame-suggestion-row: 32px; --frame-suggestion-cap: 130px; }
+}
+@media (max-height: 640px) {
+  .game { --frame-keys-height: 36px; --frame-suggestion-cap: 98px; }
+}
+@media (max-width: 520px), (pointer: coarse) {
+  .game { --frame-suggestion-row: 32px; --frame-suggestion-cap: min(130px, 20dvh); }
+}
+@media (max-width: 380px) {
+  .game > :is(.game-header, .top) { gap: 4px; }
+  .game > :is(.game-header, .top) > :is(.button, .pill),
+  .game > .game-header .playoff-header-nav > .button { padding-inline: 8px; min-height: 32px; font-size: .75rem; }
+}

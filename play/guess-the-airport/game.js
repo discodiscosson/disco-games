@@ -2,7 +2,7 @@ import { createDiscoKeyboard } from '../shared/keyboard.js?layout=airport-read-v
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { airports, continents } from './fixtures.js?layout=airport-read-v2';
-import { startReadPreview } from './read-preview.js?v=nostreak1';
+import { startReadPreview } from './read-preview.js?v=gameframe1';
 
 const preview = location.protocol === 'https:' &&
   location.hostname === 'disco-games-git-disco-20-disco8.vercel.app' &&
@@ -13,7 +13,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=nostreak1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=gameframe1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
@@ -119,7 +119,7 @@ function startSimulation() {
   }
 
   function renderProgress() {
-    byId('metrics').textContent = `${completed.size} airports found`;
+    byId('metrics').textContent = `${completed.size} / ${airports.length} airports found`;
     byId('progress-details').textContent = `${completed.size} / ${airports.length} airports`;
     for (const [code, { count }] of inputs) {
       const group = airports.filter(airport => airport.continent === code);

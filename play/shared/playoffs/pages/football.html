@@ -25,8 +25,9 @@
   <meta name="twitter:image:alt" content="Football Play-offs — illustrated tournament bracket in Disco Games colors">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/shared/playoffs/game.css?v=design2">
-  <script type="module" src="/play/shared/playoffs/game.js?v=guestfix2"></script>
+  <script type="module" src="/play/shared/playoffs/game.js?v=gameframe1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
+  <link rel="stylesheet" href="/play/shared/game-frame.css?v=1">
 </head>
 <body>
   <main class="game playoff">
@@ -36,10 +37,11 @@
         <button class="button back" id="back-tournaments" type="button" hidden><span class="back-chevron" aria-hidden="true"></span>Tournaments</button>
       </div>
       <button class="button back" type="button" id="back-seasons" hidden><span class="back-chevron" aria-hidden="true"></span>Seasons</button>
-      <a class="button game-leaderboard" href="/#rankings/football-play-offs">Leaderboard</a>
-      <a class="playoff-brand" href="/" aria-label="Disco Games">Disco<br><span>Games</span></a>
-    </header>
+      
+      
+    <a class="button game-leaderboard" href="/#rankings/football-play-offs">Leaderboard</a></header>
     <div class="game-title"><h1>Football Play-offs</h1></div>
+    <p class="metrics" id="metrics"></p>
     <p id="status" role="status">Connecting…</p>
     <div id="gate" class="actions" hidden>
       <a class="button" href="/#profile" id="profile">Go to Profile</a>

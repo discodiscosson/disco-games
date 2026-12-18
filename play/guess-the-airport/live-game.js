@@ -72,7 +72,7 @@ export async function startLiveGame() {
   }
 
   function renderProgress() {
-    byId('metrics').textContent = `${completed.size} airports found`;
+    byId('metrics').textContent = `${completed.size} / ${catalog.airports.length} airports found`;
     byId('progress-details').textContent = `${completed.size} / ${catalog.airports.length} airports`;
     for (const [code, { count }] of inputs) {
       const group = catalog.airports.filter(airport => airport.continent === code);

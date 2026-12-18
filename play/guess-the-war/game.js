@@ -143,7 +143,7 @@ function renderSides(sides) {
 
 function updateMetrics(data) {
   if (!data || !['completed','total','current_streak','best_streak'].every(k => Number.isSafeInteger(data[k]) && data[k] >= 0)) throw new Error('Invalid progress');
-  byId('metrics').textContent = data.completed + ' / ' + data.total + ' wars · Best ' + data.best_streak;
+  byId('metrics').textContent = data.completed + ' / ' + data.total + ' wars found';
 }
 function stop() {
   active = false;

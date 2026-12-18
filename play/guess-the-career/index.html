@@ -12,8 +12,9 @@
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/guess-the-career/game.css?layout=careerleaderboard1">
-  <script type="module" src="/play/guess-the-career/game.js?v=leaderboards1"></script>
+  <script type="module" src="/play/guess-the-career/game.js?v=gameframe1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
+  <link rel="stylesheet" href="/play/shared/game-frame.css?v=1">
 </head>
 <body>
   <main class="game career-game">
@@ -21,9 +22,9 @@
       <a class="button back" href="/#games" aria-label="Back to Disco Games">
         <span class="back-chevron" aria-hidden="true"></span>Games
       </a>
-      <a class="button career-leaderboard game-leaderboard" href="/#rankings/career">Leaderboard</a>
+      
       <button class="button" id="open-filters" type="button" aria-haspopup="dialog">Filters</button>
-    </header>
+    <a class="button career-leaderboard game-leaderboard" href="/#rankings/career">Leaderboard</a></header>
     <div class="game-title"><h1>Guess the Career</h1></div>
     <p class="metrics" id="metrics"></p>
     <section class="flag-card career-card" aria-labelledby="question">

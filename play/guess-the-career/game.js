@@ -64,7 +64,7 @@ resultText.setAttribute('role', 'status');
 answerField.append(resultText);
 
 function renderProgress() {
-  const count = `${completed.size} players found`;
+  const count = `${completed.size} / ${players.length} players found`;
   byId('metrics').textContent = real && (readOnly || !progress)
     ? progress ? count : progressError ? 'Could not verify your session' : 'Open Profile to see progress'
     : count;
