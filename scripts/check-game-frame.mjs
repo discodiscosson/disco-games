@@ -22,6 +22,11 @@ for (const [, id, dir] of catalog) {
   if (!rankings.includes(id + ': { rpc:') && !rankings.includes("'" + id + "': { rpc:")) {
     throw Error('Missing ranking source: ' + id);
   }
+  for (const dialog of page.matchAll(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/g)) {
+    if (!/<button\b[^>]*id="apply-filters"[^>]*>\s*Apply\s*<\/button>/.test(dialog[0])) {
+      throw Error('Filter confirmation must say Apply: ' + path);
+    }
+  }
   count++;
 }
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
