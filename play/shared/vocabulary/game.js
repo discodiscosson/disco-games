@@ -133,10 +133,17 @@ byId('guest').onclick = () => void run(async () => {
 });
 
 document.addEventListener('keydown', event => {
-  if (!current || busy || event.repeat || event.defaultPrevented || event.isComposing ||
+  if (!current || event.defaultPrevented || event.isComposing ||
       event.ctrlKey || event.altKey || event.metaKey || document.querySelector('dialog[open]')) return;
   const key = event.key.toUpperCase();
-  if (!/^[A-E1-5]$/.test(key)) return;
+  if (key === 'ENTER') {
+    // Preserve native activation for keyboard-focused navigation and editable controls.
+    if (event.target?.closest?.('input, textarea, select, [contenteditable="true"], .game-header a:focus-visible, .game-header button:focus-visible')) return;
+    event.preventDefault();
+    if (!busy && !event.repeat) void submit(null);
+    return;
+  }
+  if (busy || event.repeat || !/^[A-E1-5]$/.test(key)) return;
   event.preventDefault();
   void submit(/[1-5]/.test(key) ? Number(key) - 1 : letters.indexOf(key));
 });

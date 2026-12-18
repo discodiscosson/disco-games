@@ -6,10 +6,13 @@
 .game.vocabulary .quiz-card > .quiz-question { background: var(--words-accent); }
 .game.vocabulary .quiz-card.quiz-text-card { min-height: clamp(112px, 22dvh, 185px); }
 .vocabulary #word {
-  font-size: clamp(1.65rem, 8vw, 3rem);
-  font-weight: 900;
-  line-height: 1.05;
-  letter-spacing: -.04em;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: clamp(1.65rem, 6.5vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: normal;
+  max-width: 100%;
+  overflow-wrap: anywhere;
 }
 .vocabulary-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 8px; }
 .vocabulary-actions a { display: inline-flex; align-items: center; text-decoration: none; }

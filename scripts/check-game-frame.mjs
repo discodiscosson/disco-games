@@ -161,3 +161,24 @@ for (const withFilters of [false,true]) {
   }
 }
 console.log('Verified transactional settings Apply, Cancel and Escape.');
+
+// Vocabulary shortcuts: Enter follows the same null-choice path as Skip.
+const vocabSource = read('play/shared/vocabulary/game.js');
+const shortcutSource = vocabSource.slice(vocabSource.indexOf("document.addEventListener('keydown', event => {"), vocabSource.lastIndexOf('void run(connect);'));
+let shortcut, vocabBusy=false, modalOpen=false, currentRound={};
+const submitted=[];
+new Function('document','submit','letters','state','with(state) { '+shortcutSource+' }')(
+  {addEventListener:(_,fn)=>shortcut=fn,querySelector:()=>modalOpen?{}:null},
+  i=>submitted.push(i), 'ABCDE', {get current(){return currentRound;},get busy(){return vocabBusy;}});
+function vocabKey(key, extra={}) {
+  let prevented=false;
+  shortcut({key,preventDefault(){prevented=true;},...extra});
+  return prevented;
+}
+if(!vocabKey('Enter')||submitted.length!==1||submitted[0]!==null) throw Error('Vocabulary Enter must skip');
+if(!vocabKey('B')||submitted[1]!==1||!vocabKey('5')||submitted[2]!==4) throw Error('Vocabulary answer shortcuts changed');
+vocabBusy=true; vocabKey('Enter'); vocabBusy=false; vocabKey('Enter',{repeat:true});
+modalOpen=true; vocabKey('Enter'); modalOpen=false; vocabKey('Enter',{ctrlKey:true});
+vocabKey('Enter',{target:{closest:()=>({})}}); currentRound=null; vocabKey('Enter');
+if(submitted.length!==3) throw Error('Vocabulary shortcut bypassed input guards');
+console.log('Verified vocabulary Enter skip and keyboard guards.');
