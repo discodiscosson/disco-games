@@ -124,6 +124,15 @@ async function readOnlyShellFetch(input, init = {}) {
     }
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
+  // Only authenticated Google identity linking on the production origin.
+  const linkGoogle = sharesGameSession && !previewGoogleReadOnly &&
+    url.pathname === '/auth/v1/user/identities/authorize' && request.method === 'GET' &&
+    url.searchParams.get('provider') === 'google' &&
+    url.searchParams.get('redirect_to') === location.origin &&
+    url.searchParams.get('code_challenge_method') === 's256' &&
+    /^[A-Za-z0-9_-]{43,128}$/.test(url.searchParams.get('code_challenge') || '') &&
+    request.headers.get('authorization')?.startsWith('Bearer ');
+  if (linkGoogle) return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   if (authRead || authSession || ((readTable || readRPC) && request.method === 'GET')) {
     return fetch(request, { credentials: 'omit', redirect: 'error' });
   }
@@ -253,34 +262,49 @@ function guestReturnPath() {
   return allowedGameReturn(new URL(location.href).searchParams.get('guest-return'));
 }
 
-async function finishGuestSwitch(code, attempt) {
-  if (!sharesGameSession || previewGoogleReadOnly || !authClient) throw new Error('Guest switching unavailable');
+function storedAccountId() {
+  try { return JSON.parse(shellAuthStorage.getItem(authStorageKey))?.user?.id || null; }
+  catch { return null; }
+}
+
+function isLinkedGoogleUser(user, id) {
+  return user?.id === id && user.is_anonymous === false &&
+    Array.isArray(user.identities) && user.identities.some(identity => identity.provider === 'google');
+}
+
+async function finishGuestLink(code, attempt) {
+  if (!sharesGameSession || previewGoogleReadOnly || !authClient ||
+      storedAccountId() !== attempt.linkGuestId) throw new Error('Guest account changed');
   await authClient.auth.stopAutoRefresh();
   try {
-    const current = await authClient.auth.getSession();
-    const guest = current.data?.session;
-    if (current.error || !guest?.user?.is_anonymous || guest.user.id !== attempt.switchGuestId) {
-      throw new Error('Guest session changed');
-    }
-    const verifiedGuest = await authClient.auth.getUser(guest.access_token);
-    if (verifiedGuest.error || !verifiedGuest.data?.user?.is_anonymous ||
-        verifiedGuest.data.user.id !== attempt.switchGuestId) throw new Error('Guest account changed');
-
+    // Drop the temporary copy of the guest session, not its PKCE verifier.
+    // The returned token must be verified before touching shared cookies.
+    sessionStorage.removeItem(guestSwitchStorageKey);
     const client = createGuestSwitchClient();
     const { data, error } = await client.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
-    if (error || !data.session || !data.user?.id || data.user.is_anonymous) throw new Error('Google session unavailable');
-    const verified = await client.auth.getUser(data.session.access_token);
-    if (verified.error || !verified.data?.user || verified.data.user.is_anonymous ||
-        verified.data.user.id !== data.user.id) throw new Error('Google account not verified');
+    if (error || !data?.session || data.session.user?.id !== attempt.linkGuestId ||
+        data.user?.id !== attempt.linkGuestId) throw new Error('Google returned a different account');
 
-    // Never overwrite an account that changed while Google sign-in was in flight.
+    let session = data.session;
+    let verified = await client.auth.getUser(session.access_token);
+    if (verified.error || !isLinkedGoogleUser(verified.data?.user, attempt.linkGuestId)) {
+      throw new Error('Google identity not verified');
+    }
+    // Linking can leave the anonymous claim in an older access token.
+    const refreshed = await client.auth.refreshSession();
+    if (refreshed.error || !refreshed.data?.session ||
+        refreshed.data.session.user?.id !== attempt.linkGuestId ||
+        refreshed.data.session.user.is_anonymous !== false) throw new Error('Linked session unavailable');
+    session = refreshed.data.session;
+    verified = await client.auth.getUser(session.access_token);
+    if (verified.error || !isLinkedGoogleUser(verified.data?.user, attempt.linkGuestId)) {
+      throw new Error('Linked account not verified');
+    }
     const previous = shellAuthStorage.getItem(authStorageKey);
-    const latest = JSON.parse(previous);
-    if (!latest?.user?.is_anonymous || latest.user.id !== attempt.switchGuestId) throw new Error('Guest session changed');
+    if (storedAccountId() !== attempt.linkGuestId) throw new Error('Guest account changed');
     try {
-      shellAuthStorage.setItem(authStorageKey, JSON.stringify(data.session));
+      shellAuthStorage.setItem(authStorageKey, JSON.stringify({ ...session, user: verified.data.user }));
     } catch (error) {
-      // Restore the guest if storing the new session failed.
       shellAuthStorage.setItem(authStorageKey, previous);
       throw error;
     }
@@ -315,8 +339,10 @@ async function completeGoogleReturn() {
         Date.now() - attempt.started > 15 * 60 * 1000 || hasError || !code) {
       throw new Error('Google sign-in did not complete');
     }
-    if (attempt.guestId) throw new Error('Guest linking is disabled');
-    if (attempt.switchGuestId) return await finishGuestSwitch(code, attempt);
+    // Reject callbacks initiated by obsolete account-switching code.
+    if (attempt.guestId || attempt.switchGuestId) throw new Error('Restart Google sign-in');
+    if (attempt.linkGuestId) return await finishGuestLink(code, attempt);
+    if (storedAccountId()) throw new Error('An existing account must not be replaced');
     const { data, error } = await authClient.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
     if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
@@ -326,7 +352,7 @@ async function completeGoogleReturn() {
     else updateShellAuth({ notice: 'Signed in with Google.' });
   } catch {
     try { clearGuestSwitchStorage(); } catch {}
-    updateShellAuth({ notice: 'Google sign-in did not finish. Try again. If you played as a guest, return to that game to check your progress.' });
+    updateShellAuth({ notice: 'Google sign-in did not finish. If Google is already linked to another account, your accounts cannot be merged here. Return to your game to keep playing with your current account.' });
   }
   return false;
 }
@@ -368,7 +394,6 @@ async function startShellAuth() {
 async function signInWithGoogle(returnPath, switchGuest = false) {
   if (!authClient || shellAuth.busy || shellAuth.loading) return;
   if (switchGuest && (!sharesGameSession || previewGoogleReadOnly || !shellAuth.user?.is_anonymous)) return;
-  if (switchGuest && !window.confirm('Switch from your guest account to Google? Guest progress will not transfer to your Google account and may no longer be accessible on this browser. You can cancel and keep playing as a guest.')) return;
   updateShellAuth({ busy: true, error: '', notice: '' });
   try {
     // Re-read storage in case a sibling game created or changed the session.
@@ -377,14 +402,24 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     let client = authClient;
     if (switchGuest) {
       if (!session?.user?.is_anonymous || session.user.id !== shellAuth.user?.id) throw new Error('Guest session changed');
+      const verified = await authClient.auth.getUser(session.access_token);
+      if (verified.error || verified.data?.user?.id !== session.user.id ||
+          verified.data.user.is_anonymous !== true || storedAccountId() !== session.user.id) {
+        throw new Error('Guest account not verified');
+      }
       clearGuestSwitchStorage();
+      // A separate SDK storage key isolates the callback from the live game session.
+      const copy = { ...session };
+      delete copy.provider_token;
+      delete copy.provider_refresh_token;
+      sessionStorage.setItem(guestSwitchStorageKey, JSON.stringify(copy));
       client = createGuestSwitchClient();
     } else if (session) throw new Error('An existing session must be managed before signing in');
     // Match the exact root origin on the production redirect allowlist.
     const redirectTo = previewOAuthRedirect || (sharesGameSession ? location.origin : location.origin + location.pathname);
-    const result = await client.auth.signInWithOAuth({
-      provider: 'google', options: { redirectTo, skipBrowserRedirect: true }
-    });
+    const options = { provider: 'google', options: { redirectTo, skipBrowserRedirect: true } };
+    const result = switchGuest ? await client.auth.linkIdentity(options)
+      : await client.auth.signInWithOAuth(options);
     if (result.error || !result.data?.url || !result.data.flowId) throw new Error('Google redirect unavailable');
     const destination = new URL(result.data.url);
     if (destination.origin !== SUPABASE_URL && destination.origin !== 'https://accounts.google.com') {
@@ -392,16 +427,17 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     }
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
-      ...(switchGuest ? { switchGuestId: session.user.id, returnToGame: allowedGameReturn(returnPath) }
+      ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGameReturn(returnPath) }
         : { returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' })
     }));
+    if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);
     location.assign(destination);
   } catch {
     try {
       sessionStorage.removeItem(authAttemptKey);
       if (switchGuest) clearGuestSwitchStorage();
     } catch { /* Storage may be disabled. */ }
-    updateShellAuth({ busy: false, error: 'Could not start Google sign-in. Try again. If you have guest progress, return to the game before switching accounts.' });
+    updateShellAuth({ busy: false, error: 'Could not start Google sign-in. Try again. Your current account has not been replaced.' });
   }
 }
 

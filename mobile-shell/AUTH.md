@@ -88,3 +88,7 @@ read-only profile, logout, guest identity preservation, rejected guest
 replacement, cancelled OAuth, callback cleanup, network retry, expiry
 and storage isolation on localhost. No calls were sent to Google or the
 production Supabase project during these tests.
+
+## Guest linking safeguards
+
+The production guest sign-in control uses `linkIdentity` with a separate, tab-local PKCE storage key. Only the authenticated Google identity authorization endpoint is added to the shell's restricted fetch allowlist. The callback validates the original guest ID, Google identity, and refreshed permanent session before saving shared cookies. Legacy account-switch callbacks are rejected. No progress tables are migrated or merged. Existing Google accounts cannot absorb guest progress in this flow. Live Google linking and per-game progress/leaderboard verification remain release checks.
