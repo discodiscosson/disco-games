@@ -250,19 +250,40 @@ function rebuildPool() {
 
 function buildFilters() {
   groups.replaceChildren();
-  for (const [league, clubs] of leagues) {
-    const fieldset = document.createElement('fieldset');
-    fieldset.className = 'filter-group';
-    const legend = document.createElement('legend');
-    legend.textContent = league;
-    fieldset.append(legend);
+  for (const [index, [league, clubs]] of leagues.entries()) {
+    if (!clubs.length) continue;
+    const group = document.createElement('div');
+    group.className = 'filter-group career-league';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', league);
 
+    const header = document.createElement('div');
+    header.className = 'career-league-header';
     const leagueLabel = document.createElement('label');
+    leagueLabel.className = 'career-league-select';
     const leagueBox = document.createElement('input');
     leagueBox.type = 'checkbox';
     leagueBox.dataset.league = '';
-    leagueLabel.append(leagueBox, document.createTextNode('All clubs'));
-    fieldset.append(leagueLabel);
+    leagueBox.setAttribute('aria-label', 'Select all clubs in ' + league);
+    leagueLabel.append(leagueBox);
+
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'career-league-toggle';
+    toggle.textContent = league;
+    toggle.setAttribute('aria-expanded', 'false');
+
+    const clubList = document.createElement('div');
+    clubList.className = 'career-league-clubs';
+    clubList.id = 'career-league-clubs-' + index;
+    clubList.hidden = true;
+    toggle.setAttribute('aria-controls', clubList.id);
+    toggle.addEventListener('click', () => {
+      clubList.hidden = !clubList.hidden;
+      toggle.setAttribute('aria-expanded', String(!clubList.hidden));
+    });
+    header.append(leagueLabel, toggle);
+    group.append(header, clubList);
 
     for (const club of clubs) {
       const label = document.createElement('label');
@@ -271,9 +292,16 @@ function buildFilters() {
       input.value = typeof club === 'string' ? club : club.id;
       input.dataset.club = '';
       label.append(input, document.createTextNode(typeof club === 'string' ? club : club.name));
-      fieldset.append(label);
+      clubList.append(label);
     }
-    groups.append(fieldset);
+    groups.append(group);
+  }
+}
+
+function collapseLeagues() {
+  for (const toggle of groups.querySelectorAll('.career-league-toggle')) {
+    toggle.setAttribute('aria-expanded', 'false');
+    byId(toggle.getAttribute('aria-controls')).hidden = true;
   }
 }
 
@@ -291,15 +319,17 @@ function updateFilters() {
 
 groups.addEventListener('change', event => {
   if (event.target.hasAttribute('data-league')) {
-    for (const club of event.target.closest('fieldset').querySelectorAll('[data-club]')) {
+    for (const club of event.target.closest('.career-league').querySelectorAll('[data-club]')) {
       club.checked = event.target.checked;
     }
   }
   updateFilters();
 });
 byId('open-filters').addEventListener('click', () => {
+  collapseLeagues();
   updateFilters();
   filters.showModal();
+  filters.querySelector('.filter-content').scrollTop = 0;
 });
 byId('reset-filters').addEventListener('click', () => {
   for (const club of groups.querySelectorAll('[data-club]')) club.checked = false;
