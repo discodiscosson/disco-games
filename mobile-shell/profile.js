@@ -5,7 +5,7 @@ function profileDate(user) {
   if (typeof user?.created_at !== 'string') return '';
   const date = new Date(user.created_at);
   if (!Number.isNaN(date.getTime())) {
-    return new Intl.DateTimeFormat('en', { dateStyle: 'long', timeZone: 'UTC' }).format(date);
+    return new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
   }
   return '';
 }
@@ -14,53 +14,51 @@ function profilePage(graphic) {
   const { user, loading, busy, enabled } = shellAuth;
   const registered = user && !user.is_anonymous;
   const date = profileDate(user);
-  const title = registered ? 'Account' : user ? 'Guest account' : 'Welcome to Disco Games';
-  const status = user
-    ? [registered ? 'Signed in with Google' : 'Guest account', date && 'Member since ' + date].filter(Boolean).join(' · ')
-    : enabled ? 'Sign in to view your account.' : 'Account testing requires an isolated test configuration.';
   const disabled = loading || busy ? 'disabled' : '';
   const canDelete = !loading && !busy && canDeleteShellAccount();
+  const canEdit = registered && !loading && !busy && shellAuth.profile && canEditProfileName();
+  const pencil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 19 1-5L16 4l4 4-10 10-5 1ZM14 6l4 4"/></svg>';
 
   return `
-    <h1>Profile</h1>
-    <p class="profile-notice" role="status" data-account-notice></p>
-    <section class="profile-identity" aria-label="Account overview" aria-busy="${loading || busy}">
-      <span class="profile-avatar">${graphic('disco', 'sticker')}</span>
-      <h2 data-profile-name>${title}</h2>
-      ${registered && !loading && !busy && shellAuth.profile && canEditProfileName()
-        ? `<button class="profile-button profile-edit-name" data-profile-action="edit-name" type="button" aria-expanded="false">Edit name</button>
-          <form class="profile-name-form" data-profile-name-form hidden>
-            <label>Display name<input name="username" type="text" required maxlength="64" autocomplete="nickname" aria-describedby="profile-name-help"></label>
-            <p id="profile-name-help">2–32 characters. This name is public on leaderboards and your player profile.</p>
-            <p class="profile-name-error" role="alert" hidden></p>
-            <div class="profile-name-actions">
-              <button class="profile-button" type="button" data-profile-action="cancel-name">Cancel</button>
-              <button class="profile-button profile-name-save" type="submit">Save name</button>
-            </div>
-          </form>` : ''}
-      <p>${loading ? 'Checking your account…' : status}</p>
-      <p data-profile-country hidden></p>
-      ${loading || !enabled ? '' : registered
-        ? `<button class="profile-button" data-profile-action="logout" type="button" ${disabled}>Log out</button>`
-        : user ? (sharesGameSession && !previewGoogleReadOnly
-          ? `<button class="profile-button google-button" data-profile-action="guest-google" type="button" ${disabled}>
-              ${graphic('google', 'icon')} Sign in with Google</button>
-            <p class="ranking-note">New Google accounts keep your guest progress. Signing in to an existing account restores its saved progress instead.</p>
-            ${guestReturnPath() ? '<a class="inline-link" href="' + guestReturnPath() + '">Keep playing as guest</a>' : ''}`
-          : '<p class="ranking-note">Manage this guest session in the game where you play.</p>')
-        : `<button class="profile-button google-button" data-profile-action="google" type="button" ${disabled}>
-            ${graphic('google', 'icon')} Sign in with Google</button>`}
-      ${busy ? '<p class="ranking-note">Connecting to the account service…</p>' : ''}
-      ${shellAuth.error ? '<button class="profile-button" data-profile-action="retry" type="button">Try again</button>' : ''}
-    </section>
-    ${!loading && !busy && user && shellAuth.privateClient ? progressMarkup(graphic) : ''}
-    <div class="profile-policy-links">
-      <a class="inline-link" href="/privacy">Privacy policy</a>
-      <a class="inline-link" href="/terms">Terms of service</a>
-      <a class="inline-link" href="/credits">Credits &amp; Licenses</a>
-      ${canDelete
-        ? '<button class="inline-link profile-delete-link" type="button" data-profile-action="delete-account">Delete account</button>'
-        : '<a class="inline-link" href="/privacy#account-deletion">Delete an account</a>'}
+    <div class="profile-redesign">
+      <header class="profile-title-row">
+        <h1>Profile</h1>
+        <button class="profile-button profile-settings" type="button" data-profile-action="settings" aria-haspopup="dialog">
+          ${graphic('gear', 'icon')} Settings
+        </button>
+      </header>
+      <p class="profile-notice" role="status" data-account-notice hidden></p>
+      <section class="profile-card" aria-label="Account overview" aria-busy="${loading || busy}">
+        <div class="profile-avatar-wrap">
+          <span class="profile-initials" data-profile-initials aria-hidden="true">${user ? 'DG' : graphic('disco', 'icon')}</span>
+          ${canEdit ? `<button class="profile-avatar-edit" type="button" data-profile-action="edit-name" aria-controls="profile-name-editor" aria-expanded="false" aria-label="Edit display name">${pencil}</button>` : ''}
+        </div>
+        <div class="profile-card-name">
+          <h2 data-profile-name>${registered ? 'Player' : user ? 'Guest account' : 'Welcome to Disco Games'}</h2>
+          <p data-profile-meta>${loading ? 'Checking your account…' : date ? 'Member since ' + date : ''}</p>
+          ${loading || !enabled || registered ? '' : user && (!sharesGameSession || previewGoogleReadOnly)
+              ? '<p>Manage this guest session in the game where you play.</p>'
+              : `<button class="profile-button google-button" data-profile-action="${user ? 'guest-google' : 'google'}" type="button" ${disabled}>${graphic('google','icon')} Sign in with Google</button>`}
+          ${shellAuth.error ? '<button class="profile-button" data-profile-action="retry" type="button">Try again</button>' : ''}
+        </div>
+        <div class="profile-privacy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="2.5"/></svg>
+          <div><strong data-profile-visibility>${registered ? 'Your public display name appears on the Leaderboard.' : 'Guest scores stay off the public Leaderboard.'}</strong>
+          <p>${user?.is_anonymous ? 'New Google accounts keep your guest progress. Existing accounts restore their saved progress.' : 'Your Google account details stay private.'}</p>
+          ${user?.is_anonymous && guestReturnPath() ? '<a class="inline-link" href="' + guestReturnPath() + '">Keep playing as guest</a>' : ''}</div>
+          ${canEdit ? '<button class="profile-inline-edit" data-profile-action="edit-name" type="button" aria-controls="profile-name-editor" aria-expanded="false">Edit</button>' : ''}
+        </div>
+        ${canEdit ? `<form class="profile-name-form" id="profile-name-editor" data-profile-name-form hidden>
+          <label>Display name<input name="username" type="text" required maxlength="64" autocomplete="nickname" aria-describedby="profile-name-help"></label>
+          <p id="profile-name-help">2–32 characters. This name is public on the Leaderboard and your player profile.</p>
+          <p class="profile-name-error" role="alert" hidden></p>
+          <div class="profile-name-actions">
+            <button class="profile-button" type="button" data-profile-action="cancel-name">Cancel</button>
+            <button class="profile-button profile-name-save" type="submit">Save name</button>
+          </div>
+        </form>` : ''}
+      </section>
+      ${profileActivityMarkup()}
     </div>
     <dialog class="profile-panel" aria-labelledby="profile-panel-title">
       <header class="profile-panel-heading">
@@ -79,9 +77,10 @@ function profilePage(graphic) {
             ${canDelete ? '' : '<li><a href="/privacy#account-deletion">Delete an account <span aria-hidden="true">↗</span></a></li>'}
           </ul>
         </section>
-        ${canDelete ? `<section class="settings-group settings-actions">
+        ${canDelete || (registered && enabled && !loading) ? `<section class="settings-group settings-actions">
           <h3>Account</h3>
-          <button class="danger" type="button" data-profile-action="delete-account">Delete account <span aria-hidden="true">›</span></button>
+          ${registered && enabled ? `<button type="button" data-profile-action="logout" ${disabled}>Log out <span aria-hidden="true">›</span></button>` : ''}
+          ${canDelete ? '<button class="danger" type="button" data-profile-action="delete-account">Delete account <span aria-hidden="true">›</span></button>' : ''}
         </section>` : ''}
       </div>
     </dialog>
@@ -107,15 +106,20 @@ function updateProfileIdentity() {
   const message = document.querySelector('[data-account-notice]');
   message.textContent = [notice, error].filter(Boolean).join(' ');
   message.hidden = !message.textContent;
-  if (loading || !user || user.is_anonymous) return;
-
-  const name = profile?.username;
-  document.querySelector('[data-profile-name]').textContent =
-    (name && name !== 'Guest' ? name : user.user_metadata?.full_name) || user.email || 'Player';
-  const country = document.querySelector('[data-profile-country]');
+  if (loading || !user) return;
+  const name = !user.is_anonymous && typeof profile?.username === 'string' ? profile.username.trim() : '';
+  const title = document.querySelector('[data-profile-name]');
+  if (name) {
+    title.textContent = name;
+    document.querySelector('[data-profile-initials]').textContent = profileInitials(name);
+    document.querySelector('[data-profile-visibility]').textContent = 'Leaderboard shows “' + name + '”';
+  }
   const code = profile?.country_code?.toUpperCase();
-  country.hidden = !profileCountries.includes(code);
-  if (!country.hidden) country.textContent = 'Country: ' + profileCountryNames.of(code);
+  const country = profileCountries.includes(code) ? profileCountryNames.of(code) : '';
+  const date = profileDate(user);
+  document.querySelector('[data-profile-meta]').textContent =
+    [country, date && 'since ' + date].filter(Boolean).join(' · ');
+
 }
 
 document.addEventListener('click', event => {
@@ -184,17 +188,19 @@ function canEditProfileName() {
 
 function toggleProfileNameEditor(open) {
   const form = document.querySelector('[data-profile-name-form]');
-  const trigger = document.querySelector('[data-profile-action="edit-name"]');
+  const triggers = [...document.querySelectorAll('[data-profile-action="edit-name"]')];
+  const trigger = triggers.find(button => button === document.activeElement) ?? triggers.at(-1);
   if (!form || !trigger || !canEditProfileName() || shellAuth.busy || shellAuth.loading) return;
   form.hidden = !open;
-  trigger.setAttribute('aria-expanded', String(open));
+  for (const button of triggers) button.setAttribute('aria-expanded', String(open));
+  if (open) form.dataset.trigger = String(triggers.indexOf(trigger));
   if (open) {
     const current = shellAuth.profile?.username;
-    form.elements.username.value = (current && current !== 'Guest' ? current : shellAuth.user.user_metadata?.full_name) || '';
+    form.elements.username.value = current || '';
     form.querySelector('.profile-name-error').hidden = true;
     form.elements.username.focus();
     form.elements.username.select();
-  } else trigger.focus();
+  } else (triggers[Number(form.dataset.trigger)] ?? trigger).focus();
 }
 
 document.addEventListener('submit', async event => {

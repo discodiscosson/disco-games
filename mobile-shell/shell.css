@@ -595,3 +595,130 @@ h2 { font-size: 27px; }
 .profile-delete-confirm input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; }
 .profile-delete-submit { color: #fff; background: #a41b38; border-color: #a41b38; }
 .profile-delete-submit:disabled { opacity: .48; cursor: not-allowed; }
+
+/* Private account page. Public player profiles keep their original layout. */
+.profile-redesign {
+  display: grid;
+  gap: clamp(16px, 4.5vw, 26px);
+  max-width: 46rem;
+  margin-inline: auto;
+}
+.profile-redesign .profile-notice { margin: 0; }
+.profile-title-row, .profile-calendar > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.profile-title-row h1 { font-size: clamp(2.35rem, 10.5vw, 4.5rem); }
+.profile-settings { border-radius: 999px; background: white; }
+.profile-settings svg { width: 23px; height: 23px; }
+.profile-card {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(12px, 4vw, 24px);
+  padding: clamp(14px, 4.6vw, 28px);
+  border: 2px solid var(--ink);
+  border-radius: clamp(24px, 6vw, 38px);
+  background: var(--pink);
+}
+.profile-avatar-wrap { position: relative; }
+.profile-initials {
+  display: grid;
+  place-items: center;
+  width: clamp(68px, 23vw, 130px);
+  aspect-ratio: 1;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: var(--yellow);
+  font-size: clamp(1.55rem, 8vw, 3.2rem);
+  font-weight: 950;
+}
+.profile-initials svg { width: 60%; }
+.profile-avatar-edit {
+  position: absolute;
+  inset: auto -6px -4px auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: white;
+  color: var(--ink);
+  cursor: pointer;
+}
+.profile-avatar-edit svg { width: 21px; }
+.profile-card-name h2 {
+  overflow-wrap: anywhere;
+  font-size: clamp(1.35rem, 7.5vw, 3.15rem);
+  line-height: 1.07;
+}
+.profile-card-name p { margin-block: 4px; font-size: clamp(.74rem, 2.9vw, 1.05rem); font-weight: 750; }
+.profile-card-name .profile-button { margin-top: 6px; min-height: 32px; font-size: .79rem; }
+.profile-card .profile-name-form, .profile-privacy { grid-column: 1 / -1; }
+.profile-privacy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 9px;
+  align-items: center;
+  padding: clamp(8px, 3vw, 17px);
+  background: #ffdaed;
+  border-radius: clamp(13px, 4vw, 22px);
+  overflow-wrap: anywhere;
+  font-size: clamp(.75rem, 2.95vw, 1rem);
+}
+.profile-privacy svg { width: 19px; }
+.profile-inline-edit { padding: 6px; border: 0; background: none; color: inherit; font: inherit; font-weight: 900; text-decoration: underline; cursor: pointer; }
+.profile-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(5px, 2vw, 14px);
+  margin: 0;
+}
+.profile-summary-card {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: center;
+  text-align: center;
+  min-height: clamp(65px, 18vw, 110px);
+  border: 1px solid var(--line);
+  border-radius: clamp(13px, 4vw, 24px);
+  background: white;
+  padding: 4px 2px;
+}
+.profile-summary-card:nth-child(3) { border: 2px solid var(--ink); background: var(--orange); }
+.profile-summary-card dt { font-size: clamp(.6rem, 2.45vw, 1rem); font-weight: 850; }
+.profile-summary-card dd { margin: 0; font-size: clamp(1.1rem, 5vw, 2.5rem); font-weight: 950; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.profile-calendar {
+  border: 1px solid var(--line);
+  border-radius: clamp(20px, 5vw, 32px);
+  background: white;
+  padding: clamp(13px, 4vw, 26px);
+}
+.profile-calendar h2 { font-size: clamp(1rem, 5vw, 2rem); }
+.profile-calendar header strong { color: var(--muted); font-size: clamp(.63rem, 2.6vw, 1rem); text-align: right; }
+.profile-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: clamp(4px, 1.4vw, 9px);
+  list-style: none;
+  padding: 0;
+  margin: 12px 0 0;
+}
+.profile-calendar-grid button {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.25;
+  border: 2px solid transparent;
+  border-radius: clamp(5px, 2vw, 12px);
+  cursor: pointer;
+}
+.profile-calendar-grid [data-state="played"] { background: var(--lime); border-color: var(--ink); }
+.profile-calendar-grid [data-state="idle"] { background: #eceae3; }
+.profile-calendar-grid [data-state="unknown"] { background: transparent; border: 1px dashed #a39d94; }
+.profile-calendar-detail, .profile-calendar-legend { color: var(--muted); font-size: .76rem; margin-top: 8px; }
+.profile-calendar-legend { display: flex; gap: 13px; font-weight: 800; }
+.profile-calendar-legend span::before { content: ''; display: inline-block; vertical-align: middle; width: .85em; height: .85em; margin-right: 5px; background: #eceae3; border-radius: 3px; }
+.profile-calendar-legend span + span::before { background: var(--lime); }

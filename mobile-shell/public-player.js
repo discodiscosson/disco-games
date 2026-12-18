@@ -41,7 +41,7 @@ async function loadPublicPlayer() {
     const labels = {
       'football-play-offs': 'Perfect play-offs', 'hockey-play-offs': 'Perfect play-offs', 'basketball-play-offs': 'Perfect play-offs',
       career: 'Players identified', flag: 'Flags identified', airport: 'Airports identified', capitals: 'Countries identified',
-      war: 'Wars identified', mumla: 'Words solved', 'mumla-eng': 'Words solved', elections: 'Elections identified',
+      what: 'Words found', va: 'Words found', war: 'Wars identified', mumla: 'Words solved', 'mumla-eng': 'Words solved', elections: 'Elections identified',
       f1: 'Tracks identified', 'football-stadiums': 'Clubs found', countries: 'Countries identified', 'us-states': 'States identified',
       'nhl-team-colors': 'Teams identified', 'nba-team-colors': 'Teams identified',
       'nfl-team-colors': 'Teams identified', 'mlb-team-colors': 'Teams identified',
@@ -66,7 +66,7 @@ async function loadPublicPlayer() {
           return `<li class="profile-stat-card ${game.category}">
             <div class="profile-stat-heading">${graphic(game.art, 'sticker')}<h3>${game.name}</h3></div>
             <dl><div><dt>${labels[game.id]}</dt><dd>${rankingScores.format(row.completed)}</dd></div>
-            ${game.id.endsWith('-play-offs') ? '' : `<div><dt>Longest streak</dt><dd>${rankingScores.format(row.best_streak)}</dd></div>`}</dl>
+            ${game.id.endsWith('-play-offs') || ['what', 'va'].includes(game.id) ? '' : `<div><dt>Longest streak</dt><dd>${rankingScores.format(row.best_streak)}</dd></div>`}</dl>
           </li>`;
         }).join('')}</ul>` : '<p class="ranking-note">No game stats to display yet.</p>'}
       </section>`;

@@ -1,6 +1,5 @@
 const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
-const profileGear = document.querySelector('.profile-gear');
 // Add future releases to this ordered list. Cards inherit their category colour.
 const featuredGames = ['what', 'va', 'football-stadiums', 'countries', 'football-kits', 'movie', 'elements', 'war', 'us-states', 'elections']
   .map(id => games.find(game => game.id === id)).filter(Boolean);
@@ -233,8 +232,7 @@ function render() {
   stopFeatured();
   view.innerHTML = markup;
   mountFeatured();
-  profileGear.hidden = active !== 'profile';
-  if (!profileGear.hidden) updateProfileIdentity();
+  if (active === 'profile') updateProfileIdentity();
   const currentFilter = view.querySelector('.category-tabs :is([aria-current], [data-selected])');
   if (currentFilter) {
     const strip = currentFilter.parentElement;
@@ -266,7 +264,7 @@ function render() {
     else link.removeAttribute('aria-current');
   });
   loadRankings();
-  loadProfileProgress();
+  loadProfileActivity();
   loadPublicPlayer();
   if (route === 'games') document.getElementById('games')?.scrollIntoView();
 }
