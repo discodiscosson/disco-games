@@ -161,8 +161,7 @@ function finishRound(status, message, retry = false, correctName = '') {
   answerField.dataset.result = status;
   resultText.textContent = message;
   if (revealedAnswer(status, correctName)) {
-    keyboard.setAnswer(correctName.trim());
-    resultText.textContent = 'Correct answer';
+    resultText.textContent = correctName.trim();
     resultText.setAttribute('aria-label', 'Incorrect. Correct answer: ' + correctName.trim());
     resultDelay = 1400;
   }

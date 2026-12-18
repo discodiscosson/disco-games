@@ -221,11 +221,13 @@ async function startNext() {
   }
 }
 
+let nextRoundDelay = 500;
 function finishRound(status, message, retry, resetStreak, { label = message, revealedAnswer } = {}) {
   stopInput();
   if (retry && current) pool.retry(current);
   if (resetStreak) counters.streak = 0;
-  if (revealedAnswer) keyboard.setAnswer(revealedAnswer);
+  nextRoundDelay = status === 'wrong' && revealedAnswer ? 1400 : 500;
+  if (revealedAnswer && status !== 'wrong') keyboard.setAnswer(revealedAnswer);
   if (status === 'error') feedback.textContent = message;
   else showRoundResult(status, label, message);
   filterButton.disabled = true;
@@ -253,7 +255,7 @@ function queueNextRound() {
   clearTimeout(nextRoundTimer);
   nextRoundTimer = setTimeout(() => {
     if (run === generation && nextRoundPending && !filterDialog.open) void startNext();
-  }, answerResult.textContent === 'Correct answer' ? 1400 : 500);
+  }, nextRoundDelay);
 }
 
 async function submit(rpc, guess) {
@@ -302,7 +304,7 @@ async function submit(rpc, guess) {
         break;
       case 'wrong':
         { const reveal = typeof guess === 'string' && guess.trim() ? wrongAnswer(result) : '';
-        finishRound('wrong', 'Incorrect' + earned, true, true, { label: reveal ? 'Correct answer' : 'Incorrect', revealedAnswer: reveal }); }
+        finishRound('wrong', 'Incorrect' + earned, true, true, { label: reveal || 'Incorrect', revealedAnswer: reveal }); }
 
         break;
       case 'timeout':

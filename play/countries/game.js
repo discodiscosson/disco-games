@@ -116,8 +116,8 @@ function submit(value) {
     const reveal = value?.trim() ? wrongAnswer(data) : '';
     if (data.status !== 'skip') {
       answer.dataset.result = data.status;
-      if (reveal) keyboard.setAnswer(reveal);
-      verdict.textContent = reveal ? 'Correct answer' : data.status === 'correct' ? 'Correct' : 'Incorrect';
+      keyboard.setAnswer(value);
+      verdict.textContent = reveal || (data.status === 'correct' ? 'Correct' : 'Incorrect');
     }
     await start(data.status === 'skip' ? 0 : reveal ? 1400 : 500);
   });

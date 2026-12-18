@@ -187,8 +187,7 @@ export async function startLiveGame() {
           if (response.status === 'timeout') showGate('Round unavailable. Retry to reload saved progress.', { canRetry: true });
           else if (response.status === 'wrong') {
             const reveal = typeof guess === 'string' && guess.trim() ? wrongAnswer(response) : '';
-            if (reveal) keyboard.setAnswer(reveal);
-            feedback('wrong', reveal ? 'Correct answer' : 'Incorrect', reveal ? 1400 : 500);
+            feedback('wrong', reveal || 'Incorrect', reveal ? 1400 : 500);
           }
           else feedback('wrong', 'Wait a moment', 3000);
           break;

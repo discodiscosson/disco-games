@@ -14,7 +14,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=quizsettings1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=feedback2').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
@@ -30,6 +30,7 @@ function startSimulation() {
   let current;
   let active = false;
   let advance;
+  let resultDelay = 500;
   let resultPending = false;
   let streak = 0;
   let bestStreak = 0;
@@ -156,7 +157,7 @@ function startSimulation() {
   function queueNext() {
     if (!resultPending || filters.open) return;
     clearTimeout(advance);
-    advance = setTimeout(startNext, result.textContent === 'Correct answer' ? 1400 : 500);
+    advance = setTimeout(startNext, resultDelay);
   }
 
   function finish(status, label, retry = false) {
@@ -167,8 +168,8 @@ function startSimulation() {
     }
     field.dataset.result = status;
     const reveal = revealedAnswer(status, current?.name);
-    if (reveal) keyboard.setAnswer(reveal);
-    result.textContent = reveal ? 'Correct answer' : label;
+    result.textContent = reveal || label;
+    resultDelay = reveal ? 1400 : 500;
     renderProgress();
     resultPending = true;
     queueNext();
