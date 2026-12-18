@@ -32,23 +32,8 @@ intended fields and that a null country is supported. Exercise allowed
 and denied writes using test users. Preview keeps the existing Auth
 isolation and requires a separately approved test backend.
 
-## Account deletion investigation
+## Shared account deletion
 
-The published Career, Airport and Flag Quiz clients call
-`delete_my_account` in the same Supabase project. This identifies a shared
-entry point. Its deployed definition, ownership, grants, dependencies and
-foreign-key cascades were unavailable for inspection. It is not yet possible
-to say which game progress, profile rows, rewards, streaks, challenges or
-leaderboard entries it removes, or when credentials are revoked. Mumla calls
-a same-named endpoint in a separate project. Ultimate Season's deletion
-scope is unverified. Do not promise that deleting from one game covers
-the others. The current policy's per-game deletion description should be
-reviewed against the shared account model before a 2.0 deletion control
-ships.
+The production database definition and foreign-key inventory were reviewed, and a transactional dry run returned 36 PASS results covering representative rows for all 24 games, profile, auth account, saved decks and linked Mumla history/erasure receipts. The test used two synthetic registered accounts and rolled back. It did not perform a live browser deletion or seed actual Google identities.
 
-Before exposing deletion, review the deployed function and cascades,
-verify account ownership and recent authentication requirements, then
-run a test-only deletion with known data in all applicable games. Check
-session revocation, retries, retained records and the backup/retention
-policy. Report the scope in the confirmation UI. This stage added no
-deletion control and performed no deletion calls.
+The new profile exposes Delete account in Settings and below statistics for the verified active account. The separate confirmation requires the exact text DELETE and identifies the account. The only new write is the authenticated, no-argument public.delete_my_account RPC, bound to a freshly verified token for the confirmed account. Preview stays read-only. On confirmed success the deleted browser session is cleared without touching a different active account, and the auth SDK reloads. Unconfirmed requests are not retried automatically. The policy links to the new profile instead of legacy clients. A disposable-account browser test and verification of real OAuth session revocation remain release checks.

@@ -19,6 +19,7 @@ function profilePage(graphic) {
     ? [registered ? 'Signed in with Google' : 'Guest account', date && 'Member since ' + date].filter(Boolean).join(' · ')
     : enabled ? 'Sign in to view your account.' : 'Account testing requires an isolated test configuration.';
   const disabled = loading || busy ? 'disabled' : '';
+  const canDelete = !loading && !busy && canDeleteShellAccount();
 
   return `
     <h1>Profile</h1>
@@ -57,7 +58,9 @@ function profilePage(graphic) {
       <a class="inline-link" href="/privacy">Privacy policy</a>
       <a class="inline-link" href="/terms">Terms of service</a>
       <a class="inline-link" href="/credits">Credits &amp; Licenses</a>
-      <a class="inline-link" href="/privacy#account-deletion">Delete an account</a>
+      ${canDelete
+        ? '<button class="inline-link profile-delete-link" type="button" data-profile-action="delete-account">Delete account</button>'
+        : '<a class="inline-link" href="/privacy#account-deletion">Delete an account</a>'}
     </div>
     <dialog class="profile-panel" aria-labelledby="profile-panel-title">
       <header class="profile-panel-heading">
@@ -73,11 +76,30 @@ function profilePage(graphic) {
             <li><a href="/privacy">Privacy policy <span aria-hidden="true">↗</span></a></li>
             <li><a href="/terms">Terms of service <span aria-hidden="true">↗</span></a></li>
             <li><a href="/credits">Credits &amp; Licenses <span aria-hidden="true">↗</span></a></li>
-            <li><a href="/privacy#account-deletion">Delete an account <span aria-hidden="true">↗</span></a></li>
+            ${canDelete ? '' : '<li><a href="/privacy#account-deletion">Delete an account <span aria-hidden="true">↗</span></a></li>'}
           </ul>
         </section>
+        ${canDelete ? `<section class="settings-group settings-actions">
+          <h3>Account</h3>
+          <button class="danger" type="button" data-profile-action="delete-account">Delete account <span aria-hidden="true">›</span></button>
+        </section>` : ''}
       </div>
-    </dialog>`;
+    </dialog>
+    ${canDelete ? `<dialog class="profile-confirm profile-delete-confirm" aria-labelledby="delete-account-title">
+      <h2 id="delete-account-title">Delete account?</h2>
+      <p>This permanently deletes your Disco Games account, saved progress, statistics and leaderboard entries across all games. This cannot be undone.</p>
+      <p>Your Google account will not be deleted. See our <a href="/privacy#account-deletion">Privacy policy</a> for retained records and backups.</p>
+      <p class="delete-account-identity" data-delete-account-identity></p>
+      <form data-delete-account-form>
+        <label>Type DELETE to confirm
+          <input name="confirmation" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="6" required pattern="DELETE">
+        </label>
+        <div class="profile-confirm-actions">
+          <button class="profile-button" type="button" data-profile-action="cancel-delete" autofocus>Cancel</button>
+          <button class="profile-button profile-delete-submit" type="submit" disabled>Delete my account</button>
+        </div>
+      </form>
+    </dialog>` : ''}`;
 }
 
 function updateProfileIdentity() {
@@ -106,6 +128,8 @@ document.addEventListener('click', event => {
     case 'google': signInWithGoogle(); break;
     case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;
     case 'logout': signOutShellAccount(); break;
+    case 'delete-account': openAccountDeletion(); break;
+    case 'cancel-delete': document.querySelector('.profile-delete-confirm')?.close(); break;
     case 'retry':
       if (authClient) loadShellAccount();
       else location.reload();
@@ -116,6 +140,42 @@ document.addEventListener('click', event => {
 function openProfileSettings() {
   document.querySelector('.profile-panel').showModal();
 }
+
+function openAccountDeletion() {
+  if (!canDeleteShellAccount() || shellAuth.busy || shellAuth.loading) return;
+  if (storedAccountId() !== shellAuth.user.id) {
+    void loadShellAccount();
+    return;
+  }
+  const dialog = document.querySelector('.profile-delete-confirm');
+  if (!dialog || dialog.open) return;
+  const panel = document.querySelector('.profile-panel');
+  if (panel?.open) panel.close();
+  const form = dialog.querySelector('[data-delete-account-form]');
+  form.reset();
+  form.dataset.accountId = shellAuth.user.id;
+  form.querySelector('[type="submit"]').disabled = true;
+  dialog.querySelector('[data-delete-account-identity]').textContent =
+    'Account: ' + (shellAuth.user.email || shellAuth.profile?.username || 'Guest account');
+  dialog.showModal();
+}
+
+document.addEventListener('input', event => {
+  const input = event.target;
+  const form = input.closest('[data-delete-account-form]');
+  if (!form || input.name !== 'confirmation') return;
+  form.querySelector('[type="submit"]').disabled = input.value !== 'DELETE';
+});
+
+document.addEventListener('submit', event => {
+  const form = event.target;
+  if (!form.matches('[data-delete-account-form]')) return;
+  event.preventDefault();
+  const dialog = form.closest('.profile-delete-confirm');
+  if (!dialog?.open || form.elements.confirmation.value !== 'DELETE' ||
+      form.dataset.accountId !== shellAuth.user?.id) return;
+  void deleteShellAccount(form.dataset.accountId, form.elements.confirmation.value);
+});
 
 function canEditProfileName() {
   return sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&

@@ -23,6 +23,8 @@ const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null
 let authClient;
 let authRevision = 0;
 let hadSession = false;
+let accountDeletionInFlight = false;
+const deletionNoticeKey = 'disco-account-deleted-v1';
 
 function readGameCookie(key) {
   return document.cookie.split('; ').find(part => part.startsWith(key + '='))?.slice(key.length + 1);
@@ -113,7 +115,7 @@ async function readOnlyShellFetch(input, init = {}) {
     (url.pathname === '/auth/v1/token' && ['pkce', 'refresh_token'].includes(grant))
     || (url.pathname === '/auth/v1/logout' && url.searchParams.get('scope') === 'local')
   );
-  // Allow precisely one account write, only on the real production site.
+  // Allow only the specific account writes below, on the real production site.
   // The server determines the target user from the verified JWT.
   if (sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin
       && url.pathname === '/rest/v1/rpc/disco_set_display_name'
@@ -121,6 +123,16 @@ async function readOnlyShellFetch(input, init = {}) {
     const params = await request.clone().json();
     if (!params || Object.keys(params).length !== 1 || typeof params.p_username !== 'string') {
       throw new Error('Invalid display name request');
+    }
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+  }
+  // The audited no-argument RPC derives its target exclusively from auth.uid().
+  if (accountDeletionInFlight && sharesGameSession && !previewGoogleReadOnly &&
+      SUPABASE_URL === productionAuthOrigin && url.pathname === '/rest/v1/rpc/delete_my_account' &&
+      !url.search && request.method === 'POST' && request.headers.get('authorization')?.startsWith('Bearer ')) {
+    const params = await request.clone().json();
+    if (!params || Array.isArray(params) || typeof params !== 'object' || Object.keys(params).length !== 0) {
+      throw new Error('Invalid account deletion request');
     }
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
@@ -158,6 +170,7 @@ function updateShellAuth(fields) {
 }
 
 async function loadShellAccount() {
+  if (accountDeletionInFlight) return;
   const revision = ++authRevision;
   updateShellAuth({ loading: true, user: null, profile: null, privateClient: null, error: '' });
   let verified = false;
@@ -477,6 +490,14 @@ async function startShellAuth() {
     const sdk = window.supabase;
     if (!sdk) throw new Error('Account library unavailable');
     hadSession = Boolean(shellAuthStorage.getItem(authStorageKey));
+    if (sharesGameSession) {
+      try {
+        if (sessionStorage.getItem(deletionNoticeKey) === '1') {
+          sessionStorage.removeItem(deletionNoticeKey);
+          updateShellAuth({ notice: 'Your Disco Games account has been deleted.' });
+        }
+      } catch { /* A missing notice must not prevent account loading. */ }
+    }
     authClient = sdk.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       ...((previewGoogleReadOnly || sharesGameSession) && { global: { fetch: readOnlyShellFetch } }),
       auth: {
@@ -486,6 +507,7 @@ async function startShellAuth() {
     });
     if (await completeGoogleReturn()) return;
     authClient.auth.onAuthStateChange((event, session) => {
+      if (accountDeletionInFlight) return;
       // Clear private state before rendering an identity transition. Defer SDK
       // calls until its auth callback has returned.
       if (event === 'SIGNED_OUT' || session?.user?.id !== shellAuth.user?.id) {
@@ -549,6 +571,67 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     } catch { /* Storage may be disabled. */ }
     updateShellAuth({ busy: false, error: 'Could not start Google sign-in. Try again. Your current account has not been replaced.' });
   }
+}
+
+function canDeleteShellAccount() {
+  return sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&
+    Boolean(authClient && shellAuth.user?.id && shellAuth.privateClient);
+}
+
+async function deleteShellAccount(confirmedId, confirmation) {
+  if (confirmation !== 'DELETE' || !canDeleteShellAccount() || shellAuth.busy ||
+      shellAuth.loading || accountDeletionInFlight || shellAuth.user.id !== confirmedId ||
+      storedAccountId() !== confirmedId) return false;
+
+  accountDeletionInFlight = true;
+  ++authRevision;
+  updateShellAuth({ busy: true, notice: '', error: '' });
+  let attempted = false;
+  try {
+    await authClient.auth.stopAutoRefresh();
+    const { data: { session }, error } = await authClient.auth.getSession();
+    if (error || session?.user?.id !== confirmedId || !session.access_token) {
+      throw new Error('Account changed');
+    }
+    const verified = await authClient.auth.getUser(session.access_token);
+    if (verified.error || verified.data?.user?.id !== confirmedId ||
+        storedAccountId() !== confirmedId || shellAuth.user?.id !== confirmedId) {
+      throw new Error('Account changed');
+    }
+    // Bind this destructive request to the exact verified JWT, not mutable auth storage.
+    const client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      accessToken: async () => session.access_token,
+      global: { fetch: readOnlyShellFetch }
+    });
+    attempted = true;
+    const result = await client.rpc('delete_my_account', {});
+    if (result.error || result.data !== null) throw new Error('Deletion not confirmed');
+  } catch {
+    accountDeletionInFlight = false;
+    updateShellAuth({ busy: false, error: attempted
+      ? 'Account deletion could not be confirmed. Reload Profile before trying again, or contact info@disco.games.'
+      : 'Your account could not be verified. Reload Profile before trying again.' });
+    try { await authClient.auth.startAutoRefresh(); } catch {}
+    return false;
+  }
+
+  // The database has confirmed deletion. Never clear a different account that
+  // may have signed in on another tab while the request was in flight.
+  try {
+    if (storedAccountId() === confirmedId) {
+      shellAuthStorage.removeItem(authStorageKey);
+      sessionStorage.removeItem(authAttemptKey);
+      sessionStorage.removeItem(authStorageKey + '-code-verifier');
+      clearGuestSwitchStorage();
+    }
+  } catch { /* The deleted session is no longer valid on the server. */ }
+  try { sessionStorage.setItem(deletionNoticeKey, '1'); } catch {}
+  updateShellAuth({ user: null, profile: null, privateClient: null,
+    notice: 'Your Disco Games account has been deleted.' });
+  // Reinitialize the auth SDK rather than reusing its deleted in-memory session.
+  history.replaceState(null, '', '/#profile');
+  location.reload();
+  return true;
 }
 
 async function signOutShellAccount() {

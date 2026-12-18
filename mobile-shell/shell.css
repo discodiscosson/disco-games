@@ -584,3 +584,14 @@ h2 { font-size: 27px; }
 .profile-name-form .profile-name-error { color: #a41b38; }
 .profile-name-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 .profile-name-save { background: var(--pink); }
+
+/* Account deletion is a deliberate, separate confirmation step. */
+.profile-delete-link { appearance: none; background: none; border: 0; padding: 0; color: #a41b38; font: inherit; font-weight: 850; text-align: left; text-decoration: underline; cursor: pointer; }
+.profile-delete-confirm { max-height: 90dvh; overflow-y: auto; }
+.profile-delete-confirm a { text-decoration: underline; }
+.profile-delete-confirm .delete-account-identity { font-weight: 750; overflow-wrap: anywhere; }
+.profile-delete-confirm form { margin-top: 14px; }
+.profile-delete-confirm label { display: grid; gap: 5px; font-size: .9rem; font-weight: 750; }
+.profile-delete-confirm input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; }
+.profile-delete-submit { color: #fff; background: #a41b38; border-color: #a41b38; }
+.profile-delete-submit:disabled { opacity: .48; cursor: not-allowed; }
