@@ -76,6 +76,12 @@ async function loadProfileActivity() {
     if (error || !panel.isConnected || shellAuth.user?.id !== user.id) return;
     if (!user.is_anonymous) set('week', data.week_rank, '#', 1);
     set('games', data.games_tried);
+    if (data.games_tried == null && Number.isSafeInteger(data.confirmed_games_tried) && data.confirmed_games_tried > 0) {
+      set('games', data.confirmed_games_tried, '≥');
+      panel.querySelector('[data-metric="games"]').setAttribute('aria-label',
+        'At least ' + data.confirmed_games_tried + ' games tried; earlier attempts may be missing');
+    }
+
     set('streak', data.day_streak);
     if (data.active_dates === null) return;
     if (!/^\d{4}-\d{2}-\d{2}$/.test(data.today)) return;
