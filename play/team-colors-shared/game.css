@@ -13,3 +13,18 @@ footer{max-width:520px;margin:0 auto;padding:10px 12px;color:var(--muted);font-s
 .color-board{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:16px;flex-wrap:nowrap}.swatch{flex:1;max-width:90px;aspect-ratio:1;border:1px solid #17131f55;border-radius:6px;min-width:0}.map-stage{grid-template-rows:minmax(0,1fr);}.palette-clue{display:grid;align-content:center;justify-items:center;width:100%;gap:16px;padding:12px}.disco-keys .disco-number-row button{min-height:max(26px,calc(var(--key-height,48px) - 13px))}.round-answer{min-height:1.35em}.game-header .mode-label{max-width:50%;text-overflow:ellipsis}.disco-suggestions button span:first-child{min-width:0}
 #suggestions .disco-suggestions button{font-size:.75rem;}
 .intro .button{margin:4px}dialog{border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);padding:16px;max-width:95vw}dialog::backdrop{background:#0007}.credits-page{max-width:720px;margin:auto;padding:20px;line-height:1.55}.credits-page p{margin:12px 0}
+
+/* Search is an answer-field dropdown, not part of the clue layout. */
+.game .quiz-card .workspace { grid-template-rows: minmax(0, 1fr); }
+.game #answer-keyboard { position: relative; }
+.game #answer-keyboard > #suggestions {
+  position: absolute;
+  inset: auto 0 calc(100% + 5px);
+  z-index: 4;
+  margin: 0;
+  width: 100%;
+}
+.game #answer-keyboard > #suggestions .disco-suggestions:not([hidden]) {
+  max-height: min(var(--frame-suggestion-cap, 218px), var(--team-suggestion-space, 218px)) !important;
+  box-shadow: 0 3px 12px rgba(23,19,31,.08);
+}
