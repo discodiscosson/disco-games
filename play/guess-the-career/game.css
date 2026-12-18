@@ -66,7 +66,9 @@
   grid-template-columns: minmax(0, 1fr);
   grid-auto-rows: 36px;
   gap: 0;
-  height: min(218px, calc(var(--career-height) - 48px));
+  height: auto;
+  max-height: min(218px, calc(var(--career-height) - 48px));
+  align-content: start;
   min-height: 0;
   overflow-x: hidden;
   overflow-y: auto;
@@ -100,7 +102,7 @@
   .career-game .disco-suggestions {
     grid-auto-rows: 32px;
     /* Leave part of the table reachable even on the shortest screens. */
-    height: clamp(32px, calc(var(--career-height) - 54px), 130px);
+    max-height: clamp(34px, calc(var(--career-height) - 54px), 130px);
   }
 }
 
