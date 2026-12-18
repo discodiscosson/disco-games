@@ -13,7 +13,23 @@ function suggest(q){const prefix=norm(q);if(!prefix)return [];const words=prefix
 function metrics(data){if(!['current_streak','completed','total','best_streak'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||data.total!==total||data.completed>total)throw Error('Invalid progress');$('metrics').textContent=`${data.completed} / ${data.total} teams found`;}
 function keyButton(label,key,cls=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.key=key;if(cls)b.className=cls;return b}
 function makeKeys(){const host=$('keys');host.replaceChildren();for(const row of ['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){const line=document.createElement('div');line.className='disco-key-row'+(row[0]==='1'?' disco-number-row':'');for(const c of row)line.append(keyButton(c,c));if(row==='ZXCVBNM')line.append(keyButton('⌫','Backspace','disco-action'));host.append(line)}const controls=document.createElement('div');controls.className='disco-key-row disco-controls';controls.append(keyButton('-','-'),keyButton("'","'"),keyButton('SPACE',' ','disco-space'),keyButton('ENTER','Enter','disco-enter'));host.append(controls);render();}
-function render(){const a=$('answer-value');a.textContent=value||'Team name…';a.classList.toggle('is-placeholder',!value);field.setAttribute('aria-label',value?'Your answer: '+value:'Your answer: empty');for(const b of $('keys').querySelectorAll('button'))b.disabled=!active||(b.dataset.key==='Backspace'&&!value);$('start').disabled=busy;$('guest').disabled=busy;suggestionList.hidden=!active||!matches.length;suggestionList.replaceChildren();if(active)matches.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.textContent=x.label;b.classList.toggle('is-selected',i===selected);b.onclick=()=>{value=x.label;finish(x.label)};suggestionList.append(b)});}
+function render(){const a=$('answer-value');a.textContent=value||'Team name…';a.classList.toggle('is-placeholder',!value);field.setAttribute('aria-label',value?'Your answer: '+value:'Your answer: empty');for(const b of $('keys').querySelectorAll('button'))b.disabled=!active||(b.dataset.key==='Backspace'&&!value);$('start').disabled=busy;$('guest').disabled=busy;suggestionList.hidden=!active||!matches.length;suggestionList.replaceChildren();if(active)matches.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.textContent=x.label;b.classList.toggle('is-selected',i===selected);b.onclick=()=>{value=x.label;finish(x.label)};suggestionList.append(b)});fitSuggestions();}
+// Limit the upward-opening dropdown to the space beneath the actual clue.
+function fitSuggestions(){
+  if(suggestionList.hidden)return;
+  const swatch=$('swatches').lastElementChild;
+  if(!swatch)return;
+  const room=Math.floor(field.getBoundingClientRect().top-swatch.getBoundingClientRect().bottom-12);
+  const row=parseFloat(getComputedStyle(suggestionList).gridAutoRows)||36;
+  const rows=Math.max(1,Math.floor((room-2)/row));
+  $('answer-keyboard').style.setProperty('--team-suggestion-space', (rows*row+2)+'px');
+}
+window.addEventListener('resize',fitSuggestions);
+if(typeof ResizeObserver==='function'){
+  const observer=new ResizeObserver(fitSuggestions);
+  observer.observe(document.querySelector('.quiz-card'));
+  observer.observe($('swatches'));
+}
 function update(v){value=v;selected=-1;matches=active?suggest(v):[];render();suggestionList.scrollTop=0;}
 function stop(){active=false;token++;}
 function gate(title,message,{guest=false,profile=false,retry=true}={}){stop();current=null;value='';matches=[];selected=-1;field.removeAttribute('data-result');$('verdict').textContent='';$('round-answer').textContent='';$('palette').hidden=true;$('swatches').replaceChildren();$('intro').hidden=false;$('intro-title').textContent=title;$('intro-text').textContent=message;$('start').hidden=!retry;$('profile-link').hidden=!profile;$('guest').hidden=!guest;$('notice').textContent='';render();}

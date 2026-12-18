@@ -87,3 +87,14 @@ if(settingsFor('/play/capitals').wrongAnswer(wrong)!=='Example' ||
    settingsFor('/play/countries').wrongAnswer(wrong)!=='' ||
    settingsFor('/play/capitals').wrongAnswer({status:'skip',answer:'Example'})!=='') throw Error('Incorrect reveal preference or skip behavior');
 console.log('Verified per-game answer preference and skip protection.');
+
+// Team Colors dropdown must live in the answer area, never inside the clue card.
+for (const league of ['nba','nhl','nfl','mlb']) {
+  const page=read('play/'+league+'-team-colors/index.html');
+  if(!/<div id="answer-keyboard" class="answer-area disco-keyboard"><div id="suggestions"><\/div>/.test(page) ||
+    /<section class="flag-card quiz-card"[^>]*>[\s\S]*?id="suggestions"[\s\S]*?<\/section>/.test(page)) {
+    // The second check must only inspect the actual question section.
+    const card=page.match(/<section class="flag-card quiz-card"[^>]*>[\s\S]*?<\/section>/)?.[0];
+    if(!card || card.includes('id="suggestions"') || !page.includes('<div id="answer-keyboard" class="answer-area disco-keyboard"><div id="suggestions"></div>')) throw Error('Invalid Team Colors suggestion mount: '+league);
+  }
+}
