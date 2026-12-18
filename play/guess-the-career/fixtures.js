@@ -22,5 +22,5 @@ export const players = [
     const goals = (row * 5 + index) % 19;
     return { years: `${year}–${year + 1}`, team, apps, goals };
   });
-  return { name, rows, club: clubs[index], easy: index % 3 !== 2 };
+  return { name, rows, club: clubs[index] };
 });

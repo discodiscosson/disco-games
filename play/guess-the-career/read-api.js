@@ -81,7 +81,7 @@ async function pagedRead(path, query, token) {
 
 export function readCatalog() {
   return Promise.all([
-    pagedRead('/rest/v1/players', { select: 'id,club_id,club_name,league_id,rows,is_easy', order: 'id.asc' }),
+    pagedRead('/rest/v1/players', { select: 'id,club_id,club_name,league_id,rows', order: 'id.asc' }),
     read('/rest/v1/rpc/all_player_names')
   ]);
 }
@@ -125,7 +125,7 @@ export async function readProgress({ play = false } = {}) {
   const sameAccount = () => raw === readStored();
   const isCurrent = () => sameAccount() && (play || session.expires_at > Date.now() / 1000);
   if (!isCurrent()) throw new Error('Session changed');
-  const scope = { select: 'longest_streak', user_id: 'eq.' + user.id, limit: 1 };
+  const scope = { select: 'user_id', user_id: 'eq.' + user.id, limit: 1 };
   let profile = await read('/rest/v1/profiles', scope, token);
   if (!isCurrent()) throw new Error('Session changed');
   if (play && profile.length === 0) {
@@ -139,10 +139,7 @@ export async function readProgress({ play = false } = {}) {
     if (profile.length !== 1) throw new Error('Career profile could not be verified');
   }
   if (!isCurrent()) throw new Error('Session changed');
-  const [progress, rewards] = await Promise.all([
-    pagedRead('/rest/v1/completed_players', { select: 'player_id', user_id: 'eq.' + user.id, order: 'player_id.asc' }, token),
-    read('/rest/v1/rpc/get_my_rewards', {}, token)
-  ]);
+  const progress = await pagedRead('/rest/v1/completed_players', { select: 'player_id', user_id: 'eq.' + user.id, order: 'player_id.asc' }, token);
   if (!isCurrent()) throw new Error('Session changed');
   let started;
   async function refreshIfNeeded() {
@@ -182,10 +179,9 @@ export async function readProgress({ play = false } = {}) {
       started = id;
     },
     submit(id, guess) {
-      if (started !== id) throw new Error('Round is no longer active');
+      if (started !== id || typeof guess !== 'string') throw new Error('Round is no longer active or guess is invalid');
       started = null;
-      return guess === undefined ? playRpc('use_free_player', { p_player_id: id })
-        : playRpc('submit_guess', { p_player_id: id, p_guess: guess });
+      return playRpc('submit_guess', { p_player_id: id, p_guess: guess });
     },
     async verify(id) {
       if (!play || !isCurrent()) return false;
@@ -195,7 +191,6 @@ export async function readProgress({ play = false } = {}) {
       }, token);
       return isCurrent() && rows[0]?.player_id === id;
     },
-    isCurrent, ids: new Set(progress.map(row => row.player_id)), guest: user.is_anonymous,
-    freePlayers: rewards.free_players ?? 0, rewardDays: rewards.play_days ?? 0, bestStreak: profile[0]?.longest_streak ?? 0
+    isCurrent, ids: new Set(progress.map(row => row.player_id)), guest: user.is_anonymous
   };
 }

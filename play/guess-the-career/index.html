@@ -11,8 +11,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <link rel="stylesheet" href="/play/guess-the-career/game.css?layout=career-flow">
-  <script type="module" src="/play/guess-the-career/game.js?v=deck1"></script>
+  <link rel="stylesheet" href="/play/guess-the-career/game.css?layout=simplefilters1">
+  <script type="module" src="/play/guess-the-career/game.js?v=simplefilters1"></script>
 </head>
 <body>
   <main class="game career-game">
@@ -56,17 +56,8 @@
   <dialog id="filters" aria-labelledby="filters-title">
     <header class="filter-header"><h2 id="filters-title">Filters</h2></header>
     <div class="filter-content">
-      <label class="easy-mode"><input type="checkbox" id="easy-mode"> Easy Mode</label>
       <p class="metrics" id="filter-note"></p>
       <div id="filter-groups"></div>
-      <section class="career-rewards" aria-labelledby="rewards-title">
-        <h3 id="rewards-title">Progress and rewards</h3>
-        <p id="progress-details"></p>
-        <p id="reward-details"></p>
-        <p><a href="/#rankings">Leaderboards</a></p>
-        <a id="career-profile" href="/#profile" hidden>Profile</a>
-        <button class="button primary" id="free-player" type="button">Use free player</button>
-      </section>
     </div>
     <footer class="filter-actions">
       <button class="button" id="reset-filters" type="button">Show all</button>

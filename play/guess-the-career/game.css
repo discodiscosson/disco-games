@@ -87,10 +87,6 @@
   white-space: nowrap;
 }
 .career-game .disco-suggestions button.is-selected { background: var(--lime); }
-.easy-mode { display: flex; align-items: center; gap: 8px; margin-block: 4px; font-size: .9rem; }
-.career-rewards { margin-block: 12px 4px; font-size: .85rem; }
-.career-rewards h3 { margin: 0 0 5px; }
-.career-rewards p { margin-bottom: 5px; }
 
 @media (max-height: 680px) {
   .career-game { --career-chrome: 393px; }
