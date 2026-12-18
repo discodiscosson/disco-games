@@ -13,7 +13,7 @@ const categories = [
     ]
   },
   {
-    id: 'words', name: 'Words', art: 'words', description: 'Play daily word puzzles and test your vocabulary in English or Swedish.',
+    id: 'words', name: 'Words', art: 'words', description: 'Daily word puzzles and vocabulary challenges in English and Swedish.',
     subcategories: [
       { id: 'daily', name: 'Daily' },
       { id: 'crosswords', name: 'Crosswords' },
@@ -23,7 +23,7 @@ const categories = [
     ]
   },
   {
-    id: 'geography', name: 'Geography', art: 'geo', description: 'Explore the world through flags and airports.',
+    id: 'geography', name: 'Geography', art: 'geo', description: 'Explore countries, capitals, flags, US states and airports.',
     subcategories: [
       { id: 'flags', name: 'Flags' },
       { id: 'countries', name: 'Countries' },
@@ -74,7 +74,7 @@ const games = [
   { id: 'war', name: 'Guess the War', category: 'history', tags: ['wars'], art: 'war', description: 'Identify historical wars from their opposing sides.', url: '/play/guess-the-war' },
   { id: 'elections', name: 'US Elections', category: 'history', tags: ['politics'], art: 'elections', description: 'Identify historical US presidential elections from their electoral maps.', url: '/play/us-elections' },
   { id: 'f1', name: 'F1 Tracks', category: 'sport', tags: ['motorsport'], art: 'f1', description: 'Identify Formula 1 circuits from their track layouts.', url: '/play/f1-tracks' },
-  { id: 'countries', name: 'Countries', category: 'geography', tags: ['maps'], art: 'countries', description: 'Identify 197 countries from the highlighted areas on a map.', url: '/play/countries' },
+  { id: 'countries', name: 'Countries', category: 'geography', tags: ['maps', 'countries'], art: 'countries', description: 'Identify 197 countries from the highlighted areas on a map.', url: '/play/countries' },
   { id: 'us-states', name: 'US States', category: 'geography', tags: ['maps'], art: 'us-states', description: 'Identify the 50 US states from their location on a map.', url: '/play/us-states' },
   { id: 'nhl-team-colors', name: 'NHL Team Colors', category: 'sport', tags: ['ice-hockey'], art: 'nhl-team-colors', description: 'Identify NHL teams from their colors.', url: '/play/nhl-team-colors' },
   { id: 'nba-team-colors', name: 'NBA Team Colors', category: 'sport', tags: ['basketball'], art: 'nba-team-colors', description: 'Identify NBA teams from their colors.', url: '/play/nba-team-colors' },
