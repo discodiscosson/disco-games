@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=2';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
@@ -168,8 +168,8 @@ byId('apply-filters').onclick = () => {
   if (selected) applyContinent(selected);
 };
 byId('reset-filters').onclick = () => {
-  filters.close();
-  applyContinent('All');
+  const all = byId('continents').querySelector('input[value="All"]');
+  if (all) all.checked = true;
 };
 byId('show-all').onclick = () => applyContinent('All');
 byId('retry').onclick = () => void run(connect);

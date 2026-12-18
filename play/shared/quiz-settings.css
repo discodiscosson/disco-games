@@ -100,3 +100,13 @@
 #filters .quiz-filter-body { padding: 0 10px 8px; min-width: 0; }
 #filters:not(:has(.quiz-filter-disclosure[open])) #reset-filters { display: none; }
 #filters:not(:has(.quiz-filter-disclosure[open])) .filter-actions { justify-content: flex-end; }
+
+/* Cancel and Apply use the same footer in every settings dialog. */
+.quiz-settings-dialog > footer, #filters .filter-actions,
+#filters:not(:has(.quiz-filter-disclosure[open])) .filter-actions {
+  display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+}
+.quiz-settings-dialog > footer #cancel-settings, #filters .filter-actions #cancel-settings {
+  margin-inline-end: auto; background: white; color: #17131f;
+  border: 1px solid #e2ded7; border-radius: 999px;
+}

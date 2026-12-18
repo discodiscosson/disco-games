@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
 import { createCapitalsApi } from './api.js';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';

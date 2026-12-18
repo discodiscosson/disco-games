@@ -1,4 +1,4 @@
-import { revealedAnswer } from '../shared/quiz-settings.js?v=2';
+import { revealedAnswer } from '../shared/quiz-settings.js?v=3';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
@@ -14,7 +14,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=cleansettings1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=cancelsettings1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }

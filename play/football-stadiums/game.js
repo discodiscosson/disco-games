@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=2';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=guestdiag1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';
@@ -184,7 +184,10 @@ function setLeague(value) {
   if (value && value !== current?.league) void advance('filter', value);
 }
 byId('apply-filters').onclick = () => setLeague(byId('leagues').querySelector('input:checked')?.value);
-byId('reset-filters').onclick = () => setLeague('All');
+byId('reset-filters').onclick = () => {
+  const all = byId('leagues').querySelector('input[value="All"]');
+  if (all) all.checked = true;
+};
 byId('show-all').onclick = () => setLeague('All');
 
 void run(connect);

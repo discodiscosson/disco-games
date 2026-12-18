@@ -13,43 +13,65 @@ export function wrongAnswer(response) {
 function initSettings() {
   const toggle = document.getElementById('quiz-show-answers');
   if (!toggle) return;
+  const filters = document.getElementById('filters');
+  const dialog = filters || document.getElementById('quiz-settings');
+  const trigger = document.getElementById(filters ? 'open-filters' : 'open-settings');
+  const apply = document.getElementById(filters ? 'apply-filters' : 'close-settings');
+  const cancel = document.getElementById('cancel-settings');
+  const disclosure = document.getElementById('quiz-filter-disclosure');
+  const note = document.getElementById('filter-note');
+  if (!dialog || !trigger || !apply || !cancel) return;
   toggle.checked = showAnswers;
-  toggle.addEventListener('change', () => {
+  let before = null;
+  const selection = () => [...dialog.querySelectorAll('input:not(#quiz-show-answers), select')]
+    .map(input => ({ input, value: input.value, checked: input.checked, indeterminate: input.indeterminate }));
+  const signature = items => JSON.stringify(items.map(({value,checked,indeterminate}) => [value,checked,indeterminate]));
+  function begin() {
+    toggle.checked = showAnswers;
+    if (disclosure) disclosure.open = false;
+    before = { items: selection(), note: note?.textContent };
+  }
+  function discard() {
+    if (before) {
+      for (const {input,value,checked,indeterminate} of before.items) {
+        input.value = value;
+        if (typeof checked === 'boolean') input.checked = checked;
+        if (typeof indeterminate === 'boolean') input.indeterminate = indeterminate;
+      }
+      if (note) note.textContent = before.note;
+    }
+    toggle.checked = showAnswers;
+    if (disclosure) disclosure.open = false;
+    before = null;
+  }
+  function cancelChanges() {
+    discard();
+    dialog.close();
+  }
+  if (!filters) trigger.addEventListener('click', () => dialog.showModal());
+  // Run after the game's own handler has populated its filter inputs.
+  document.addEventListener('click', event => {
+    if (trigger.contains(event.target) && dialog.open) begin();
+  });
+  cancel.addEventListener('click', cancelChanges);
+  dialog.addEventListener('cancel', event => {
+    event.preventDefault();
+    cancelChanges();
+  });
+  apply.addEventListener('click', event => {
+    const changed = before === null || signature(before.items) !== signature(selection());
     showAnswers = toggle.checked;
     try { localStorage.setItem(key, String(showAnswers)); } catch {}
+    before = null;
+    // Keep existing game Apply handlers for changed filters only.
+    if (!filters || !changed) {
+      event.stopImmediatePropagation();
+      dialog.close();
+    }
+  }, true);
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) discard();
   });
-  const dialog = document.getElementById('quiz-settings');
-  if (dialog) {
-    document.getElementById('open-settings').addEventListener('click', () => dialog.showModal());
-    document.getElementById('close-settings').addEventListener('click', () => dialog.close());
-  } else {
-    // Existing filters retain their handlers. Applying only the answer preference
-    // should not discard the current question or rebuild the filtered deck.
-    const filters = document.getElementById('filters');
-    const trigger = document.getElementById('open-filters');
-    const apply = document.getElementById('apply-filters');
-    if (!filters || !trigger || !apply) return;
-    const selection = () => JSON.stringify([...filters.querySelectorAll('input:not(#quiz-show-answers), select')]
-      .map(input => [input.type, input.value, input.checked]));
-    const disclosure = document.getElementById('quiz-filter-disclosure');
-    let before = null;
-    document.addEventListener('click', event => {
-      if (trigger.contains(event.target) && filters.open) {
-        if (disclosure) disclosure.open = false;
-        before = selection();
-      }
-    });
-    apply.addEventListener('click', event => {
-      if (before !== null && before === selection()) {
-        event.stopImmediatePropagation();
-        filters.close();
-      }
-    }, true);
-    filters.addEventListener('close', () => {
-      if (disclosure) disclosure.open = false;
-      before = null;
-    });
-  }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSettings, {once:true});
 else initSettings();
