@@ -153,7 +153,7 @@ async function readOnlyShellFetch(input, init = {}) {
 function updateShellAuth(fields) {
   const wasLoading = shellAuth.loading;
   Object.assign(shellAuth, fields);
-  if (location.hash === '#profile') render();
+  if (['#profile', '#google-sign-in'].includes(location.hash)) render();
   if (wasLoading !== shellAuth.loading && document.getElementById('ranking-results')) loadRankings();
 }
 
@@ -215,6 +215,7 @@ async function loadShellAccount() {
     if (revision === authRevision) {
       updateShellAuth({ loading: false });
       const url = new URL(location.href);
+      if (startRequestedGuestSignIn(url, verified)) return;
       if (url.searchParams.get('mumla-eng-sign-in') === '1') {
         url.searchParams.delete('mumla-eng-sign-in');
         history.replaceState(null, '', url);
@@ -254,12 +255,35 @@ function createGuestSwitchClient() {
   });
 }
 
-function allowedGameReturn(path) {
-  return typeof path === 'string' && games.some(game => game.url === path) ? path : null;
+function allowedGuestReturn(path) {
+  if (typeof path !== 'string') return null;
+  if (games.some(game => game.url === path)) return path;
+  // Shell destinations are same-origin, hash-only routes. Never accept arbitrary URLs.
+  if (path === '/' || /^\/#(?:[a-z0-9-]+)(?:\/[a-z0-9-]+)?$/.test(path) &&
+      !['/#google-sign-in', '/#view'].includes(path)) return path;
+  return null;
 }
 
 function guestReturnPath() {
-  return allowedGameReturn(new URL(location.href).searchParams.get('guest-return'));
+  return allowedGuestReturn(new URL(location.href).searchParams.get('guest-return'));
+}
+
+// The header link carries a one-shot intent, not an authentication credential.
+// Start the same existing guest-link flow only after the account has been verified.
+function startRequestedGuestSignIn(url, verified) {
+  if (!sharesGameSession || previewGoogleReadOnly || url.pathname !== '/' ||
+      url.hash !== '#google-sign-in' || url.searchParams.get('guest-sign-in') !== '1') return false;
+  const returnPath = allowedGuestReturn(url.searchParams.get('guest-return'));
+  url.searchParams.delete('guest-sign-in');
+  history.replaceState(null, '', url);
+  if (verified && shellAuth.user?.is_anonymous === true && !shellAuth.error) {
+    void signInWithGoogle(returnPath, true);
+  } else if (verified && shellAuth.user && shellAuth.user.is_anonymous === false) {
+    location.replace(returnPath || '/#profile');
+  } else {
+    updateShellAuth({ notice: 'Google sign-in could not start. Open Profile to try again, or return to your game.' });
+  }
+  return true;
 }
 
 function storedAccountId() {
@@ -309,7 +333,7 @@ async function finishGuestLink(code, attempt) {
       throw error;
     }
     clearGuestSwitchStorage();
-    location.replace(allowedGameReturn(attempt.returnToGame) || '/#profile');
+    location.replace(allowedGuestReturn(attempt.returnToGame) || '/#profile');
     return true;
   } catch (error) {
     await authClient.auth.startAutoRefresh();
@@ -345,7 +369,7 @@ async function startExistingGoogleSignIn(attempt) {
   if (storedAccountId() !== attempt.linkGuestId) throw new Error('Guest account changed');
   sessionStorage.setItem(authAttemptKey, JSON.stringify({
     flowId: result.data.flowId, started: Date.now(), existingGuestId: attempt.linkGuestId,
-    conflictAt: Date.now(), returnToGame: allowedGameReturn(attempt.returnToGame)
+    conflictAt: Date.now(), returnToGame: allowedGuestReturn(attempt.returnToGame)
   }));
   location.assign(destination);
   return true;
@@ -386,7 +410,7 @@ async function finishExistingGoogleSignIn(code, attempt) {
       throw error;
     }
     clearGuestSwitchStorage();
-    location.replace(allowedGameReturn(attempt.returnToGame) || '/#profile');
+    location.replace(allowedGuestReturn(attempt.returnToGame) || '/#profile');
     return true;
   } catch (error) {
     await authClient.auth.startAutoRefresh();
@@ -513,7 +537,7 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     }
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
-      ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGameReturn(returnPath) }
+      ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGuestReturn(returnPath) }
         : { returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' })
     }));
     if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);

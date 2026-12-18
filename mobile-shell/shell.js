@@ -162,6 +162,18 @@ function informationPage(route) {
     </div>`;
 }
 
+function googleSignInPage() {
+  const connecting = !shellAuth.error && !shellAuth.notice &&
+    (shellAuth.loading || shellAuth.busy ||
+      new URL(location.href).searchParams.get('guest-sign-in') === '1');
+  return `<h1>Sign in with Google</h1>
+    <section class="profile-identity" aria-busy="${connecting}">
+      <p role="status">${connecting ? 'Connecting to Google…' : 'Google sign-in did not start or was interrupted.'}</p>
+      ${connecting ? '' : '<a class="profile-button google-button" href="/#profile">Open Profile to try again</a>'}
+      <a class="inline-link" href="${guestReturnPath() || '/'}">Back to Games</a>
+    </section>`;
+}
+
 function render() {
   // The skip link moves focus inside the current view without changing views.
   if (location.hash === '#view') return;
@@ -192,6 +204,9 @@ function render() {
     active = 'rankings';
     title = 'Player profile';
     markup = publicPlayerPage(filter);
+  } else if (route === 'google-sign-in') {
+    title = 'Sign in with Google';
+    markup = googleSignInPage();
   } else if (route === 'profile') {
     active = route;
     title = 'Profile';

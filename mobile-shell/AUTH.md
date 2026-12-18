@@ -96,3 +96,7 @@ The production guest sign-in control uses `linkIdentity` with a separate, tab-lo
 ## Existing Google account fallback
 
 If a validated guest-link OAuth callback reports `identity_already_exists`, start a second, isolated PKCE OAuth sign-in. Verify the original guest is still the active account and verify the returned permanent Google user before replacing shared cookies. Reject a newly created account in this fallback, cancellation, stale attempts and changes to the active guest. Guest and registered progress are never merged, and no records are deleted. The second OAuth step can require selecting the same Google account again.
+
+## Direct guest sign-in
+
+The shared guest header link now opens a one-shot `guest-sign-in=1` route that verifies the active account and starts the existing Google guest-link flow automatically. No Profile click is needed. The intent is removed before OAuth starts; the return path is restricted to catalog game URLs and local shell hash routes. The linking, existing-account fallback, and account-data protections are unchanged. If starting OAuth fails, the intermediate page offers a return link and Profile as a recovery route.

@@ -23,8 +23,11 @@
   const link = document.createElement('a');
   link.className = 'disco-guest-google';
   link.hidden = true;
-  link.href = /^\/play\/[a-z0-9-]+$/.test(location.pathname)
-    ? '/?guest-return=' + encodeURIComponent(location.pathname) + '#profile' : '/#profile';
+  function signInHref() {
+    const path = /^\/play\/[a-z0-9-]+$/.test(location.pathname) ? location.pathname
+      : /^#[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(location.hash) ? '/' + location.hash : '/';
+    return '/?guest-sign-in=1&guest-return=' + encodeURIComponent(path) + '#google-sign-in';
+  }
   const ns = 'http://www.w3.org/2000/svg';
   const icon = document.createElementNS(ns, 'svg');
   icon.setAttribute('viewBox', '0 0 48 48');
@@ -43,7 +46,9 @@
   link.append(icon, document.createTextNode('Sign in with Google'));
   header.append(link);
   function update() {
-    const show = isGuest() && !(header.classList.contains('masthead') && location.hash === '#profile');
+    const show = isGuest() && !(header.classList.contains('masthead') &&
+      ['#profile', '#google-sign-in'].includes(location.hash));
+    link.href = signInHref();
     link.hidden = !show;
     header.classList.toggle('has-guest-google', show);
   }

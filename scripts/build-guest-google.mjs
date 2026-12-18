@@ -12,13 +12,17 @@ const paths = ['index.html', 'mobile-shell/index.html', ...games.map(id =>
     ? 'play/shared/playoffs/pages/' + id.replace('-play-offs', '') + '.html'
     : 'play/' + id + '/index.html')];
 const tags = '<link rel="stylesheet" href="/play/shared/guest-google.css?v=1">\n' +
-  '<script src="/play/shared/guest-google.js?v=1" defer></script>\n';
+  '<script src="/play/shared/guest-google.js?v=2" defer></script>\n';
 for (const path of paths) {
   let html = read(path);
   if (!/<(?:header|nav)[^>]*class="(?:game-header|top|masthead)(?:[ "\t])/i.test(html)) {
     throw new Error('Missing guest sign-in header in ' + path);
   }
-  if (html.includes('/play/shared/guest-google.js')) continue;
+  if (html.includes('/play/shared/guest-google.js')) {
+    const updated = html.replace(/\/play\/shared\/guest-google\.js\?v=\d+/g, '/play/shared/guest-google.js?v=2');
+    if (updated !== html) writeFileSync(new URL(path, root), updated, 'utf8');
+    continue;
+  }
   if (html.split('</head>').length !== 2) throw new Error('Missing HTML head in ' + path);
   html = html.replace('</head>', tags + '</head>');
   writeFileSync(new URL(path, root), html, 'utf8');
