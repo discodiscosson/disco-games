@@ -2,7 +2,7 @@ import { createDiscoKeyboard } from '../shared/keyboard.js?layout=airport-read-v
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { airports, continents } from './fixtures.js?layout=airport-read-v2';
-import { startReadPreview } from './read-preview.js?v=untimed2';
+import { startReadPreview } from './read-preview.js?v=nostreak1';
 
 const preview = location.protocol === 'https:' &&
   location.hostname === 'disco-games-git-disco-20-disco8.vercel.app' &&
@@ -13,7 +13,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=deck1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=nostreak1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
@@ -24,7 +24,6 @@ function startSimulation() {
   const filters = byId('filters');
   const image = byId('runways');
   const completed = new Set();
-  const badges = [[3, 'Ball'], [5, 'Flame'], [7, 'Star'], [10, 'Crown']];
   const inputs = new Map();
   let pool;
   let current;
@@ -120,14 +119,8 @@ function startSimulation() {
   }
 
   function renderProgress() {
-    byId('metrics').textContent = `Streak ${streak} · ${completed.size} airports found`;
-    byId('progress-details').textContent = `${completed.size} / ${airports.length} airports · Best streak ${bestStreak}`;
-    const earned = badges.filter(([goal]) => bestStreak >= goal).map(([, name]) => name);
-    const next = badges.find(([goal]) => bestStreak < goal);
-    byId('streak-badge').textContent = [
-      earned.length ? `Badges: ${earned.join(', ')}` : '',
-      next ? `${next[0]} in a row unlocks the ${next[1]} badge` : ''
-    ].filter(Boolean).join(' · ');
+    byId('metrics').textContent = `${completed.size} airports found`;
+    byId('progress-details').textContent = `${completed.size} / ${airports.length} airports`;
     for (const [code, { count }] of inputs) {
       const group = airports.filter(airport => airport.continent === code);
       count.textContent = `${group.filter(airport => completed.has(airport.id)).length}/${group.length}`;

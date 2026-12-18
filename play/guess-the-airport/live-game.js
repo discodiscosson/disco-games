@@ -6,7 +6,6 @@ import { createAirportApi } from './live-api.js?v=deck1';
 
 const normalize = text => normaliseAnswer(text).replace(/þ/g, 'th').replace(/ð/g, 'd').replace(/æ/g, 'ae');
 const words = text => text.split(/[\s\-()]+/).filter(Boolean);
-const badges = [[3, 'Ball'], [5, 'Flame'], [7, 'Star'], [10, 'Crown']];
 
 export async function startLiveGame() {
   const api = createAirportApi();
@@ -73,14 +72,8 @@ export async function startLiveGame() {
   }
 
   function renderProgress() {
-    byId('metrics').textContent = `Streak ${streak} · ${completed.size} airports found`;
-    byId('progress-details').textContent = `${completed.size} / ${catalog.airports.length} airports · Best streak ${best}`;
-    const earned = badges.filter(([goal]) => best >= goal).map(([, label]) => label);
-    const next = badges.find(([goal]) => best < goal);
-    byId('streak-badge').textContent = [
-      earned.length ? 'Badges: ' + earned.join(', ') : '',
-      next ? `${next[0]} in a row unlocks the ${next[1]} badge` : ''
-    ].filter(Boolean).join(' · ');
+    byId('metrics').textContent = `${completed.size} airports found`;
+    byId('progress-details').textContent = `${completed.size} / ${catalog.airports.length} airports`;
     for (const [code, { count }] of inputs) {
       const group = catalog.airports.filter(airport => airport.continent === code);
       count.textContent = `${group.filter(airport => completed.has(airport.id)).length}/${group.length}`;

@@ -13,14 +13,15 @@
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/guess-the-career/game.css?layout=career-flow">
   <link rel="stylesheet" href="/play/guess-the-airport/game.css?layout=airport-release-v5">
-  <script type="module" src="/play/guess-the-airport/game.js?v=deck1"></script>
+  <script type="module" src="/play/guess-the-airport/game.js?v=leaderboards1"></script>
+  <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
 </head>
 <body>
   <main class="game career-game airport-game">
     <header class="game-header">
       <a class="button back" href="/#games" aria-label="Back to Disco Games">
         <span class="back-chevron" aria-hidden="true"></span>Games
-      </a>
+      </a><a class="button game-leaderboard" href="/#rankings/airport">Leaderboard</a>
       <span class="mode-label" id="airport-mode">Preview</span>
       <button class="button" id="open-filters" type="button" aria-haspopup="dialog">Filters</button>
     </header>
@@ -65,9 +66,8 @@
     <div class="filter-content">
       <fieldset class="filter-group" id="continents"><legend>Continents</legend></fieldset>
       <section class="career-rewards" aria-labelledby="progress-title">
-        <h3 id="progress-title">Progress and streaks</h3>
+        <h3 id="progress-title">Progress</h3>
         <p id="progress-details"></p>
-        <p id="streak-badge"></p>
       </section>
       <section id="airport-leaderboard" hidden aria-labelledby="airport-rank-heading">
         <h3 id="airport-rank-heading">Leaderboard</h3>

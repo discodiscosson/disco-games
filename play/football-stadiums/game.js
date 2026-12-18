@@ -69,7 +69,7 @@ function showRound(data, note = '') {
   clearFeedback();
   byId('question').textContent = questions[Number(data.reverse)];
   byId('clue').textContent = data.clue ?? '';
-  byId('metrics').textContent = `${data.completed} / 202 clubs found · Streak ${data.current_streak} · Best ${data.best_streak} · ${data.league}`;
+  byId('metrics').textContent = `${data.completed} / 202 clubs found · ${data.league}`;
   flip.setReversed(data.reverse);
   byId('gate').hidden = true;
   if (data.done) {

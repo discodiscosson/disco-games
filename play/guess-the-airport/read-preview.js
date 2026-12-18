@@ -52,14 +52,11 @@ export async function startReadPreview() {
 
   function renderProgress() {
     byId('metrics').textContent = progress
-      ? `${progress.completed.size} ${progress.completed.size === 1 ? 'airport' : 'airports'} found · Best streak ${progress.best}`
+      ? `${progress.completed.size} ${progress.completed.size === 1 ? 'airport' : 'airports'} found`
       : progressText;
     byId('progress-details').textContent = progress
-      ? `${progress.completed.size} / ${catalog.length} airports · Best streak ${progress.best}`
+      ? `${progress.completed.size} / ${catalog.length} airports`
       : progressText;
-    const earned = [[3, 'Ball'], [5, 'Flame'], [7, 'Star'], [10, 'Crown']]
-      .filter(([goal]) => progress?.best >= goal).map(([, name]) => name);
-    byId('streak-badge').textContent = earned.length ? 'Badges: ' + earned.join(', ') : '';
     for (const [code, { count }] of inputs) {
       const group = catalog.filter(airport => airport.continent === code);
       count.textContent = progress ? `${group.filter(airport => progress.completed.has(airport.id)).length}/${group.length}`

@@ -1,0 +1,10 @@
+/* Shared per-game leaderboard shortcut. Keep other game controls reachable. */
+.game-header:has(> .game-leaderboard), .game > .top:has(> .game-leaderboard) { flex-wrap: wrap; }
+.game-header > .game-leaderboard, .game > .top > .game-leaderboard {
+  display: inline-flex; align-items: center; justify-content: center;
+  margin-inline-start: auto; flex: 0 0 auto; text-decoration: none; white-space: nowrap;
+}
+.game-header > .game-leaderboard + .mode-label { margin-inline-start: 0; }
+@media (max-width: 380px) {
+  .game-header > .game-leaderboard, .game > .top > .game-leaderboard { padding-inline: 8px; }
+}

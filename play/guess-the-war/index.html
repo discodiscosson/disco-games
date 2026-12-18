@@ -18,14 +18,15 @@
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
   <link rel="stylesheet" href="/play/guess-the-war/game.css?layout=war-v5">
-  <script type="module" src="/play/guess-the-war/game.js?v=war-numbers1"></script>
+  <script type="module" src="/play/guess-the-war/game.js?v=leaderboards1"></script>
+  <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
 </head>
 <body>
   <main class="game war-game">
     <header class="game-header">
       <a class="button back" href="/#games" aria-label="Back to Disco Games">
         <span class="back-chevron" aria-hidden="true"></span>Games
-      </a>
+      </a><a class="button game-leaderboard" href="/#rankings/war">Leaderboard</a>
       <span class="mode-label" id="war-mode">Preview</span>
       <button class="button" id="restart" type="button" hidden>Try again</button>
     </header>
