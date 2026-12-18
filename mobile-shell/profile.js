@@ -44,7 +44,7 @@ function profilePage(graphic) {
         : user ? (sharesGameSession && !previewGoogleReadOnly
           ? `<button class="profile-button google-button" data-profile-action="guest-google" type="button" ${disabled}>
               ${graphic('google', 'icon')} Sign in with Google</button>
-            <p class="ranking-note">Keep your guest progress by linking Google to this account. If Google is already linked to another Disco Games account, keep playing as a guest instead.</p>
+            <p class="ranking-note">New Google accounts keep your guest progress. Signing in to an existing account restores its saved progress instead.</p>
             ${guestReturnPath() ? '<a class="inline-link" href="' + guestReturnPath() + '">Keep playing as guest</a>' : ''}`
           : '<p class="ranking-note">Manage this guest session in the game where you play.</p>')
         : `<button class="profile-button google-button" data-profile-action="google" type="button" ${disabled}>

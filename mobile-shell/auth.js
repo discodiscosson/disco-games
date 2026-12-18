@@ -317,6 +317,83 @@ async function finishGuestLink(code, attempt) {
   }
 }
 
+// A confirmed identity conflict means the user chose an existing Google account.
+// Start a separate OAuth sign-in, keeping the live guest session until success.
+async function startExistingGoogleSignIn(attempt) {
+  if (!sharesGameSession || previewGoogleReadOnly || !authClient ||
+      storedAccountId() !== attempt.linkGuestId) throw new Error('Guest account changed');
+  const current = await authClient.auth.getSession();
+  const guest = current.data?.session;
+  if (current.error || guest?.user?.id !== attempt.linkGuestId || guest.user.is_anonymous !== true) {
+    throw new Error('Guest session changed');
+  }
+  const verified = await authClient.auth.getUser(guest.access_token);
+  if (verified.error || verified.data?.user?.id !== attempt.linkGuestId ||
+      verified.data.user.is_anonymous !== true || storedAccountId() !== attempt.linkGuestId) {
+    throw new Error('Guest account not verified');
+  }
+  clearGuestSwitchStorage();
+  const client = createGuestSwitchClient();
+  const result = await client.auth.signInWithOAuth({
+    provider: 'google', options: { redirectTo: location.origin, skipBrowserRedirect: true }
+  });
+  if (result.error || !result.data?.url || !result.data.flowId) throw new Error('Google redirect unavailable');
+  const destination = new URL(result.data.url);
+  if (destination.origin !== SUPABASE_URL && destination.origin !== 'https://accounts.google.com') {
+    throw new Error('Unexpected Google redirect');
+  }
+  if (storedAccountId() !== attempt.linkGuestId) throw new Error('Guest account changed');
+  sessionStorage.setItem(authAttemptKey, JSON.stringify({
+    flowId: result.data.flowId, started: Date.now(), existingGuestId: attempt.linkGuestId,
+    conflictAt: Date.now(), returnToGame: allowedGameReturn(attempt.returnToGame)
+  }));
+  location.assign(destination);
+  return true;
+}
+
+async function finishExistingGoogleSignIn(code, attempt) {
+  if (!sharesGameSession || previewGoogleReadOnly || !authClient ||
+      storedAccountId() !== attempt.existingGuestId) throw new Error('Guest account changed');
+  await authClient.auth.stopAutoRefresh();
+  try {
+    const current = JSON.parse(shellAuthStorage.getItem(authStorageKey));
+    if (current?.user?.id !== attempt.existingGuestId || current.user.is_anonymous !== true) {
+      throw new Error('Guest session changed');
+    }
+    const client = createGuestSwitchClient();
+    const { data, error } = await client.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
+    if (error || !data?.session || !data.user?.id || data.session.user?.id !== data.user.id ||
+        data.user.is_anonymous !== false) throw new Error('Google session unavailable');
+    const verified = await client.auth.getUser(data.session.access_token);
+    if (verified.error || !isLinkedGoogleUser(verified.data?.user, data.user.id)) {
+      throw new Error('Google account not verified');
+    }
+    // If a different Google identity was chosen in the second OAuth step and
+    // created a new account, do not discard guest progress into that account.
+    // The creation date comes from the authenticated server user, not OAuth input.
+    const created = Date.parse(verified.data.user.created_at);
+    if (!Number.isFinite(created) || !Number.isFinite(attempt.conflictAt) ||
+        created >= attempt.conflictAt) throw new Error('Choose an existing Google account');
+    const previous = shellAuthStorage.getItem(authStorageKey);
+    const latest = JSON.parse(previous);
+    if (latest?.user?.id !== attempt.existingGuestId || latest.user.is_anonymous !== true) {
+      throw new Error('Guest account changed');
+    }
+    try {
+      shellAuthStorage.setItem(authStorageKey, JSON.stringify({ ...data.session, user: verified.data.user }));
+    } catch (error) {
+      shellAuthStorage.setItem(authStorageKey, previous);
+      throw error;
+    }
+    clearGuestSwitchStorage();
+    location.replace(allowedGameReturn(attempt.returnToGame) || '/#profile');
+    return true;
+  } catch (error) {
+    await authClient.auth.startAutoRefresh();
+    throw error;
+  }
+}
+
 async function completeGoogleReturn() {
   const url = new URL(location.href);
   const fragment = new URLSearchParams(url.hash.slice(1));
@@ -327,6 +404,7 @@ async function completeGoogleReturn() {
   const code = url.searchParams.get('code');
   const hasError = ['error', 'error_code', 'error_description'].some(key => url.searchParams.has(key) || fragment.has(key));
   const flowId = url.searchParams.get('sb_flow_id');
+  const errorCode = url.searchParams.get('error_code') || fragment.get('error_code');
   for (const key of oauthFields) url.searchParams.delete(key);
   if (oauthFields.some(key => fragment.has(key))) url.hash = '';
   url.hash ||= '#profile';
@@ -336,12 +414,17 @@ async function completeGoogleReturn() {
     const attempt = JSON.parse(sessionStorage.getItem(authAttemptKey));
     sessionStorage.removeItem(authAttemptKey);
     if (!attempt?.flowId || (flowId && flowId !== attempt.flowId) ||
-        Date.now() - attempt.started > 15 * 60 * 1000 || hasError || !code) {
+        Date.now() - attempt.started > 15 * 60 * 1000) {
       throw new Error('Google sign-in did not complete');
     }
+    if (attempt.linkGuestId && hasError && errorCode === 'identity_already_exists' && !code) {
+      return await startExistingGoogleSignIn(attempt);
+    }
+    if (hasError || !code) throw new Error('Google sign-in did not complete');
     // Reject callbacks initiated by obsolete account-switching code.
     if (attempt.guestId || attempt.switchGuestId) throw new Error('Restart Google sign-in');
     if (attempt.linkGuestId) return await finishGuestLink(code, attempt);
+    if (attempt.existingGuestId) return await finishExistingGoogleSignIn(code, attempt);
     if (storedAccountId()) throw new Error('An existing account must not be replaced');
     const { data, error } = await authClient.auth.exchangeCodeForSession(code, { flowId: attempt.flowId });
     if (error || !data.session || data.user?.is_anonymous) {
@@ -351,8 +434,11 @@ async function completeGoogleReturn() {
     else if (attempt.returnToMumla === true) location.replace('/play/mumla');
     else updateShellAuth({ notice: 'Signed in with Google.' });
   } catch {
-    try { clearGuestSwitchStorage(); } catch {}
-    updateShellAuth({ notice: 'Google sign-in did not finish. If Google is already linked to another account, your accounts cannot be merged here. Return to your game to keep playing with your current account.' });
+    try {
+      sessionStorage.removeItem(authAttemptKey);
+      clearGuestSwitchStorage();
+    } catch {}
+    updateShellAuth({ notice: 'Google sign-in did not finish. Try again or keep playing with your current account.' });
   }
   return false;
 }

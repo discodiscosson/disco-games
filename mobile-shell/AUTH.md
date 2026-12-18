@@ -92,3 +92,7 @@ production Supabase project during these tests.
 ## Guest linking safeguards
 
 The production guest sign-in control uses `linkIdentity` with a separate, tab-local PKCE storage key. Only the authenticated Google identity authorization endpoint is added to the shell's restricted fetch allowlist. The callback validates the original guest ID, Google identity, and refreshed permanent session before saving shared cookies. Legacy account-switch callbacks are rejected. No progress tables are migrated or merged. Existing Google accounts cannot absorb guest progress in this flow. Live Google linking and per-game progress/leaderboard verification remain release checks.
+
+## Existing Google account fallback
+
+If a validated guest-link OAuth callback reports `identity_already_exists`, start a second, isolated PKCE OAuth sign-in. Verify the original guest is still the active account and verify the returned permanent Google user before replacing shared cookies. Reject a newly created account in this fallback, cancellation, stale attempts and changes to the active guest. Guest and registered progress are never merged, and no records are deleted. The second OAuth step can require selecting the same Google account again.
