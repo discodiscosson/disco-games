@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "profile-redesign": false,
       "football-play-offs": false,
       "shared-hockey-playoffs": false,
       "add-basketball-playoffs": false,
