@@ -111,11 +111,12 @@ function home() {
       <a class="inline-link" href="#contact">Contact</a></footer>`;
 }
 
+function availableSubcategories(category, items) {
+  const playableTags = new Set(items.flatMap(game => game.tags));
+  return category.subcategories.filter(item => playableTags.has(item.id));
+}
+
 function subcategoryNavigation(category, items, selected) {
-  const playableTags = new Set(items.filter(game => game.url).flatMap(game => game.tags));
-  const available = category.subcategories.filter(item => playableTags.has(item.id));
-  const upcoming = category.subcategories.filter(item => !item.inMore && !playableTags.has(item.id));
-  const extra = category.subcategories.filter(item => item.inMore && !playableTags.has(item.id));
   const all = { id: '', name: 'All' };
   const current = selected?.id ?? '';
   const link = item => `<a href="#${category.id}${item.id ? '/' + item.id : ''}"
@@ -123,17 +124,13 @@ function subcategoryNavigation(category, items, selected) {
 
   return `
     <nav class="category-tabs ${category.id}" aria-label="${category.name} subcategories">
-      ${[all, ...available, ...upcoming].map(link).join('')}
-      ${extra.length ? `<button class="more-filters" type="button" popovertarget="more-subcategories"
-        ${extra.includes(selected) ? 'data-selected' : ''}>More ${graphic('arrow', 'icon')}</button>` : ''}
-    </nav>
-    ${extra.length ? `<div id="more-subcategories" class="more-dropdown ${category.id}" popover
-      aria-label="More ${category.name.toLowerCase()} filters">${extra.map(link).join('')}</div>` : ''}`;
+      ${[all, ...availableSubcategories(category, items)].map(link).join('')}
+    </nav>`;
 }
 
 function categoryPage(category, filter) {
-  const items = games.filter(game => game.category === category.id);
-  const selected = category.subcategories.find(item => item.id === filter);
+  const items = games.filter(game => game.category === category.id && game.url);
+  const selected = availableSubcategories(category, items).find(item => item.id === filter);
   const matches = selected ? items.filter(game => game.tags.includes(selected.id)) : items;
 
   return `<a class="back" href="#categories">${graphic('arrow', 'icon')} All categories</a>
