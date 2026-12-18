@@ -74,7 +74,6 @@ function updateMetrics() {
   const values = [];
   if (current) values.push(categories.find(([id]) => id === current.category)?.[1] ?? 'Flags');
   if (account || !usesRealData) {
-    if (!readOnly) values.push(`Streak ${counters.streak ?? 0}`);
     values.push(`${completed.size} flags found`);
   } else {
     values.push(accountReadFailed ? 'Could not verify session' : 'Sign in to see progress');
@@ -82,7 +81,6 @@ function updateMetrics() {
   metrics.textContent = values.join(' · ');
 
   const details = [];
-  if (Number.isInteger(counters.longest_streak)) details.push(`Best streak ${counters.longest_streak}`);
   if (Number.isInteger(counters.play_days)) details.push(`${counters.play_days % 5 || (counters.play_days ? 5 : 0)}/5 reward days`);
   if (Number.isInteger(counters.free_players)) details.push(`${counters.free_players} free flags`);
   progressDetails.textContent = details.join(' · ');

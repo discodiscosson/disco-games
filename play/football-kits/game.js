@@ -9,7 +9,7 @@ const keyboard=createDiscoKeyboard($('keyboard'),{suggest,onSubmit:submit,onSkip
 const field=$('keyboard').querySelector('.disco-answer'),verdict=document.createElement('span');verdict.className='disco-answer-result';verdict.setAttribute('role','status');field.append(verdict);
 // Keep the keys visually stable while the server saves a guess and prepares the next match kits.
 function toggleInput(disabled){busy=disabled;$('keyboard').toggleAttribute('data-pending',disabled&&!!current);keyboard.setEnabled(!disabled&&!!current);}
-function metrics(data){if(!['current_streak','completed','best_streak'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||data.completed>200||data.current_streak>data.best_streak)throw Error('Invalid progress');$('streak').textContent=data.current_streak;$('found').textContent=data.completed;$('best').textContent=data.best_streak;}
+function metrics(data){if(!['current_streak','completed','best_streak'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||data.completed>200||data.current_streak>data.best_streak)throw Error('Invalid progress');$('found').textContent=data.completed;}
 function gate(title,message,{guest=false,retry=true,profile=true}={}){current=null;toggleInput(false);keyboard.reset();field.removeAttribute('data-result');verdict.textContent='';$('kit-stage').hidden=true;$('complete').hidden=true;$('gate').hidden=false;$('gate-title').textContent=title;$('gate-text').textContent=message;$('guest').hidden=!guest;$('retry').hidden=!retry;$('profile-link').hidden=!profile;}
 function fail(){gate('Could not connect','Check your connection and try again. Your saved progress stays on your account.');}
 const labels={home:'Home',away:'Away',third:'Third'};

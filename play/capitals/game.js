@@ -64,7 +64,7 @@ function showRound(round) {
   resetAnswer();
   byId('question').textContent = questions[Number(round.reverse)];
   byId('clue').textContent = round.clue;
-  byId('metrics').textContent = `${round.completed} / ${round.total} countries found · Streak ${round.current_streak} · Best ${round.longest_streak}`;
+  byId('metrics').textContent = `${round.completed} / ${round.total} countries found`;
   flip.setReversed(round.reverse);
   byId('gate').hidden = true;
 }
