@@ -48,3 +48,8 @@
   .vocabulary { gap: 5px; }
   .vocabulary #answers { gap: 4px; }
 }
+@media (max-height: 600px) {
+  .game.vocabulary .quiz-card.quiz-text-card { min-height: 94px; }
+  .vocabulary .choice { padding-block: 4px; font-size: .86rem; line-height: 1.2; }
+  .vocabulary #skip { margin-top: 5px; }
+}
