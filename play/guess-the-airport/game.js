@@ -1,4 +1,4 @@
-import { createDiscoKeyboard } from '../shared/keyboard.js?layout=airport-read-v2';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { airports, continents } from './fixtures.js?layout=airport-read-v2';
@@ -13,7 +13,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=gameframe1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=alwaysdigits1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }

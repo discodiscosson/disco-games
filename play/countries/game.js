@@ -1,5 +1,5 @@
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
-import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 import { countrySuggestions } from './answers.js?v=1';
 

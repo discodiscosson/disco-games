@@ -1,11 +1,11 @@
-import {createDiscoKeyboard} from '../shared/keyboard.js';
+import {createDiscoKeyboard} from '../shared/keyboard.js?v=alwaysdigits1';
 import {guestChallenge} from '../flag-quiz/turnstile.js?v=guestfix2';
 import {createKitsApi} from './live-api.js?v=1';
 const api=createKitsApi(), $=id=>document.getElementById(id);
 const normal=s=>String(s??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase() .replace(/ı/g,'i').replace(/&/g,' and ').replace(/[^a-z0-9]/g,'');
 let names=[],current=null,busy=false;
 function suggest(value){const q=normal(value);if(!q)return [];return names.filter(e=>e.search.some(n=>n.includes(q))).sort((a,b)=>Number(!a.search.some(n=>n.startsWith(q)))-Number(!b.search.some(n=>n.startsWith(q)))||a.label.localeCompare(b.label)).map(e=>e.label)}
-const keyboard=createDiscoKeyboard($('keyboard'),{suggest,onSubmit:submit,onSkip:skip,submitOnSuggestion:true,suggestionLimit:30,hideEmptySuggestions:true,suggestionMount:$('suggestion-mount'),numbers:true,placeholder:'Enter club name...'});
+const keyboard=createDiscoKeyboard($('keyboard'),{suggest,onSubmit:submit,onSkip:skip,submitOnSuggestion:true,suggestionLimit:30,hideEmptySuggestions:true,suggestionMount:$('suggestion-mount'),placeholder:'Enter club name...'});
 const field=$('keyboard').querySelector('.disco-answer'),verdict=document.createElement('span');verdict.className='disco-answer-result';verdict.setAttribute('role','status');field.append(verdict);
 // Keep the keys visually stable while the server saves a guess and prepares the next match kits.
 function toggleInput(disabled){busy=disabled;$('keyboard').toggleAttribute('data-pending',disabled&&!!current);keyboard.setEnabled(!disabled&&!!current);}

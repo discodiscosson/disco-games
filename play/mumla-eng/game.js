@@ -26,13 +26,17 @@ const tiles = Array.from({ length: 30 }, () => {
 });
 const keys = new Map();
 
-for (const row of [[...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM', 'Backspace'], ['Enter']]) {
+for (const row of [[...'1234567890'], [...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM', 'Backspace'], ['Enter']]) {
   const line = el('div');
-  line.className = 'disco-key-row';
+  line.className = 'disco-key-row' + (row[0] === '1' ? ' disco-number-row' : '');
   for (const key of row) {
     const button = el('button', key === 'Backspace' ? '⌫' : key === 'Enter' ? 'ENTER' : key);
     button.type = 'button';
     button.dataset.key = key;
+    if (/^[0-9]$/.test(key)) {
+      button.disabled = true;
+      button.title = 'Only letters are allowed in Mumla';
+    }
     if (key === 'Enter') button.className = 'disco-enter';
     if (key === 'Backspace') button.setAttribute('aria-label','Delete');
     button.addEventListener('click', event => {
@@ -66,7 +70,7 @@ function render() {
   }
   for (const [key, button] of keys) {
     button.dataset.score = colors.get(key) ?? '';
-    button.disabled = busy || play.done;
+    button.disabled = busy || play.done || /^[0-9]$/.test(key);
   }
   byId('word-details').hidden = !play.done;
 }
@@ -109,7 +113,7 @@ function finishedMessage(play) {
 }
 
 async function press(key) {
-  if (busy || !play || play.done || panel.open) return;
+  if (busy || !play || play.done || panel.open || /^[0-9]$/.test(key)) return;
   let justWon = false;
   if (key === 'Backspace') guess = guess.slice(0,-1);
   else if (key === 'Enter') {

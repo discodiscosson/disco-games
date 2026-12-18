@@ -1,4 +1,4 @@
-import { createDiscoKeyboard } from '../shared/keyboard.js?layout=airport-release-v5';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';

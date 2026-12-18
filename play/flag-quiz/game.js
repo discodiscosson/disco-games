@@ -1,4 +1,4 @@
-import { createDiscoKeyboard } from '../shared/keyboard.js';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=deck1';
