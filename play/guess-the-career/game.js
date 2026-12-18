@@ -79,7 +79,6 @@ function stopInput() {
 }
 
 function renderCareer(player) {
-  byId('question').textContent = 'Which player is this?';
   byId('career-table').hidden = !player;
   byId('empty-careers').hidden = Boolean(player);
   let apps = 0;
@@ -139,6 +138,7 @@ async function startNext() {
   keyboard.reset();
   answerField.removeAttribute('data-result');
   resultText.textContent = '';
+  resultText.removeAttribute('aria-label');
   renderProgress();
   if (!current) return;
   active = true;
@@ -160,7 +160,9 @@ function finishRound(status, message, retry = false, correctName = '') {
   answerField.dataset.result = status;
   resultText.textContent = message;
   if (status === 'wrong' && typeof correctName === 'string' && correctName.trim()) {
-    byId('question').textContent = 'Correct answer: ' + correctName.trim();
+    keyboard.setAnswer(correctName.trim());
+    resultText.textContent = 'Correct answer';
+    resultText.setAttribute('aria-label', 'Incorrect. Correct answer: ' + correctName.trim());
     resultDelay = 2200;
   }
   renderProgress();
@@ -233,7 +235,7 @@ function checkSession() {
     keyboard.reset();
     answerField.removeAttribute('data-result');
     resultText.textContent = '';
-    byId('question').textContent = 'Which player is this?';
+    resultText.removeAttribute('aria-label');
     byId('open-filters').disabled = false;
   }
   progress = null;
