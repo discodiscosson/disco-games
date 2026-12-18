@@ -31,9 +31,13 @@ function initSettings() {
     if (!filters || !trigger || !apply) return;
     const selection = () => JSON.stringify([...filters.querySelectorAll('input:not(#quiz-show-answers), select')]
       .map(input => [input.type, input.value, input.checked]));
+    const disclosure = document.getElementById('quiz-filter-disclosure');
     let before = null;
     document.addEventListener('click', event => {
-      if (trigger.contains(event.target) && filters.open) before = selection();
+      if (trigger.contains(event.target) && filters.open) {
+        if (disclosure) disclosure.open = false;
+        before = selection();
+      }
     });
     apply.addEventListener('click', event => {
       if (before !== null && before === selection()) {
@@ -41,7 +45,10 @@ function initSettings() {
         filters.close();
       }
     }, true);
-    filters.addEventListener('close', () => { before = null; });
+    filters.addEventListener('close', () => {
+      if (disclosure) disclosure.open = false;
+      before = null;
+    });
   }
 }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initSettings, {once:true});

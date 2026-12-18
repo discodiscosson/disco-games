@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=1';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=2';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=guestdiag1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';

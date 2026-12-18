@@ -50,3 +50,53 @@
   text-align: right;
   font-weight: 650;
 }
+
+/* One flexible gap, after Games. Local auto margins must not split the right controls. */
+.game > :is(.game-header, .top):has(> .quiz-settings-button) {
+  justify-content: flex-end;
+}
+.game > :is(.game-header, .top):has(> .quiz-settings-button) > :not(.disco-guest-google) {
+  margin-inline: 0 !important;
+}
+.game > :is(.game-header, .top):has(> .quiz-settings-button) > a[href$="/#games"] {
+  margin-inline-end: auto !important;
+}
+.game > :is(.game-header, .top):has(> .quiz-settings-button) > .game-leaderboard {
+  order: 1;
+}
+.game > :is(.game-header, .top):has(> .quiz-settings-button) > .quiz-settings-button {
+  order: 2;
+}
+/* Native, keyboard-accessible disclosure. Closing it never resets selected filters. */
+#filters .quiz-filter-disclosure {
+  margin-top: 12px;
+  border: 1px solid #e2ded7;
+  border-radius: 12px;
+  background: white;
+}
+#filters .quiz-filter-disclosure > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: 8px 12px;
+  font-size: .95rem;
+  font-weight: 750;
+  cursor: pointer;
+  list-style: none;
+}
+#filters .quiz-filter-disclosure > summary::-webkit-details-marker { display: none; }
+#filters .quiz-filter-disclosure > summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  margin-right: 3px;
+}
+#filters .quiz-filter-disclosure[open] > summary::after { transform: rotate(45deg); }
+#filters .quiz-filter-disclosure[open] > summary { border-bottom: 1px solid #e2ded7; }
+#filters .quiz-filter-body { padding: 0 10px 8px; min-width: 0; }
+#filters:not(:has(.quiz-filter-disclosure[open])) #reset-filters { display: none; }
+#filters:not(:has(.quiz-filter-disclosure[open])) .filter-actions { justify-content: flex-end; }

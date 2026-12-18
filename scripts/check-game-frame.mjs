@@ -38,7 +38,7 @@ for (const [, id, dir] of catalog) {
       throw Error('Missing shared quiz question card: ' + path);
     }
   }
-  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=2') ||
+  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=3') ||
       !page.includes('id="quiz-show-answers"') ||
       !page.includes('aria-label="Settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
@@ -106,3 +106,14 @@ for (const script of scripts) {
   if (/keyboard\.setAnswer\(reveal\b|value\s*=\s*reveal\b|textContent\s*=\s*['"]Correct answer['"]/.test(source)) throw Error('Wrong-answer feedback overwrites the guess: ' + script);
 }
 console.log('Verified split answer feedback across quiz scripts.');
+
+// All filter panels start collapsed, without removing their existing controls.
+for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airport','guess-the-career']) {
+  const page = read('play/'+dir+'/index.html');
+  if (!page.includes('<details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary>') ||
+      !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
+    throw Error('Missing collapsed filter section: '+dir);
+  }
+  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v=2')) throw Error('Stale settings module: '+dir);
+}
+console.log('Verified collapsed filter panels.');

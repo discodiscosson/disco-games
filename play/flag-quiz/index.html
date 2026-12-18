@@ -11,11 +11,11 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css">
   <link rel="stylesheet" href="/play/flag-quiz/game.css">
-  <script type="module" src="/play/flag-quiz/game.js?v=feedback2"></script>
+  <script type="module" src="/play/flag-quiz/game.js?v=settingsfold1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=2">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=1">
-  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=2">
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=3">
 </head>
 <body>
   <main class="game flag-game">
@@ -56,8 +56,8 @@
       <h2 id="filters-title">Settings</h2>
       <p class="metrics" id="progress-details" hidden></p>
     </header>
-    <div class="filter-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label><h3 class="quiz-filter-heading">Filters</h3>
-      <div id="filter-groups"></div>
+    <div class="filter-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label><details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary><div class="quiz-filter-body">
+      <div id="filter-groups"></div></div></details>
       <div class="mode-links" id="mode-links"></div>
       <p><a href="/credits#flags">Image credits</a> · <a href="/play/flag-quiz/LICENSE-flag-icons.txt">Country flags licence</a></p>
     </div>
