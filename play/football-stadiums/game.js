@@ -69,11 +69,11 @@ function showRound(data, note = '') {
   clearFeedback();
   byId('question').textContent = questions[Number(data.reverse)];
   byId('clue').textContent = data.clue ?? '';
-  byId('metrics').textContent = `${data.completed} / 202 clubs found`;
+  byId('metrics').textContent = `${data.completed} / 202 stadiums found`;
   flip.setReversed(data.reverse);
   byId('gate').hidden = true;
   if (data.done) {
-    gate(data.league === 'All' ? 'All 202 clubs found!' : `${data.league} complete!`, {
+    gate(data.league === 'All' ? 'All 202 stadiums found!' : `${data.league} complete!`, {
       profile: false, showAll: data.league !== 'All'
     });
   }
