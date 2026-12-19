@@ -236,16 +236,20 @@ async function shellStates(page) {
       pos: index + 1, score: 148 - index, username: 'Player ' + (index + 1), country_code: 'SE',
       profile_id: String(index + 1).padStart(32, '0')
     }));
-    document.getElementById('ranking-results').innerHTML = rankingResults({ entries }, null, 'points', false, 'overall');
+    const ranked = entries.map(rankingEntry);
+    rankingRequest?.abort();
+    document.getElementById('ranking-results').innerHTML =
+      boardPodium(ranked, false) + '<ol class="boards-list">' +
+      boardRow(ranked[3], { gameId: 'overall', leader: ranked[0], showAwards: false }) + '</ol>';
   });
-  const link = page.locator('.podium-place .ranking-player-link').first();
+  const link = page.locator('.boards-place .ranking-player-link').first();
   await contrast(link);
   if (await page.evaluate(() => matchMedia('(hover: hover)').matches)) {
     await link.hover();
     await contrast(link);
   }
-  await contrast(page.locator('.podium-place .medal').first());
-  await contrast(page.locator('.rank-list .rank-country').first());
+  await contrast(page.locator('.boards-step').first());
+  await contrast(page.locator('.boards-row .boards-country').first());
   await page.goto(origin + '/#profile');
   await page.evaluate(() => {
     const panel = document.querySelector('.profile-redesign');

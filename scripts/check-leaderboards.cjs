@@ -1,0 +1,174 @@
+/* Local browser fixture. No live accounts or services are used. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const origin = 'https://www.disco.games';
+const root = path.resolve(__dirname, '..');
+const mime = { '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const screens = process.env.DISCO_BOARD_SCREENSHOTS;
+const fixture = Array.from({ length: 28 }, (_, index) => ({
+  pos: index + 1,
+  score: 12780 - index * 376,
+  profile_id: index.toString(16).padStart(32, '0'),
+  country_code: index % 4 === 2 ? 'NL' : 'SE',
+  username: ['Nora M.', 'Quinn J.', 'Jamie R.', 'Riley T.', 'A very long player name with a stringthatcannotbreak'][index] || 'Player ' + (index + 1)
+}));
+
+async function test(browser, engine, width, theme) {
+  const mobile = width === 320;
+  const context = await browser.newContext({
+    viewport: { width, height: mobile ? 740 : 960 }, isMobile: mobile, hasTouch: mobile,
+    ...(mobile && engine === 'webkit' ? { userAgent: playwright.devices['iPhone 14'].userAgent } : {})
+  });
+  await context.addInitScript(theme => localStorage.setItem('disco-games-theme', theme), theme);
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/rest/v1/rpc/disco_public_player') {
+      return route.fulfill({ json: { profile_id: url.searchParams.get('p_profile_id'), games: [{ game_id: 'capitals', completed: 195 }] } });
+    }
+    if (url.origin !== origin) return route.abort();
+    const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);
+    try {
+      if (!(await fs.stat(file)).isFile()) return route.fulfill({ status: 404 });
+      return route.fulfill({ path: file, contentType: mime[path.extname(file)] || 'text/html' });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return route.fulfill({ status: 404 });
+    }
+  });
+  const page = await context.newPage();
+  const exceptions = [];
+  page.on('pageerror', error => exceptions.push(error.message));
+  await page.goto(origin + '/#rankings');
+  await page.evaluate(rows => {
+    window.boardFixture = { rows, calls: [], view: 'normal', failNext: false };
+    const f = window.boardFixture;
+    const client = {
+      rpc(name, args) {
+        return { async abortSignal() {
+          if (name !== 'disco_leaderboard_page') return { error: 'Unused in fixture' };
+          f.calls.push(args);
+          if (f.failNext) { f.failNext = false; return { error: 'Network failure' }; }
+          if (args.p_period === 'month') return { data: { status: 'unavailable' } };
+          let all = f.rows;
+          if (args.p_game !== 'overall') {
+            const best = { flag: 302, 'football-play-offs': 145, what: 421 }[args.p_game] || 250;
+            all = all.map((row, i) => ({ ...row, score: best - i * 5 }));
+          }
+          if (f.view === 'tie') all = all.map((row, i) => i <= 1 ? { ...row, pos: 1, score: all[0].score } : row);
+          if (f.view === 'empty') all = [];
+          if (f.view === 'one') all = all.slice(0, 1);
+          if (f.view === 'two') all = all.slice(0, 2);
+          if (args.p_country) all = all.filter(row => row.country_code === args.p_country)
+            .map((row, i) => ({ ...row, pos: i + 1 }));
+          const mine = shellAuth.user && !shellAuth.user.is_anonymous ? all.find(row => row.username === 'Riley T.') : null;
+          return { data: {
+            status: 'ok', total: all.length, me: mine, leader: all[0],
+            above: mine ? all[mine.pos - 2] : null,
+            entries: all.slice(args.p_offset, args.p_offset + args.p_limit),
+            has_more: args.p_offset + args.p_limit < all.length
+          }};
+        }};
+      }
+    };
+    Object.assign(shellAuth, { loading: false, user: { id: 'fixture', is_anonymous: false }, privateClient: client,
+      profile: { username: 'Riley T.', country_code: 'SE' } });
+    authClient = client;
+    loadRankings();
+  }, fixture);
+
+  const hub = page.locator('.boards');
+  const results = page.locator('#ranking-results');
+  const widthFits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const state = view => page.evaluate(view => { window.boardFixture.view = view; loadRankings(); }, view);
+  const ready = () => results.filter({ has: page.locator('.boards-status, .boards-list') }).waitFor();
+  await hub.locator('.boards-podium').waitFor();
+  assert.ok(await widthFits());
+  assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
+  assert.equal(await hub.locator('.boards-own').count(), 1);
+  assert.match(await hub.locator('.boards-personal').innerText(), /377 pts to pass Jamie R/);
+  assert.equal(await hub.locator('a').filter({ hasText: 'Nora M.' }).first().getAttribute('href'), '#player/' + fixture[0].profile_id);
+  await hub.getByRole('img', { name: 'Capitals completed' }).first().waitFor();
+  if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `hub-${width}-${theme}.png`), fullPage: false });
+  await hub.getByRole('button', { name: 'Show all 28 players' }).click();
+  assert.equal(await hub.locator('.boards-row').count(), 21);
+  await hub.getByRole('button', { name: 'Show more players' }).click();
+  assert.equal(await hub.locator('.boards-row').count(), 25);
+  assert.equal(await hub.locator('.boards-own').count(), 1);
+  assert.ok(await widthFits());
+  assert.deepEqual(await page.evaluate(() => window.boardFixture.calls.map(call => call.p_offset)), [0,12,24]);
+  await hub.getByRole('button', { name: 'Sweden' }).click();
+  await hub.getByRole('button', { name: 'Show all 21 players' }).waitFor();
+  assert.equal(await page.evaluate(() => window.boardFixture.calls.at(-1).p_country), 'SE');
+  await hub.getByRole('button', { name: 'Global' }).click();
+  await hub.getByRole('button', { name: 'This week' }).click();
+  await hub.locator('.boards-personal').waitFor();
+  assert.equal(await hub.locator('[data-game-awards]').count(), 0);
+  await hub.getByRole('button', { name: 'Month', exact: true }).click();
+  await hub.getByText('This period is unavailable', { exact: false }).waitFor();
+  await hub.getByRole('button', { name: 'All time' }).click();
+  await state('tie');
+  await hub.locator('.boards-row').first().waitFor();
+  assert.equal(await hub.locator('.boards-podium').count(), 0);
+  assert.deepEqual((await hub.locator('.boards-position').allTextContents()).slice(0, 3), ['#1','#1','#3']);
+  await state('normal');
+  await hub.getByRole('button', { name: 'By game', exact: true }).click();
+  assert.equal(await hub.locator('.boards-picker a').count(), 27);
+  await hub.getByRole('link', { name: 'Flag Quiz', exact: true }).click();
+  await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
+  await hub.getByText('28 players', { exact: true }).waitFor();
+  assert.equal(await hub.getByRole('link', { name: 'Play Flag Quiz' }).getAttribute('href'), '/play/flag-quiz');
+  assert.match(await hub.locator('.boards-hero-stats').innerText(), /Your score · flags.*#4.*Your rank/s);
+  assert.equal(await hub.locator('.boards-row').first().locator('.boards-meter').evaluate(el => el.value), 1);
+  assert.ok(await widthFits());
+  if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `flag-${width}-${theme}.png`) });
+  await hub.getByRole('link', { name: 'Football Play-offs', exact: true }).click();
+  await hub.getByRole('heading', { name: 'Football Play-offs' }).waitFor();
+  await hub.getByText('28 players', { exact: true }).waitFor();
+  await hub.getByText('Completed', { exact: false }).first().waitFor();
+  if (screens && engine === 'chromium' && width > 320) await page.screenshot({ path: path.join(screens, `football-${width}-${theme}.png`) });
+  await page.goBack();
+  await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
+  await hub.getByRole('link', { name: 'All leaderboards' }).click();
+  await hub.getByRole('button', { name: 'All time' }).waitFor();
+  assert.equal(await hub.getByRole('button', { name: 'All time' }).getAttribute('aria-pressed'), 'true');
+  await page.evaluate(() => { window.boardFixture.failNext = true; loadRankings(); });
+  await hub.getByRole('button', { name: 'Try again' }).click();
+  await hub.locator('.boards-podium').waitFor();
+
+  for (const [view, count] of [['one', 1], ['two', 2], ['empty', 0]]) {
+    await state(view);
+    await ready();
+    assert.equal(await hub.locator('.boards-row').count(), count);
+    assert.ok(await widthFits());
+  }
+  await state('normal');
+  await page.evaluate(() => {
+    Object.assign(shellAuth, { user: null, profile: null });
+    location.hash = 'rankings/what';
+  });
+  await hub.getByText('to view this leaderboard.', { exact: false }).waitFor();
+  await page.evaluate(() => {
+    Object.assign(shellAuth, { user: { id: 'guest', is_anonymous: true }, privateClient: authClient });
+    loadRankings();
+  });
+  await hub.locator('.boards-row').first().waitFor();
+  assert.equal(await hub.locator('.boards-own').count(), 0);
+  if (screens && engine === 'chromium' && mobile) await page.screenshot({ path: path.join(screens, `what-${width}-${theme}.png`) });
+  assert.deepEqual(exceptions, []);
+  await context.close();
+  console.log(engine, width, theme, 'PASS');
+}
+
+(async () => {
+  const engine = process.argv[2] || 'chromium';
+  const launch = process.env.DISCO_BROWSER_PATH ? { executablePath: process.env.DISCO_BROWSER_PATH } : {};
+  if (screens) await fs.mkdir(screens, { recursive: true });
+  const browser = await playwright[engine].launch(launch);
+  try {
+    for (const width of [320, 1280]) {
+      for (const theme of ['light', 'dark']) await test(browser, engine, width, theme);
+    }
+  } finally { await browser.close(); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

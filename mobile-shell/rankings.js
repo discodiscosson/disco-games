@@ -138,10 +138,13 @@ function rankingEntry(row) {
   const score = Number(row?.score);
   if (!Number.isSafeInteger(pos) || pos < 1 || !Number.isFinite(score) || score <= 0) return null;
   const code = typeof row.country_code === 'string' ? row.country_code.toUpperCase() : '';
+  const name = typeof row.username === 'string' && row.username.trim() ? row.username.trim() : 'Player';
+  const initials = name.split(/\s+/u).slice(0, 2).map(word => Array.from(word)[0].toLocaleUpperCase('en')).join('');
   return {
+    initials,
     pos, scoreValue: score, score: rankingScores.format(score),
     profileId: typeof row.profile_id === 'string' && /^[0-9a-f]{32}$/.test(row.profile_id) ? row.profile_id : null,
-    name: escapeRankingText(typeof row.username === 'string' && row.username.trim() ? row.username : 'Player'),
+    name: escapeRankingText(name),
     country: /^[A-Z]{2}$/.test(code) ? escapeRankingText(rankingCountryNames.of(code)) : ''
   };
 }
@@ -157,13 +160,11 @@ function rankingOverallAward(entry) {
   return `<span class="ranking-overall-award" data-game-awards="${entry.profileId}" data-award-score="${entry.scoreValue}" ${ids.length ? '' : 'hidden'}>${awardStars(ids)}</span>`;
 }
 
-function rankingIdentity(entry, gameId, onPodium = true) {
+function rankingIdentity(entry, gameId) {
   const completed = isCompletedGame(gameId, entry.scoreValue, knownCompletionTotals());
-  const award = gameId === 'overall'
-    ? (onPodium ? rankingOverallAward(entry) : '')
-    : completed || dynamicCompletionGames.includes(gameId)
-      ? `<span class="ranking-award ranking-completed" data-completion-score="${entry.scoreValue}" ${completed ? '' : 'hidden'}><span aria-hidden="true">⭐</span> Completed</span>`
-      : '';
+  const award = completed || dynamicCompletionGames.includes(gameId)
+    ? `<span class="ranking-award ranking-completed" data-completion-score="${entry.scoreValue}" ${completed ? '' : 'hidden'}><span aria-hidden="true">⭐</span> Completed</span>`
+    : '';
   return `<div class="ranking-identity"><strong class="ranking-name">${rankingName(entry)}</strong>${award}</div>`;
 }
 
@@ -227,57 +228,6 @@ async function loadRankingAwards(results, signal, gameId, totalsPromise) {
   }));
 }
 
-function rankingResults(data, user, unit, publicPreview, gameId) {
-  const entries = data.entries.map(rankingEntry).filter(Boolean).sort((a, b) => a.pos - b.pos);
-  const registered = user && !user.is_anonymous;
-  const mine = registered && data.me?.user_id === user.id ? rankingEntry(data.me) : null;
-  const podium = entries[0]?.pos === 1 && entries[1]?.pos === 2 && entries[2]?.pos === 3 && entries[3]?.pos !== 3;
-  const remaining = podium ? entries.slice(3) : entries;
-  const overall = unit === 'points';
-  const scoreLabel = overall || unit === 'play-off points' ? 'points' : unit === 'words' ? 'words solved' : `${unit} found`;
-  const personal = publicPreview ? 'Sign in to see your personal rank.' : !registered
-    ? 'Sign in to see your personal rank.'
-    : mine ? `#${mine.pos} · ${mine.score} ${scoreLabel}` : overall ? 'No overall rank yet. Play any game to earn points.' : 'No personal rank is available for this game.';
-  return `
-    <section aria-labelledby="ranking-scope">
-      <h2 id="ranking-scope">${overall ? 'Overall Leaderboard' : 'Global leaderboard'}</h2>
-      <p class="ranking-note">${overall ? 'Ranked by total points across all games' : unit === 'play-off points' ? '1 point per perfect play-off' : `Ranked by ${scoreLabel}`}</p>
-      ${podium ? `<ol class="podium" aria-label="Top three placements">
-        ${entries.slice(0, 3).map(entry => `
-          <li class="podium-place place-${entry.pos}">
-            <span class="medal" aria-label="Place ${entry.pos}">${entry.pos}</span>
-            ${rankingIdentity(entry, gameId)}<span>${entry.country}</span>
-            <strong class="podium-score">${entry.score}</strong>
-          </li>`).join('')}
-      </ol>` : ''}
-      ${remaining.length ? `${podium ? '<h3 class="other-placements">Other placements</h3>' : ''}
-        <ol class="rank-list${overall ? ' rank-list-overall' : ''}" aria-label="Placements">${remaining.map(entry => `
-          <li value="${entry.pos}"><span class="rank-position">#${entry.pos}</span>${rankingIdentity(entry, gameId, false)}
-            ${overall ? `<div class="rank-awards">${rankingOverallAward(entry)}</div>` : ''}<span class="rank-country">${entry.country}</span><strong class="rank-score">${entry.score}</strong></li>`).join('')}</ol>` : ''}
-      ${entries.length ? '' : '<p class="ranking-note">No scores have been posted yet.</p>'}
-    </section>
-    <section class="empty personal-rank" aria-labelledby="personal-title">
-      <h2 id="personal-title">Your rank</h2>
-      <p>${personal}</p>
-      ${registered ? '' : '<a class="inline-link" href="#profile">Go to Profile</a>'}
-    </section>`;
-}
-
-function rankingsPage(games, graphic) {
-  return `
-    <div class="ranking-heading">
-      <div><h1>Leaderboards</h1><p class="welcome">Compare scores across all games or by game.</p></div>
-      ${graphic('trophy', 'ranking-sticker sticker')}
-    </div>
-    <form class="rank-filters" aria-label="Leaderboard filters">
-      <label>Game
-        <select name="game">${[{ id: 'overall', name: 'Overall Leaderboard' }, ...games, ...(!games.some(item => item.id === 'war') && location.hostname === 'disco-games-git-guess-the-war-disco8.vercel.app' ? [{ id: 'war', name: 'Guess the War' }] : [])].filter(item => Object.hasOwn(leaderboardSources, item.id)).map(item => `
-          <option value="${item.id}" ${item.id === rankingGame ? 'selected' : ''}>${item.name}</option>`).join('')}</select>
-      </label>
-    </form>
-    <div id="ranking-results" aria-live="polite"></div>`;
-}
-
 function isPublicRankingsPreview() {
   return location.protocol === 'https:'
     && location.hostname === publicRankingsPreviewHost
@@ -286,115 +236,278 @@ function isPublicRankingsPreview() {
     && (!shellAuth.enabled || !shellAuth.user);
 }
 
-async function readPublicPreviewLeaderboard(rpc, signal) {
-  // GET uses PostgREST's read-only transaction. Omitted filters use global defaults.
-  const url = new URL(`/rest/v1/rpc/${rpc}`, productionAuthOrigin);
-  url.searchParams.set('p_limit', '10');
+const boardPeriods = { week: 'This week', month: 'Month', all: 'All time' };
+const boardSessionGames = new Set([
+  'what', 'va', 'mumla', 'mumla-eng', 'war', 'mlb-ballparks', 'elements', 'us-states',
+  'countries', 'football-stadiums', 'f1', 'elections', 'nhl-team-colors',
+  'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors'
+]);
+const boardPageSize = 12;
+const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
+
+function boardAvatar(entry) {
+  return `<span class="boards-avatar" aria-hidden="true">${escapeRankingText(entry.initials)}</span>`;
+}
+
+function boardScore(entry, unit) {
+  return `<strong>${entry.score}</strong>${unit === 'points' ? ' <small>pts</small>' : ''}`;
+}
+
+function boardPodium(entries, showAwards) {
+  const leaders = entries.filter(row => row.pos <= 3);
+  // A three-step podium is only possible if all three places are unshared.
+  if (leaders.length !== 3 || leaders.some((row, i) => row.pos !== i + 1)) return '';
+  const crown = '<svg class="boards-crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 19 5 5l7 7 5-10 5 10 7-7 2 14z"/></svg>';
+  return `<ol class="boards-podium" aria-label="Top three places">${[1, 0, 2].map(index => {
+    const entry = leaders[index];
+    return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
+      <div class="boards-podium-name">${rankingName(entry)}</div>
+      <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, 'points')}</div>
+      <div class="boards-step" aria-label="Place ${entry.pos}">${entry.pos}</div>
+      ${showAwards ? `<div class="boards-podium-awards">${rankingOverallAward(entry)}</div>` : ''}
+    </li>`;
+  }).join('')}</ol>`;
+}
+
+function boardRow(entry, { gameId, mine, leader, showAwards }) {
+  const own = entry.profileId && entry.profileId === mine?.profileId;
+  const individual = gameId !== 'overall';
+  const unit = leaderboardSources[gameId].unit;
+  const ratio = leader ? Math.min(1, entry.scoreValue / leader.scoreValue) : 0;
+  const completion = individual && Object.hasOwn(completionGameNames, gameId)
+    ? rankingIdentity(entry, gameId) : `<strong class="ranking-name">${rankingName(entry)}</strong>`;
+  return `<li value="${entry.pos}" class="boards-row${own ? ' boards-own' : ''}">
+    <span class="boards-position${individual && entry.pos <= 3 ? ' boards-medal-' + entry.pos : ''}" aria-label="Place ${entry.pos}">#${entry.pos}</span>
+    ${individual ? '' : boardAvatar(entry)}
+    <div class="boards-identity"><div class="boards-row-heading">${completion}${own ? '<span class="boards-you">You</span>' : ''}</div>
+      ${entry.country ? `<div class="boards-country">${entry.country}</div>` : ''}${showAwards ? rankingOverallAward(entry) : ''}
+      ${individual ? `<progress class="boards-meter" aria-hidden="true" max="1" value="${ratio}"></progress>` : ''}</div>
+    <div class="boards-score">${boardScore(entry, unit)}</div>
+  </li>`;
+}
+
+function boardPersonal(mine, above, user, period) {
+  if (!mine) return `<div class="boards-status">${user && !user.is_anonymous
+    ? 'No personal rank for this selection yet.' : '<a class="inline-link" href="#profile">Sign in</a> to see your personal rank.'}</div>`;
+  const ratio = above ? mine.scoreValue / (above.scoreValue + 1) : 1;
+  return `<section class="boards-personal" aria-label="Your rank">
+    <div class="boards-personal-top">${boardAvatar(mine)}
+      <div><p class="boards-eyebrow">Your rank · ${boardPeriods[period]}</p><strong class="boards-personal-rank">#${rankingScores.format(mine.pos)}</strong></div>
+      <div class="boards-personal-score">${boardScore(mine, 'points')}</div>
+    </div>
+    ${mine.pos === 1 ? '<p>You\'re in the lead!</p>' : above
+      ? `<p>${rankingScores.format(above.scoreValue - mine.scoreValue + 1)} pts to pass ${rankingName(above)}</p>
+         <progress class="boards-meter" aria-hidden="true" max="1" value="${ratio}"></progress>` : ''}
+  </section>`;
+}
+
+function boardStats(data, gameId) {
+  const mine = shellAuth.user && !shellAuth.user.is_anonymous ? rankingEntry(data.me) : null;
+  const leader = rankingEntry(data.leader);
+  const stats = document.querySelector('.boards-hero-stats');
+  if (!stats) return;
+  const unit = leaderboardSources[gameId].unit === 'play-off points' ? 'points' : leaderboardSources[gameId].unit;
+  const gap = mine && leader ? leader.scoreValue - mine.scoreValue : null;
+  stats.innerHTML = [
+    [mine?.score, `Your score · ${unit}`],
+    [mine && '#' + rankingScores.format(mine.pos), 'Your rank'],
+    [gap === null ? null : mine.pos === 1 ? 'Leading' : rankingScores.format(gap === 0 ? 1 : gap),
+      mine?.pos === 1 ? 'First place' : gap === 0 ? 'To pass #1' : 'To match #1']
+  ].map(([value, title]) => `<div><strong>${value ?? '—'}</strong><span>${title}</span></div>`).join('');
+  const count = document.querySelector('.boards-player-count');
+  count.textContent = Number.isSafeInteger(data.total) ? `${rankingScores.format(data.total)} ${data.total === 1 ? 'player' : 'players'}` : '';
+}
+
+function boardPicker(boardGames, selected) {
+  return boardGames.map(game => `<a href="${boardRoute(game.id)}" class="boards-chip boards-${game.category}"
+    ${selected === game.id ? 'aria-current="page"' : ''}><span aria-hidden="true"></span>${escapeRankingText(game.name)}</a>`).join('');
+}
+
+function rankingsPage(games, graphic) {
+  const boardGames = [{ id: 'overall', name: 'Overall', category: 'overall' }, ...games.filter(game => Object.hasOwn(leaderboardSources, game.id))];
+  const game = boardGames.find(item => item.id === rankingGame);
+  const overall = rankingGame === 'overall';
+  const category = categories.find(item => item.id === game.category);
+  return `<div class="boards boards-${game.category}" data-board="${game.id}">
+    ${overall ? `<div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
+      <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
+        `<button type="button" data-board-period="${period}" aria-pressed="${period === 'all'}">${label}</button>`).join('')}</div>
+      <div class="boards-scope"><button class="boards-chip" type="button" data-board-country="" aria-pressed="true">Global</button>
+        <button class="boards-chip" type="button" data-board-country hidden></button>
+        <button class="boards-chip" type="button" aria-expanded="false" aria-controls="boards-picker" data-board-picker>By game</button>
+      </div>
+      <nav class="boards-picker" id="boards-picker" aria-label="By game" hidden>${boardPicker(boardGames, game.id)}</nav>`
+    : `<a class="boards-back" href="#rankings">‹ All leaderboards</a>
+      <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>
+      <section class="boards-hero">
+        <div class="boards-hero-meta"><span>${category.name}</span><span class="boards-player-count"></span></div>
+        <div class="boards-hero-title"><h1>${escapeRankingText(game.name)}</h1>${graphic(game.art, 'sticker')}</div>
+        <div class="boards-hero-stats"></div>
+        <a class="boards-play" href="${game.url}">Play ${escapeRankingText(game.name)}</a>
+      </section>`}
+    <div id="ranking-results" aria-busy="true"><p class="boards-status" role="status">Loading leaderboard…</p></div>
+  </div>`;
+}
+
+async function readPublicPreviewLeaderboard(args, signal) {
+  const url = new URL('/rest/v1/rpc/disco_leaderboard_page', productionAuthOrigin);
+  for (const [key, value] of Object.entries(args)) if (value !== null) url.searchParams.set(key, value);
   const response = await fetch(url, {
-    method: 'GET',
-    headers: { apikey: SUPABASE_ANON_KEY },
-    credentials: 'omit',
-    redirect: 'error',
-    signal
+    method: 'GET', headers: { apikey: SUPABASE_ANON_KEY }, credentials: 'omit', redirect: 'error', cache: 'no-store', signal
   });
   if (!response.ok) throw new Error('Could not load leaderboard');
   return response.json();
 }
 
-async function loadRankings() {
+let boardView;
+function loadRankings() {
   rankingRequest?.abort();
   const results = document.getElementById('ranking-results');
-  if (!results) return;
+  if (!results) {
+    boardView = null;
+    return;
+  }
+  if (boardView?.results !== results) boardView = { results, period: 'all', country: '', entries: [], offset: 0 };
+  const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
+  if (strip) {
+    const active = strip.querySelector('[aria-current]');
+    strip.scrollLeft = Math.max(0, active.offsetLeft + active.offsetWidth - strip.clientWidth);
+  }
+  void fetchBoard();
+}
+
+async function fetchBoard(append = false) {
+  rankingRequest?.abort();
+  const state = boardView;
+  const { results, period } = state;
+  const gameId = rankingGame;
+  const overall = gameId === 'overall';
+  const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
+  const countryChip = results.closest('.boards').querySelector('[data-board-country]:nth-child(2)');
+  if (countryChip) {
+    const code = user && !user.is_anonymous ? shellAuth.profile?.country_code?.toUpperCase() : '';
+    countryChip.hidden = !/^[A-Z]{2}$/.test(code || '');
+    countryChip.dataset.boardCountry = countryChip.hidden ? '' : code;
+    countryChip.textContent = countryChip.hidden ? '' : rankingCountryNames.of(code);
+    if (state.country && state.country !== code) state.country = '';
+    for (const button of results.closest('.boards').querySelectorAll('[data-board-country]')) {
+      button.setAttribute('aria-pressed', String(!button.hidden && button.dataset.boardCountry === state.country));
+    }
+  }
+
+  if (!append) {
+    results.setAttribute('aria-busy', 'true');
+    state.entries = [];
+    state.offset = 0;
+    results.innerHTML = '<p class="boards-status" role="status">Loading leaderboard…</p>';
+  }
+  if (shellAuth.loading && shellAuth.enabled) return;
+  results.setAttribute('aria-busy', 'false');
   if (!shellAuth.enabled && !publicPreview) {
-    results.textContent = 'Live rankings are disabled in this preview.';
+    results.innerHTML = '<p class="boards-status" role="status">Live leaderboards are disabled in this preview.</p>';
     return;
   }
-  if (shellAuth.loading && shellAuth.enabled) {
-    results.textContent = 'Loading leaderboard…';
+  if (boardSessionGames.has(gameId) && !user) {
+    results.innerHTML = '<p class="boards-status"><a class="inline-link" href="#profile">Sign in</a> to view this leaderboard.</p>';
+    boardStats({}, gameId);
     return;
   }
+
   const controller = new AbortController();
   const { signal } = controller;
   rankingRequest = controller;
-  const gameId = rankingGame;
-  const { rpc, filters, unit } = leaderboardSources[gameId];
-  const user = publicPreview ? null : shellAuth.user;
-  if (['what', 'va'].includes(rankingGame) && !user) {
-    results.innerHTML = '<p>Sign in to view the vocabulary leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  if (['mumla', 'mumla-eng'].includes(rankingGame) && !user) {
-    results.innerHTML = '<p>Sign in to view the Mumla leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  if (leaderboardSources[rankingGame].rpc === 'tc_get_leaderboard' && !user) {
-    results.innerHTML = '<p>Sign in to view the Team Colors leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  if (rankingGame === 'mlb-ballparks' && !user) {
-    results.innerHTML = '<p>Sign in to view the MLB Ballparks leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  if (rankingGame === 'elements' && !user) {
-    results.innerHTML = '<p>Sign in to view the Elements leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  if (['us-states', 'countries', 'football-stadiums'].includes(rankingGame) && !user) {
-    results.innerHTML = `<p>Sign in to view the ${completionGameNames[rankingGame]} leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>`;
-    return;
-  }
-  if (rankingGame === 'f1' && !user) {
-    results.innerHTML = '<p>Sign in to view the F1 Tracks leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  if (rankingGame === 'elections' && !user) {
-    results.innerHTML = '<p>Sign in to view the US Elections leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  if (rankingGame === 'war' && !user) {
-    results.innerHTML = '<p>Sign in to view the Guess the War leaderboard.</p><a class="inline-link" href="#profile">Go to Profile</a>';
-    return;
-  }
-  results.textContent = 'Loading leaderboard…';
+  results.setAttribute('aria-busy', 'true');
+  const more = results.querySelector('[data-board-more]');
+  const retry = results.querySelector('[data-ranking-retry]');
+  if (more) more.disabled = true;
+  if (retry) retry.disabled = true;
+  const client = user ? shellAuth.privateClient : authClient;
+  const args = { p_game: gameId, p_period: period, p_offset: state.offset, p_limit: boardPageSize };
+  if (state.country) args.p_country = state.country;
 
   try {
     let data;
-    let client = null;
-    let totalsPromise;
-    if (publicPreview) {
-      totalsPromise = Promise.resolve(knownCompletionTotals());
-      data = await readPublicPreviewLeaderboard(rpc, signal);
-    } else {
-      client = typeof previewGoogleReadOnly !== 'undefined' && previewGoogleReadOnly ? shellAuth.privateClient : authClient;
+    if (publicPreview) data = await readPublicPreviewLeaderboard(args, signal);
+    else {
       if (!client) throw new Error('Ranking service unavailable');
-      totalsPromise = readCompletionTotals(client, signal, gameId);
-      const response = await client.rpc(rpc, { ...filters, p_limit: 10 }).abortSignal(signal);
-      if (response.error) throw new Error('Could not load leaderboard');
+      const response = await client.rpc('disco_leaderboard_page', args, { get: true }).abortSignal(signal);
+      if (response.error) throw response.error;
       data = response.data;
     }
-    if (data !== null && !Array.isArray(data?.entries)) throw new Error('Could not load leaderboard');
-    if (!signal.aborted) {
-      results.innerHTML = rankingResults(data ?? { entries: [] }, user, unit, publicPreview, gameId);
-      if (gameId === 'overall' || dynamicCompletionGames.includes(gameId)) void loadRankingAwards(results, signal, gameId, totalsPromise);
+    if (signal.aborted) return;
+    if (data?.status === 'unavailable') {
+      results.innerHTML = '<p class="boards-status" role="status">This period is unavailable because complete point history does not cover it yet.</p>';
+      return;
+    }
+    if (data?.status !== 'ok' || !Array.isArray(data.entries)) throw new Error('Invalid leaderboard');
+    const page = data.entries.map(rankingEntry).filter(Boolean);
+    const mine = user && !user.is_anonymous ? rankingEntry(data.me) : null;
+    const leader = rankingEntry(data.leader);
+    const showAwards = overall && period === 'all';
+    const podium = overall ? boardPodium(append ? state.entries : page, showAwards) : '';
+    const options = { gameId, mine, leader, showAwards };
+    if (!append) {
+      results.innerHTML = `${overall ? boardPersonal(mine, rankingEntry(data.above), user, period) : ''}${podium}
+        ${page.length ? '<div class="boards-list"><ol aria-label="Placements"></ol><div class="boards-list-footer"></div></div>'
+          : '<p class="boards-status" role="status">No scores have been posted yet.</p>'}`;
+    }
+    const list = results.querySelector('.boards-list ol');
+    if (list) {
+      const known = new Set(state.entries.map(entry => entry.profileId));
+      const newRows = page.filter(entry => !entry.profileId || !known.has(entry.profileId));
+      list.insertAdjacentHTML('beforeend', newRows.slice(!append && podium ? 3 : 0).map(entry => boardRow(entry, options)).join(''));
+      const footer = results.querySelector('.boards-list-footer');
+      footer.innerHTML = data.has_more ? `<button type="button" data-board-more>${append ? 'Show more players' : `Show all ${rankingScores.format(data.total)} players`}</button>` : '';
+      // Keep focus on the newly revealed content when the pagination button is replaced.
+      if (append && document.activeElement === document.body && (more || retry)) {
+        const firstNewLink = newRows.length ? Array.from(list.children).at(-newRows.length)?.querySelector('a') : null;
+        (firstNewLink || footer.querySelector('button'))?.focus({ preventScroll: true });
+      }
+    }
+    state.entries.push(...page);
+    state.offset += data.entries.length;
+    if (!overall) boardStats(data, gameId);
+    if (showAwards || dynamicCompletionGames.includes(gameId)) {
+      const totals = client ? readCompletionTotals(client, signal, gameId) : Promise.resolve(knownCompletionTotals());
+      void loadRankingAwards(results, signal, gameId, totals);
     }
   } catch {
     if (signal.aborted) return;
-    results.innerHTML = `<p>Could not load the leaderboard. Check your connection and try again.</p>
-      <button class="ranking-retry" data-ranking-retry type="button">Try again</button>`;
+    const retryMarkup = `<div class="boards-status" role="status">Could not load the leaderboard.
+      <button type="button" data-ranking-retry ${append ? 'data-append' : ''}>Try again</button></div>`;
+    if (append) results.querySelector('.boards-list-footer').innerHTML = retryMarkup;
+    else results.innerHTML = retryMarkup;
+  } finally {
+    if (!signal.aborted) results.setAttribute('aria-busy', 'false');
   }
 }
 
-document.addEventListener('change', event => {
-  const input = event.target;
-  if (!input.matches('.rank-filters select[name="game"]') || !Object.hasOwn(leaderboardSources, input.value)) return;
-  rankingGame = input.value;
-  if (location.hash.startsWith('#rankings/')) history.replaceState(null, '', '#rankings/' + rankingGame);
-  loadRankings();
-});
-
 document.addEventListener('click', event => {
-  if (!event.target.closest('[data-ranking-retry]')) return;
-  if (authClient || isPublicRankingsPreview()) loadRankings();
-  else location.reload();
+  const button = event.target.closest('.boards button');
+  if (!button || !boardView) return;
+  if (button.hasAttribute('data-board-picker')) {
+    const picker = document.getElementById('boards-picker');
+    picker.hidden = !picker.hidden;
+    button.setAttribute('aria-expanded', String(!picker.hidden));
+    return;
+  }
+  if (button.hasAttribute('data-ranking-retry') && !authClient && !isPublicRankingsPreview()) {
+    location.reload();
+    return;
+  }
+  if (button.hasAttribute('data-board-more') || button.hasAttribute('data-ranking-retry')) {
+    void fetchBoard(button.hasAttribute('data-board-more') || button.hasAttribute('data-append'));
+    return;
+  }
+  if (button.dataset.boardPeriod) {
+    if (boardView.period === button.dataset.boardPeriod) return;
+    boardView.period = button.dataset.boardPeriod;
+    document.querySelector('.boards-periods [aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
+  } else if (button.hasAttribute('data-board-country')) {
+    if (boardView.country === button.dataset.boardCountry) return;
+    boardView.country = button.dataset.boardCountry;
+  } else return;
+  void fetchBoard();
 });

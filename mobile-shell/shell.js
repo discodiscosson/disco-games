@@ -202,7 +202,7 @@ function render() {
   } else if (route === 'rankings' || route === 'friends' ||
       (categoryId === 'rankings' && route === 'rankings/' + filter && Object.hasOwn(leaderboardSources, filter) &&
         (filter === 'overall' || games.some(game => game.id === filter)))) {
-    if (categoryId === 'rankings' && filter) rankingGame = filter;
+    rankingGame = filter || 'overall';
     active = 'rankings';
     title = 'Leaderboards';
     markup = rankingsPage(games, graphic);
