@@ -99,6 +99,7 @@ async function readOnlyShellFetch(input, init = {}) {
     .includes(url.pathname);
   const readRPC = [
     '/rest/v1/rpc/disco_profile_activity',
+    '/rest/v1/rpc/disco_public_player_card',
     '/rest/v1/rpc/vocab_get_leaderboard',
     '/rest/v1/rpc/bpo_my_progress', '/rest/v1/rpc/bpo_get_leaderboard',
     '/rest/v1/rpc/hpo_my_progress', '/rest/v1/rpc/hpo_get_leaderboard',
@@ -166,9 +167,12 @@ async function readOnlyShellFetch(input, init = {}) {
 
 function updateShellAuth(fields) {
   const wasLoading = shellAuth.loading;
+  const previousAccount = shellAuth.user?.id;
   Object.assign(shellAuth, fields);
   if (['#profile', '#settings', '#google-sign-in'].includes(location.hash)) render();
   if (wasLoading !== shellAuth.loading && document.getElementById('ranking-results')) loadRankings();
+  if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id) &&
+      document.getElementById('public-player')) loadPublicPlayer();
 }
 
 async function loadShellAccount() {

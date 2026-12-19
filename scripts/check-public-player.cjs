@@ -1,0 +1,195 @@
+/* Browser fixture. Playwright intercepts every request and uses synthetic accounts and scores. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const root = path.resolve(__dirname, '..');
+const origin = 'https://www.disco.games';
+const api = 'https://hnsldcynysirhrwahaif.supabase.co';
+const opaque = '1'.repeat(32);
+const gameIds = ['basketball-play-offs','hockey-play-offs','football-play-offs','football-stadiums','football-kits',
+  'artist','movie','what','va','mumla','mumla-eng','career','flag','capitals','airport','war','elections','f1',
+  'countries','us-states','nhl-team-colors','nba-team-colors','nfl-team-colors','mlb-team-colors','elements','mlb-ballparks'];
+const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
+const scores = gameIds.map((game_id, i) => ({game_id, completed: (i+1)*2, best_streak: 7, rank: i%4+1}));
+const summaryGames = ({flag: 147, countries: 52, capitals: 33, 'us-states': 27, 'football-kits': 51,
+  'football-stadiums': 44, elements: 33, what: 19, va: 14, mumla: 24, movie: 11});
+const rankedGames = new Set(['capitals','countries','football-stadiums','what','va',
+  'football-play-offs','hockey-play-offs','basketball-play-offs']);
+const sample = scores.map(row => ({...row, completed: summaryGames[row.game_id] ?? 0,
+  best_streak: row.game_id === 'flag' ? 8 : null, rank: rankedGames.has(row.game_id) ? row.rank : null}));
+const mine = sample.map(row => ({...row, completed: ({flag: 144, countries: 58, capitals: 33, f1: 9})[row.game_id] ?? 0}));
+
+function scenario(pair) {
+  return {
+    profile_id: opaque, username: 'River Quinn', country_code: 'SE', overall_rank: 2, mumla_swe_streak: 8,
+    games: pair ? sample : scores,
+    viewer: pair ? { state:'ready', games:mine } : { state:'signed_out' }
+  };
+}
+
+async function setup(context, theme) {
+  const requests = [];
+  let mode = 'all';
+  await context.addInitScript(theme => localStorage.setItem('disco-games-theme', theme), theme);
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin === api) {
+      requests.push({ path: url.pathname, id: url.searchParams.get('p_profile_id'), auth: route.request().headers().authorization });
+      if (mode === 'gone') return route.fulfill({ json: null });
+      if (mode === 'unavailable') return route.fulfill({ status: 503 });
+      if (mode === 'legacy' && url.pathname.endsWith('_card')) return route.fulfill({ status:404,json:{code:'PGRST202'} });
+      return route.fulfill({ json: mode === 'legacy'
+        ? {profile_id:opaque,username:'Legacy name',games:[{game_id:'flag',completed:1,best_streak:1}]}
+        : scenario(Boolean(route.request().headers().authorization)) });
+    }
+    if (url.origin !== origin) return route.abort();
+    const file = path.join(root, url.pathname === '/' ? '/index.html' : url.pathname);
+    try {
+      if (!(await fs.stat(file)).isFile()) return route.fulfill({status:404});
+      return route.fulfill({ path:file, contentType:mime[path.extname(file)] || 'text/html' });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return route.fulfill({status:404});
+    }
+  });
+  return { requests, setMode(value) { mode = value; } };
+}
+
+async function contrast(locator) {
+  return locator.evaluate(element => {
+    const nums = color => color.match(/[\d.]+/g).map(Number);
+    const luminance = color => nums(color).slice(0,3).map(n=>n/255)
+      .map(n=>n<=.04045?n/12.92:((n+.055)/1.055)**2.4)
+      .reduce((sum,n,i)=>sum+n*[.2126,.7152,.0722][i],0);
+    const foreground = getComputedStyle(element).color;
+    let background;
+    for (let node = element; node; node = node.parentElement) {
+      const color = getComputedStyle(node).backgroundColor;
+      if (nums(color).length === 3 || nums(color)[3] === 1) { background = color; break; }
+    }
+    const [dark, light] = [foreground, background].map(luminance).sort((a,b)=>a-b);
+    return (light+.05)/(dark+.05);
+  });
+}
+
+async function test(page, width, theme, snapshots, requests, setMode) {
+  await page.goto(origin+'/#player/'+opaque);
+  await page.getByRole('heading', {name:'River Quinn',exact:true}).waitFor();
+  assert.equal(await page.locator('.public-player-games li').count(),26);
+  assert.equal(await page.locator('.public-player-games li').first().locator('strong').innerText(),'MLB Ballparks');
+  assert.equal(await page.locator('.public-player-card h1').count(),1);
+  assert.equal(await page.locator('.public-player-avatar').innerText(),'RQ');
+  assert.equal(await page.getByText('Trophy shelf',{exact:true}).count(),0);
+  assert.equal(await page.getByText('8 days',{exact:true}).count(),1);
+  assert.deepEqual(requests,[{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:undefined}]);
+  await page.getByRole('button',{name:'Compare with me'}).click();
+  assert.equal(await page.locator(':focus').innerText(),'YOU VS RIVER QUINN');
+  assert.equal(await page.getByText('Sign in to compare your scores.',{exact:true}).count(),1);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
+
+  const full = scenario(true);
+  await page.evaluate(full => {
+    const panel = document.querySelector('#public-player');
+    shellAuth.user = {id:'fixture',is_anonymous:true};
+    renderPublicPlayer(panel,{...full,viewer:{state:'signed_out'}},false);
+  }, full);
+  assert.equal(await page.getByText('Sign in to compare your scores.',{exact:true}).count(),1);
+
+  await page.evaluate(full => {
+    const counts = comparePublicPlayer(publicPlayerGames(full.games), full.viewer.games);
+    if (counts.you !== 2 || counts.player !== 9 || counts.tied !== 1 || counts.closest?.gap !== 3 || counts.closest?.game.id !== 'flag') {
+      throw new Error(JSON.stringify(counts));
+    }
+    shellAuth.user = {id:'fixture',is_anonymous:false};
+    shellAuth.privateClient = { rpc(name, args) {
+      if (name !== 'disco_public_player_card' || args.p_profile_id !== full.profile_id) throw new Error('Unexpected request');
+      return { abortSignal: async signal => {
+        const response = await readOnlyShellFetch(productionAuthOrigin+'/rest/v1/rpc/'+name, {
+          method:'POST', headers:{authorization:'Bearer fixture','content-type':'application/json'},
+          credentials:'omit', body:JSON.stringify(args), signal
+        });
+        return {data:await response.json(),error:null};
+      } };
+    } };
+    return loadPublicPlayer();
+  }, full);
+  assert.deepEqual(requests.at(-1),{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:'Bearer fixture'});
+  assert.equal(requests.length,2);
+  assert.equal(await page.getByText('3 flags apart.',{exact:false}).count(),1);
+  assert.equal(await page.getByText('1 tied game.',{exact:true}).count(),1);
+  assert.equal(await page.getByText('Geography specialist',{exact:true}).count(),1);
+  const meters = await page.locator('meter').evaluateAll(elements => elements.map(el => [el.value,el.max]));
+  assert.ok(meters.every(([value,max],i)=>max===meters[0][0] && (i===0 || meters[i-1][0]>=value)));
+  for (const selector of ['.public-player-card h1','.public-player-comparison h2','#public-player-game-title',
+    '.public-player-categories li strong','.public-player-rank']) {
+    const element = page.locator(selector).first();
+    if (await element.count()) assert.ok(await contrast(element)>=4.5,selector);
+  }
+  if (snapshots) await page.screenshot({path:snapshots+'/'+width+'-'+theme+'.png',fullPage:true});
+
+  await page.evaluate(full => {
+    const panel = document.querySelector('#public-player');
+    renderPublicPlayer(panel,{...full,username:'Verylongplayernamethatmustwrapwithnooverlap'.repeat(3),viewer:{state:'self'}},true);
+  }, full);
+  assert.equal(await page.locator('[data-public-player-compare]').count(),0);
+  assert.equal(await page.locator('.public-player-comparison').count(),0);
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
+  await page.evaluate(full => {
+    const panel = document.querySelector('#public-player');
+    const empty = full.games.map(row=>({...row,completed:0,best_streak:null,rank:null}));
+    const partial = comparePublicPlayer(publicPlayerGames(empty), [{game_id:'flag',completed:0}]);
+    if (partial.unknown !== 25 || partial.tied !== 0 || partial.you !== 0 || partial.player !== 0) {
+      throw new Error('Missing scores were treated as zeroes');
+    }
+    const tie = empty.map(row=>({...row,completed:['flag','career'].includes(row.game_id)?10:0}));
+    renderPublicPlayer(panel,{...full,games:tie,viewer:{state:'ready',games:empty}},true);
+  }, full);
+  assert.equal(await page.locator('.public-player-specialist').count(),0);
+  assert.equal(await page.locator('.public-player-games li').count(),2);
+  assert.equal(await page.getByText('2',{exact:true}).count()>0,true);
+  await page.evaluate(full => {
+    const panel = document.querySelector('#public-player');
+    const empty = full.games.map(row=>({...row,completed:0,best_streak:null,rank:null}));
+    renderPublicPlayer(panel,{...full,games:empty,overall_rank:null,viewer:{state:'ready',games:empty}},true);
+  }, full);
+  assert.equal(await page.getByText('No scored games to display.',{exact:true}).count(),1);
+  assert.equal(await page.getByText('No scored games to compare yet.',{exact:true}).count(),1);
+
+  await page.evaluate(()=>{shellAuth.user=null;shellAuth.privateClient=null;});
+  setMode('legacy');
+  await page.evaluate(()=>loadPublicPlayer());
+  assert.equal(await page.locator('.public-player-card h1').innerText(),'Legacy name');
+  assert.equal(await page.getByText('≥1',{exact:true}).count(),1);
+  assert.equal(await page.locator('.public-player-rank').innerText(),'—');
+  setMode('gone');
+  await page.evaluate(()=>loadPublicPlayer());
+  assert.equal(await page.getByText('This player profile is no longer available.',{exact:true}).count(),1);
+  setMode('unavailable');
+  await page.evaluate(()=>loadPublicPlayer());
+  await page.getByRole('button',{name:'Try again'}).waitFor();
+  setMode('all');
+  await page.getByRole('button',{name:'Try again'}).click();
+  await page.getByRole('heading',{name:'River Quinn',exact:true}).waitFor();
+  assert.ok(requests.every(req=> req.id===opaque && (!req.auth || req.auth==='Bearer fixture') &&
+    ['/rest/v1/rpc/disco_public_player_card','/rest/v1/rpc/disco_public_player'].includes(req.path)));
+}
+
+(async()=>{
+  const engine=process.argv[2]||'chromium';
+  const launch=process.env.DISCO_BROWSER_PATH?{executablePath:process.env.DISCO_BROWSER_PATH}:{};
+  const browser=await playwright[engine].launch(launch);
+  try {
+    for (const width of [390,1280]) for (const theme of ['light','dark']) {
+      const mobile = width === 390;
+      const context=await browser.newContext({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,
+        ...(mobile&&engine==='webkit'?{userAgent:playwright.devices['iPhone 14'].userAgent}:{})});
+      const {requests,setMode}=await setup(context,theme);
+      const page=await context.newPage();
+      page.setDefaultTimeout(5000);
+      await test(page,width,theme,process.env.DISCO_CARD_SCREENSHOTS,requests,setMode);
+      await context.close();
+      console.log(engine,width,theme,'PASS');
+    }
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,11 +1,163 @@
-// Public-only player profiles: use the opaque leaderboard profile ID, never an auth user ID.
+// Public player cards use only opaque profile IDs. The server derives the comparison viewer from the session.
 let publicPlayerRequest;
 
+const publicPlayerCount = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
+
+function publicPlayerGames(rows) {
+  const reported = new Map(rows.filter(row => row && typeof row.game_id === 'string').map(row => [row.game_id, row]));
+  return games.map(game => ({
+    ...game,
+    points: publicPlayerCount(reported.get(game.id)?.completed),
+    best: publicPlayerCount(reported.get(game.id)?.best_streak),
+    rank: publicPlayerCount(reported.get(game.id)?.rank) || null
+  }));
+}
+
+function publicPlayerCategories(scores) {
+  const totals = new Map();
+  for (const { category, points } of scores) {
+    if (points > 0) totals.set(category, (totals.get(category) ?? 0) + points);
+  }
+  return categories.map(category => ({ ...category, points: totals.get(category.id) ?? 0 }))
+    .filter(category => category.points > 0).sort((a, b) => b.points - a.points);
+}
+
+function comparePublicPlayer(scores, viewerRows) {
+  const viewer = new Map(publicPlayerGames(viewerRows).map(game => [game.id, game.points]));
+  const compared = { you: 0, player: 0, tied: 0, unknown: 0, closest: null };
+  for (const game of scores) {
+    const yours = viewer.get(game.id);
+    if (yours === null || game.points === null) {
+      compared.unknown++;
+      continue;
+    }
+    const gap = Math.abs(yours - game.points);
+    if (yours > game.points) compared.you++;
+    if (yours < game.points) compared.player++;
+    if (yours > 0 && game.points > 0) {
+      if (!gap) compared.tied++;
+      else if (!compared.closest || gap < compared.closest.gap) compared.closest = { game, gap };
+    }
+  }
+  return compared;
+}
+
 function publicPlayerPage(profileId) {
-  return `<a class="back" href="#rankings"><span aria-hidden="true">‹</span> Leaderboards</a>
-    <div id="public-player" aria-live="polite" data-profile-id="${profileId}">
-      <p class="ranking-note">Loading player profile…</p>
+  return `<a class="public-player-back back" href="#rankings"><span aria-hidden="true">‹</span> Leaderboards</a>
+    <div id="public-player" class="public-player" data-profile-id="${profileId}">
+      <p class="ranking-note" role="status">Loading player profile…</p>
     </div>`;
+}
+
+function publicPlayerComparison(viewer, scores, name) {
+  const callToAction = '<p>Sign in to compare your scores.</p><a class="inline-link" href="#profile">Go to Profile</a>';
+  let body = callToAction;
+  if (viewer?.state === 'unavailable') body = '<p>Comparison scores are unavailable.</p>';
+  if (viewer?.state === 'ready' && Array.isArray(viewer.games)) {
+    const { you, player, tied, unknown, closest } = comparePublicPlayer(scores, viewer.games);
+    if (you + player + tied) {
+      const unit = closest && leaderboardSources[closest.game.id]?.unit;
+      const gapUnit = closest?.gap === 1 ? ({
+        countries: 'country', matches: 'match', 'play-off points': 'play-off point'
+      }[unit] ?? unit?.replace(/s$/, '') ?? 'point') : unit ?? 'points';
+      body = `<div class="public-player-comparison-grid">
+        <dl><dt>Games you lead</dt><dd>${rankingScores.format(you)}</dd></dl>
+        <span aria-hidden="true">vs</span>
+        <dl><dt>Games ${name} leads</dt><dd>${rankingScores.format(player)}</dd></dl>
+      </div>${tied ? `<p>${rankingScores.format(tied)} tied ${tied === 1 ? 'game' : 'games'}.</p>` : ''}
+      ${closest ? `<p>Closest fight: <strong>${escapeRankingText(closest.game.name)}</strong>, ${rankingScores.format(closest.gap)} ${gapUnit} apart.</p>` : ''}`;
+    } else {
+      body = unknown === scores.length ? '<p>Comparison scores are unavailable.</p>' : '<p>No scored games to compare yet.</p>';
+    }
+    if (unknown && unknown !== scores.length) body += '<p>Only games with verified scores for both players are counted.</p>';
+  }
+  return `<section class="public-player-comparison" aria-labelledby="public-player-compare-title">
+    <h2 id="public-player-compare-title" tabindex="-1">You vs ${name}</h2>${body}
+  </section>`;
+}
+
+function renderPublicPlayer(panel, data, registered) {
+  const rawName = data.username.trim() || 'Player';
+  const name = escapeRankingText(rawName);
+  const initials = escapeRankingText(profileInitials(rawName));
+  const code = typeof data.country_code === 'string' ? data.country_code.toUpperCase() : '';
+  const country = profileCountries.includes(code) ? escapeRankingText(profileCountryNames.of(code)) : '';
+  const scores = publicPlayerGames(data.games);
+  const scored = scores.filter(game => game.points > 0).sort((a, b) => b.points - a.points);
+  const strongest = publicPlayerCategories(scores);
+  const leader = strongest[0];
+  const specialist = leader && leader.points !== strongest[1]?.points && scores.every(g => g.points !== null)
+    ? escapeRankingText(leader.name) + ' specialist' : '';
+  const overall = publicPlayerCount(data.overall_rank) || null;
+  const mumla = publicPlayerCount(data.mumla_swe_streak);
+  const scoredCount = rankingScores.format(scored.length);
+  const gamesScored = scores.every(g => g.points !== null) ? scoredCount : scored.length ? '≥' + scoredCount : null;
+  const viewer = data.viewer ?? (registered ? { state: 'unavailable' } : null);
+  const comparable = viewer?.state !== 'self';
+  const metric = (label, value) => `<div><dt>${label}</dt><dd>${value ?? '<span aria-label="Unavailable">—</span>'}</dd></div>`;
+
+  panel.innerHTML = `<section class="public-player-card" aria-label="Public player profile">
+      <span class="public-player-avatar" aria-hidden="true">${initials}</span>
+      <h1>${name}</h1>
+      ${country || specialist ? `<div class="public-player-tags">${country ? `<span>${country}</span>` : ''}
+        ${specialist ? `<span class="public-player-specialist">${specialist}</span>` : ''}</div>` : ''}
+      <dl class="public-player-summary">
+        ${metric('Overall', overall ? '#' + rankingScores.format(overall) : null)}
+        ${metric('Games scored', gamesScored)}
+        ${metric('Mumla (Swe) streak', mumla === null ? null : rankingScores.format(mumla) + (mumla === 1 ? ' day' : ' days'))}
+      </dl>
+      ${comparable ? '<button class="public-player-compare-link" type="button" data-public-player-compare>Compare with me</button>' : ''}
+    </section>
+    ${strongest.length ? `<section class="public-player-categories" aria-labelledby="public-player-category-title">
+      <h2 id="public-player-category-title">Strongest categories</h2>
+      <ul>${strongest.map(category => `<li class="${category.id}">
+        <div><strong>${escapeRankingText(category.name)}</strong><span>${rankingScores.format(category.points)} pts</span></div>
+        <meter min="0" max="${leader.points}" value="${category.points}" aria-label="${escapeRankingText(category.name)} points relative to strongest category"></meter>
+      </li>`).join('')}</ul>
+    </section>` : ''}
+    <section class="public-player-games" aria-labelledby="public-player-game-title">
+      <h2 id="public-player-game-title">Game by game</h2>
+      ${scored.length ? `<ul>${scored.map(game => {
+        const medal = game.rank && game.rank <= 3 ? ` data-rank="${game.rank}"` : '';
+        const showBest = game.best > 0 && !game.id.endsWith('-play-offs') && !['what', 'va'].includes(game.id);
+        return `<li class="${game.category}">
+          <span class="public-player-game-dot" aria-hidden="true"></span>
+          <strong>${escapeRankingText(game.name)}</strong>
+          <span class="public-player-best">${showBest ? 'Best run ' + rankingScores.format(game.best) : ''}</span>
+          <span class="public-player-points" aria-label="${game.points} points">${rankingScores.format(game.points)}</span>
+          <span class="public-player-rank"${medal} aria-label="${game.rank ? 'Global rank ' + game.rank : 'Global rank unavailable'}">${game.rank ? '#' + rankingScores.format(game.rank) : '—'}</span>
+        </li>`;
+      }).join('')}</ul>` : '<p class="ranking-note">No scored games to display.</p>'}
+    </section>
+    ${comparable ? publicPlayerComparison(viewer, scores, name) : ''}`;
+  document.title = 'Disco Games · ' + rawName;
+}
+
+async function fetchPublicPlayer(id, signal) {
+  const registered = shellAuth.user && !shellAuth.user.is_anonymous && shellAuth.privateClient;
+  if (registered) {
+    const { data, error } = await registered.rpc('disco_public_player_card', { p_profile_id: id }).abortSignal(signal);
+    if (!error) return data;
+    if (error.code !== 'PGRST202') throw new Error('Public player card unavailable');
+  }
+
+  async function get(rpc) {
+    const url = new URL('/rest/v1/rpc/' + rpc, productionAuthOrigin);
+    url.searchParams.set('p_profile_id', id);
+    const response = await fetch(url, {
+      method: 'GET', headers: { apikey: SUPABASE_ANON_KEY },
+      credentials: 'omit', redirect: 'error', cache: 'no-store', signal
+    });
+    if (response.ok) return response.json();
+    if (response.status === 404 && (await response.json()).code === 'PGRST202') return undefined;
+    throw new Error('Public player profile unavailable');
+  }
+
+  if (!registered) {
+    const card = await get('disco_public_player_card');
+    if (card !== undefined) return card;
+  }
+  return get('disco_public_player');
 }
 
 async function loadPublicPlayer() {
@@ -14,69 +166,35 @@ async function loadPublicPlayer() {
   if (!panel) return;
   const id = panel.dataset.profileId;
   if (!/^[0-9a-f]{32}$/.test(id)) return;
-  // This public endpoint never needs session tokens, cookies or access to private tables.
-  if (location.origin !== 'https://www.disco.games' || SUPABASE_URL !== productionAuthOrigin) {
+  if (!sharesGameSession || SUPABASE_URL !== productionAuthOrigin) {
     panel.textContent = 'Public player profiles are unavailable in this preview.';
     return;
   }
+  panel.innerHTML = '<p class="ranking-note" role="status">Loading player profile…</p>';
+  if (shellAuth.loading) return;
+
   const controller = new AbortController();
   publicPlayerRequest = controller;
   const { signal } = controller;
-  panel.innerHTML = '<p class="ranking-note">Loading player profile…</p>';
+  const registered = Boolean(shellAuth.user && !shellAuth.user.is_anonymous);
   try {
-    const url = new URL('/rest/v1/rpc/disco_public_player', productionAuthOrigin);
-    url.searchParams.set('p_profile_id', id);
-    const response = await fetch(url, {
-      method: 'GET', headers: { apikey: SUPABASE_ANON_KEY },
-      credentials: 'omit', redirect: 'error', cache: 'no-store', signal
-    });
-    if (!response.ok) throw new Error('Public profile unavailable');
-    const data = await response.json();
+    const data = await fetchPublicPlayer(id, signal);
     if (signal.aborted || !panel.isConnected) return;
     if (data === null) {
       panel.innerHTML = '<h1>Player profile</h1><p class="ranking-note">This player profile is no longer available.</p>';
       return;
     }
     if (data.profile_id !== id || !Array.isArray(data.games) || typeof data.username !== 'string') throw new Error('Invalid public profile');
-    const labels = {
-      'football-play-offs': 'Perfect play-offs', 'hockey-play-offs': 'Perfect play-offs', 'basketball-play-offs': 'Perfect play-offs',
-      career: 'Players identified', flag: 'Flags identified', airport: 'Airports identified', capitals: 'Countries identified',
-      what: 'Words found', va: 'Words found', war: 'Wars identified', mumla: 'Words solved', 'mumla-eng': 'Words solved', elections: 'Elections identified',
-      f1: 'Tracks identified', 'football-stadiums': 'Clubs found', countries: 'Countries identified', 'us-states': 'States identified',
-      'nhl-team-colors': 'Teams identified', 'nba-team-colors': 'Teams identified',
-      'nfl-team-colors': 'Teams identified', 'mlb-team-colors': 'Teams identified',
-      elements: 'Elements identified', 'mlb-ballparks': 'Ballparks identified', movie: 'Movies found', artist: 'Artists found', 'football-kits': 'Clubs found'
-    };
-    const stats = new Map(data.games.filter(row => row && Object.hasOwn(labels, row.game_id)
-      && Number.isSafeInteger(row.completed) && row.completed > 0
-      && Number.isSafeInteger(row.best_streak) && row.best_streak >= 0)
-      .map(row => [row.game_id, row]));
-    const name = escapeRankingText(data.username.trim() || 'Player');
-    const code = typeof data.country_code === 'string' ? data.country_code.toUpperCase() : '';
-    const country = /^[A-Z]{2}$/.test(code) ? escapeRankingText(rankingCountryNames.of(code)) : '';
-    panel.innerHTML = `<section class="profile-identity public-player-identity" aria-label="Public player profile">
-        <span class="profile-avatar">${graphic('disco', 'sticker')}</span>
-        <h1>${name}</h1>
-        ${country ? `<p>${country}</p>` : ''}
-      </section>
-      <section class="section" aria-labelledby="public-player-stats-title">
-        <h2 id="public-player-stats-title">Game stats</h2>
-        ${stats.size ? `<ul class="profile-stats public-player-stats">${games.filter(game => stats.has(game.id)).map(game => {
-          const row = stats.get(game.id);
-          return `<li class="profile-stat-card ${game.category}">
-            <div class="profile-stat-heading">${graphic(game.art, 'sticker')}<h3>${game.name}</h3></div>
-            <dl><div><dt>${labels[game.id]}</dt><dd>${rankingScores.format(row.completed)}</dd></div>
-            ${game.id.endsWith('-play-offs') || ['what', 'va'].includes(game.id) ? '' : `<div><dt>Longest streak</dt><dd>${rankingScores.format(row.best_streak)}</dd></div>`}</dl>
-          </li>`;
-        }).join('')}</ul>` : '<p class="ranking-note">No game stats to display yet.</p>'}
-      </section>`;
-    document.title = 'Disco Games · ' + (data.username.trim() || 'Player');
+    renderPublicPlayer(panel, data, registered);
   } catch {
     if (signal.aborted || !panel.isConnected) return;
-    panel.innerHTML = '<p class="ranking-note">Could not load this player profile. Check your connection and try again.</p><button class="profile-button" type="button" data-public-player-retry>Try again</button>';
+    panel.innerHTML = '<h1>Player profile</h1><p class="ranking-note" role="status">Could not load this player profile. Check your connection and try again.</p><button class="profile-button" type="button" data-public-player-retry>Try again</button>';
   }
 }
 
 document.addEventListener('click', event => {
   if (event.target.closest('[data-public-player-retry]')) loadPublicPlayer();
+  if (event.target.closest('[data-public-player-compare]')) {
+    document.getElementById('public-player-compare-title')?.focus();
+  }
 });
