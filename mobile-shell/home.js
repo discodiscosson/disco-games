@@ -32,6 +32,13 @@ function homeFeatured() {
   </a>`;
 }
 
+function homeFooter() {
+  return `<footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
+      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
+      <a class="inline-link" href="/terms">Terms</a><a class="inline-link" href="/credits">Credits</a>
+      <a class="inline-link" href="#contact">Contact</a></footer>`;
+}
+
 function home() {
   return `<div class="home-returning">
     <section aria-labelledby="home-greeting"><h1 id="home-greeting">Welcome to Disco Games.</h1>
@@ -54,10 +61,7 @@ function home() {
       <nav class="home-categories" aria-label="Game categories">${categories.map(category => `<a class="home-${category.id}" href="#${category.id}">${category.name}
         <span aria-label="${games.filter(game => game.category === category.id).length} games">${games.filter(game => game.category === category.id).length}</span></a>`).join('')}</nav>
     </section>
-    <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
-      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
-      <a class="inline-link" href="/terms">Terms</a><a class="inline-link" href="/credits">Credits</a>
-      <a class="inline-link" href="#contact">Contact</a></footer>
+    ${homeFooter()}
   </div>`;
 }
 

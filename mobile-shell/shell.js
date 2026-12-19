@@ -140,7 +140,9 @@ function render() {
     title = route === 'about' ? 'About' : route === 'contact' ? 'Contact' : 'FAQ';
     markup = informationPage(route);
   } else {
-    markup = home();
+    const kind = homeViewKind();
+    markup = kind === 'registered' ? home() : kind === 'guest' ? guestHomeMarkup()
+      : '<p class="guest-home-loading" data-home-kind="loading" role="status">Loading Disco Games…</p>';
   }
 
   const previousStrip = view.querySelector('.category-tabs');
@@ -151,6 +153,7 @@ function render() {
   document.body.classList.toggle('view-settings', route === 'settings');
   view.innerHTML = markup;
   updateHome();
+  mountGuestHome();
   if (active === 'profile' || route === 'settings') updateProfileIdentity();
   const currentFilter = view.querySelector('.category-tabs :is([aria-current], [data-selected])');
   if (currentFilter) {
