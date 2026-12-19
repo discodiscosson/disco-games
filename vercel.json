@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "vocabulary-icon-refresh": false,
       "profile-redesign": false,
       "settings-redesign": false,
       "public-player-redesign": false,
