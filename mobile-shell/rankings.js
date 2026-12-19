@@ -330,7 +330,7 @@ function rankingsPage(games, graphic) {
   return `<div class="boards boards-${game.category}" data-board="${game.id}">
     ${overall ? `<div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
       <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
-        `<button type="button" data-board-period="${period}" aria-pressed="${period === 'all'}">${label}</button>`).join('')}</div>
+        `<button type="button" data-board-period="${period}" aria-pressed="${period === initialBoardPeriod()}">${label}</button>`).join('')}</div>
       <div class="boards-scope"><button class="boards-chip" type="button" data-board-country="" aria-pressed="true">Global</button>
         <button class="boards-chip" type="button" data-board-country hidden></button>
         <button class="boards-chip" type="button" aria-expanded="false" aria-controls="boards-picker" data-board-picker>By game</button>
@@ -358,6 +358,10 @@ async function readPublicPreviewLeaderboard(args, signal) {
   return response.json();
 }
 
+function initialBoardPeriod() {
+  return location.hash === '#rankings/overall/week' ? 'week' : 'all';
+}
+
 let boardView;
 function loadRankings() {
   rankingRequest?.abort();
@@ -366,7 +370,7 @@ function loadRankings() {
     boardView = null;
     return;
   }
-  if (boardView?.results !== results) boardView = { results, period: 'all', country: '', entries: [], offset: 0 };
+  if (boardView?.results !== results) boardView = { results, period: initialBoardPeriod(), country: '', entries: [], offset: 0 };
   const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
   if (strip) {
     const active = strip.querySelector('[aria-current]');

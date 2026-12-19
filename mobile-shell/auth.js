@@ -95,7 +95,7 @@ async function readOnlyShellFetch(input, init = {}) {
   const url = new URL(request.url);
   if (url.origin !== productionAuthOrigin) throw new Error('Unexpected Disco Games API origin');
 
-  if (url.pathname === '/rest/v1/rpc/disco_leaderboard_page' && request.method === 'GET') {
+  if (['/rest/v1/rpc/disco_leaderboard_page', '/rest/v1/rpc/disco_home_snapshot'].includes(url.pathname) && request.method === 'GET') {
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
   const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
@@ -173,6 +173,8 @@ function updateShellAuth(fields) {
   const previousAccount = shellAuth.user?.id;
   Object.assign(shellAuth, fields);
   if (['#profile', '#settings', '#google-sign-in'].includes(location.hash)) render();
+  if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id || Object.hasOwn(fields, 'profile')) &&
+      document.querySelector('.home-returning')) updateHome();
   if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id || Object.hasOwn(fields, 'profile')) &&
       document.getElementById('ranking-results')) loadRankings();
   if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id) &&
