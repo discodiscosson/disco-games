@@ -34,6 +34,23 @@ async function test(browser, engine, width, theme) {
   await page.goto(origin+'/#profile');
   const cells=page.locator('.profile-calendar-grid button');
   const detail=page.locator('[data-profile-day-detail]');
+  await page.getByRole('heading',{name:'Welcome to Disco Games'}).waitFor();
+  assert.equal(await page.locator('.profile-summary,.profile-calendar').count(),0);
+  assert.ok(await page.locator('.profile-initials svg').evaluate(svg=>{
+    const avatar=svg.parentElement.getBoundingClientRect();
+    const art=svg.getBoundingClientRect();
+    return art.width>=avatar.width*.65 && art.height>=avatar.height*.65 &&
+      Math.abs(art.width-art.height)<1;
+  }));
+  await page.evaluate(()=>{
+    Object.assign(shellAuth,{user:{id:'guest',is_anonymous:true},loading:false,privateClient:null});
+    render();
+  });
+  assert.equal(await page.locator('.profile-summary,.profile-calendar').count(),0);
+  await page.evaluate(()=>{
+    Object.assign(shellAuth,{user:{id:'fixture',is_anonymous:false},loading:false,privateClient:null});
+    render();
+  });
   await cells.last().waitFor();
   assert.equal(await cells.count(),28);
   assert.equal(await page.locator('.profile-calendar-grid button[data-state="unknown"]').count(),28);
@@ -103,9 +120,10 @@ async function test(browser, engine, width, theme) {
   assert.equal(await cells.nth(2).textContent(),'');
   await page.evaluate(async () => {
     Object.assign(shellAuth,{user:null,privateClient:null});
+    render();
     await loadProfileActivity();
   });
-  assert.equal(await page.locator('.profile-calendar-grid button[data-state="unknown"]').count(),28);
+  assert.equal(await page.locator('.profile-summary,.profile-calendar').count(),0);
   assert.equal(await page.locator('.profile-calendar-points').count(),0);
   await context.close();
   console.log(engine,width,theme,'PASS');

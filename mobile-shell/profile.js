@@ -49,7 +49,7 @@ function profilePage(graphic) {
         </div>
         ${canEdit ? profileNameForm() : ''}
       </section>
-      ${profileActivityMarkup()}
+      ${registered && !loading ? profileActivityMarkup() : ''}
     </div>`;
 }
 

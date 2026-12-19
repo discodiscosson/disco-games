@@ -719,7 +719,7 @@ h2 { font-size: 27px; }
   font-size: clamp(1.55rem, 8vw, 3.2rem);
   font-weight: 950;
 }
-.profile-initials svg { width: 60%; }
+.profile-initials svg { width: 78%; height: 78%; }
 .profile-avatar-edit {
   position: absolute;
   inset: auto -6px -4px auto;
