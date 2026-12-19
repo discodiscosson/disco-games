@@ -362,21 +362,32 @@
     </g>
   </symbol>
   <symbol id="what" viewBox="0 0 96 96">
-    <g stroke-linecap="round" stroke-linejoin="round">
-      <path d="M17 17h59l6 52-28 4-10 13-9-13H15Z" fill="#fff" stroke="#fff" stroke-width="10"/>
-      <path d="M17 17h59l6 52-28 4-10 13-9-13H15Z" fill="#ffe54e" stroke="#17131f" stroke-width="4"/>
-      <path d="M35 35q4-11 17-11 16 0 16 12c0 12-17 10-17 20" fill="none" stroke="#17131f" stroke-width="8"/>
-      <circle cx="51" cy="65" r="4" fill="#17131f"/>
-      <path d="m8 31 6 4m68 4 7-5m-8 12 9 1" stroke="#17131f" stroke-width="3"/>
+    <g stroke="#17131f" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 15H73Q88 15 88 30V54Q88 69 73 69H34L17 83L21 69Q8 67 8 54V30Q8 15 24 15Z" fill="#ff69b4" stroke-width="4"/>
+      <g fill="none" stroke-width="4.2"><path d="M15 35L19 51L25 39L31 51L35 35M40 31V51M40 43Q42 38 46 39Q50 39 50 44V51M63 51V40M63 43Q61 39 57 39Q52 39 52 45Q52 51 57 51Q61 51 63 47M69 34V47Q69 51 73 51M66 39H73M77 36Q79 32 83 34Q88 37 83 41L81 44"/><circle cx="81" cy="51" r="2.1" fill="#17131f" stroke="none"/></g>
+      <path d="M83 8Q84 14 90 17Q84 20 83 26Q81 20 75 17Q81 14 83 8Z" fill="#ffe54e" stroke-width="2.7"/>
+    </g>
+    <g transform="translate(57 67) rotate(7 17 11)" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="0" y="0" width="34" height="23" rx="3" fill="#fffdf5" stroke="#fffdf5" stroke-width="5"/>
+      <rect width="34" height="23" rx="3" fill="#20477d"/>
+      <path d="M2 2L32 21M32 2L2 21" stroke="#fffdf5" stroke-width="5.5"/>
+      <path d="M2 2L32 21M32 2L2 21" stroke="#df4557" stroke-width="2"/>
+      <path d="M17 1V22M1 11.5H33" stroke="#fffdf5" stroke-width="7.5"/>
+      <path d="M17 1V22M1 11.5H33" stroke="#df4557" stroke-width="4"/>
+      <rect x="0" y="0" width="34" height="23" rx="3" fill="none" stroke="#17131f" stroke-width="2.5"/>
     </g>
   </symbol>
   <symbol id="va" viewBox="0 0 96 96">
-    <g stroke-linecap="round" stroke-linejoin="round">
-      <path d="M17 17h59l6 52-28 4-10 13-9-13H15Z" fill="#fff" stroke="#fff" stroke-width="10"/>
-      <path d="M17 17h59l6 52-28 4-10 13-9-13H15Z" fill="#ffc99b" stroke="#17131f" stroke-width="4"/>
-      <path d="M35 35q4-11 17-11 16 0 16 12c0 12-17 10-17 20" fill="none" stroke="#17131f" stroke-width="8"/>
-      <circle cx="51" cy="65" r="4" fill="#17131f"/>
-      <path d="m8 31 6 4m68 4 7-5m-8 12 9 1" stroke="#17131f" stroke-width="3"/>
+    <g stroke="#17131f" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M24 15H73Q88 15 88 30V54Q88 69 73 69H34L17 83L21 69Q8 67 8 54V30Q8 15 24 15Z" fill="#7bdcf6" stroke-width="4"/>
+      <g fill="none" stroke-width="5.4"><path d="M21 31L30 53L39 31M57 53V39M57 43Q55 38 50 38Q43 38 43 46Q43 54 50 54Q55 54 57 49M64 34Q66 29 73 29Q81 29 81 36Q81 41 74 44L74 46"/><circle cx="74" cy="53" r="2.7" fill="#17131f" stroke="none"/></g>
+      <path d="M83 8Q84 14 90 17Q84 20 83 26Q81 20 75 17Q81 14 83 8Z" fill="#ffe54e" stroke-width="2.7"/>
+    </g>
+    <g transform="translate(57 67) rotate(7 17 11)" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="0" y="0" width="34" height="23" rx="3" fill="#fffdf5" stroke="#fffdf5" stroke-width="5"/>
+      <rect width="34" height="23" rx="3" fill="#006aa7"/>
+      <path d="M11 1V22M1 11.5H33" stroke="#ffe54e" stroke-width="4.8"/>
+      <rect x="0" y="0" width="34" height="23" rx="3" fill="none" stroke="#17131f" stroke-width="2.5"/>
     </g>
   </symbol>
 </svg>

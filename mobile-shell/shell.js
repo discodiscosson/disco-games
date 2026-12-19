@@ -8,7 +8,7 @@ let featuredIndex = 0;
 let stopFeatured = () => {};
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=vocabulary1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=word-icons2#${id}"></use></svg>`;
 }
 
 function categoryGrid() {
