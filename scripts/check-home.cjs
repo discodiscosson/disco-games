@@ -39,7 +39,7 @@ async function test(browser, engine, width, theme) {
     const fixture = window.homeFixture = {
       account:'returning', readCalls:[], sw:{ available:true, next_available:true, attempts:0, done:false, won:false, keep_streak:true },
       en:{ available:true, next_available:true, attempts:3, done:true, won:true },
-      board, streak:8, separate:false, delay:false, resolves:[],
+      board, streak:8, separate:false, delay:true, resolves:[],
       snapshotGames:[
         {game:'football-play-offs',tried:true,score:5,total:145,active_run:true},
         {game:'flag',tried:true,score:236,total:320},
@@ -112,6 +112,15 @@ async function test(browser, engine, width, theme) {
       await page.setViewportSize(viewport);
     }
   };
+  await home.locator('.home-daily-loading').first().waitFor();
+  assert.equal(await home.locator('.home-daily-loading').count(),2);
+  assert.equal(await home.getByText('Open game',{exact:true}).count(),0);
+  assert.equal(await home.getByText('Loading…',{exact:true}).count(),2);
+  await page.evaluate(() => {
+    const f=window.homeFixture;
+    f.delay=false;
+    f.resolves.splice(0).forEach(resolve=>resolve());
+  });
   await sw.getByText('Play · keep streak', {exact:true}).waitFor();
   await en.getByText('Solved in 3/6', {exact:false}).waitFor();
   await home.getByText('66 flags to match the leader').waitFor();
@@ -223,7 +232,9 @@ async function test(browser, engine, width, theme) {
     window.homeFixture.selectAccount('returning');
   });
   await home.getByText('Weekly ranking unavailable').waitFor();
+  await home.getByText('Open game',{exact:true}).first().waitFor();
   assert.equal(await home.getByText('Open game',{exact:true}).count(),2);
+  assert.equal(await home.locator('.home-daily-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);
   await context.close();

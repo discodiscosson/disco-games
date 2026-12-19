@@ -1151,7 +1151,7 @@ h2 { font-size: 27px; }
   color: var(--home-dark);
   background: var(--yellow);
 }
-.home-daily-complete { border-color: transparent; background: var(--home-neutral); color: var(--ink); }
+.home-daily-complete, .home-daily-loading { border-color: transparent; background: var(--home-neutral); color: var(--ink); }
 .home-daily-art { width: 54px; height: 43px; }
 .home-daily-card strong { line-height: 1.15; font-weight: 900; }
 .home-daily-status {
@@ -1177,6 +1177,7 @@ h2 { font-size: 27px; }
   color: inherit;
   background: transparent;
 }
+.home-daily-loading .home-daily-status { display: flex; align-items: center; justify-content: flex-start; padding-inline: 0; color: var(--muted); background: transparent; }
 .home-daily-status span { display: inline-grid; place-items: center; background: var(--lime); color: var(--home-dark); border: 1px solid; border-radius: 50%; width: 17px; height: 17px; flex: none; }
 .home-sport { --home-accent: var(--lime); }
 .home-words { --home-accent: var(--yellow); }

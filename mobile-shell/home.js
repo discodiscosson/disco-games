@@ -2,17 +2,18 @@ const homeDailyGames = ['mumla', 'mumla-eng'];
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
 
-function homeStatusCard(game, daily) {
+function homeStatusCard(game, daily, loading = true) {
   const count = progressCount(daily?.attempts);
   const known = daily?.available === true && count !== null && count <= 6;
   const complete = known && daily.done === true;
-  const label = daily?.available === false ? 'Puzzle unavailable' : !known ? 'Open game'
+  const pending = !daily && loading;
+  const label = pending ? 'Loading…' : daily?.available === false ? 'Puzzle unavailable' : !known ? 'Open game'
     : complete ? (daily.won ? `Solved in ${count}/6` : 'Not solved today')
       : count > 0 ? 'Continue' : daily.keep_streak ? 'Play · keep streak' : 'Play';
-  return `<a class="home-daily-card${complete ? ' home-daily-complete' : ''}" href="${game.url}">
+  return `<a class="home-daily-card${pending ? ' home-daily-loading' : complete ? ' home-daily-complete' : ''}" href="${game.url}">
     ${graphic(game.art, 'home-daily-art')}
     <strong>${escapeRankingText(game.name)}</strong>
-    <span class="home-daily-status">${complete && daily.won ? '<span aria-hidden="true">✓</span> ' : ''}${label}</span>
+    <span class="home-daily-status"${pending ? ' aria-busy="true"' : ''}>${complete && daily.won ? '<span aria-hidden="true">✓</span> ' : ''}${label}</span>
   </a>`;
 }
 
@@ -225,6 +226,7 @@ function homeTick(state, refresh = true) {
   const crossed = homeDailyGames.filter(id => Date.parse(daily?.[id]?.reset_at) <= now);
   const utcDay = new Date(now).toISOString().slice(0, 10);
   if (crossed.length) {
+    state.dailyLoading = true;
     for (const id of crossed) delete daily[id];
     renderHomeDaily(state);
   }
@@ -235,7 +237,7 @@ function homeTick(state, refresh = true) {
 function renderHomeDaily(state) {
   const daily = state.snapshot?.daily;
   homePaint(state.root.querySelector('[data-home-daily]'), homeDailyGames.map(id =>
-    homeStatusCard(games.find(game => game.id === id), daily?.[id])).join(''));
+    homeStatusCard(games.find(game => game.id === id), daily?.[id], state.dailyLoading)).join(''));
   renderHomeSummary(state);
 }
 
@@ -243,7 +245,14 @@ function refreshHome(state) {
   state.request?.abort();
   state.request = new AbortController();
   const { signal } = state.request;
-  if (shellAuth.loading || !shellAuth.enabled) return;
+  if (shellAuth.loading) return;
+  if (!shellAuth.enabled) {
+    state.dailyLoading = false;
+    renderHomeDaily(state);
+    return;
+  }
+  state.dailyLoading = true;
+  renderHomeDaily(state);
   const { user, privateClient } = shellAuth;
   const client = user ? privateClient : authClient;
   const current = () => !signal.aborted && state === homeState && state.root.isConnected && shellAuth.user?.id === user?.id;
@@ -251,6 +260,7 @@ function refreshHome(state) {
 
   void homeRead(client, 'disco_home_snapshot', {}, signal).then(async data => {
     if (!current()) return;
+    state.dailyLoading = false;
     if (data?.daily && Array.isArray(data.games)) {
       state.snapshot = data;
       const serverTime = Date.parse(data.server_now);
@@ -292,7 +302,7 @@ function updateHome() {
     homeHeader(null);
     return;
   }
-  const state = { root, user: shellAuth.user, clockOffset: 0 };
+  const state = { root, user: shellAuth.user, clockOffset: 0, dailyLoading: true };
   homeState = state;
   renderHomeGames(state);
   renderHomeDaily(state);
