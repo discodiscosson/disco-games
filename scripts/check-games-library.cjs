@@ -93,6 +93,7 @@ async function test(browser, engine, width, theme) {
   const results=library.locator('[data-library-results]');
   const search=library.getByRole('searchbox',{name:'Search games'});
   const sort=library.getByRole('combobox',{name:'Sort games'});
+  const dailyBox=library.locator('.library-daily-box');
   const sw=library.locator('.library-daily-link').first();
   const en=library.locator('.library-daily-link').last();
   const card=id=>results.locator(`[data-library-game="${id}"]`);
@@ -119,6 +120,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.getByText(/Coming soon|Diplomat Exam|Under 3 min|Popular/).count(),0);
   await page.evaluate(()=>window.libraryFixture.release());
   await en.getByText('Play',{exact:true}).waitFor();
+  assert.equal(await dailyBox.isVisible(),true);
   assert.equal(await library.locator('[data-library-done]').innerText(),'');
   assert.equal(await sort.getByText('Progress',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
@@ -145,11 +147,13 @@ async function test(browser, engine, width, theme) {
   await sort.selectOption('default');
   await search.fill('NHL');
   await card('nhl-team-colors').waitFor();
+  assert.equal(await dailyBox.isVisible(),false);
   await library.locator('[data-library-category="geography"]').click();
   await library.getByRole('heading',{name:'No games match'}).waitFor();
   await library.getByRole('button',{name:'Clear filters'}).click();
   await library.locator('#library-grid-sport a').first().waitFor();
   assert.equal(await search.inputValue(),'');
+  assert.equal(await dailyBox.isVisible(),true);
   await search.fill('movies');
   await card('movie').waitFor();
   await search.fill('Swedish Mumla');
@@ -159,17 +163,21 @@ async function test(browser, engine, width, theme) {
 
   await library.getByRole('button',{name:'Daily',exact:true}).click();
   assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['mumla','mumla-eng']);
+  assert.equal(await dailyBox.isVisible(),false);
   await library.getByRole('button',{name:'Daily',exact:true}).click();
+  assert.equal(await dailyBox.isVisible(),true);
   assert.equal(await sw.getAttribute('href'),'/play/mumla');
   assert.equal(await en.getAttribute('href'),'/play/mumla-eng');
   await library.locator('.library-category-row[href="#games/logic"]').click();
   await library.getByRole('heading',{name:'No games match'}).waitFor();
+  assert.equal(await dailyBox.isVisible(),false);
   await page.goBack();
   await library.getByRole('heading',{name:'More categories'}).waitFor();
   await page.evaluate(()=>{location.hash='sport/football'});
   await page.waitForURL('**/#games/sport/football');
   assert.equal(await card('football-play-offs').count(),1);
   assert.equal(await card('basketball-play-offs').count(),0);
+  assert.equal(await dailyBox.isVisible(),false);
   await library.getByRole('link',{name:'Ice hockey',exact:true}).click();
   await page.waitForURL('**/#games/sport/ice-hockey');
   await card('hockey-play-offs').waitFor();
@@ -177,6 +185,7 @@ async function test(browser, engine, width, theme) {
   await page.waitForURL('**/#games/sport/football');
   await page.evaluate(()=>{location.hash='categories'});
   await page.waitForURL('**/#games');
+  assert.equal(await dailyBox.isVisible(),true);
 
   await selectAccount('guest');
   await card('flag').getByText('3 / 320 flags').waitFor();
@@ -226,7 +235,9 @@ async function test(browser, engine, width, theme) {
   await library.getByRole('button',{name:'Not played',exact:true}).click();
   assert.equal(await results.locator('[data-library-game]').count(),1);
   await card('basketball-play-offs').waitFor();
+  assert.equal(await dailyBox.isVisible(),false);
   await library.getByRole('button',{name:'Not played',exact:true}).click();
+  assert.equal(await dailyBox.isVisible(),true);
   await sort.selectOption('progress');
   assert.equal(await results.locator('[data-library-game]').first().getAttribute('data-library-game'),'us-states');
   await card('va').getByText('3 / 417 words').waitFor();
