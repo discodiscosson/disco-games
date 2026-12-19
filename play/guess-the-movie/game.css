@@ -14,7 +14,9 @@
 #suggestion-mount .disco-suggestions button{border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:left;padding-inline:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.79rem;font-weight:500}
 #suggestion-mount .disco-suggestions button.is-selected{background:var(--purple)}
 @media(max-height:650px){#keyboard{--key-height:34px;--keyboard-gap:4px}}
-.cast-card{grid-template-columns:clamp(34px,13%,62px) minmax(0,1fr) clamp(34px,13%,62px);background:#19171e;color:#f7f6f2;border-color:#49434f;isolation:isolate;color-scheme:dark}
+.cast-card{grid-template-columns:clamp(34px,13%,62px) minmax(0,1fr) clamp(34px,13%,62px);isolation:isolate;color-scheme:dark}
+/* The theatre keeps its own dark stage in both themes, overriding the shared quiz card surface. */
+.game .cast-card.quiz-card{background:#19171e;color:#f7f6f2;border-color:#49434f}
 .cast-card .pill{color:#17131f;color-scheme:inherit}
 .cast-head{grid-column:1/-1;grid-row:1}
 .cast-list,.complete{grid-column:2;grid-row:2;min-width:0}
