@@ -166,6 +166,7 @@ function renderLibrary(state) {
   }
   const browse = !category && state.sort === 'default' && !state.words.length && !state.notPlayed && !state.dailyOnly;
   const hasFilters = category || state.words.length || state.notPlayed || state.dailyOnly;
+  root.querySelector('.library-daily-box').hidden = Boolean(hasFilters);
   const announcement = root.querySelector('[data-library-announcement]');
   announcement.textContent = !browse ? `${matches.length} ${matches.length === 1 ? 'game' : 'games'} found` : '';
   const results = !matches.length
