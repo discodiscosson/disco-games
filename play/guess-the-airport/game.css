@@ -1,7 +1,7 @@
-.airport-game .mode-label { background: #dce8ee; }
+.airport-game .mode-label { background: var(--theme-track, #dce8ee); }
 .airport-game #timer::-webkit-progress-value { background: var(--blue); }
 .airport-game #timer::-moz-progress-bar { background: var(--blue); }
-.airport-game .disco-suggestions button.is-selected { background: #dce8ee; }
+.airport-game .disco-suggestions button.is-selected { background: var(--theme-track, #dce8ee); }
 
 .airport-image {
   position: relative;

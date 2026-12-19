@@ -58,7 +58,7 @@
 .career-table tr > :last-child { text-align: right; font-variant-numeric: tabular-nums; }
 .career-table tr > :first-child { white-space: nowrap; }
 .career-table td:nth-child(2) { overflow-wrap: anywhere; }
-.career-table tbody td { border-bottom: 1px solid var(--line); background: white; }
+.career-table tbody td { border-bottom: 1px solid var(--line); background: var(--theme-surface, white); }
 .career-table tfoot { background: var(--paper); font-weight: 650; }
 #empty-careers { padding: 10px 12px; text-align: center; }
 
@@ -83,7 +83,7 @@
   overscroll-behavior-y: contain;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--theme-surface, white);
 }
 .career-game .disco-suggestions button {
   visibility: visible;

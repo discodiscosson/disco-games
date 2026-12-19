@@ -1,9 +1,9 @@
 :root {
   color-scheme: light;
-  --paper: #f7f6f2;
-  --ink: #17131f;
-  --muted: #504954;
-  --line: #e2ded7;
+  --paper: var(--theme-canvas, #f7f6f2);
+  --ink: var(--theme-ink, #17131f);
+  --muted: var(--theme-muted, #504954);
+  --line: var(--theme-border, #e2ded7);
   --lime: #d7fa54;
   --blue: #007ca6;
   --purple: #d6b6fa;
@@ -15,7 +15,7 @@
 body, h1, h2, p { margin: 0; }
 [hidden] { display: none !important; }
 button, a { color: inherit; }
-:focus-visible { outline: 3px solid #632f9c; outline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--theme-focus, #632f9c); outline-offset: 3px; }
 .game {
   width: min(100%, 520px);
   margin-inline: auto;
@@ -65,7 +65,7 @@ button, a { color: inherit; }
   padding: 5px 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: white;
+  background: var(--theme-surface, white);
   font: inherit;
   font-size: .8rem;
   font-weight: 600;
@@ -93,10 +93,10 @@ button, a { color: inherit; }
   border: 0;
   border-radius: 999px;
   overflow: hidden;
-  background: #dce8ee;
+  background: var(--theme-track, #dce8ee);
   color: var(--blue);
 }
-#timer::-webkit-progress-bar { background: #dce8ee; }
+#timer::-webkit-progress-bar { background: var(--theme-track, #dce8ee); }
 #timer::-webkit-progress-value { background: var(--blue); border-radius: 999px; }
 #timer::-moz-progress-bar { background: var(--blue); border-radius: 999px; }
 .flag-frame {
@@ -138,7 +138,7 @@ button, a { color: inherit; }
 .feedback { flex: 1; font-size: .81rem; overflow-wrap: anywhere; }
 #browse-catalog { flex: none; min-height: 40px; }
 .metrics { min-height: 1.35em; font-size: .75rem; font-weight: 500; color: var(--muted); }
-.game .disco-keys button.is-pressed { background: #dce8ee; }
+.game .disco-keys button.is-pressed { background: var(--theme-track, #dce8ee); }
 .game .disco-keyboard { grid-template-rows: 32px 38px auto; row-gap: 4px; }
 .game .disco-answer { grid-row: 2; min-height: 38px; border: 1px solid var(--line); font-size: .95rem; font-weight: 500; }
 .game .disco-answer-value {
@@ -153,10 +153,10 @@ button, a { color: inherit; }
   font-size: .78rem;
   font-weight: 650;
 }
-.disco-answer[data-result="correct"] { background: #e8f4df; }
-.disco-answer[data-result="correct"] .disco-answer-result { color: #234623; }
-.disco-answer[data-result="wrong"] { background: #f9e8e4; }
-.disco-answer[data-result="wrong"] .disco-answer-result { color: #782f26; }
+.disco-answer[data-result="correct"] { background: var(--theme-success-bg, #e8f4df); }
+.disco-answer[data-result="correct"] .disco-answer-result { color: var(--theme-success-text, #234623); }
+.disco-answer[data-result="wrong"] { background: var(--theme-error-bg, #f9e8e4); }
+.disco-answer[data-result="wrong"] .disco-answer-result { color: var(--theme-error-text, #782f26); }
 .disco-answer[data-result="timeout"] .disco-answer-result { color: #9a4f00; }
 .game .disco-answer-value.is-placeholder { font-weight: 400; }
 .game .disco-suggestions { grid-row: 1; grid-auto-rows: 32px; min-height: 32px; }
@@ -168,7 +168,7 @@ button, a { color: inherit; }
   border-color: #81758026;
   pointer-events: none;
 }
-.game .disco-suggestions button:not(:empty) { background: white; }
+.game .disco-suggestions button:not(:empty) { background: var(--theme-surface, white); }
 .game .disco-keys button { font-size: .85rem; font-weight: 600; }
 .game .disco-keyboard[data-pending] .disco-keys button:disabled { opacity: 1; }
 .game .disco-keyboard[data-pending]:has(.is-placeholder) [data-key="Backspace"]:disabled { opacity: .53; }
@@ -199,11 +199,11 @@ html:has(#filters[open]), body:has(#filters[open]) { overflow: hidden; overscrol
   max-height: min(82dvh, 640px);
   padding: 0;
   overflow: hidden;
-  background: white;
+  background: var(--theme-surface, white);
 }
 .filter-header { padding: 16px 16px 8px; }
 .filter-content { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 12px; }
-.filter-actions { background: white; padding: 12px 16px; border-top: 1px solid var(--line); }
+.filter-actions { background: var(--theme-surface, white); padding: 12px 16px; border-top: 1px solid var(--line); }
 @media (max-height: 680px) {
   .game { --key-height: 44px; --keyboard-gap: 4px; }
   .game-header .button { min-height: 32px; }

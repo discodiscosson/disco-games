@@ -1,0 +1,71 @@
+:root[data-theme="light"] { color-scheme: light; }
+
+/* Shared dark palette. Each component keeps its original light values as fallbacks. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --theme-canvas: #1b1721;
+  --theme-surface: #292330;
+  --theme-raised: #342c3c;
+  --theme-border: #51475b;
+  --theme-ink: #f7f3fa;
+  --theme-muted: #c8bdce;
+  --theme-accent-ink: #17131f;
+  --theme-focus: #d6b6fa;
+  --theme-track: #424352;
+  --theme-success-bg: #263c2d;
+  --theme-success-text: #bbecb5;
+  --theme-error-bg: #482b32;
+  --theme-error-text: #ffb8be;
+  --theme-warning-bg: #473429;
+  --theme-warning-text: #ffd2a1;
+  background: var(--theme-canvas);
+  color: var(--theme-ink);
+}
+
+/* Accent panels keep the original ink. Neutral controls use the themed surface. */
+[data-theme="dark"] :is(.featured, .category-tile, .category-tabs :is([aria-current], [data-selected]),
+    .more-dropdown a:is(:hover, [aria-current]), .empty .badge, .profile-stat-card,
+    .profile-card, .profile-summary-card:nth-child(3), .podium > li),
+[data-theme="dark"] :is(.mode-label, .button.primary, #reward, .game .quiz-card > .quiz-question,
+    .cast-head, .album-year, .flip-clue, .country-selection,
+    .mumla-game .metrics, #welcome-guest, .welcome-tiles span:nth-child(3), .word-class,
+    .disco-keys .disco-action, .disco-keys .disco-enter, .disco-key-row > [data-key="Backspace"],
+    .disco-suggestions button.is-selected, .result-hero, .bracket-slot.picked,
+    .feed-column[data-state="current"] .feed-stage, .feed-team.picked, .continue-card .resume-arrow,
+    .playoff-hero, .tournament-tile, .season-tile:is(.is-active, .is-perfect)) {
+  color: var(--theme-accent-ink);
+}
+[data-theme="dark"] :is(.featured, .profile-card, .playoff-hero, .tournament-tile, .result-hero,
+    .podium > li, .flip-clue) {
+  --ink: var(--theme-accent-ink);
+  --muted: #504954;
+}
+[data-theme="dark"] :is(.profile-card .profile-button, .profile-avatar-edit, .profile-name-form input,
+    .feed-team.picked .team-initials) {
+  color: var(--theme-ink);
+}
+[data-theme="dark"] :is(.profile-name-save, .featured .badge) { color: var(--theme-accent-ink); }
+[data-theme="dark"] .profile-card .profile-name-save { color: var(--theme-accent-ink); }
+[data-theme="dark"] .answer-area input { color: var(--theme-ink); }
+[data-theme="dark"] .badge:not(.empty .badge) { background: var(--theme-raised); color: var(--theme-ink); }
+[data-theme="dark"] .featured .badge { background: #fffdf5; color: var(--theme-accent-ink); }
+[data-theme="dark"] :is(.cast-card .pill, .choice-letter) { color: var(--theme-ink); }
+[data-theme="dark"] .choice-letter { background: var(--theme-raised); }
+[data-theme="dark"] .vocabulary .choice[data-result="correct"] {
+  background: var(--theme-success-bg); color: var(--theme-success-text);
+}
+[data-theme="dark"] .vocabulary .choice[data-result="wrong"] {
+  background: var(--theme-error-bg); color: var(--theme-error-text);
+}
+[data-theme="dark"] .stadium-game .capitals-card { background: var(--theme-surface); }
+[data-theme="dark"] .stadium-game #keyboard .disco-answer[data-result="shared"] {
+  background: var(--theme-warning-bg); color: var(--theme-warning-text);
+}
+[data-theme="dark"] :is(#tree-scroll, .feed-match) { background: var(--theme-raised); }
+[data-theme="dark"] .feed-match:not([data-state="current"]) .feed-team:not(.picked) { color: var(--theme-muted); }
+[data-theme="dark"] .feed-match[data-state="current"] .feed-team[aria-disabled="false"]:hover:not(.picked) {
+  background: var(--theme-border);
+}
+[data-theme="dark"] :focus-visible { outline-color: var(--theme-focus); }
+
+[data-theme="dark"] .cast-card .pill { color-scheme: dark; }

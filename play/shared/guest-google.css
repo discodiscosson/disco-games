@@ -5,11 +5,11 @@
   display: inline-flex; flex: 0 0 auto; align-items: center; justify-content: center;
   gap: 6px; min-height: 34px; padding: 5px 10px; margin-inline-start: auto;
   border: 1px solid #d5d2cd; border-radius: 999px;
-  background: #fff; color: #17131f; text-decoration: none; white-space: nowrap;
+  background: var(--theme-surface, #fff); color: var(--theme-ink, #17131f); text-decoration: none; white-space: nowrap;
   font: 700 12px/1.2 system-ui, sans-serif;
 }
 .disco-guest-google svg { flex: 0 0 17px; width: 17px; height: 17px; }
-.disco-guest-google:hover { background: #f7f6f2; }
+.disco-guest-google:hover { background: var(--theme-canvas, #f7f6f2); }
 .disco-guest-google:focus-visible { outline: 2px solid #7652a4; outline-offset: 2px; }
 .masthead.has-guest-google { column-gap: 8px; }
 .masthead .disco-guest-google { margin-inline-end: 4px; }

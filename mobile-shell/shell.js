@@ -213,6 +213,9 @@ function render() {
   } else if (route === 'google-sign-in') {
     title = 'Sign in with Google';
     markup = googleSignInPage();
+  } else if (route === 'settings') {
+    title = 'Settings';
+    markup = settingsPage();
   } else if (route === 'profile') {
     active = route;
     title = 'Profile';
@@ -230,9 +233,10 @@ function render() {
     : null;
 
   stopFeatured();
+  document.body.classList.toggle('view-settings', route === 'settings');
   view.innerHTML = markup;
   mountFeatured();
-  if (active === 'profile') updateProfileIdentity();
+  if (active === 'profile' || route === 'settings') updateProfileIdentity();
   const currentFilter = view.querySelector('.category-tabs :is([aria-current], [data-selected])');
   if (currentFilter) {
     const strip = currentFilter.parentElement;

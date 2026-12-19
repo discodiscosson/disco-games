@@ -44,7 +44,7 @@
   place-items: center;
   border: 2px solid var(--line);
   border-radius: 8px;
-  background: white;
+  background: var(--theme-surface, white);
   font-size: clamp(1.05rem, 3.8dvh, 1.7rem);
   font-weight: 800;
 }
@@ -97,7 +97,7 @@
   aspect-ratio: 1;
   border: 2px solid var(--line);
   border-radius: 8px;
-  background: #fff;
+  background: var(--theme-surface, #fff);
   font-size: 1.25rem;
   font-weight: 800;
 }
@@ -128,7 +128,7 @@
   grid-template-columns: 20px minmax(0, 1fr) 20px;
   align-items: center;
   gap: 8px;
-  background: #fff;
+  background: var(--theme-surface, #fff);
 }
 .welcome-divider {
   display: flex;
@@ -163,5 +163,5 @@
 .word-forms > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .8fr); gap: 12px; border-top: 1px solid var(--line); padding: 7px 0; }
 .word-forms dt { color: var(--muted); font-size: .82rem; }
 .word-forms dd { margin: 0; font-weight: 700; overflow-wrap: anywhere; }
-.word-example { padding: 12px; border-radius: 10px; background: #fff; line-height: 1.5; }
+.word-example { padding: 12px; border-radius: 10px; background: var(--theme-surface, #fff); line-height: 1.5; }
 .word-example strong { color: var(--hit); }

@@ -1,11 +1,11 @@
 const profileCountries = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
 const profileCountryNames = new Intl.DisplayNames(['en'], { type: 'region' });
 
-function profileDate(user) {
+function profileDate(user, month = 'short') {
   if (typeof user?.created_at !== 'string') return '';
   const date = new Date(user.created_at);
   if (!Number.isNaN(date.getTime())) {
-    return new Intl.DateTimeFormat('en', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(date);
+    return new Intl.DateTimeFormat('en', { month, year: 'numeric', timeZone: 'UTC' }).format(date);
   }
   return '';
 }
@@ -15,7 +15,6 @@ function profilePage(graphic) {
   const registered = user && !user.is_anonymous;
   const date = profileDate(user);
   const disabled = loading || busy ? 'disabled' : '';
-  const canDelete = !loading && !busy && canDeleteShellAccount();
   const canEdit = registered && !loading && !busy && shellAuth.profile && canEditProfileName();
   const pencil = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m5 19 1-5L16 4l4 4-10 10-5 1ZM14 6l4 4"/></svg>';
 
@@ -23,9 +22,9 @@ function profilePage(graphic) {
     <div class="profile-redesign">
       <header class="profile-title-row">
         <h1>Profile</h1>
-        <button class="profile-button profile-settings" type="button" data-profile-action="settings" aria-haspopup="dialog">
+        <a class="profile-button profile-settings" href="#settings">
           ${graphic('gear', 'icon')} Settings
-        </button>
+        </a>
       </header>
       <p class="profile-notice" role="status" data-account-notice hidden></p>
       <section class="profile-card" aria-label="Account overview" aria-busy="${loading || busy}">
@@ -48,7 +47,14 @@ function profilePage(graphic) {
           ${user?.is_anonymous && guestReturnPath() ? '<a class="inline-link" href="' + guestReturnPath() + '">Keep playing as guest</a>' : ''}</div>
           ${canEdit ? '<button class="profile-inline-edit" data-profile-action="edit-name" type="button" aria-controls="profile-name-editor" aria-expanded="false">Edit</button>' : ''}
         </div>
-        ${canEdit ? `<form class="profile-name-form" id="profile-name-editor" data-profile-name-form hidden>
+        ${canEdit ? profileNameForm() : ''}
+      </section>
+      ${profileActivityMarkup()}
+    </div>`;
+}
+
+function profileNameForm() {
+  return `<form class="profile-name-form" id="profile-name-editor" data-profile-name-form hidden>
           <label>Display name<input name="username" type="text" required maxlength="64" autocomplete="nickname" aria-describedby="profile-name-help"></label>
           <p id="profile-name-help">2–32 characters. This name is public on the Leaderboard and your player profile.</p>
           <p class="profile-name-error" role="alert" hidden></p>
@@ -56,35 +62,76 @@ function profilePage(graphic) {
             <button class="profile-button" type="button" data-profile-action="cancel-name">Cancel</button>
             <button class="profile-button profile-name-save" type="submit">Save name</button>
           </div>
-        </form>` : ''}
+        </form>`;
+}
+
+function settingsPage() {
+  const { user, loading, busy, enabled, profile } = shellAuth;
+  const registered = user && !user.is_anonymous;
+  const canEdit = registered && profile && !loading && !busy && canEditProfileName();
+  const canDelete = !loading && !busy && canDeleteShellAccount();
+  const provider = user?.app_metadata?.provider;
+  const method = user?.is_anonymous ? 'Guest session' : provider === 'google' ? 'Signed in with Google' : 'Signed in';
+  const date = profileDate(user, 'long');
+  const theme = document.documentElement.dataset.theme === 'dark';
+  const chevron = '<span class="settings-chevron" aria-hidden="true">›</span>';
+
+  return `
+    <div class="settings-page">
+      <nav class="settings-nav" aria-label="Settings navigation">
+        <a href="#profile"><span aria-hidden="true">‹</span> Profile</a>
+        <a class="settings-done" href="#profile">Done</a>
+      </nav>
+      <h1>Settings</h1>
+      <p class="profile-notice" role="status" data-account-notice hidden></p>
+      ${user && !loading ? `<section class="settings-group">
+        <h2>Account</h2>
+        <div class="settings-card">
+          ${registered ? `
+            ${canEdit ? `<button class="settings-row" type="button" data-profile-action="edit-name" aria-controls="profile-name-editor" aria-expanded="false">
+              <span class="settings-label"><strong>Display name</strong><small>Shown on your public profile and on leaderboards</small></span><span class="settings-value" data-settings-name></span>${chevron}
+            </button>
+            ${profileNameForm()}` : '<div class="settings-row"><span class="settings-label"><strong>Display name</strong><small>Shown on your public profile and on leaderboards</small></span><span class="settings-value" data-settings-name></span></div>'}
+            <div class="settings-row"><strong>Avatar</strong><span class="settings-avatar" data-settings-avatar aria-label="Initials avatar"></span></div>
+            <div class="settings-row"><strong>Country</strong><span class="settings-value" data-settings-country></span></div>
+          ` : '<div class="settings-row"><strong>Guest account</strong></div>'}
+        </div>
+      </section>` : ''}
+      <section class="settings-group">
+        <h2>Appearance</h2>
+        <div class="settings-card">
+          <label class="settings-row" for="settings-dark-mode"><strong>Dark mode</strong>
+            <input id="settings-dark-mode" class="settings-switch" type="checkbox" role="switch" ${theme ? 'checked' : ''}>
+          </label>
+        </div>
       </section>
-      ${profileActivityMarkup()}
+      <section class="settings-group">
+        <h2>Support</h2>
+        <div class="settings-card">
+          <a class="settings-row" href="mailto:info@disco.games?subject=Disco%20Games%20bug%20report"><strong>Report a bug</strong><span class="settings-chevron" aria-hidden="true">↗</span></a>
+          <a class="settings-row" href="mailto:info@disco.games?subject=Disco%20Games%20feedback"><strong>Send feedback</strong><span class="settings-chevron" aria-hidden="true">↗</span></a>
+          <a class="settings-row" href="#faq"><strong>FAQ</strong>${chevron}</a>
+        </div>
+      </section>
+      <section class="settings-group">
+        <h2>Legal</h2>
+        <div class="settings-card">
+          <a class="settings-row" href="/privacy"><strong>Privacy policy</strong>${chevron}</a>
+          <a class="settings-row" href="/terms"><strong>Terms of service</strong>${chevron}</a>
+          <a class="settings-row" href="/credits"><strong>Credits &amp; licenses</strong>${chevron}</a>
+        </div>
+      </section>
+      ${user && !loading ? `<div class="settings-actions">
+        ${registered && enabled ? `<button class="profile-button settings-logout" type="button" data-profile-action="logout" ${busy ? 'disabled' : ''}>Log out</button>` : ''}
+        ${canDelete ? '<button class="settings-delete" type="button" data-profile-action="delete-account">Delete account</button>' : ''}
+        <p>${method}${date ? ' · Member since ' + date : ''}</p>
+      </div>` : ''}
     </div>
-    <dialog class="profile-panel" aria-labelledby="profile-panel-title">
-      <header class="profile-panel-heading">
-        <h2 id="profile-panel-title">Settings</h2>
-        <button class="profile-button" type="button" data-profile-action="done" autofocus>Done</button>
-      </header>
-      <div class="profile-panel-content">
-        <section class="settings-group">
-          <h3>Support</h3>
-          <ul>
-            <li><a href="mailto:info@disco.games?subject=Disco%20Games%20bug%20report">Report a bug <span aria-hidden="true">↗</span></a></li>
-            <li><a href="mailto:info@disco.games?subject=Disco%20Games%20feedback">Send feedback <span aria-hidden="true">↗</span></a></li>
-            <li><a href="/privacy">Privacy policy <span aria-hidden="true">↗</span></a></li>
-            <li><a href="/terms">Terms of service <span aria-hidden="true">↗</span></a></li>
-            <li><a href="/credits">Credits &amp; Licenses <span aria-hidden="true">↗</span></a></li>
-            ${canDelete ? '' : '<li><a href="/privacy#account-deletion">Delete an account <span aria-hidden="true">↗</span></a></li>'}
-          </ul>
-        </section>
-        ${canDelete || (registered && enabled && !loading) ? `<section class="settings-group settings-actions">
-          <h3>Account</h3>
-          ${registered && enabled ? `<button type="button" data-profile-action="logout" ${disabled}>Log out <span aria-hidden="true">›</span></button>` : ''}
-          ${canDelete ? '<button class="danger" type="button" data-profile-action="delete-account">Delete account <span aria-hidden="true">›</span></button>' : ''}
-        </section>` : ''}
-      </div>
-    </dialog>
-    ${canDelete ? `<dialog class="profile-confirm profile-delete-confirm" aria-labelledby="delete-account-title">
+    ${canDelete ? accountDeletionDialog() : ''}`;
+}
+
+function accountDeletionDialog() {
+  return `<dialog class="profile-confirm profile-delete-confirm" aria-labelledby="delete-account-title">
       <h2 id="delete-account-title">Delete account?</h2>
       <p>This permanently deletes your Disco Games account, saved progress, statistics and leaderboard entries across all games. This cannot be undone.</p>
       <p>Your Google account will not be deleted. See our <a href="/privacy#account-deletion">Privacy policy</a> for retained records and backups.</p>
@@ -98,7 +145,7 @@ function profilePage(graphic) {
           <button class="profile-button profile-delete-submit" type="submit" disabled>Delete my account</button>
         </div>
       </form>
-    </dialog>` : ''}`;
+    </dialog>`;
 }
 
 function updateProfileIdentity() {
@@ -109,7 +156,7 @@ function updateProfileIdentity() {
   if (loading || !user) return;
   const name = !user.is_anonymous && typeof profile?.username === 'string' ? profile.username.trim() : '';
   const title = document.querySelector('[data-profile-name]');
-  if (name) {
+  if (name && title) {
     title.textContent = name;
     document.querySelector('[data-profile-initials]').textContent = profileInitials(name);
     document.querySelector('[data-profile-visibility]').textContent = 'Leaderboard shows “' + name + '”';
@@ -117,8 +164,14 @@ function updateProfileIdentity() {
   const code = profile?.country_code?.toUpperCase();
   const country = profileCountries.includes(code) ? profileCountryNames.of(code) : '';
   const date = profileDate(user);
-  document.querySelector('[data-profile-meta]').textContent =
-    [country, date && 'since ' + date].filter(Boolean).join(' · ');
+  const meta = document.querySelector('[data-profile-meta]');
+  if (meta) meta.textContent = [country, date && 'since ' + date].filter(Boolean).join(' · ');
+  const settingsName = document.querySelector('[data-settings-name]');
+  if (settingsName) {
+    settingsName.textContent = name || 'Unavailable';
+    document.querySelector('[data-settings-avatar]').textContent = name ? profileInitials(name) : '—';
+    document.querySelector('[data-settings-country]').textContent = country || (profile ? 'Not set' : 'Unavailable');
+  }
 
 }
 
@@ -127,8 +180,6 @@ document.addEventListener('click', event => {
   switch (action) {
     case 'edit-name': toggleProfileNameEditor(true); break;
     case 'cancel-name': toggleProfileNameEditor(false); break;
-    case 'settings': openProfileSettings(); break;
-    case 'done': document.querySelector('.profile-panel').close(); break;
     case 'google': signInWithGoogle(); break;
     case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;
     case 'logout': signOutShellAccount(); break;
@@ -141,10 +192,6 @@ document.addEventListener('click', event => {
   }
 });
 
-function openProfileSettings() {
-  document.querySelector('.profile-panel').showModal();
-}
-
 function openAccountDeletion() {
   if (!canDeleteShellAccount() || shellAuth.busy || shellAuth.loading) return;
   if (storedAccountId() !== shellAuth.user.id) {
@@ -153,8 +200,6 @@ function openAccountDeletion() {
   }
   const dialog = document.querySelector('.profile-delete-confirm');
   if (!dialog || dialog.open) return;
-  const panel = document.querySelector('.profile-panel');
-  if (panel?.open) panel.close();
   const form = dialog.querySelector('[data-delete-account-form]');
   form.reset();
   form.dataset.accountId = shellAuth.user.id;
@@ -163,6 +208,12 @@ function openAccountDeletion() {
     'Account: ' + (shellAuth.user.email || shellAuth.profile?.username || 'Guest account');
   dialog.showModal();
 }
+
+document.addEventListener('change', event => {
+  if (event.target.id === 'settings-dark-mode') {
+    window.setDiscoTheme(event.target.checked ? 'dark' : 'light');
+  }
+});
 
 document.addEventListener('input', event => {
   const input = event.target;

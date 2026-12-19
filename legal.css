@@ -11,7 +11,7 @@
   border: 1px solid var(--line);
   border-radius: 24px;
   padding: clamp(18px, 5vw, 44px);
-  background: #fff;
+  background: var(--theme-surface, #fff);
 }
 .legal-heading { margin-bottom: 24px; }
 .legal-heading h1 {
@@ -34,7 +34,7 @@
 .legal-document a,
 .legal-footer a {
   text-decoration: underline;
-  text-decoration-color: #632f9c;
+  text-decoration-color: var(--theme-focus, #632f9c);
   text-underline-offset: .2em;
 }
 .legal-contents {

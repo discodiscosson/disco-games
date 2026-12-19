@@ -46,7 +46,7 @@
   overscroll-behavior: contain;
   border: 1px solid var(--line);
   border-radius: 12px;
-  background: white;
+  background: var(--theme-surface, white);
 }
 .capitals-game #suggestion-mount .disco-suggestions button {
   border: 0;
