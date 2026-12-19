@@ -31,10 +31,10 @@
   gap: 6px;
   min-height: 36px;
   padding: 5px 11px;
-  border: 1px solid #e2ded7;
+  border: 1px solid var(--theme-border, #e2ded7);
   border-radius: 999px;
-  background: #fff;
-  color: #17131f;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-ink, #17131f);
   font: inherit;
   font-size: .8rem;
   font-weight: 600;
@@ -61,7 +61,7 @@
   min-height: 1.35em;
   font-size: .75rem;
   font-weight: 500;
-  color: #504954;
+  color: var(--theme-muted, #504954);
   font-variant-numeric: tabular-nums;
 }
 .game > .heading > .metrics { margin: 6px 0 0; }
@@ -82,7 +82,7 @@
   align-items: center;
   min-height: 38px;
   gap: 8px;
-  border: 1px solid #e2ded7;
+  border: 1px solid var(--theme-border, #e2ded7);
   border-radius: 12px;
   padding: 7px 12px;
   font-size: .95rem;
@@ -104,23 +104,23 @@
   min-width: 0;
   flex: 1;
   padding: 0;
-  border: 1px solid #e2ded7;
+  border: 1px solid var(--theme-border, #e2ded7);
   border-radius: 8px;
-  background: white;
-  color: #17131f;
-  box-shadow: 0 2px 0 #e2ded7;
+  background: var(--theme-surface, white);
+  color: var(--theme-ink, #17131f);
+  box-shadow: 0 2px 0 var(--theme-border, #e2ded7);
   font-size: .85rem;
   font-weight: 600;
 }
 .game .disco-keys:not(.mumla-keys) .disco-key-row > :is(.disco-action, [data-key="Backspace"]) {
-  flex: 1.35; max-width: 63px; background: #d6b6fa;
+  flex: 1.35; max-width: 63px; background: #d6b6fa; color: #17131f;
 }
 .game .disco-keys:not(.mumla-keys) .disco-key-row > .disco-space { flex: 4; max-width: 190px; }
-.game .disco-keys:not(.mumla-keys) .disco-key-row > .disco-enter { flex: 2.4; max-width: 110px; background: #d7fa54; }
+.game .disco-keys:not(.mumla-keys) .disco-key-row > .disco-enter { flex: 2.4; max-width: 110px; background: #d7fa54; color: #17131f; }
 .game .disco-keys:not(.mumla-keys) .disco-number-row > button { min-height: max(26px, calc(var(--frame-keys-height) - 13px)) !important; }
 .game .disco-keys:not(.mumla-keys) button:disabled { opacity: 1; }
 .game .disco-keyboard:has(.is-placeholder) .disco-keys:not(.mumla-keys) [data-key="Backspace"]:disabled { opacity: .53; }
-.game .disco-keys:not(.mumla-keys) button.is-pressed { background: #dce8ee; }
+.game .disco-keys:not(.mumla-keys) .disco-key-row > button.is-pressed { background: var(--theme-track, #dce8ee); color: var(--theme-ink, #17131f); }
 .game .disco-keys:not(.mumla-keys) button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 /* Mumla (Eng) is a five-letter daily puzzle: keep the letter-color feedback. */
 .game.mumla-game .mumla-keys .disco-key-row > button {
@@ -133,8 +133,8 @@
   min-height: max(26px, calc(var(--frame-keys-height) - 13px));
   opacity: .53;
 }
-.game.mumla-game .mumla-keys .disco-enter { background: #d7fa54; }
-.game.mumla-game .mumla-keys [data-key="Backspace"] { background: #d6b6fa; flex: 1.35; max-width: 63px; }
+.game.mumla-game .mumla-keys .disco-enter { background: #d7fa54; color: var(--theme-accent-ink, var(--ink)); }
+.game.mumla-game .mumla-keys [data-key="Backspace"] { background: #d6b6fa; color: var(--theme-accent-ink, var(--ink)); flex: 1.35; max-width: 63px; }
 .game > .top .back-chevron {
   width: 7px; height: 7px;
   border-bottom: 2px solid currentColor;
@@ -165,9 +165,9 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior-y: contain;
-  border: 1px solid #e2ded7;
+  border: 1px solid var(--theme-border, #e2ded7);
   border-radius: 12px;
-  background: white;
+  background: var(--theme-surface, white);
 }
 .game .disco-suggestions button:not([hidden]) {
   display: flex;
@@ -177,10 +177,10 @@
   min-width: 0;
   padding: 3px 12px !important;
   border: 0 !important;
-  border-bottom: 1px solid #e2ded7 !important;
+  border-bottom: 1px solid var(--theme-border, #e2ded7) !important;
   border-radius: 0 !important;
-  color: #17131f;
-  background: white !important;
+  color: var(--theme-ink, #17131f);
+  background: var(--theme-surface, white) !important;
   font-size: .79rem !important;
   font-weight: 500 !important;
   text-align: left;
@@ -188,7 +188,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.game .disco-suggestions button.is-selected:not([hidden]) { background: #d7fa54 !important; }
+.game .disco-suggestions button.is-selected:not([hidden]) { background: #d7fa54 !important; color: #17131f; }
 .game .disco-suggestions button[hidden], .game .disco-suggestions[hidden] { display: none !important; }
 /* Flag Quiz uses an inline list in the shared keyboard; anchor it above the answer. */
 .flag-game .disco-keyboard { position: relative; }

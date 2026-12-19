@@ -23,7 +23,7 @@ for (const [, id, dir] of catalog) {
       !lastControl.test(header)) {
     throw Error('Unexpected game header control order: ' + path);
   }
-  if (!header.includes('/#games') || !page.includes('/play/shared/game-frame.css?v=' + (/play-offs$/.test(dir) ? '1' : '2')) ||
+  if (!header.includes('/#games') || !/\/play\/shared\/game-frame\.css\?v=[\w-]+"/.test(page) ||
       !page.match(/class="metrics"/)) throw Error('Missing standard game frame: ' + path);
   if (!rankings.includes(id + ': { rpc:') && !rankings.includes("'" + id + "': { rpc:")) {
     throw Error('Missing ranking source: ' + id);
@@ -34,13 +34,13 @@ for (const [, id, dir] of catalog) {
     }
   }
   if (id !== 'mumla-eng' && !/play-offs$/.test(dir)) {
-    if (!page.includes('/play/shared/quiz-card.css?v=1') ||
+    if (!/\/play\/shared\/quiz-card\.css\?v=[\w-]+"/.test(page) ||
         !/class="[^"]*\bquiz-card\b[^"]*"/.test(page) ||
         !/class="[^"]*\bquiz-question\b[^"]*"/.test(page)) {
       throw Error('Missing shared quiz question card: ' + path);
     }
   }
-  if (quiz && (!page.includes('/play/shared/quiz-settings.css?v=4') ||
+  if (quiz && (!/\/play\/shared\/quiz-settings\.css\?v=[\w-]+"/.test(page) ||
       !page.includes('id="quiz-show-answers"') ||
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;

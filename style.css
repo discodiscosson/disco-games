@@ -124,3 +124,17 @@ details .answer { padding: 4px 16px 14px; }
   .grid-2 { grid-template-columns: 1fr; }
   .hero { padding-top: 36px; }
 }
+:root[data-theme="dark"] {
+  --bg: var(--theme-canvas);
+  --card: var(--theme-surface);
+  --tint: var(--theme-raised);
+  --text: var(--theme-ink);
+  --muted: var(--theme-muted);
+  --border: var(--theme-border);
+  --soft-border: var(--theme-border);
+  --link: #ff9ccc;
+  --link-dark: #ffc1e1;
+}
+:root[data-theme="dark"] .btn-secondary { background: var(--theme-surface); }
+:root[data-theme="dark"] :is(.btn-secondary:hover, .site-header .btn-secondary:hover) { background: var(--accent); color: var(--theme-accent-ink); }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

@@ -36,7 +36,7 @@
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: white;
+  background: var(--theme-surface, white);
 }
 .war-stage-header {
   flex: none;
@@ -137,7 +137,7 @@
   overscroll-behavior-y: contain;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: white;
+  background: var(--theme-surface, white);
 }
 .war-game #war-suggestions .disco-suggestions button {
   text-align: left;

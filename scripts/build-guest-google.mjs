@@ -11,7 +11,8 @@ const paths = ['index.html', 'mobile-shell/index.html', ...games.map(id =>
   /^(football|hockey|basketball)-play-offs$/.test(id)
     ? 'play/shared/playoffs/pages/' + id.replace('-play-offs', '') + '.html'
     : 'play/' + id + '/index.html')];
-const tags = '<link rel="stylesheet" href="/play/shared/guest-google.css?v=1">\n' +
+const stylesheet = '/play/shared/guest-google.css?v=theme1';
+const tags = `<link rel="stylesheet" href="${stylesheet}">\n` +
   '<script src="/play/shared/guest-google.js?v=2" defer></script>\n';
 for (const path of paths) {
   let html = read(path);
@@ -19,7 +20,9 @@ for (const path of paths) {
     throw new Error('Missing guest sign-in header in ' + path);
   }
   if (html.includes('/play/shared/guest-google.js')) {
-    const updated = html.replace(/\/play\/shared\/guest-google\.js\?v=\d+/g, '/play/shared/guest-google.js?v=2');
+    const updated = html
+      .replace(/\/play\/shared\/guest-google\.js\?v=\d+/g, '/play/shared/guest-google.js?v=2')
+      .replace(/\/play\/shared\/guest-google\.css\?v=[\w-]+/g, stylesheet);
     if (updated !== html) writeFileSync(new URL(path, root), updated, 'utf8');
     continue;
   }

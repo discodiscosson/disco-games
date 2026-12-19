@@ -167,7 +167,7 @@ async function readOnlyShellFetch(input, init = {}) {
 function updateShellAuth(fields) {
   const wasLoading = shellAuth.loading;
   Object.assign(shellAuth, fields);
-  if (['#profile', '#google-sign-in'].includes(location.hash)) render();
+  if (['#profile', '#settings', '#google-sign-in'].includes(location.hash)) render();
   if (wasLoading !== shellAuth.loading && document.getElementById('ranking-results')) loadRankings();
 }
 
