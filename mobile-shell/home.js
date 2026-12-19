@@ -13,7 +13,7 @@ function homeStatusCard(game, daily, loading = true) {
   return `<a class="home-daily-card${pending ? ' home-daily-loading' : complete ? ' home-daily-complete' : ''}" href="${game.url}">
     ${graphic(game.art, 'home-daily-art')}
     <strong>${escapeRankingText(game.name)}</strong>
-    <span class="home-daily-status"${pending ? ' aria-busy="true"' : ''}>${complete && daily.won ? '<span aria-hidden="true">✓</span> ' : ''}${label}</span>
+    <span class="home-daily-status"${pending ? ' aria-busy="true"' : ''}>${complete && daily.won ? '<span class="home-daily-check" aria-hidden="true">✓</span> ' : ''}<span class="home-daily-label">${label}</span></span>
   </a>`;
 }
 

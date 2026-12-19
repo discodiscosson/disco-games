@@ -123,6 +123,15 @@ async function test(browser, engine, width, theme) {
   });
   await sw.getByText('Play · keep streak', {exact:true}).waitFor();
   await en.getByText('Solved in 3/6', {exact:false}).waitFor();
+  assert.ok(await en.evaluate(card => {
+    const icon = card.querySelector('.home-daily-art').getBoundingClientRect();
+    const status = card.querySelector('.home-daily-status').getBoundingClientRect();
+    const name = card.querySelector('strong').getBoundingClientRect();
+    const bounds = card.getBoundingClientRect();
+    return status.left >= icon.right && status.top < icon.bottom && status.bottom > icon.top &&
+      name.top >= Math.max(icon.bottom, status.bottom) && status.right <= bounds.right && bounds.height < 148;
+  }), 'Daily status belongs beside the icon in a shorter card');
+  assert.ok(await checkWidth());
   await home.getByText('66 flags to match the leader').waitFor();
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
   assert.match(await home.locator('[data-home-week]').innerText(),/#4 of 38.*141 pts/);

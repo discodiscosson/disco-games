@@ -10,6 +10,7 @@
       "leaderboards-redesign": false,
       "home-redesign": false,
       "home-daily-loading": false,
+      "home-compact-daily-cards": false,
       "leaderboards-compact-awards": false,
       "football-play-offs": false,
       "shared-hockey-playoffs": false,
