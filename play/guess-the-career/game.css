@@ -127,14 +127,30 @@
     height: 100vh;
     height: 100dvh;
   }
-  .career-game {
+  .game.career-game {
+    /* The keyboard and header keep their natural height; only the clue shrinks. */
     --career-height: clamp(0px, calc(100dvh - var(--career-chrome)
       - max(0px, env(safe-area-inset-top) - 8px)
-      - max(0px, env(safe-area-inset-bottom) - 8px)), 350px);
+      - max(0px, env(safe-area-inset-bottom) - 8px)), 230px);
+    height: 100dvh;
     max-height: 100%;
+    align-content: start;
     grid-template-rows: auto auto auto minmax(0, auto) auto;
   }
-  .career-card { grid-template-rows: auto minmax(0, 1fr); }
+  .career-game .career-card {
+    grid-template-rows: auto minmax(0, 1fr);
+    min-height: 0;
+    overflow: hidden;
+  }
+  .career-game .career-workspace {
+    min-height: 0;
+    max-height: 100%;
+    grid-template-rows: minmax(0, 1fr) minmax(0, auto);
+  }
+  /* Suggestions share the clue's available space rather than pushing the keys offscreen. */
+  .game.career-game .disco-suggestions:not([hidden]) {
+    max-height: min(96px, max(32px, calc(var(--career-height) - 64px))) !important;
+  }
   .career-stage-frame { min-height: 0; }
   .career-stage { max-height: 100%; }
   .career-stage, .career-game .disco-suggestions, #filters .filter-content {
