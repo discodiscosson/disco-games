@@ -22,7 +22,7 @@ const mine = sample.map(row => ({...row, completed: ({flag: 144, countries: 58, 
 
 function scenario(pair) {
   return {
-    profile_id: opaque, username: 'River Quinn', country_code: 'SE', overall_rank: 2, mumla_swe_streak: 8,
+    profile_id: opaque, username: 'River Quinn', country_code: 'SE', overall_rank: 2, mumla_swe_streak: 8, best_day_points: 47, best_day_complete_from: '2026-12-19',
     games: pair ? sample : scores,
     viewer: pair ? { state:'ready', games:mine } : { state:'signed_out' }
   };
@@ -81,7 +81,11 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await page.locator('.public-player-card h1').count(),1);
   assert.equal(await page.locator('.public-player-avatar').innerText(),'RQ');
   assert.equal(await page.getByText('Trophy shelf',{exact:true}).count(),0);
-  assert.equal(await page.getByText('8 days',{exact:true}).count(),1);
+  assert.equal(await page.getByText('8 days',{exact:true}).count(),0);
+  assert.equal(await page.locator('.public-player-specialist').count(),0);
+  const bestDay = page.locator('.public-player-summary dd[aria-describedby="public-player-best-day-help"]');
+  assert.equal(await bestDay.innerText(),'47 pts');
+  assert.match(await page.locator('#public-player-best-day-help').innerText(),/Dec 19, 2026.*including today/);
   assert.deepEqual(requests,[{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:undefined}]);
   await page.getByRole('button',{name:'Compare with me'}).click();
   assert.equal(await page.locator(':focus').innerText(),'YOU VS RIVER QUINN');
@@ -118,7 +122,10 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(requests.length,2);
   assert.equal(await page.getByText('3 flags apart.',{exact:false}).count(),1);
   assert.equal(await page.getByText('1 tied game.',{exact:true}).count(),1);
-  assert.equal(await page.getByText('Geography specialist',{exact:true}).count(),1);
+  assert.equal(await page.getByText('Geography specialist',{exact:true}).count(),0);
+  assert.equal(await page.locator('.public-player-avatar').innerText(),'RQ');
+  assert.equal(await page.locator('.public-player-country').innerText(),'Sweden');
+  assert.equal(await page.getByText('Games scored',{exact:true}).count(),1);
   const meters = await page.locator('meter').evaluateAll(elements => elements.map(el => [el.value,el.max]));
   assert.ok(meters.every(([value,max],i)=>max===meters[0][0] && (i===0 || meters[i-1][0]>=value)));
   for (const selector of ['.public-player-card h1','.public-player-comparison h2','#public-player-game-title',
@@ -127,6 +134,15 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     if (await element.count()) assert.ok(await contrast(element)>=4.5,selector);
   }
   if (snapshots) await page.screenshot({path:snapshots+'/'+width+'-'+theme+'.png',fullPage:true});
+  await page.evaluate(full => {
+    renderPublicPlayer(document.querySelector('#public-player'),{...full,best_day_points:0},true);
+  }, full);
+  assert.equal(await bestDay.innerText(),'0 pts');
+  await page.evaluate(full => {
+    renderPublicPlayer(document.querySelector('#public-player'),{...full,best_day_points:0,best_day_complete_from:null},true);
+  }, full);
+  assert.equal(await bestDay.innerText(),'—');
+  assert.match(await page.locator('#public-player-best-day-help').innerText(),/unavailable/);
 
   await page.evaluate(full => {
     const panel = document.querySelector('#public-player');
@@ -162,6 +178,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await page.locator('.public-player-card h1').innerText(),'Legacy name');
   assert.equal(await page.getByText('≥1',{exact:true}).count(),1);
   assert.equal(await page.locator('.public-player-rank').innerText(),'—');
+  assert.equal(await bestDay.innerText(),'—');
   setMode('gone');
   await page.evaluate(()=>loadPublicPlayer());
   assert.equal(await page.getByText('This player profile is no longer available.',{exact:true}).count(),1);

@@ -663,8 +663,7 @@ h2 { font-size: 27px; }
   max-width: 100%;
   overflow-wrap: anywhere;
 }
-.public-player-tags { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
-.public-player-tags span {
+.public-player-country {
   display: inline-flex;
   align-items: center;
   min-height: 28px;
@@ -674,7 +673,6 @@ h2 { font-size: 27px; }
   font-size: .75rem;
   font-weight: 800;
 }
-.public-player-tags .public-player-specialist { background: #17131f; color: white; }
 .public-player-summary {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -693,6 +691,7 @@ h2 { font-size: 27px; }
   overflow-wrap: anywhere;
 }
 .public-player-summary div { display: flex; flex-direction: column-reverse; justify-content: end; }
+.public-player-stat-help { font-size: .75rem; line-height: 1.35; }
 .public-player-compare-link {
   min-height: 44px;
   margin-top: 4px;
