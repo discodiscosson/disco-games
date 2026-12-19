@@ -152,8 +152,38 @@ async function test(browser, engine, width, theme) {
     assert.ok(await widthFits());
   }
   await state('normal');
+  await hub.locator('.boards-podium').waitFor();
+  await hub.getByRole('button', { name: 'Sweden' }).click();
+  await hub.locator('.boards-podium').waitFor();
+  await hub.getByRole('button', { name: 'By game', exact: true }).click();
   await page.evaluate(() => {
-    Object.assign(shellAuth, { user: null, profile: null });
+    window.boardFixture.registeredUser = shellAuth.user;
+    window.boardFixture.registeredProfile = shellAuth.profile;
+    Object.assign(shellAuth, { user: null, profile: null, privateClient: null });
+    loadRankings();
+  });
+  await hub.locator('.boards-podium').waitFor();
+  assert.equal(await hub.locator('.boards-scope:visible,.boards-picker:visible').count(),0);
+  assert.equal(await hub.getByText('to see your personal rank.', { exact:false }).count(),0);
+  assert.equal(await hub.locator('.boards-personal').count(),0);
+  assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_country),undefined);
+  await hub.getByRole('button', { name:'This week' }).click();
+  await hub.locator('.boards-podium').waitFor();
+  await page.evaluate(() => {
+    Object.assign(shellAuth, { user: { id:'guest', is_anonymous:true }, privateClient:authClient });
+    loadRankings();
+  });
+  await hub.locator('.boards-podium').waitFor();
+  assert.equal(await hub.locator('.boards-scope:visible,.boards-picker:visible,.boards-personal').count(),0);
+  assert.equal(await hub.getByText('to see your personal rank.', { exact:false }).count(),0);
+  await page.evaluate(() => {
+    Object.assign(shellAuth, { user:window.boardFixture.registeredUser, profile:window.boardFixture.registeredProfile, privateClient:authClient });
+    loadRankings();
+  });
+  await hub.locator('.boards-personal').waitFor();
+  await hub.getByRole('button', { name:'Sweden' }).waitFor();
+  await page.evaluate(() => {
+    Object.assign(shellAuth, { user: null, profile: null, privateClient: null });
     location.hash = 'rankings/what';
   });
   await hub.getByText('to view this leaderboard.', { exact: false }).waitFor();

@@ -286,8 +286,8 @@ function boardRow(entry, { gameId, mine, leader, showAwards }) {
 }
 
 function boardPersonal(mine, above, user, period) {
-  if (!mine) return `<div class="boards-status">${user && !user.is_anonymous
-    ? 'No personal rank for this selection yet.' : '<a class="inline-link" href="#profile">Sign in</a> to see your personal rank.'}</div>`;
+  if (!user || user.is_anonymous) return '';
+  if (!mine) return '<div class="boards-status">No personal rank for this selection yet.</div>';
   const ratio = above ? mine.scoreValue / (above.scoreValue + 1) : 1;
   return `<section class="boards-personal" aria-label="Your rank">
     <div class="boards-personal-top">${boardAvatar(mine)}
@@ -331,7 +331,7 @@ function rankingsPage(games, graphic) {
     ${overall ? `<div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
       <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
         `<button type="button" data-board-period="${period}" aria-pressed="${period === initialBoardPeriod()}">${label}</button>`).join('')}</div>
-      <div class="boards-scope"><button class="boards-chip" type="button" data-board-country="" aria-pressed="true">Global</button>
+      <div class="boards-scope"${shellAuth.loading || !shellAuth.user || shellAuth.user.is_anonymous ? ' hidden' : ''}><button class="boards-chip" type="button" data-board-country="" aria-pressed="true">Global</button>
         <button class="boards-chip" type="button" data-board-country hidden></button>
         <button class="boards-chip" type="button" aria-expanded="false" aria-controls="boards-picker" data-board-picker>By game</button>
       </div>
@@ -387,9 +387,20 @@ async function fetchBoard(append = false) {
   const overall = gameId === 'overall';
   const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
-  const countryChip = results.closest('.boards').querySelector('[data-board-country]:nth-child(2)');
+  const board = results.closest('.boards');
+  const scope = board.querySelector('.boards-scope');
+  const registered = !shellAuth.loading && user && !user.is_anonymous;
+  if (scope) {
+    scope.hidden = !registered;
+    if (!registered) {
+      state.country = '';
+      board.querySelector('#boards-picker').hidden = true;
+      scope.querySelector('[data-board-picker]').setAttribute('aria-expanded', 'false');
+    }
+  }
+  const countryChip = board.querySelector('[data-board-country]:nth-child(2)');
   if (countryChip) {
-    const code = user && !user.is_anonymous ? shellAuth.profile?.country_code?.toUpperCase() : '';
+    const code = registered ? shellAuth.profile?.country_code?.toUpperCase() : '';
     countryChip.hidden = !/^[A-Z]{2}$/.test(code || '');
     countryChip.dataset.boardCountry = countryChip.hidden ? '' : code;
     countryChip.textContent = countryChip.hidden ? '' : rankingCountryNames.of(code);
