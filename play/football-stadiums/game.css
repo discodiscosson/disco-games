@@ -5,11 +5,11 @@
 #leagues label { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; }
 #leagues input { accent-color: #537100; }
 .stadium-game #keyboard .disco-answer[data-result="shared"] {
-  background: #fff1ad;
+  background: var(--theme-warning-bg, #fff1ad);
   border-color: #b28a00;
 }
 .stadium-game #keyboard .disco-answer[data-result="shared"] .disco-verdict {
-  color: #574200;
+  color: var(--theme-warning-text, #574200);
   flex: 0 1 auto;
   max-width: 62%;
   text-align: right;

@@ -22,8 +22,8 @@
 .capitals-game #keyboard .disco-answer { display: flex; justify-content: space-between; gap: 8px; }
 .capitals-game #keyboard .disco-answer-value { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .capitals-game #keyboard .disco-verdict { flex: 0 0 auto; font-size: .85em; }
-.capitals-game #keyboard .disco-answer[data-result="correct"] .disco-verdict { color: #17613c; }
-.capitals-game #keyboard .disco-answer[data-result="wrong"] .disco-verdict { color: #a32132; }
+.capitals-game #keyboard .disco-answer[data-result="correct"] .disco-verdict { color: var(--theme-success-text, #17613c); }
+.capitals-game #keyboard .disco-answer[data-result="wrong"] .disco-verdict { color: var(--theme-error-text, #a32132); }
 
 /* Match Football Kits: one scrollable suggestion list, without empty slots.
    Anchor it above the answer so the clue and keyboard do not jump. */

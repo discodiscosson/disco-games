@@ -120,7 +120,7 @@
 .game .disco-keys:not(.mumla-keys) .disco-number-row > button { min-height: max(26px, calc(var(--frame-keys-height) - 13px)) !important; }
 .game .disco-keys:not(.mumla-keys) button:disabled { opacity: 1; }
 .game .disco-keyboard:has(.is-placeholder) .disco-keys:not(.mumla-keys) [data-key="Backspace"]:disabled { opacity: .53; }
-.game .disco-keys:not(.mumla-keys) button.is-pressed { background: var(--theme-track, #dce8ee); color: var(--theme-ink, #17131f); }
+.game .disco-keys:not(.mumla-keys) .disco-key-row > button.is-pressed { background: var(--theme-track, #dce8ee); color: var(--theme-ink, #17131f); }
 .game .disco-keys:not(.mumla-keys) button:active:not(:disabled) { transform: translateY(2px); box-shadow: none; }
 /* Mumla (Eng) is a five-letter daily puzzle: keep the letter-color feedback. */
 .game.mumla-game .mumla-keys .disco-key-row > button {
@@ -133,8 +133,8 @@
   min-height: max(26px, calc(var(--frame-keys-height) - 13px));
   opacity: .53;
 }
-.game.mumla-game .mumla-keys .disco-enter { background: #d7fa54; }
-.game.mumla-game .mumla-keys [data-key="Backspace"] { background: #d6b6fa; flex: 1.35; max-width: 63px; }
+.game.mumla-game .mumla-keys .disco-enter { background: #d7fa54; color: var(--theme-accent-ink, var(--ink)); }
+.game.mumla-game .mumla-keys [data-key="Backspace"] { background: #d6b6fa; color: var(--theme-accent-ink, var(--ink)); flex: 1.35; max-width: 63px; }
 .game > .top .back-chevron {
   width: 7px; height: 7px;
   border-bottom: 2px solid currentColor;

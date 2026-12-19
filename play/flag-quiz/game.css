@@ -97,8 +97,8 @@ button, a { color: inherit; }
   color: var(--blue);
 }
 #timer::-webkit-progress-bar { background: var(--theme-track, #dce8ee); }
-#timer::-webkit-progress-value { background: var(--blue); border-radius: 999px; }
-#timer::-moz-progress-bar { background: var(--blue); border-radius: 999px; }
+#timer::-webkit-progress-value { background: var(--theme-progress-blue, var(--blue)); border-radius: 999px; }
+#timer::-moz-progress-bar { background: var(--theme-progress-blue, var(--blue)); border-radius: 999px; }
 .flag-frame {
   position: relative;
   width: 100%;
@@ -157,7 +157,9 @@ button, a { color: inherit; }
 .disco-answer[data-result="correct"] .disco-answer-result { color: var(--theme-success-text, #234623); }
 .disco-answer[data-result="wrong"] { background: var(--theme-error-bg, #f9e8e4); }
 .disco-answer[data-result="wrong"] .disco-answer-result { color: var(--theme-error-text, #782f26); }
-.disco-answer[data-result="timeout"] .disco-answer-result { color: #9a4f00; }
+.disco-answer[data-result="timeout"] :is(.disco-answer-result, .disco-verdict) {
+  color: var(--theme-warning-text, #9a4f00);
+}
 .game .disco-answer-value.is-placeholder { font-weight: 400; }
 .game .disco-suggestions { grid-row: 1; grid-auto-rows: 32px; min-height: 32px; }
 .game .disco-keys { grid-row: 3; }

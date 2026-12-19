@@ -9,8 +9,8 @@
   align-items: center;
   text-decoration: none;
 }
-.career-game #timer::-webkit-progress-value { background: #6a8300; }
-.career-game #timer::-moz-progress-bar { background: #6a8300; }
+.career-game #timer::-webkit-progress-value { background: var(--theme-progress-lime, #6a8300); }
+.career-game #timer::-moz-progress-bar { background: var(--theme-progress-lime, #6a8300); }
 
 .career-workspace {
   display: grid;

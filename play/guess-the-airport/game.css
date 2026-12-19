@@ -1,6 +1,6 @@
 .airport-game .mode-label { background: var(--theme-track, #dce8ee); }
-.airport-game #timer::-webkit-progress-value { background: var(--blue); }
-.airport-game #timer::-moz-progress-bar { background: var(--blue); }
+.airport-game #timer::-webkit-progress-value { background: var(--theme-progress-blue, var(--blue)); }
+.airport-game #timer::-moz-progress-bar { background: var(--theme-progress-blue, var(--blue)); }
 .airport-game .disco-suggestions button.is-selected { background: var(--theme-track, #dce8ee); }
 
 .airport-image {

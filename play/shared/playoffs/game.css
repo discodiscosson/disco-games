@@ -41,7 +41,7 @@
 .bracket-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .bracket-lines path { stroke: #a29ba7; stroke-width: 1.5; fill: none; }
 .bracket-slot { padding: 5px 6px; border-radius: 4px; overflow-wrap: anywhere; min-height: 25px; }
-.bracket-slot.picked { background: var(--lime); color: var(--ink); font-weight: 750; }
+.bracket-slot.picked { background: var(--lime); color: var(--theme-accent-ink, var(--ink)); font-weight: 750; }
 .playoff .teams button { min-height: 76px; }
 .playoff .teams button[aria-disabled='true'] { cursor: wait; }
 
@@ -98,8 +98,8 @@
   font-size: .79rem;
   font-weight: 750;
 }
-.feed-column[data-state='current'] .feed-stage { background: var(--purple); color: var(--ink); }
-.feed-match { display: grid; gap: 5px; padding: 6px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; background: #eeece7; }
+.feed-column[data-state='current'] .feed-stage { background: var(--purple); color: var(--theme-accent-ink, var(--ink)); }
+.feed-match { display: grid; gap: 5px; padding: 6px; margin: 0 0 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--theme-raised, #eeece7); }
 .feed-match[data-state='current'] { background: var(--theme-surface, white); border-color: #732fa2; box-shadow: 0 0 0 1px #732fa2; }
 .feed-match-label { font-size: .67rem; color: var(--muted); text-align: center; }
 .feed-teams { display: grid; gap: 4px; }
@@ -111,12 +111,11 @@
   cursor: pointer;
 }
 @media (hover: hover) {
-  .feed-match[data-state='current'] .feed-team[aria-disabled='false']:hover { background: #d7d4cf; }
+  .feed-match[data-state='current'] .feed-team[aria-disabled='false']:hover { background: var(--theme-border, #d7d4cf); }
 }
 .feed-match[data-state='current'] .feed-match-label { color: var(--theme-focus, #632f9c); font-weight: 750; }
 .feed-match[data-state='current'] .feed-team[aria-disabled='true'] { cursor: wait; }
-.feed-match:not([data-state='current']) .feed-team { background: var(--theme-raised, #e4e1dc); color: #59535e; cursor: default; opacity: 1; }
-.feed-match[data-state='played'] .feed-team.picked { background: #e4f3af; color: var(--ink); }
+.feed-match:not([data-state='current']) .feed-team { background: var(--theme-raised, #e4e1dc); color: var(--theme-muted, #59535e); cursor: default; opacity: 1; }
 @media (max-height: 460px) {
   .playoff:has(#round:not([hidden])) { min-height: 360px; gap: 5px; }
   .playoff .flow-summary { gap: 2px; }
@@ -138,7 +137,6 @@
 @media (hover: hover) {
   .feed-match[data-editable='true']:hover { border-color: #9c7ab8; }
 }
-.feed-match[data-state='current'] .feed-team.picked { background: #e4f3af; }
 .feed-edit-cancel {
   justify-self: center;
   font-size: .75rem;
@@ -190,10 +188,10 @@
 .hero-summary { grid-column: 1 / -1; display: grid; gap: 4px; padding-top: 8px; border-top: 1px solid #17132125; }
 .hero-summary strong { font-size: 1.15rem; }
 .hero-summary span, .playoff small { font-size: .72rem; }
-.playoff progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 6px; overflow: hidden; appearance: none; background: #17132122; }
-.playoff progress::-webkit-progress-bar { background: #17132122; }
-.playoff progress::-webkit-progress-value { background: var(--violet); }
-.playoff progress::-moz-progress-bar { background: var(--violet); }
+.playoff progress { display: block; width: 100%; height: 6px; border: 0; border-radius: 6px; overflow: hidden; appearance: none; background: var(--playoff-progress-track, var(--theme-track, #17132122)); }
+.playoff progress::-webkit-progress-bar { background: var(--playoff-progress-track, var(--theme-track, #17132122)); }
+.playoff progress::-webkit-progress-value { background: var(--playoff-progress-fill, var(--theme-progress-violet, var(--violet))); }
+.playoff progress::-moz-progress-bar { background: var(--playoff-progress-fill, var(--theme-progress-violet, var(--violet))); }
 .continue-card {
   grid-template-columns: minmax(0, 1fr) 40px;
   gap: 4px 12px;
@@ -206,7 +204,7 @@
 }
 .continue-card > :not(.resume-arrow) { grid-column: 1; }
 .continue-card .eyebrow { color: var(--lime); }
-.continue-card .resume-arrow { grid-column: 2; grid-row: 1 / 5; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--lime); color: var(--ink); }
+.continue-card .resume-arrow { grid-column: 2; grid-row: 1 / 5; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; background: var(--lime); color: var(--theme-accent-ink, var(--ink)); }
 .continue-card progress { background: #ffffff30; }
 .continue-card progress::-webkit-progress-value { background: var(--lime); }
 .continue-card progress::-moz-progress-bar { background: var(--lime); }
@@ -274,16 +272,23 @@
 .feed-match:not([data-state='current']) .feed-team { display: block; min-height: 25px; padding: 3px 4px; border: 0; font-size: .72rem; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .feed-match:not([data-state='current']) :is(.team-initials, .team-arrow) { display: none; }
 .feed-match[data-state='upcoming'] .feed-team { background: transparent; }
-.feed-match[data-state='played'] .feed-team.picked, .feed-match[data-state='current'] .feed-team.picked { background: var(--lime); }
+.feed-match:is([data-state='played'], [data-state='current']) .feed-team.picked {
+  background: var(--lime);
+  color: var(--theme-accent-ink, var(--ink));
+}
 #tree { display: flex; flex-direction: column; min-height: 0; flex: 1; gap: 7px; }
 .tree-toolbar { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: .8rem; }
 .tree-toolbar span, .tree-caption { font-size: .7rem; color: var(--muted); }
-#tree-scroll { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 14px; background: #f0ede7; }
+#tree-scroll { flex: 1; min-height: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--theme-raised, #f0ede7); }
 .playoff #results { padding: 0; background: transparent; border: 0; }
 .result-hero { display: grid; justify-items: center; text-align: center; border-radius: 22px; background: var(--lavender); padding: 22px 16px; gap: 8px; }
 .result-hero.perfect-result { background: var(--lime); }
 .result-hero .playoff-sticker { width: 76px; height: 76px; }
 .result-hero strong { font-size: clamp(2.6rem, 12vw, 4rem); line-height: 1; letter-spacing: -.06em; }
 .result-hero progress { width: min(230px, 85%); }
+[data-theme="dark"] :is(.playoff-hero, .result-hero) {
+  --playoff-progress-track: #17132136;
+  --playoff-progress-fill: #411e63;
+}
 .playoff #result-stats { background: var(--theme-surface, white); border: 1px solid var(--line); border-radius: 15px; padding: 12px; font-size: .84rem; }
 .playoff #results #again { width: 100%; min-height: 46px; }

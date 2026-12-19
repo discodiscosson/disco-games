@@ -12,6 +12,10 @@
   --theme-accent-ink: #17131f;
   --theme-focus: #d6b6fa;
   --theme-track: #424352;
+  --theme-progress-blue: #7bdcf6;
+  --theme-progress-lime: #d7fa54;
+  --theme-progress-violet: #d6b6fa;
+  --theme-accent-link: #632f9c;
   --theme-success-bg: #263c2d;
   --theme-success-text: #bbecb5;
   --theme-error-bg: #482b32;
@@ -28,10 +32,8 @@
     .profile-card, .profile-summary-card:nth-child(3), .podium > li),
 [data-theme="dark"] :is(.mode-label, .button.primary, #reward, .game .quiz-card > .quiz-question,
     .cast-head, .album-year, .flip-clue, .country-selection,
-    .mumla-game .metrics, #welcome-guest, .welcome-tiles span:nth-child(3), .word-class,
-    .disco-keys .disco-action, .disco-keys .disco-enter, .disco-key-row > [data-key="Backspace"],
-    .disco-suggestions button.is-selected, .result-hero, .bracket-slot.picked,
-    .feed-column[data-state="current"] .feed-stage, .feed-team.picked, .continue-card .resume-arrow,
+    #welcome-guest, .welcome-tiles span:nth-child(3), .word-class,
+    .disco-suggestions button.is-selected, .result-hero,
     .playoff-hero, .tournament-tile, .season-tile:is(.is-active, .is-perfect)) {
   color: var(--theme-accent-ink);
 }
@@ -40,8 +42,7 @@
   --ink: var(--theme-accent-ink);
   --muted: #504954;
 }
-[data-theme="dark"] :is(.profile-card .profile-button, .profile-avatar-edit, .profile-name-form input,
-    .feed-team.picked .team-initials) {
+[data-theme="dark"] :is(.profile-card .profile-button, .profile-avatar-edit, .profile-name-form input) {
   color: var(--theme-ink);
 }
 [data-theme="dark"] :is(.profile-name-save, .featured .badge) { color: var(--theme-accent-ink); }
@@ -49,23 +50,7 @@
 [data-theme="dark"] .answer-area input { color: var(--theme-ink); }
 [data-theme="dark"] .badge:not(.empty .badge) { background: var(--theme-raised); color: var(--theme-ink); }
 [data-theme="dark"] .featured .badge { background: #fffdf5; color: var(--theme-accent-ink); }
-[data-theme="dark"] :is(.cast-card .pill, .choice-letter) { color: var(--theme-ink); }
-[data-theme="dark"] .choice-letter { background: var(--theme-raised); }
-[data-theme="dark"] .vocabulary .choice[data-result="correct"] {
-  background: var(--theme-success-bg); color: var(--theme-success-text);
-}
-[data-theme="dark"] .vocabulary .choice[data-result="wrong"] {
-  background: var(--theme-error-bg); color: var(--theme-error-text);
-}
 [data-theme="dark"] .stadium-game .capitals-card { background: var(--theme-surface); }
-[data-theme="dark"] .stadium-game #keyboard .disco-answer[data-result="shared"] {
-  background: var(--theme-warning-bg); color: var(--theme-warning-text);
-}
-[data-theme="dark"] :is(#tree-scroll, .feed-match) { background: var(--theme-raised); }
-[data-theme="dark"] .feed-match:not([data-state="current"]) .feed-team:not(.picked) { color: var(--theme-muted); }
-[data-theme="dark"] .feed-match[data-state="current"] .feed-team[aria-disabled="false"]:hover:not(.picked) {
-  background: var(--theme-border);
-}
 [data-theme="dark"] :focus-visible { outline-color: var(--theme-focus); }
 
-[data-theme="dark"] .cast-card .pill { color-scheme: dark; }
+[data-theme="dark"] .cast-card .pill { color: var(--theme-ink); color-scheme: dark; }

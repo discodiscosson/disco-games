@@ -356,6 +356,9 @@ h2 { font-size: 27px; }
 .ranking-overall-award[hidden] { display: none; }
 .ranking-star { flex: 0 0 auto; }
 .rank-list .ranking-overall-award { justify-content: flex-start; }
+[data-theme="dark"] .rank-list .ranking-award { color: var(--theme-warning-text); }
+[data-theme="dark"] .podium-place .medal { background: #f7f6f2; color: #17131f; }
+[data-theme="dark"] .podium-place .ranking-player-link:hover { color: var(--theme-accent-link); }
 .rank-awards { min-width: 0; justify-self: stretch; }
 .podium:has(.ranking-overall-award:not([hidden])) .podium-place { height: auto; grid-template-rows: 24px minmax(2.5rem, 1fr) 1.35em auto; }
 .podium:has(.ranking-overall-award:not([hidden])) .place-1 { min-height: 184px; }
@@ -778,6 +781,7 @@ h2 { font-size: 27px; }
 }
 .profile-calendar-grid [data-state="played"] { background: var(--lime); border-color: var(--ink); }
 .profile-calendar-grid [data-state="idle"] { background: var(--theme-raised, #eceae3); }
+[data-theme="dark"] .profile-calendar-grid [data-state="idle"] { border-color: #90839b; }
 .profile-calendar-grid [data-state="unknown"] { background: transparent; border: 1px dashed #a39d94; }
 .profile-calendar-detail, .profile-calendar-legend { color: var(--muted); font-size: .76rem; margin-top: 8px; }
 .profile-calendar-legend { display: flex; gap: 13px; font-weight: 800; }
