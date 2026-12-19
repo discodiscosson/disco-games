@@ -1139,46 +1139,56 @@ h2 { font-size: 27px; }
 .home-clock { color: var(--muted); font-size: .73rem; font-weight: 740; text-align: right; }
 .home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .home-daily-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas: "art status" "name name";
+  align-items: center;
+  align-content: center;
   min-width: 0;
-  gap: 6px;
-  min-height: 148px;
+  gap: 6px 8px;
+  min-height: 92px;
   border-radius: 20px;
   border: 2px solid var(--home-dark);
-  padding: 12px;
+  padding: 10px 12px;
   color: var(--home-dark);
   background: var(--yellow);
 }
 .home-daily-complete, .home-daily-loading { border-color: transparent; background: var(--home-neutral); color: var(--ink); }
-.home-daily-art { width: 54px; height: 43px; }
-.home-daily-card strong { line-height: 1.15; font-weight: 900; }
+.home-daily-art { grid-area: art; width: 44px; height: 36px; }
+.home-daily-card strong { grid-area: name; min-width: 0; line-height: 1.15; font-weight: 900; overflow-wrap: anywhere; }
 .home-daily-status {
-  min-height: 34px;
-  padding: 4px 5px;
+  grid-area: status;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 6px;
   border-radius: 999px;
-  margin-top: auto;
-  width: 100%;
-  display: grid;
-  place-content: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   text-align: center;
   font-size: .75rem;
+  line-height: 1.2;
   font-weight: 850;
   color: #fff;
   background: var(--home-dark);
 }
-.home-daily-complete .home-daily-status {
-  display: flex;
+.home-daily-label { min-width: 0; overflow-wrap: anywhere; }
+.home-daily-complete .home-daily-status, .home-daily-loading .home-daily-status {
   justify-content: flex-start;
-  align-items: center;
-  gap: 5px;
   padding-inline: 0;
-  color: inherit;
+  text-align: left;
   background: transparent;
 }
-.home-daily-loading .home-daily-status { display: flex; align-items: center; justify-content: flex-start; padding-inline: 0; color: var(--muted); background: transparent; }
-.home-daily-status span { display: inline-grid; place-items: center; background: var(--lime); color: var(--home-dark); border: 1px solid; border-radius: 50%; width: 17px; height: 17px; flex: none; }
+.home-daily-complete .home-daily-status { color: inherit; }
+.home-daily-loading .home-daily-status { color: var(--muted); }
+.home-daily-check { display: inline-grid; place-items: center; background: var(--lime); color: var(--home-dark); border: 1px solid; border-radius: 50%; width: 15px; height: 15px; flex: none; }
+@media (max-width: 350px) {
+  .home-daily-card { column-gap: 5px; }
+  .home-daily-art { width: 34px; height: 30px; }
+  .home-daily-status { font-size: .7rem; gap: 3px; padding-inline: 3px; }
+  .home-daily-check { width: 13px; height: 13px; }
+}
 .home-sport { --home-accent: var(--lime); }
 .home-words { --home-accent: var(--yellow); }
 .home-geography { --home-accent: var(--blue); }

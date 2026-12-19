@@ -8,12 +8,12 @@ function homeStatusCard(game, daily, loading = true) {
   const complete = known && daily.done === true;
   const pending = !daily && loading;
   const label = pending ? 'Loading…' : daily?.available === false ? 'Puzzle unavailable' : !known ? 'Open game'
-    : complete ? (daily.won ? `Solved in ${count}/6` : 'Not solved today')
+    : complete ? (daily.won ? 'Solved' : 'Not solved today')
       : count > 0 ? 'Continue' : daily.keep_streak ? 'Play · keep streak' : 'Play';
   return `<a class="home-daily-card${pending ? ' home-daily-loading' : complete ? ' home-daily-complete' : ''}" href="${game.url}">
     ${graphic(game.art, 'home-daily-art')}
     <strong>${escapeRankingText(game.name)}</strong>
-    <span class="home-daily-status"${pending ? ' aria-busy="true"' : ''}>${complete && daily.won ? '<span aria-hidden="true">✓</span> ' : ''}${label}</span>
+    <span class="home-daily-status"${pending ? ' aria-busy="true"' : ''}>${complete && daily.won ? '<span class="home-daily-check" aria-hidden="true">✓</span> ' : ''}<span class="home-daily-label">${label}</span></span>
   </a>`;
 }
 
