@@ -269,14 +269,10 @@ h2 { font-size: 27px; }
   font-size: .75rem;
   font-weight: 600;
 }
-.dock a::after {
-  content: "";
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-}
-.dock a[aria-current] { color: var(--ink); }
-.dock a[aria-current]::after { background: var(--pink); }
+.dock a[aria-current] { color: var(--ink); font-weight: 850; }
+.dock a .dock-icon-active { display: none; }
+.dock a[aria-current] .dock-icon-outline { display: none; }
+.dock a[aria-current] .dock-icon-active { display: block; }
 .dock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 
 @media (hover: hover) {
