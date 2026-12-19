@@ -117,6 +117,10 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 26');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
+  assert.equal(await page.locator('.dock .dock-icon-active:visible').count(),1);
+  assert.equal(await page.locator('.dock [data-nav="games"] .dock-icon-active').isVisible(),true);
+  assert.equal(await page.locator('.dock .dock-icon-outline:visible').count(),3);
+  assert.equal(await page.locator('.dock [data-nav="games"]').evaluate(el=>getComputedStyle(el,'::after').content),'none');
   assert.equal(await library.getByText(/Coming soon|Diplomat Exam|Under 3 min|Popular/).count(),0);
   await page.evaluate(()=>window.libraryFixture.release());
   await en.getByText('Play',{exact:true}).waitFor();

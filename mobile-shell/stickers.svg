@@ -308,6 +308,10 @@
     <path d="M85 2l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#ffe54e" stroke="#17131f" stroke-width="2.5" stroke-linejoin="round"/>
   </symbol>
   <symbol id="home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7m-16-1v11h5v-6h4v6h5V9"/></symbol>
+  <symbol id="dock-home-active" viewBox="0 0 24 24"><g stroke="#17131f" stroke-width="2" stroke-linejoin="round"><path fill="#ff69b4" d="M5 9v11h5v-6h4v6h5V9L12 3z"/><path fill="none" d="m3 10 9-7 9 7"/></g></symbol>
+  <symbol id="dock-games-active" viewBox="0 0 24 24"><g stroke="#17131f" stroke-width="2" stroke-linejoin="round"><rect fill="#d7fa54" x="3" y="3" width="7" height="7" rx="1.4"/><rect fill="#7bdcf6" x="14" y="3" width="7" height="7" rx="1.4"/><rect fill="#ffe54e" x="3" y="14" width="7" height="7" rx="1.4"/><rect fill="#ff69b4" x="14" y="14" width="7" height="7" rx="1.4"/></g></symbol>
+  <symbol id="dock-rankings-active" viewBox="0 0 24 24"><g stroke="#17131f" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round"><path fill="#ffe54e" d="M7 5H3v2a4 4 0 0 0 4 4M17 5h4v2a4 4 0 0 1-4 4"/><path fill="#ffd743" d="M7 3h10v7a5 5 0 0 1-10 0zM10.5 15h3v4H16l1 2H7l1-2h2.5z"/></g></symbol>
+  <symbol id="dock-profile-active" viewBox="0 0 24 24"><g fill="#d6b6fa" stroke="#17131f" stroke-width="2" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></g></symbol>
   <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.4"/><rect x="14" y="3" width="7" height="7" rx="1.4"/><rect x="3" y="14" width="7" height="7" rx="1.4"/><rect x="14" y="14" width="7" height="7" rx="1.4"/></symbol>
   <symbol id="rankings" viewBox="0 0 24 24"><path d="M7 3h10v7a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 1h8"/></symbol>
   <symbol id="profile" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0z"/></symbol>
