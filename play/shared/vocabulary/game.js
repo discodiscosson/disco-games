@@ -4,14 +4,16 @@ import { shouldShowAnswers } from '../quiz-settings.js?v=vocabulary1';
 
 const copy = {
   what: {
-    progress: (n, total) => `${n} / ${total} words found`,
+    progress: (n, total) => `Words found ${n} / ${total}`,
+    streak: 'Streak', best: 'Best run',
     guest: 'Sign in or play as a guest to save your progress.',
     retry: 'Could not connect. Try again to resume.',
     captcha: 'Guest verification did not finish. Try again.',
     correct: 'Correct', wrong: 'Incorrect', complete: 'All words found!'
   },
   va: {
-    progress: (n, total) => `${n} / ${total} ord hittade`,
+    progress: (n, total) => `Ord hittade ${n} / ${total}`,
+    streak: 'Svit', best: 'Bästa svit',
     guest: 'Logga in eller spela som gäst för att spara dina framsteg.',
     retry: 'Anslutningen misslyckades. Försök igen för att fortsätta.',
     captcha: 'Gästverifieringen slutfördes inte. Försök igen.',
@@ -59,7 +61,16 @@ function gate(message, { guest = false, retry = false, profile = true } = {}) {
 function display(round) {
   if (!Number.isInteger(round?.total) || round.total < 1 || !Number.isInteger(round.completed) ||
       round.completed < 0 || round.completed > round.total) throw Error('Invalid progress');
-  byId('metrics').textContent = strings.progress(round.completed, round.total);
+  const progress = [strings.progress(round.completed, round.total)];
+  if (Number.isSafeInteger(round.current_streak) && Number.isSafeInteger(round.best_streak) &&
+      round.current_streak >= 0 && round.best_streak >= round.current_streak) {
+    progress.push(strings.streak + ' ' + round.current_streak, strings.best + ' ' + round.best_streak);
+  }
+  byId('metrics').replaceChildren(...progress.map(value => {
+    const stat = document.createElement('span');
+    stat.textContent = value;
+    return stat;
+  }));
   if (round.done) {
     gate(strings.complete, { profile: false });
     return;

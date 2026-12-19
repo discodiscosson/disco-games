@@ -3,6 +3,15 @@
   gap: 8px;
 }
 .game.vocabulary > .game-header > .game-leaderboard { order: 0; }
+.game.vocabulary > .metrics {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: .65rem;
+  row-gap: 2px;
+  font-variant-numeric: tabular-nums;
+}
+.vocabulary > .metrics span + span::before { content: "·"; margin-inline-end: .65rem; }
 .game.vocabulary .quiz-card > .quiz-question { background: var(--words-accent); }
 .game.vocabulary .quiz-card.quiz-text-card { min-height: clamp(112px, 22dvh, 185px); }
 .vocabulary #word {
