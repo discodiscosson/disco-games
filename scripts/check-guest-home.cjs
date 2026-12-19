@@ -146,8 +146,8 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await app.locator('footer a').count(),6);
   assert.equal(await app.locator('.guest-home-category').count(),7);
-  assert.match(await app.locator('.guest-home-category[href="#words"]').innerText(),/4 games/);
-  assert.match(await app.locator('.guest-home-category[href="#logic"]').innerText(),/0 games/);
+  assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/4 games/);
+  assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/0 games/);
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flag-quiz','/play/guess-the-movie','/play/football-kits']);
   assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng']);
   const randomTargets=await page.evaluate(()=>{

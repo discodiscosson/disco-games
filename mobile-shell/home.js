@@ -2,7 +2,7 @@ const homeDailyGames = ['mumla', 'mumla-eng'];
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
 
-function homeStatusCard(game, daily, loading = true) {
+function homeDailyStatus(daily, loading = true) {
   const count = progressCount(daily?.attempts);
   const known = daily?.available === true && count !== null && count <= 6;
   const complete = known && daily.done === true;
@@ -10,6 +10,11 @@ function homeStatusCard(game, daily, loading = true) {
   const label = pending ? 'Loading…' : daily?.available === false ? 'Puzzle unavailable' : !known ? 'Open game'
     : complete ? (daily.won ? 'Solved' : 'Not solved today')
       : count > 0 ? 'Continue' : daily.keep_streak ? 'Play · keep streak' : 'Play';
+  return { known: known && typeof daily.done === 'boolean', complete, pending, label };
+}
+
+function homeStatusCard(game, daily, loading = true) {
+  const { complete, pending, label } = homeDailyStatus(daily, loading);
   return `<a class="home-daily-card${pending ? ' home-daily-loading' : complete ? ' home-daily-complete' : ''}" href="${game.url}">
     ${graphic(game.art, 'home-daily-art')}
     <strong>${escapeRankingText(game.name)}</strong>
@@ -26,7 +31,7 @@ function homeFeatured() {
   if (!game) return '';
   const category = categories.find(item => item.id === game.category);
   return `<a class="home-featured home-${game.category}" href="${game.url}" data-featured-game="${game.id}">
-    <div><span class="home-featured-badge">${game.id === homeFeaturedGame.id && homeFeaturedGame.newRelease ? 'NEW · Try it first' : 'Featured game'}</span>
+    <div><span class="home-featured-badge">${game.newRelease === true ? 'NEW · Try it first' : 'Featured game'}</span>
       <h2>${escapeRankingText(game.name)}</h2><p>${escapeRankingText(homeDescription(game))}</p>
       <span class="home-label">${category.name}</span></div>${graphic(game.art, 'home-featured-art')}
   </a>`;
@@ -52,13 +57,13 @@ function home() {
       <span><span class="home-label">Your week</span><strong data-home-week>Sign in to see your rank</strong></span>
       <span class="home-week-link">Leaderboard</span></a>
     <section aria-labelledby="home-discover"><h2 id="home-discover">Discover games</h2><div class="home-grid" data-home-discover></div></section>
-    <section id="games" aria-labelledby="all-games"><h2 id="all-games"><label for="home-search">All ${games.length} games</label></h2>
+    <section id="home-game-search" aria-labelledby="all-games"><h2 id="all-games"><label for="home-search">All ${games.length} games</label></h2>
       <div class="home-search">
         <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5"/><path d="m12 12 4 4"/></svg>
         <input id="home-search" type="search" placeholder="Search games" autocomplete="off">
       </div>
       <div class="home-search-results" data-home-search-results hidden><p role="status"></p><div></div></div>
-      <nav class="home-categories" aria-label="Game categories">${categories.map(category => `<a class="home-${category.id}" href="#${category.id}">${category.name}
+      <nav class="home-categories" aria-label="Game categories">${categories.map(category => `<a class="home-${category.id}" href="${libraryHref(category.id)}">${category.name}
         <span aria-label="${games.filter(game => game.category === category.id).length} games">${games.filter(game => game.category === category.id).length}</span></a>`).join('')}</nav>
     </section>
     ${homeFooter()}

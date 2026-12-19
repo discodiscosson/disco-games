@@ -162,8 +162,8 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
   await search.fill('');
   assert.equal(await home.locator('.home-categories a').count(),7);
-  await home.locator('a[href="#logic"]').getByText('0').waitFor();
-  assert.equal(await home.locator('a[href="#words"] span').textContent(),'4');
+  await home.locator('a[href="#games/logic"]').getByText('0').waitFor();
+  assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'4');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.evaluate(() => homeGreeting(9,'DiscoPanda8D63B288BBB9')),'Good morning');

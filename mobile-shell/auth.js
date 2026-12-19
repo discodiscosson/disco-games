@@ -178,6 +178,7 @@ function updateShellAuth(fields) {
     ?? (document.querySelector('.home-returning') ? 'registered' : null);
   const identityChanged = previousAccount !== shellAuth.user?.id ||
     previousUser?.is_anonymous !== shellAuth.user?.is_anonymous;
+  if (wasLoading !== shellAuth.loading || identityChanged) updateLibraryAccount();
   if (homeKind && (homeKind !== homeViewKind() || (homeKind === 'guest' && identityChanged))) render();
   else if (homeKind === 'guest') updateGuestHomeControls();
   else if (homeKind === 'registered' && (wasLoading !== shellAuth.loading || identityChanged || Object.hasOwn(fields, 'profile'))) updateHome();

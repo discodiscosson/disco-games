@@ -1,0 +1,270 @@
+/* Local catalogue and read-only account snapshot tests. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const origin = 'https://www.disco.games';
+const root = path.resolve(__dirname, '..');
+const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png' };
+const screens = process.env.DISCO_LIBRARY_SCREENSHOTS;
+
+async function test(browser, engine, width, theme) {
+  const mobile = width < 500;
+  const context = await browser.newContext({
+    viewport:{width,height:mobile ? 840 : 960},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',
+    ...(mobile && engine==='webkit' ? {userAgent:playwright.devices['iPhone 14'].userAgent} : {})
+  });
+  await context.addInitScript(theme=>localStorage.setItem('disco-games-theme',theme),theme);
+  await context.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if (url.origin!==origin) return route.abort();
+    assert.equal(route.request().method(),'GET');
+    const file=path.join(root,url.pathname==='/'?'/index.html':url.pathname);
+    try {
+      if (!(await fs.stat(file)).isFile()) return route.fulfill({status:404});
+      return route.fulfill({path:file,contentType:mime[path.extname(file)]||'text/html'});
+    } catch (error) {
+      if (error.code!=='ENOENT') throw error;
+      return route.fulfill({status:404});
+    }
+  });
+  const page=await context.newPage();
+  const exceptions=[];
+  page.on('pageerror',error=>exceptions.push(error.message));
+  await page.goto(origin+'/#games');
+  await page.evaluate(()=>{
+    const f=window.libraryFixture={
+      mode:'signed-out', pending:true, callbacks:[], calls:[], fail:false, separate:true,
+      sw:{available:true,attempts:2,done:false,won:false,next_available:true},
+      en:{available:true,attempts:4,done:true,won:true,next_available:true},
+      select(mode) {
+        this.mode=mode;
+        const user=mode==='signed-out' ? null : {id:mode,is_anonymous:mode==='guest'};
+        updateShellAuth({loading:false,user,privateClient:user?client:null,profile:user?{username:'Fixture Player',country_code:'SE'}:null});
+      },
+      release() {
+        this.pending=false;
+        this.callbacks.splice(0).forEach(resolve=>resolve());
+      }
+    };
+    const client={
+      rpc(name,args,options) {
+        assertReadOnly(options);
+        f.calls.push({name,account:f.mode});
+        const mode=f.mode;
+        const now=Date.now();
+        const completed={game:'us-states',score:50,tried:true,history_complete:true};
+        const progress=[
+          {game:'football-play-offs',score:5,total:145,tried:true,history_complete:true},
+          {game:'football-stadiums',score:0,tried:true,history_complete:true},
+          {game:'basketball-play-offs',score:0,tried:false,history_complete:true},
+          {game:'hockey-play-offs',score:0,tried:false,history_complete:false},
+          {game:'countries',score:71,tried:true,history_complete:true},
+          {game:'what',score:90,total:500,tried:true,history_complete:true},
+          {game:'va',score:3,total:417,tried:true,history_complete:true},
+          {game:'flag',score:45,total:320,tried:true,history_complete:true}, completed
+        ];
+        return {async abortSignal(){
+          if (f.pending) await new Promise(resolve=>f.callbacks.push(resolve));
+          if (f.fail) return {error:'offline'};
+          if (name==='disco_profile_activity') return {data:{games_tried:mode==='returning' ? 8 : null}};
+          if (name!=='disco_home_snapshot') throw new Error('Unexpected game or account request');
+          const noAttempts={available:true,attempts:0,done:false,won:false,next_available:true};
+          return {data:{server_now:new Date(now).toISOString(),
+            daily:{
+              mumla:{...(mode==='guest'||mode==='returning'?f.sw:noAttempts),reset_at:new Date(now+7200000).toISOString()},
+              'mumla-eng':{...(mode==='guest'||mode==='returning'?f.en:noAttempts),reset_at:new Date(now+(f.separate?10800000:7200000)).toISOString()}
+            },
+            games:mode==='returning'?progress:mode==='guest'?[{game:'flag',score:3,total:320,tried:true}]:[]
+          }};
+        }};
+      }
+    };
+    function assertReadOnly(options) {
+      if (options?.get!==true) throw new Error('The games library must use a read-only request');
+    }
+    authClient=client;
+    shellAuth.enabled=true;
+    f.select('signed-out');
+    updateLibraryAccount();
+  });
+
+  const library=page.locator('.games-library');
+  const results=library.locator('[data-library-results]');
+  const search=library.getByRole('searchbox',{name:'Search games'});
+  const sort=library.getByRole('combobox',{name:'Sort games'});
+  const sw=library.locator('.library-daily-link').first();
+  const en=library.locator('.library-daily-link').last();
+  const card=id=>results.locator(`[data-library-game="${id}"]`);
+  const selectAccount=mode=>page.evaluate(mode=>window.libraryFixture.select(mode),mode);
+  const shot=async label=>{
+    if (!screens || engine!=='chromium' || width===320) return;
+    const viewport=page.viewportSize();
+    const height=await page.evaluate(()=>document.documentElement.scrollHeight);
+    await page.setViewportSize({width,height:Math.min(height,1480)});
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    await page.screenshot({path:path.join(screens,`${label}-${width}-${theme}.png`)});
+    await page.setViewportSize(viewport);
+  };
+
+  assert.equal(await library.getByText('Loading…',{exact:true}).count(),2);
+  assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
+  assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
+  assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),5);
+  assert.equal(await library.locator('.library-category-row').count(),5);
+  assert.equal(await library.locator('.library-categories a').count(),8);
+  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 26');
+  assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
+  assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
+  assert.equal(await library.getByText(/Coming soon|Diplomat Exam|Under 3 min|Popular/).count(),0);
+  await page.evaluate(()=>window.libraryFixture.release());
+  await en.getByText('Play',{exact:true}).waitFor();
+  assert.equal(await library.locator('[data-library-done]').innerText(),'');
+  assert.equal(await sort.getByText('Progress',{exact:true}).count(),0);
+  assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
+  await shot('signed-out');
+  await library.getByRole('button',{name:'Show 6 more sport games'}).click();
+  assert.equal(await library.locator('#library-grid-sport a').count(),12);
+  await library.getByRole('button',{name:'Show fewer sport games'}).click();
+  assert.equal(await library.locator('#library-grid-sport a').count(),6);
+
+  await sort.selectOption('alphabetical');
+  assert.equal(await results.locator('[data-library-game]').count(),26);
+  const catalogue=await page.evaluate(()=>games.map(game=>({id:game.id,url:game.url,art:game.art,name:game.name})));
+  const rendered=await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>({
+    id:row.dataset.libraryGame,url:row.getAttribute('href'),art:row.querySelector('use').getAttribute('href').split('#').at(-1),
+    name:row.querySelector('h3').textContent
+  })));
+  assert.deepEqual(rendered,catalogue.sort((a,b)=>a.name.localeCompare(b.name,'en')));
+  for (const id of rendered) {
+    const file=path.join(root,id.url,'index.html');
+    const shared=path.join(root,'play/shared/playoffs/pages',id.id.split('-')[0]+'.html');
+    assert.ok((await Promise.all([file,shared].map(file=>fs.stat(file).then(stat=>stat.isFile()).catch(()=>false)))).some(Boolean),id.url);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await sort.selectOption('default');
+  await search.fill('NHL');
+  await card('nhl-team-colors').waitFor();
+  await library.locator('[data-library-category="geography"]').click();
+  await library.getByRole('heading',{name:'No games match'}).waitFor();
+  await library.getByRole('button',{name:'Clear filters'}).click();
+  await library.locator('#library-grid-sport a').first().waitFor();
+  assert.equal(await search.inputValue(),'');
+  await search.fill('movies');
+  await card('movie').waitFor();
+  await search.fill('Swedish Mumla');
+  await card('mumla').waitFor();
+  assert.equal(await card('mumla-eng').count(),0);
+  await search.fill('');
+
+  await library.getByRole('button',{name:'Daily',exact:true}).click();
+  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['mumla','mumla-eng']);
+  await library.getByRole('button',{name:'Daily',exact:true}).click();
+  assert.equal(await sw.getAttribute('href'),'/play/mumla');
+  assert.equal(await en.getAttribute('href'),'/play/mumla-eng');
+  await library.locator('.library-category-row[href="#games/logic"]').click();
+  await library.getByRole('heading',{name:'No games match'}).waitFor();
+  await page.goBack();
+  await library.getByRole('heading',{name:'More categories'}).waitFor();
+  await page.evaluate(()=>{location.hash='sport/football'});
+  await page.waitForURL('**/#games/sport/football');
+  assert.equal(await card('football-play-offs').count(),1);
+  assert.equal(await card('basketball-play-offs').count(),0);
+  await library.getByRole('link',{name:'Ice hockey',exact:true}).click();
+  await page.waitForURL('**/#games/sport/ice-hockey');
+  await card('hockey-play-offs').waitFor();
+  await page.goBack();
+  await page.waitForURL('**/#games/sport/football');
+  await page.evaluate(()=>{location.hash='categories'});
+  await page.waitForURL('**/#games');
+
+  await selectAccount('guest');
+  await card('flag').getByText('3 / 320 flags').waitFor();
+  assert.equal(await library.locator('[data-library-untried]').innerText(),'');
+  await sw.getByText('Continue',{exact:true}).waitFor();
+  await en.getByText('Solved',{exact:true}).waitFor();
+  assert.match(await library.locator('[data-library-clock]').innerText(),/Swe in .* · Eng in/);
+  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 2 done');
+  await page.evaluate(()=>{
+    const f=window.libraryFixture;
+    f.sw={available:true,attempts:0,done:false,won:false,next_available:true};
+    libraryState.daily.mumla.reset_at=new Date(Date.now()-1000).toISOString();
+    libraryTick(libraryState);
+  });
+  await sw.getByText('Play',{exact:true}).waitFor();
+  await en.getByText('Solved',{exact:true}).waitFor();
+  await page.evaluate(()=>{
+    const f=window.libraryFixture;
+    f.sw={available:false,attempts:0,done:false,won:false,next_available:false};
+    f.en={available:true,attempts:6,done:true,won:false,next_available:true};
+    readLibrary(libraryState,true);
+  });
+  await sw.getByText('Puzzle unavailable',{exact:true}).waitFor();
+  await en.getByText('Not solved today',{exact:true}).waitFor();
+  assert.equal(await library.locator('[data-library-done]').innerText(),'');
+
+  await selectAccount('new');
+  await en.getByText('Play',{exact:true}).waitFor();
+  assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
+  await page.evaluate(()=>{
+    const f=window.libraryFixture;
+    f.sw={available:true,attempts:2,done:false,won:false,next_available:true};
+    f.en={available:true,attempts:4,done:true,won:true,next_available:true};
+  });
+  await selectAccount('returning');
+  await card('countries').getByText('71 / 197 countries').waitFor();
+  assert.equal(await card('countries').locator('progress').getAttribute('max'),'197');
+  assert.equal(await card('us-states').getByText('Complete',{exact:true}).count(),1);
+  assert.equal(await card('football-stadiums').getByText('Played',{exact:true}).count(),1);
+  assert.equal(await card('hockey-play-offs').locator('.library-badge').count(),0);
+  assert.match(await library.locator('[data-library-untried]').innerText(),/18 you haven't tried/);
+  await shot('registered');
+  if (screens && engine==='chromium' && width===390 && theme==='light') {
+    await library.locator('.library-category-row[href="#games/logic"]').scrollIntoViewIfNeeded();
+    await page.screenshot({path:path.join(screens,'categories-390-light.png')});
+  }
+  await library.getByRole('button',{name:'Not played',exact:true}).click();
+  assert.equal(await results.locator('[data-library-game]').count(),1);
+  await card('basketball-play-offs').waitFor();
+  await library.getByRole('button',{name:'Not played',exact:true}).click();
+  await sort.selectOption('progress');
+  assert.equal(await results.locator('[data-library-game]').first().getAttribute('data-library-game'),'us-states');
+  await card('va').getByText('3 / 417 words').waitFor();
+  await card('va').getByText('Match uncommon Swedish words to their meanings.').waitFor();
+  await sort.selectOption('default');
+
+  await page.evaluate(()=>{
+    const f=window.libraryFixture;
+    f.pending=true;
+    readLibrary(libraryState);
+    f.select('signed-out');
+    f.release();
+  });
+  await en.getByText('Play',{exact:true}).waitFor();
+  assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
+  assert.equal(await library.locator('[data-library-untried]').innerText(),'');
+  assert.equal(await library.getByRole('button',{name:'Not played',exact:true}).count(),0);
+
+  await page.evaluate(()=>{
+    window.libraryFixture.fail=true;
+    updateLibraryAccount();
+  });
+  await library.getByText('Open game',{exact:true}).first().waitFor();
+  assert.equal(await library.locator('[data-library-done]').innerText(),'');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Home'}).click();
+  await library.waitFor({state:'detached'});
+  assert.deepEqual(exceptions,[]);
+  await context.close();
+  console.log(engine,width,theme,'PASS');
+}
+
+(async ()=>{
+  const engine=process.argv[2]||'chromium';
+  const launch=process.env.DISCO_BROWSER_PATH?{executablePath:process.env.DISCO_BROWSER_PATH}:{};
+  if (screens) await fs.mkdir(screens,{recursive:true});
+  const browser=await playwright[engine].launch(launch);
+  try {
+    for (const width of [320,390,1280]) for (const theme of ['light','dark']) await test(browser,engine,width,theme);
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

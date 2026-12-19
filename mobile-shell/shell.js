@@ -4,17 +4,10 @@ const navLinks = document.querySelectorAll('[data-nav]');
 const featuredGames = ['what', 'va', 'football-stadiums', 'countries', 'football-kits', 'movie', 'elements', 'war', 'us-states', 'elections']
   .map(id => games.find(game => game.id === id)).filter(Boolean);
 // Update the spotlight here when a game launches.
-const homeFeaturedGame = { id: 'what', newRelease: false };
+const homeFeaturedGame = { id: 'what' };
 
 function graphic(id, className) {
   return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=word-icons2#${id}"></use></svg>`;
-}
-
-function categoryGrid() {
-  return `<ul class="category-grid">${categories.map(category => `
-    <li><a class="category-tile ${category.id}" href="#${category.id}">
-      ${graphic(category.art, 'sticker')}<strong>${category.name}</strong>
-    </a></li>`).join('')}</ul>`;
 }
 
 function gameList(items, scrollable = false) {
@@ -26,45 +19,13 @@ function gameList(items, scrollable = false) {
     </a></li>`).join('')}</ul>`;
 }
 
-function availableSubcategories(category, items) {
-  const playableTags = new Set(items.flatMap(game => game.tags));
-  return category.subcategories.filter(item => playableTags.has(item.id));
-}
-
-function subcategoryNavigation(category, items, selected) {
-  const all = { id: '', name: 'All' };
-  const current = selected?.id ?? '';
-  const link = item => `<a href="#${category.id}${item.id ? '/' + item.id : ''}"
-    ${item.id === current ? 'aria-current="page"' : ''}>${item.name}</a>`;
-
-  return `
-    <nav class="category-tabs ${category.id}" aria-label="${category.name} subcategories">
-      ${[all, ...availableSubcategories(category, items)].map(link).join('')}
-    </nav>`;
-}
-
-function categoryPage(category, filter) {
-  const items = games.filter(game => game.category === category.id && game.url);
-  const selected = availableSubcategories(category, items).find(item => item.id === filter);
-  const matches = selected ? items.filter(game => game.tags.includes(selected.id)) : items;
-
-  return `<a class="back" href="#categories">${graphic('arrow', 'icon')} All categories</a>
-    <div class="category-hero ${category.id}">
-      <div><h1>${category.name}</h1><p>${category.description}</p></div>
-      <span class="hero-art">${graphic(category.art, 'sticker')}</span>
-    </div>
-    ${subcategoryNavigation(category, items, selected)}
-    ${matches.length ? gameList(matches) : `<div class="empty">
-      <h2>${selected?.name ?? category.name + ' games'}</h2><p>No games in this collection.</p></div>`}`;
-}
-
 function informationPage(route) {
   const back = `<a class="back" href="#home">${graphic('arrow', 'icon')} Home</a>`;
   if (route === 'about') return `${back}
     <h1>About Disco Games</h1>
     <div class="empty"><p>Disco Games is an independent collection of free trivia, sports and word games.
       Made for curious minds and a little friendly competition. Play right in your browser. No downloads, no ads, just games.</p>
-      <p><a class="inline-link" href="#categories">Browse all games</a></p></div>`;
+      <p><a class="inline-link" href="#games">Browse all games</a></p></div>`;
   if (route === 'contact') return `${back}
     <h1>Contact</h1>
     <div class="empty">
@@ -103,18 +64,15 @@ function render() {
   }
   const route = location.hash.slice(1);
   const [categoryId, filter] = route.split('/');
-  const category = categories.find(item => item.id === categoryId);
+  const library = libraryRoute(route);
+  if (library && location.hash !== library.hash) history.replaceState(null, '', library.hash);
   let active = 'home';
   let title = 'Home';
   let markup;
-  if (category) {
-    active = 'categories';
-    title = category.name;
-    markup = categoryPage(category, filter);
-  } else if (route === 'categories') {
-    active = route;
-    title = 'Categories';
-    markup = `<h1>Categories</h1><p class="welcome">What would you like to play?</p>${categoryGrid()}`;
+  if (library) {
+    active = 'games';
+    title = 'Games';
+    if (!view.querySelector('.games-library')) markup = libraryMarkup();
   } else if (route === 'rankings' || route === 'friends' || route === 'rankings/overall/week' ||
       (categoryId === 'rankings' && route === 'rankings/' + filter && Object.hasOwn(leaderboardSources, filter) &&
         (filter === 'overall' || games.some(game => game.id === filter)))) {
@@ -145,41 +103,12 @@ function render() {
       : '<p class="guest-home-loading" data-home-kind="loading" role="status">Loading Disco Games…</p>';
   }
 
-  const previousStrip = view.querySelector('.category-tabs');
-  const previousScroll = category && previousStrip?.classList.contains(category.id)
-    ? previousStrip.scrollLeft
-    : null;
-
   document.body.classList.toggle('view-settings', route === 'settings');
-  view.innerHTML = markup;
+  if (markup !== undefined) view.innerHTML = markup;
   updateHome();
   mountGuestHome();
+  mountLibrary(library);
   if (active === 'profile' || route === 'settings') updateProfileIdentity();
-  const currentFilter = view.querySelector('.category-tabs :is([aria-current], [data-selected])');
-  if (currentFilter) {
-    const strip = currentFilter.parentElement;
-    const rightEdge = currentFilter.offsetLeft + currentFilter.offsetWidth;
-    strip.scrollLeft = previousScroll ?? Math.max(0, rightEdge - strip.clientWidth);
-  }
-  const dropdown = view.querySelector('.more-dropdown');
-  if (dropdown) {
-    const trigger = view.querySelector('.more-filters');
-    function positionDropdown() {
-      const bounds = trigger.getBoundingClientRect();
-      dropdown.style.top = `${bounds.bottom + 4}px`;
-      dropdown.style.right = `${Math.max(12, document.documentElement.clientWidth - bounds.right)}px`;
-    }
-
-    dropdown.addEventListener('beforetoggle', event => {
-      if (event.newState === 'open') positionDropdown();
-    });
-    dropdown.addEventListener('click', event => {
-      if (event.target.closest('a')) dropdown.hidePopover();
-    });
-    view.querySelector('.category-tabs').addEventListener('scroll', () => {
-      if (dropdown.matches(':popover-open')) positionDropdown();
-    });
-  }
   document.title = `Disco Games · ${title}`;
   navLinks.forEach(link => {
     if (link.dataset.nav === active) link.setAttribute('aria-current', 'page');
@@ -188,15 +117,15 @@ function render() {
   loadRankings();
   loadProfileActivity();
   loadPublicPlayer();
-  if (route === 'games') document.getElementById('games')?.scrollIntoView();
 }
 
 window.addEventListener('hashchange', () => {
   if (location.hash === '#view') return;
   render();
-  const target = view.querySelector('.category-tabs :is([aria-current], [data-selected])') ?? view;
+  const target = view.querySelector('.library-subcategories:not([hidden]) [aria-current]')
+    ?? view.querySelector('.library-categories [aria-current]') ?? view;
   target.focus({ preventScroll: true });
-  if (location.hash !== '#games') window.scrollTo(0, 0);
+  window.scrollTo(0, 0);
 });
 
 document.querySelector('.skip').addEventListener('click', event => {
