@@ -1,0 +1,283 @@
+/* Local browser tests. External OAuth redirects and RPCs are mocked. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const origin = 'https://www.disco.games';
+const root = path.resolve(__dirname, '..');
+const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png' };
+const screens = process.env.DISCO_GUEST_HOME_SCREENSHOTS;
+
+async function test(browser, engine, width, theme) {
+  const mobile = width === 320;
+  const context = await browser.newContext({
+    viewport:{width,height:mobile ? 840 : 960},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',
+    ...(mobile && engine === 'webkit' ? {userAgent:playwright.devices['iPhone 14'].userAgent} : {})
+  });
+  const errors = [];
+  await context.addInitScript(theme => {
+    localStorage.setItem('disco-games-theme',theme);
+    const signedIn = {id:'registered-fixture',is_anonymous:false,identities:[{provider:'google'}],created_at:'2025-01-01T00:00:00Z'};
+    const guest = {id:'guest-fixture',is_anonymous:true};
+    const normal = {pos:1,profile_id:'d'.repeat(32),username:'Ari N.',score:204};
+    const model = window.guestFixture = {
+      calls:[], oauth:[], rows:[normal,{...normal,profile_id:'c'.repeat(32),username:'Jade M.'},
+        {...normal,pos:3,score:159,profile_id:'b'.repeat(32),username:'A very long player name without overflow'}],
+      status:'ok', backlog:[], waiting:true, paused:false, user:null, signedIn, guest, listener:null,
+      setUser(user, event) {
+        this.user = user;
+        if (user) shellAuthStorage.setItem(authStorageKey,JSON.stringify(this.session(user)));
+        else shellAuthStorage.removeItem(authStorageKey);
+        this.listener?.(event,this.session(user));
+      },
+      session(user = this.user) {
+        return user ? {user, access_token:'fixture-access', refresh_token:'fixture-refresh'} : null;
+      },
+      release() {
+        this.paused = false;
+        this.backlog.splice(0).forEach(resolve=>resolve());
+      }
+    };
+    const fixtures = model;
+    window.supabase = {createClient(url,key,config) {
+      const bound = Boolean(config?.accessToken);
+      const sandboxOAuth = typeof config?.auth?.storageKey === 'string' && config.auth.storageKey.endsWith('switch-v1');
+      if (config?.auth?.storage && !sandboxOAuth) {
+        if (new URL(location.href).searchParams.has('code')) {
+          const attempt = sessionStorage.getItem('disco-google-attempt');
+          if (attempt) sessionStorage.setItem('test-oauth-attempt',attempt);
+        }
+        const session = JSON.parse(config.auth.storage.getItem(config.auth.storageKey) || 'null');
+        if (session?.user) {
+          fixtures.user = session.user;
+          fixtures.waiting = false;
+        }
+      }
+      function redirect(type, opts) {
+        sessionStorage.setItem('test-oauth-entry',JSON.stringify({type,opts,sandboxOAuth}));
+        return {data:{url:'https://accounts.google.com/test-disco',flowId:'fixture-flow'}};
+      }
+      return {
+        auth:{
+          onAuthStateChange(fn) {
+            fixtures.listener=fn;
+            if (!fixtures.waiting) queueMicrotask(() => fn('INITIAL_SESSION',fixtures.session()));
+          },
+          async getSession(){return {data:{session:fixtures.session()}}},
+          async getUser(){return {data:{user:fixtures.callbackUser ?? fixtures.user}}},
+          async exchangeCodeForSession() {
+            const user = JSON.parse(sessionStorage.getItem('test-oauth-user'));
+            const session = fixtures.session(user);
+            fixtures.callbackUser = user;
+            if (!sandboxOAuth) {
+              config.auth.storage.setItem(config.auth.storageKey,JSON.stringify(session));
+              fixtures.user = user;
+            }
+            return {data:{session,user}};
+          },
+          async refreshSession(){return {data:{session:fixtures.session(fixtures.callbackUser)}}},
+          async signOut(){fixtures.setUser(null,'SIGNED_OUT');return {error:null}},
+          async stopAutoRefresh(){},
+          async startAutoRefresh(){},
+          async signInWithOAuth(opts){return redirect('oauth',opts)},
+          async linkIdentity(opts){return redirect('link',opts)}
+        },
+        from() {return {select(){return this},eq(){return this},async maybeSingle(){return {data:{username:'Saved Player',country_code:'SE'}}}};},
+        rpc(name,args,options) {
+          if (options?.get !== true) throw new Error('Home may only read');
+          fixtures.calls.push({name,args,bound});
+          const account = fixtures.user;
+          return {async abortSignal(){
+            if (fixtures.paused) await new Promise(resolve=>fixtures.backlog.push(resolve));
+            if (name==='disco_leaderboard_page' && args.p_game==='overall' && args.p_period==='week') {
+              return fixtures.status==='error' ? {error:'offline'} : {data:{status:fixtures.status,entries:fixtures.rows,total:fixtures.rows.length}};
+            }
+            if (name==='disco_home_snapshot') return {data:{
+              games:[],daily:{
+                mumla:{available:true,attempts:3,done:true,won:true},
+                'mumla-eng':{available:true,attempts:2,done:false,won:false}
+              },asserted_account:account?.id
+            }};
+            if (name==='disco_profile_activity') return {data:{day_streak:7}};
+            throw new Error('Unexpected game or modification');
+          }};
+        }
+      };
+    }};
+  },theme);
+  await context.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    if (url.origin==='https://accounts.google.com') return route.fulfill({
+      contentType:'text/html',
+      body:'<!doctype html><meta http-equiv="refresh" content="0;url='+origin+'/?code=fixture-code&amp;sb_flow_id=fixture-flow">'
+    });
+    if (url.origin!==origin) return route.abort();
+    if (route.request().method()!=='GET') throw new Error('Unexpected network modification');
+    const pathname=url.pathname==='/'?'/index.html':url.pathname;
+    const file=path.join(root,pathname);
+    try {
+      if ((await fs.stat(file)).isDirectory()) return route.fulfill({path:path.join(file,'index.html'),contentType:'text/html'});
+      return route.fulfill({path:file,contentType:mime[path.extname(file)]||'text/html'});
+    } catch (error) {
+      if (error.code!=='ENOENT') throw error;
+      return route.fulfill({status:404});
+    }
+  });
+  const page=await context.newPage();
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto(origin+'/');
+  const app=page.locator('.guest-home');
+  const shot=async label=>{
+    if (!screens || engine!=='chromium') return;
+    const viewport=page.viewportSize();
+    const height=await page.evaluate(()=>document.documentElement.scrollHeight);
+    await page.setViewportSize({width,height});
+    await page.screenshot({path:path.join(screens,`${label}-${width}-${theme}.png`)});
+    await page.setViewportSize(viewport);
+  };
+  await page.getByText('Loading Disco Games…').waitFor();
+  assert.equal(await page.locator('.guest-home,.home-returning').count(),0);
+  await page.evaluate(()=>window.guestFixture.setUser(null,'INITIAL_SESSION'));
+  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await app.getByText('Ari N.',{exact:true}).waitFor();
+  assert.deepEqual(await app.locator('.guest-home-leaders li').evaluateAll(rows=>rows.map(row=>row.value)),[1,1,3]);
+  assert.equal(await app.getByRole('link',{name:'Ari N.'}).getAttribute('href'),'#player/'+'d'.repeat(32));
+  assert.equal(await page.evaluate(()=>window.guestFixture.calls.some(c=>c.name==='disco_home_snapshot')),false);
+  assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
+  assert.equal(await app.locator('footer a').count(),6);
+  assert.equal(await app.locator('.guest-home-category').count(),7);
+  assert.match(await app.locator('.guest-home-category[href="#words"]').innerText(),/4 games/);
+  assert.match(await app.locator('.guest-home-category[href="#logic"]').innerText(),/0 games/);
+  assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flag-quiz','/play/guess-the-movie','/play/football-kits']);
+  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng']);
+  const randomTargets=await page.evaluate(()=>{
+    const previous=Math.random;
+    try {
+      return Array.from({length:26},(_,i)=>{
+        Math.random=()=> (i+0.5)/26;
+        return guestRandomGame()?.url;
+      });
+    } finally {Math.random=previous;}
+  });
+  assert.equal(new Set(randomTargets).size,26);
+  for (const url of randomTargets) {
+    const localPath=path.join(root,url);
+    const candidates=[path.join(localPath,'index.html'),path.join(root,'play/shared/playoffs/pages',url.split('/').pop().split('-')[0]+'.html')];
+    assert.ok((await Promise.all(candidates.map(file=>fs.stat(file).then(stat=>stat.isFile()).catch(()=>false)))).some(Boolean),url);
+  }
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  if (mobile) {
+    const rail=app.locator('.guest-home-quick');
+    assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth));
+    await rail.evaluate(el=>{el.scrollLeft=el.scrollWidth});
+    assert.ok(await rail.evaluate(el=>el.scrollLeft>0));
+    await rail.evaluate(el=>{el.scrollLeft=0});
+  }
+  await shot('signed-out');
+  await app.getByRole('button',{name:"Today's Mumla"}).click();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'guest-home-mumla');
+  await app.getByRole('link',{name:'See all'}).click();
+  assert.equal(new URL(page.url()).hash,'#rankings/overall/week');
+  await page.getByRole('heading',{name:'Leaderboards'}).waitFor();
+  await page.goBack();
+  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+
+  for (const [status,text] of [['unavailable','Weekly ranking unavailable'],['error','Could not load'],['ok','No scores']]) {
+    await page.evaluate(status=>{
+      const f=window.guestFixture;
+      f.status=status;
+      if (status==='ok') f.rows=[];
+      readGuestHome(guestHomeState);
+    },status);
+    await app.getByText(text,{exact:false}).waitFor();
+    assert.equal(await app.locator('.guest-home-leaders').count(),0);
+  }
+  await page.evaluate(()=>{
+    const f=window.guestFixture;
+    f.rows=[{pos:1,profile_id:'d'.repeat(32),username:'Ari N.',score:204}];
+    readGuestHome(guestHomeState);
+  });
+  await app.getByText('Ari N.',{exact:true}).waitFor();
+  assert.equal(await app.locator('.guest-home-leaders li').count(),1);
+
+  await page.evaluate(()=>{
+    const f=window.guestFixture;
+    f.setUser(f.guest,'SIGNED_IN');
+  });
+  await app.locator('[data-guest-daily-status="mumla"]').getByText('Solved').waitFor();
+  await app.locator('[data-guest-daily-status="mumla-eng"]').getByText('Continue').waitFor();
+  assert.equal(await page.locator('.masthead').getByRole('button',{name:'Sign in',exact:true}).count(),1);
+  assert.equal(await page.locator('.masthead .disco-guest-google:visible').count(),0);
+  assert.equal(await page.evaluate(()=>storedAccountId()),'guest-fixture');
+  await shot('returning-guest');
+
+  await page.evaluate(()=>{
+    const f=window.guestFixture;
+    f.paused=true;
+    readGuestHome(guestHomeState);
+    f.paused=false;
+    f.setUser(f.signedIn,'SIGNED_IN');
+    f.release();
+  });
+  await page.getByRole('heading',{name:/, Saved\./}).waitFor();
+  const personal=page.locator('.home-returning');
+  await personal.locator('.home-daily-card').first().getByText('Solved',{exact:true}).waitFor();
+  assert.equal(await app.count(),0);
+  assert.equal(await personal.getByText('Solved in 3/6',{exact:true}).count(),0);
+  await shot('registered');
+  await page.evaluate(()=>signOutShellAccount());
+  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  assert.equal(await page.evaluate(()=>storedAccountId()),null);
+  assert.equal(await app.locator('[data-guest-daily-status]:visible').count(),0);
+
+  // The fake provider redirects back through the normal authorization callback.
+  await page.evaluate(()=>sessionStorage.setItem('test-oauth-user',JSON.stringify(window.guestFixture.signedIn)));
+  await page.locator('.masthead').getByRole('button',{name:'Sign in',exact:true}).click();
+  await page.getByRole('heading',{name:/, Saved\./}).waitFor();
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-entry')).type),'oauth');
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-attempt')).returnToHome),true);
+  assert.equal(new URL(page.url()).hash,'');
+  await page.evaluate(()=>signOutShellAccount());
+  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await page.evaluate(()=>{
+    const f=window.guestFixture;
+    f.setUser(f.guest,'SIGNED_IN');
+    sessionStorage.setItem('test-oauth-user',JSON.stringify({...f.signedIn,id:f.guest.id}));
+  });
+  await app.locator('[data-guest-daily-status="mumla"]').getByText('Solved').waitFor();
+  await app.getByRole('button',{name:'Sign in with Google',exact:true}).click();
+  await page.getByRole('heading',{name:/, Saved\./}).waitFor();
+  const entry=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-entry')));
+  assert.equal(entry.type,'link');
+  assert.equal(entry.sandboxOAuth,true);
+  const attempt=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-attempt')));
+  assert.equal(attempt.linkGuestId,'guest-fixture');
+  assert.equal(attempt.returnToGame,'/');
+  assert.equal(await page.evaluate(()=>storedAccountId()),'guest-fixture');
+  assert.equal(new URL(page.url()).hash,'');
+  await personal.locator('.home-daily-card').first().getByText('Solved',{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);
+  await page.evaluate(()=>signOutShellAccount());
+  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await page.route(origin+'/play/flag-quiz',route=>route.fulfill({contentType:'text/html',body:'<h1>Flag Quiz</h1>'}));
+  await page.evaluate(()=>{
+    const list=games.filter(game=>game.url && guestPlayableGames.has(game.id));
+    const index=list.findIndex(game=>game.id==='flag');
+    Math.random=()=> (index+0.5)/list.length;
+  });
+  await app.getByRole('button',{name:'Play a random game'}).click();
+  await page.getByRole('heading',{name:'Flag Quiz'}).waitFor();
+  assert.equal(new URL(page.url()).pathname,'/play/flag-quiz');
+  await context.close();
+  console.log(engine,width,theme,'PASS');
+}
+
+(async () => {
+  const engine=process.argv[2]||'chromium';
+  const launch=process.env.DISCO_BROWSER_PATH ? {executablePath:process.env.DISCO_BROWSER_PATH} : {};
+  if (screens) await fs.mkdir(screens,{recursive:true});
+  const browser=await playwright[engine].launch(launch);
+  try {
+    for (const width of [320,1280]) for (const theme of ['light','dark']) await test(browser,engine,width,theme);
+  } finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

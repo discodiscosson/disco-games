@@ -55,7 +55,7 @@ async function test(browser, engine, width, theme) {
         const profile = kind === 'returning' ? { username:'Jamie Rivera', country_code:'SE' }
           : kind === 'new' ? { username:'Disco Nova', country_code:'SE' } : null;
         Object.assign(shellAuth, { user, privateClient:user ? client : null, profile, loading:false });
-        updateHome();
+        render();
       }
     };
     const client = {
@@ -228,14 +228,6 @@ async function test(browser, engine, width, theme) {
   assert.ok(await checkWidth());
   await shot('new');
 
-  await page.evaluate(() => window.homeFixture.selectAccount('guest'));
-  await en.getByText('Play · keep streak',{exact:true}).waitFor();
-  await home.getByText('Sign in to see your rank').waitFor();
-  await page.evaluate(() => window.homeFixture.selectAccount('signed-out'));
-  await home.getByRole('heading',{name:'Welcome to Disco Games.'}).waitFor();
-  await en.getByText('Play',{exact:true}).waitFor();
-  assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
-  await shot('signed-out');
   await page.evaluate(() => {
     window.homeFixture.fail=true;
     window.homeFixture.selectAccount('returning');

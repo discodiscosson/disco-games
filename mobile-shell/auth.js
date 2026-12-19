@@ -170,11 +170,17 @@ async function readOnlyShellFetch(input, init = {}) {
 
 function updateShellAuth(fields) {
   const wasLoading = shellAuth.loading;
-  const previousAccount = shellAuth.user?.id;
+  const previousUser = shellAuth.user;
+  const previousAccount = previousUser?.id;
   Object.assign(shellAuth, fields);
   if (['#profile', '#settings', '#google-sign-in'].includes(location.hash)) render();
-  if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id || Object.hasOwn(fields, 'profile')) &&
-      document.querySelector('.home-returning')) updateHome();
+  const homeKind = document.querySelector('[data-home-kind]')?.dataset.homeKind
+    ?? (document.querySelector('.home-returning') ? 'registered' : null);
+  const identityChanged = previousAccount !== shellAuth.user?.id ||
+    previousUser?.is_anonymous !== shellAuth.user?.is_anonymous;
+  if (homeKind && (homeKind !== homeViewKind() || (homeKind === 'guest' && identityChanged))) render();
+  else if (homeKind === 'guest') updateGuestHomeControls();
+  else if (homeKind === 'registered' && (wasLoading !== shellAuth.loading || identityChanged || Object.hasOwn(fields, 'profile'))) updateHome();
   if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id || Object.hasOwn(fields, 'profile')) &&
       document.getElementById('ranking-results')) loadRankings();
   if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id) &&
@@ -481,7 +487,10 @@ async function completeGoogleReturn() {
     }
     if (attempt.returnToMumlaEng === true) location.replace('/play/mumla-eng');
     else if (attempt.returnToMumla === true) location.replace('/play/mumla');
-    else updateShellAuth({ notice: 'Signed in with Google.' });
+    else if (attempt.returnToHome === true) {
+      location.replace(previewOAuthRedirect || location.origin + '/');
+      return true;
+    } else updateShellAuth({ notice: 'Signed in with Google.' });
   } catch {
     try {
       sessionStorage.removeItem(authAttemptKey);
@@ -572,7 +581,7 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
       ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGuestReturn(returnPath) }
-        : { returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' })
+        : { returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng', returnToHome: returnPath === '/' })
     }));
     if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);
     location.assign(destination);
@@ -655,6 +664,7 @@ async function signOutShellAccount() {
     if (error) throw error;
     hadSession = false;
     updateShellAuth({ user: null, profile: null, notice: 'Signed out on this browser.' });
+    location.hash = '#home';
   } catch {
     updateShellAuth({ notice: 'Sign-out could not be confirmed by the account service.' });
   } finally {
