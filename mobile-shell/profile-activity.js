@@ -24,10 +24,30 @@ function profileActivityMarkup() {
   </section>`;
 }
 
-function paintProfileCalendar(panel, days = null, dates = profileDates(), knownFrom = null) {
+function calendarPoints(text) {
+  // Scale long values inside the existing cell rather than letting them widen the grid.
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const label = document.createElementNS(svg.namespaceURI, 'text');
+  const width = Math.max(26, text.length * 11 + 4);
+  svg.setAttribute('class', 'profile-calendar-points');
+  svg.setAttribute('viewBox', `0 0 ${width} 22`);
+  svg.setAttribute('aria-hidden', 'true');
+  label.setAttribute('x', String(width / 2));
+  label.setAttribute('y', '16');
+  label.setAttribute('text-anchor', 'middle');
+  label.textContent = text;
+  svg.append(label);
+  return svg;
+}
+
+function paintProfileCalendar(panel, days = null, dates = profileDates(), knownFrom = null, pointsByDay = null) {
   const grid = panel.querySelector('.profile-calendar-grid');
   const detail = panel.querySelector('[data-profile-day-detail]');
-  const active = days ? new Set(days) : null;
+  const totals = new Map(dates.flatMap(day => {
+    const points = pointsByDay?.[day];
+    return Number.isSafeInteger(points) && points > 0 ? [[day, points]] : [];
+  }));
+  const active = days ? new Set([...days, ...totals.keys()]) : null;
   const complete = active && knownFrom && knownFrom <= dates[0];
   panel.querySelector('[data-profile-days]').textContent = complete ? `${active.size} of 28 days played`
     : active?.size ? `${active.size} days confirmed` : 'Activity unavailable';
@@ -36,9 +56,20 @@ function paintProfileCalendar(panel, days = null, dates = profileDates(), knownF
   grid.replaceChildren(...dates.map(day => {
     const item = document.createElement('li');
     const button = document.createElement('button');
-    const state = active?.has(day) ? 'played' : active && knownFrom && day >= knownFrom ? 'idle' : 'unknown';
-    const label = profileCalendarDate.format(new Date(day + 'T00:00:00Z')) + ' · ' +
-      ({ played: 'Played', idle: 'No play', unknown: 'Activity unavailable' })[state];
+    const covered = Boolean(knownFrom && day >= knownFrom);
+    const state = active?.has(day) ? 'played' : active && covered ? 'idle' : 'unknown';
+    const points = totals.get(day);
+    let status = state === 'idle' ? 'No play · No points earned' : 'Activity unavailable';
+    if (state === 'played') {
+      if (points === undefined) status = 'Played · Point total unavailable';
+      else {
+        const amount = points.toLocaleString('en');
+        const unit = points === 1 ? 'point' : 'points';
+        status = covered ? `Played · ${amount} ${unit}` : `Played · At least ${amount} ${unit} (incomplete history)`;
+        button.append(calendarPoints((covered ? '' : '≥') + amount));
+      }
+    }
+    const label = profileCalendarDate.format(new Date(day + 'T00:00:00Z')) + ' · ' + status;
     button.type = 'button';
     button.dataset.state = state;
     button.setAttribute('aria-label', label);
@@ -90,8 +121,10 @@ async function loadProfileActivity() {
     const dates = Array.from({ length: 28 }, (_, i) =>
       new Date(today - (27 - i) * 86400000).toISOString().slice(0, 10));
     if (!Array.isArray(data.active_dates) || !data.active_dates.every(day => dates.includes(day))) return;
-    const knownFrom = typeof data.known_from === 'string' && dates.includes(data.known_from)
-      ? data.known_from : null;
-    paintProfileCalendar(panel, data.active_dates, dates, knownFrom);
+    const coverageTime = typeof data.known_from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(data.known_from)
+      ? new Date(data.known_from + 'T00:00:00Z').getTime() : NaN;
+    const knownFrom = Number.isFinite(coverageTime) && coverageTime <= today &&
+      new Date(coverageTime).toISOString().slice(0, 10) === data.known_from ? data.known_from : null;
+    paintProfileCalendar(panel, data.active_dates, dates, knownFrom, data.daily_points);
   } catch { /* Unavailable stays distinct from a verified zero. */ }
 }
