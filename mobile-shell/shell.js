@@ -3,9 +3,8 @@ const navLinks = document.querySelectorAll('[data-nav]');
 // Add future releases to this ordered list. Cards inherit their category colour.
 const featuredGames = ['what', 'va', 'football-stadiums', 'countries', 'football-kits', 'movie', 'elements', 'war', 'us-states', 'elections']
   .map(id => games.find(game => game.id === id)).filter(Boolean);
-const featureMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-let featuredIndex = 0;
-let stopFeatured = () => {};
+// Update the spotlight here when a game launches.
+const homeFeaturedGame = { id: 'what', newRelease: false };
 
 function graphic(id, className) {
   return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=word-icons2#${id}"></use></svg>`;
@@ -25,89 +24,6 @@ function gameList(items, scrollable = false) {
       <span class="game-copy"><strong>${game.name}</strong><span>${game.description}</span></span>
       <span class="chevron">${graphic('arrow', 'icon')}</span>
     </a></li>`).join('')}</ul>`;
-}
-
-function featuredMarkup() {
-  if (!featuredGames.length) return '';
-  return `<section class="feature-carousel" aria-label="New releases" aria-roledescription="carousel">
-    <div class="feature-slides">
-      ${featuredGames.map((game, index) => `<a class="featured ${game.category}${index === featuredIndex ? ' is-active' : ''}" href="${game.url}" aria-label="Play ${game.name}, new release" ${index === featuredIndex ? '' : 'inert aria-hidden="true"'}>
-        <div class="feature-copy">
-          <span class="badge">New Release</span>
-          <h2>${game.name}</h2>
-          <p>${game.description}</p>
-          <span class="play">${graphic('play', 'icon')} Play now</span>
-        </div>
-        ${graphic(game.art, 'feature-art sticker')}
-        ${graphic('spark', 'feature-spark')}
-      </a>`).join('')}
-    </div>
-    ${featuredGames.length > 1 ? `<div class="feature-controls">
-      <div class="feature-dots" role="group" aria-label="Choose a featured game">
-        ${featuredGames.map((game, index) => `<button type="button" class="feature-dot" data-feature-index="${index}" aria-label="Show ${game.name}" aria-pressed="${index === featuredIndex}"><span></span></button>`).join('')}
-      </div>
-    </div>` : ''}
-  </section>`;
-}
-
-function mountFeatured() {
-  const carousel = view.querySelector('.feature-carousel');
-  if (!carousel || featuredGames.length < 2) return;
-  const slides = [...carousel.querySelectorAll('.featured')];
-  const dots = [...carousel.querySelectorAll('.feature-dot')];
-  let timer;
-  let hovering = false;
-  const controller = new AbortController();
-  const options = { signal: controller.signal };
-  function schedule() {
-    clearTimeout(timer);
-    if (featureMotion.matches || hovering || carousel.contains(document.activeElement) ||
-        document.hidden || !carousel.isConnected) return;
-    timer = setTimeout(() => {
-      if (!featureMotion.matches && !hovering && !carousel.contains(document.activeElement) &&
-          !document.hidden && carousel.isConnected) show(featuredIndex + 1);
-    }, 6500);
-  }
-  function show(index) {
-    featuredIndex = (index + slides.length) % slides.length;
-    slides.forEach((slide, i) => {
-      const current = i === featuredIndex;
-      slide.classList.toggle('is-active', current);
-      slide.inert = !current;
-      if (current) slide.removeAttribute('aria-hidden');
-      else slide.setAttribute('aria-hidden', 'true');
-      dots[i].setAttribute('aria-pressed', String(current));
-    });
-    schedule();
-  }
-  dots.forEach((dot, i) => dot.addEventListener('click', () => show(i), options));
-  carousel.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') { hovering = true; schedule(); } }, options);
-  carousel.addEventListener('pointerleave', () => { hovering = false; schedule(); }, options);
-  carousel.addEventListener('focusin', schedule, options);
-  carousel.addEventListener('focusout', event => {
-    if (!carousel.contains(event.relatedTarget)) {
-      clearTimeout(timer);
-      if (!featureMotion.matches && !hovering && !document.hidden) timer = setTimeout(() => {
-        if (!carousel.contains(document.activeElement) && carousel.isConnected && !document.hidden && !featureMotion.matches && !hovering) show(featuredIndex + 1);
-      }, 6500);
-    }
-  }, options);
-  document.addEventListener('visibilitychange', schedule, options);
-  featureMotion.addEventListener('change', schedule, options);
-  stopFeatured = () => { clearTimeout(timer); controller.abort(); };
-  schedule();
-}
-
-function home() {
-  return `<h1>Hi!</h1><p class="welcome">Your games are ready.</p>
-    ${featuredMarkup()}
-    <section class="section" aria-labelledby="choose"><h2 id="choose">Pick a category</h2>${categoryGrid()}</section>
-    <section class="section" id="games" aria-labelledby="all-games"><h2 id="all-games">Popular Games</h2>${gameList(games, true)}</section>
-    <footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
-      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
-      <a class="inline-link" href="/terms">Terms</a>
-      <a class="inline-link" href="/credits">Credits</a>
-      <a class="inline-link" href="#contact">Contact</a></footer>`;
 }
 
 function availableSubcategories(category, items) {
@@ -199,7 +115,7 @@ function render() {
     active = route;
     title = 'Categories';
     markup = `<h1>Categories</h1><p class="welcome">What would you like to play?</p>${categoryGrid()}`;
-  } else if (route === 'rankings' || route === 'friends' ||
+  } else if (route === 'rankings' || route === 'friends' || route === 'rankings/overall/week' ||
       (categoryId === 'rankings' && route === 'rankings/' + filter && Object.hasOwn(leaderboardSources, filter) &&
         (filter === 'overall' || games.some(game => game.id === filter)))) {
     rankingGame = filter || 'overall';
@@ -232,10 +148,9 @@ function render() {
     ? previousStrip.scrollLeft
     : null;
 
-  stopFeatured();
   document.body.classList.toggle('view-settings', route === 'settings');
   view.innerHTML = markup;
-  mountFeatured();
+  updateHome();
   if (active === 'profile' || route === 'settings') updateProfileIdentity();
   const currentFilter = view.querySelector('.category-tabs :is([aria-current], [data-selected])');
   if (currentFilter) {

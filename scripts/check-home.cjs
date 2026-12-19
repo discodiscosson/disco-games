@@ -1,0 +1,241 @@
+/* Isolated Home fixture. Every endpoint is synthetic and requests are read-only. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const origin = 'https://www.disco.games';
+const root = path.resolve(__dirname, '..');
+const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png' };
+const screens = process.env.DISCO_HOME_SCREENSHOTS;
+
+async function test(browser, engine, width, theme) {
+  const mobile = width === 320;
+  const context = await browser.newContext({
+    viewport: { width, height: mobile ? 860 : 1000 }, isMobile: mobile, hasTouch: mobile,
+    timezoneId: mobile ? 'Europe/Stockholm' : 'Pacific/Honolulu', reducedMotion: 'reduce',
+    ...(mobile && engine === 'webkit' ? { userAgent: playwright.devices['iPhone 14'].userAgent } : {})
+  });
+  await context.addInitScript(theme => localStorage.setItem('disco-games-theme', theme), theme);
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin || route.request().method() !== 'GET') return route.abort();
+    const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);
+    try {
+      if (!(await fs.stat(file)).isFile()) return route.fulfill({ status:404 });
+      return route.fulfill({ path:file, contentType:mime[path.extname(file)] || 'text/html' });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return route.fulfill({ status:404 });
+    }
+  });
+  const page = await context.newPage();
+  const exceptions = [];
+  page.on('pageerror', error => exceptions.push(error.message));
+  await page.goto(origin+'/');
+  await page.evaluate(() => {
+    const profileId = 'c'.repeat(32);
+    const mine = { profile_id: profileId, username:'Jamie Rivera', country_code:'SE', pos:4, score:141 };
+    const board = { status:'ok', total:38, entries:[mine], leader:{...mine,pos:1,score:210}, me:mine, above:{...mine,username:'Nora C.',pos:3,score:158}, has_more:false };
+    const fixture = window.homeFixture = {
+      account:'returning', readCalls:[], sw:{ available:true, next_available:true, attempts:0, done:false, won:false, keep_streak:true },
+      en:{ available:true, next_available:true, attempts:3, done:true, won:true },
+      board, streak:8, separate:false, delay:false, resolves:[],
+      snapshotGames:[
+        {game:'football-play-offs',tried:true,score:5,total:145,active_run:true},
+        {game:'flag',tried:true,score:236,total:320},
+        {game:'what',tried:true,score:27,total:500},
+        {game:'airport',tried:false,score:0,history_complete:true},
+        {game:'countries',tried:false,score:0,history_complete:true},
+        {game:'artist',tried:false,score:0,history_complete:true},
+        {game:'war',tried:false,score:0,history_complete:true}
+      ],
+      selectAccount(kind) {
+        this.account=kind;
+        const user = kind === 'signed-out' ? null : { id:kind, is_anonymous:kind === 'guest' };
+        const profile = kind === 'returning' ? { username:'Jamie Rivera', country_code:'SE' }
+          : kind === 'new' ? { username:'Disco Nova', country_code:'SE' } : null;
+        Object.assign(shellAuth, { user, privateClient:user ? client : null, profile, loading:false });
+        updateHome();
+      }
+    };
+    const client = {
+      rpc(name,args,options) {
+        if (options?.get !== true) throw new Error('Home must use a read-only request');
+        const account = fixture.account;
+        fixture.readCalls.push({ name,args,account });
+        return { async abortSignal() {
+          const now = Date.now();
+          if (fixture.fail) return { error:'offline' };
+          if (name==='disco_home_snapshot') {
+            if (fixture.delay) await new Promise(resolve => fixture.resolves.push(resolve));
+            const timer = new Date(now + 7260000).toISOString();
+            const daily = account === 'returning' || account === 'guest' ? [fixture.sw,fixture.en] : [
+              { available:true,next_available:true,attempts:0,done:false,won:false },
+              { available:true,next_available:true,attempts:0,done:false,won:false }
+            ];
+            return { data:{
+              server_now:new Date(now).toISOString(),
+              games:account==='returning' ? fixture.snapshotGames : [],
+              daily:{
+                mumla:{...daily[0],reset_at:timer},
+                'mumla-eng':{...daily[1],reset_at:fixture.separate ? new Date(now+10860000).toISOString() : timer}
+              }
+            }};
+          }
+          if (name==='disco_profile_activity') return {data:{day_streak:account==='returning' ? fixture.streak : null}};
+          if (name==='disco_leaderboard_page' && args.p_game==='flag')
+            return {data:{ ...board,me:{...mine,score:236},leader:{...mine,score:302} }};
+          if (name==='disco_leaderboard_page' && args.p_game==='overall' && args.p_period==='week')
+            return {data:account==='returning' ? fixture.board : {status:'unavailable'}};
+          throw new Error('Unexpected game or write request');
+        }};
+      }
+    };
+    window.homeFixture.client=client;
+    authClient=client;
+    Object.assign(shellAuth,{ enabled:true });
+    fixture.selectAccount('returning');
+  });
+
+  const home = page.locator('.home-returning');
+  const sw = home.locator('.home-daily-card').first();
+  const en = home.locator('.home-daily-card').last();
+  const set = fields => page.evaluate(fields => { Object.assign(window.homeFixture, fields); refreshHome(homeState); },fields);
+  const empty = home.locator('[data-home-discover]');
+  const checkWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
+  const shot = async (label) => {
+    if (screens && engine === 'chromium') {
+      const viewport = page.viewportSize();
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ width, height });
+      await page.screenshot({path:path.join(screens,`${label}-${width}-${theme}.png`)});
+      await page.setViewportSize(viewport);
+    }
+  };
+  await sw.getByText('Play · keep streak', {exact:true}).waitFor();
+  await en.getByText('Solved in 3/6', {exact:false}).waitFor();
+  await home.getByText('66 flags to match the leader').waitFor();
+  assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
+  assert.match(await home.locator('[data-home-week]').innerText(),/#4 of 38.*141 pts/);
+  assert.match(await home.locator('[data-home-intro]').innerText(),/One daily game left.*17 pts behind Nora C/);
+  assert.match(await home.locator('#home-greeting').innerText(),/^(Morning|Afternoon|Evening), Jamie\.$/);
+  await page.locator('[aria-label="Day streak: 8"]').waitFor();
+  assert.match(await home.locator('[data-home-clock]').innerText(),/New words in 2 h 01 min/);
+  assert.equal(await home.locator('.home-featured').count(),1);
+  assert.equal(await home.getByText('Featured game',{exact:true}).count(),1);
+  assert.equal(await home.locator('#home-discover').innerText(),'Haven’t tried yet');
+  assert.equal(await empty.locator('a').count(),4);
+  assert.ok(await checkWidth());
+  assert.equal(await page.evaluate(() => window.homeFixture.readCalls.length),4);
+  await shot('returning');
+
+  await home.getByRole('link',{name:/Your week/}).click();
+  await page.getByRole('heading',{name:'Leaderboards'}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'This week'}).getAttribute('aria-pressed'),'true');
+  await page.goBack();
+  await home.getByText('Play · keep streak').waitFor();
+
+  const search = home.getByRole('searchbox',{name:'All 26 games'});
+  await search.fill('chemistry');
+  await home.getByText('No games match your search.').waitFor();
+  await search.fill('geography');
+  await home.locator('[data-home-search-results]').getByRole('link',{name:/Guess the Airport/}).waitFor();
+  await search.fill('cast');
+  assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
+  await search.fill('');
+  assert.equal(await home.locator('.home-categories a').count(),7);
+  await home.locator('a[href="#logic"]').getByText('0').waitFor();
+  assert.equal(await home.locator('a[href="#words"] span').textContent(),'4');
+  assert.equal(await home.locator('.profile-policy-links a').count(),6);
+  assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
+  assert.equal(await page.evaluate(() => homeGreeting(9,'Disco Nova')),'Morning, Disco Nova.');
+  assert.equal(await page.evaluate(() => homeGreeting(15,'Jamie Rivera')),'Afternoon, Jamie.');
+  assert.equal(await page.evaluate(() => homeGreeting(19,'Jamie Rivera')),'Evening, Jamie.');
+
+  await set({
+    separate:true,
+    sw:{available:true,next_available:true,attempts:2,done:false,won:false},
+    en:{available:true,next_available:true,attempts:6,done:true,won:false}
+  });
+  await sw.getByText('Continue',{exact:true}).waitFor();
+  await en.getByText('Not solved today',{exact:true}).waitFor();
+  assert.match(await home.locator('[data-home-clock]').innerText(),/Swe in 2 h 01 min · Eng in 3 h 01 min/);
+  await set({
+    sw:{available:true,next_available:true,attempts:6,done:true,won:false},
+    en:{available:true,next_available:true,attempts:2,done:false,won:false}
+  });
+  await sw.getByText('Not solved today',{exact:true}).waitFor();
+  await en.getByText('Continue',{exact:true}).waitFor();
+  await set({
+    sw:{available:true,next_available:true,attempts:3,done:true,won:true},
+    en:{available:true,next_available:true,attempts:0,done:false,won:false,keep_streak:true}
+  });
+  await sw.getByText('Solved in 3/6',{exact:false}).waitFor();
+  await en.getByText('Play · keep streak',{exact:true}).waitFor();
+  await page.evaluate(() => {
+    window.homeFixture.sw = {available:true,next_available:true,attempts:0,done:false,won:false};
+    homeState.snapshot.daily.mumla.reset_at = new Date(Date.now() - 60000).toISOString();
+    homeTick(homeState);
+  });
+  await sw.getByText('Play',{exact:true}).waitFor();
+  await en.getByText('Play · keep streak',{exact:true}).waitFor();
+
+  await page.evaluate(() => {
+    window.homeFixture.board={status:'unavailable'};
+    refreshHome(homeState);
+  });
+  await home.getByText('Weekly ranking unavailable').waitFor();
+  assert.doesNotMatch(await home.locator('[data-home-intro]').innerText(),/#\d/);
+  await page.evaluate(() => {
+    const f = window.homeFixture;
+    f.board={status:'ok',me:{ pos:1,score:24,profile_id:'c'.repeat(32) },total:3,entries:[]};
+    refreshHome(homeState);
+  });
+  await home.getByText('You’re in the lead this week!',{exact:false}).waitFor();
+
+  await page.evaluate(() => {
+    const f=window.homeFixture;
+    f.delay=true;
+    refreshHome(homeState);
+    f.delay=false;
+    f.selectAccount('new');
+    f.resolves.splice(0).forEach(resolve=>resolve());
+  });
+  await home.getByText(/(Morning|Afternoon|Evening), Disco Nova\./).waitFor();
+  await sw.getByText('Play',{exact:true}).waitFor();
+  await en.getByText('Play',{exact:true}).waitFor();
+  assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
+  assert.equal(await home.getByText('5 / 145 perfect play-offs').count(),0);
+  assert.equal(await page.locator('.home-streak').count(),0);
+  assert.ok(await checkWidth());
+  await shot('new');
+
+  await page.evaluate(() => window.homeFixture.selectAccount('guest'));
+  await en.getByText('Play · keep streak',{exact:true}).waitFor();
+  await home.getByText('Sign in to see your rank').waitFor();
+  await page.evaluate(() => window.homeFixture.selectAccount('signed-out'));
+  await home.getByRole('heading',{name:'Welcome to Disco Games.'}).waitFor();
+  await en.getByText('Play',{exact:true}).waitFor();
+  assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
+  await shot('signed-out');
+  await page.evaluate(() => {
+    window.homeFixture.fail=true;
+    window.homeFixture.selectAccount('returning');
+  });
+  await home.getByText('Weekly ranking unavailable').waitFor();
+  assert.equal(await home.getByText('Open game',{exact:true}).count(),2);
+  assert.equal(await home.locator('.home-featured a').count(),0);
+  assert.deepEqual(exceptions,[]);
+  await context.close();
+  console.log(engine,width,theme,'PASS');
+}
+
+(async () => {
+  const engine=process.argv[2]||'chromium';
+  const launch=process.env.DISCO_BROWSER_PATH ? {executablePath:process.env.DISCO_BROWSER_PATH} : {};
+  if (screens) await fs.mkdir(screens,{recursive:true});
+  const browser=await playwright[engine].launch(launch);
+  try {
+    for (const width of [320,1280]) for (const theme of ['light','dark']) await test(browser,engine,width,theme);
+  } finally { await browser.close(); }
+})().catch(error=>{ console.error(error); process.exitCode=1; });
