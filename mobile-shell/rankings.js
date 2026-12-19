@@ -261,10 +261,9 @@ function boardPodium(entries, showAwards) {
   return `<ol class="boards-podium" aria-label="Top three places">${[1, 0, 2].map(index => {
     const entry = leaders[index];
     return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
-      <div class="boards-podium-name">${rankingName(entry)}</div>
+      <div class="boards-podium-name">${rankingName(entry)}${showAwards ? rankingOverallAward(entry) : ''}</div>
       <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, 'points')}</div>
       <div class="boards-step" aria-label="Place ${entry.pos}">${entry.pos}</div>
-      ${showAwards ? `<div class="boards-podium-awards">${rankingOverallAward(entry)}</div>` : ''}
     </li>`;
   }).join('')}</ol>`;
 }
@@ -279,8 +278,8 @@ function boardRow(entry, { gameId, mine, leader, showAwards }) {
   return `<li value="${entry.pos}" class="boards-row${own ? ' boards-own' : ''}">
     <span class="boards-position${individual && entry.pos <= 3 ? ' boards-medal-' + entry.pos : ''}" aria-label="Place ${entry.pos}">#${entry.pos}</span>
     ${individual ? '' : boardAvatar(entry)}
-    <div class="boards-identity"><div class="boards-row-heading">${completion}${own ? '<span class="boards-you">You</span>' : ''}</div>
-      ${entry.country ? `<div class="boards-country">${entry.country}</div>` : ''}${showAwards ? rankingOverallAward(entry) : ''}
+    <div class="boards-identity"><div class="boards-row-heading">${completion}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
+      ${entry.country ? `<div class="boards-country">${entry.country}</div>` : ''}
       ${individual ? `<progress class="boards-meter" aria-hidden="true" max="1" value="${ratio}"></progress>` : ''}</div>
     <div class="boards-score">${boardScore(entry, unit)}</div>
   </li>`;
