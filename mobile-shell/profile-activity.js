@@ -85,10 +85,10 @@ function paintProfileCalendar(panel, days = null, dates = profileDates(), knownF
 
 async function loadProfileActivity() {
   const panel = document.querySelector('.profile-redesign');
-  if (!panel) return;
+  if (!panel?.querySelector('.profile-calendar') || !panel.querySelector('.profile-summary')) return;
   paintProfileCalendar(panel);
   const { user, privateClient } = shellAuth;
-  if (!user || !privateClient || shellAuth.loading) return;
+  if (!user || user.is_anonymous || !privateClient || shellAuth.loading) return;
   function set(key, number, prefix = '', minimum = 0) {
     if (!panel.isConnected || shellAuth.user?.id !== user.id ||
         !Number.isSafeInteger(number) || number < minimum) return;
