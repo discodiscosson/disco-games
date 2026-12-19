@@ -110,8 +110,8 @@
   min-height: 55px;
   border: 1px solid var(--library-ink);
   border-radius: 13px;
-  background: var(--library-ink);
-  color: #fff;
+  background: var(--purple, #d6b6fa);
+  color: var(--library-ink);
 }
 .library-daily-link:is(.is-done, .is-loading) { background: #fff4bf; color: var(--library-ink); }
 .library-daily-link svg { width: clamp(25px, 9vw, 36px); height: 34px; flex: none; }
