@@ -86,26 +86,31 @@ function renderPublicPlayer(panel, data, registered) {
   const scored = scores.filter(game => game.points > 0).sort((a, b) => b.points - a.points);
   const strongest = publicPlayerCategories(scores);
   const leader = strongest[0];
-  const specialist = leader && leader.points !== strongest[1]?.points && scores.every(g => g.points !== null)
-    ? escapeRankingText(leader.name) + ' specialist' : '';
   const overall = publicPlayerCount(data.overall_rank) || null;
-  const mumla = publicPlayerCount(data.mumla_swe_streak);
+  const since = data.best_day_complete_from;
+  const sinceDate = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(since)
+    ? new Date(since + 'T00:00:00Z') : null;
+  const hasCoverage = sinceDate && Number.isFinite(sinceDate.getTime()) && sinceDate.toISOString().slice(0, 10) === since;
+  const bestDay = hasCoverage ? publicPlayerCount(data.best_day_points) : null;
+  const bestDayHelp = hasCoverage
+    ? 'Highest UTC day total since ' + new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(sinceDate) + ', including today.'
+    : 'Best day is unavailable until complete point history is verified.';
   const scoredCount = rankingScores.format(scored.length);
   const gamesScored = scores.every(g => g.points !== null) ? scoredCount : scored.length ? '≥' + scoredCount : null;
   const viewer = data.viewer ?? (registered ? { state: 'unavailable' } : null);
   const comparable = viewer?.state !== 'self';
-  const metric = (label, value) => `<div><dt>${label}</dt><dd>${value ?? '<span aria-label="Unavailable">—</span>'}</dd></div>`;
+  const metric = (label, value, description) => `<div><dt>${label}</dt><dd${description ? ' aria-describedby="' + description + '"' : ''}>${value ?? '<span aria-label="Unavailable">—</span>'}</dd></div>`;
 
   panel.innerHTML = `<section class="public-player-card" aria-label="Public player profile">
       <span class="public-player-avatar" aria-hidden="true">${initials}</span>
       <h1>${name}</h1>
-      ${country || specialist ? `<div class="public-player-tags">${country ? `<span>${country}</span>` : ''}
-        ${specialist ? `<span class="public-player-specialist">${specialist}</span>` : ''}</div>` : ''}
+      ${country ? `<span class="public-player-country">${country}</span>` : ''}
       <dl class="public-player-summary">
         ${metric('Overall', overall ? '#' + rankingScores.format(overall) : null)}
         ${metric('Games scored', gamesScored)}
-        ${metric('Mumla (Swe) streak', mumla === null ? null : rankingScores.format(mumla) + (mumla === 1 ? ' day' : ' days'))}
+        ${metric('Best day', bestDay === null ? null : rankingScores.format(bestDay) + ' pts', 'public-player-best-day-help')}
       </dl>
+      <p class="public-player-stat-help" id="public-player-best-day-help">${bestDayHelp}</p>
       ${comparable ? '<button class="public-player-compare-link" type="button" data-public-player-compare>Compare with me</button>' : ''}
     </section>
     ${strongest.length ? `<section class="public-player-categories" aria-labelledby="public-player-category-title">
