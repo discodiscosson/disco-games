@@ -39,10 +39,7 @@ function libraryMarkup() {
         <button type="button" data-library-daily-filter aria-pressed="false">Daily</button>
       </div>
     </div>
-    <section class="library-daily-box" aria-labelledby="library-daily-title">
-      <div class="library-section-heading"><div><h2 id="library-daily-title">Daily</h2><p data-library-clock></p></div><strong data-library-done></strong></div>
-      <div class="library-grid" data-library-day-cards></div>
-    </section>
+    ${dailyBoxMarkup('library')}
     <p class="library-announcement" role="status" data-library-announcement></p>
     <div class="library-results" data-library-results></div>
   </div>`;
@@ -95,18 +92,10 @@ function libraryGameCard(game, data) {
 
 function libraryDaily(state) {
   const now = Date.now() + state.offset;
-  const done = state.user && homeDailyGames.every(id => homeDailyStatus(state.daily?.[id], false).known);
-  const cards = homeDailyGames.map(id => {
-    const game = games.find(item => item.id === id);
-    const status = homeDailyStatus(state.daily?.[id], state.loading);
-    const label = status.label === 'Play · keep streak' ? 'Play' : status.label;
-    return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
-      ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
-  }).join('');
   const root = state.root;
   root.querySelector('[data-library-clock]').textContent = homeClockText(state.daily, now);
-  root.querySelector('[data-library-done]').textContent = done ? `${homeDailyGames.filter(id => state.daily[id].done).length} of 2 done` : '';
-  homePaint(root.querySelector('[data-library-day-cards]'), cards);
+  root.querySelector('[data-library-done]').textContent = dailyBoxDone(state.daily, state.user);
+  homePaint(root.querySelector('[data-library-day-cards]'), dailyBoxCards(state.daily, state.loading));
 }
 
 function librarySection(category, entries, state, collapse) {

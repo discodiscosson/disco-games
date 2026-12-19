@@ -98,8 +98,8 @@ async function test(browser, engine, width, theme) {
   });
 
   const home = page.locator('.home-returning');
-  const sw = home.locator('.home-daily-card').first();
-  const en = home.locator('.home-daily-card').last();
+  const sw = home.locator('.library-daily-link').first();
+  const en = home.locator('.library-daily-link').last();
   const set = fields => page.evaluate(fields => { Object.assign(window.homeFixture, fields); refreshHome(homeState); },fields);
   const empty = home.locator('[data-home-discover]');
   const checkWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -112,8 +112,8 @@ async function test(browser, engine, width, theme) {
       await page.setViewportSize(viewport);
     }
   };
-  await home.locator('.home-daily-loading').first().waitFor();
-  assert.equal(await home.locator('.home-daily-loading').count(),2);
+  await home.locator('.library-daily-link.is-loading').first().waitFor();
+  assert.equal(await home.locator('.library-daily-link.is-loading').count(),2);
   assert.equal(await home.getByText('Open game',{exact:true}).count(),0);
   assert.equal(await home.getByText('Loading…',{exact:true}).count(),2);
   await page.evaluate(() => {
@@ -124,13 +124,16 @@ async function test(browser, engine, width, theme) {
   await sw.getByText('Play · keep streak', {exact:true}).waitFor();
   await en.getByText('Solved', {exact:false}).waitFor();
   assert.ok(await en.evaluate(card => {
-    const icon = card.querySelector('.home-daily-art').getBoundingClientRect();
-    const status = card.querySelector('.home-daily-status').getBoundingClientRect();
+    const icon = card.querySelector('svg').getBoundingClientRect();
+    const status = card.querySelector('small').getBoundingClientRect();
     const name = card.querySelector('strong').getBoundingClientRect();
     const bounds = card.getBoundingClientRect();
-    return status.left >= icon.right && status.top < icon.bottom && status.bottom > icon.top &&
-      name.top >= Math.max(icon.bottom, status.bottom) && status.right <= bounds.right && bounds.height < 148;
-  }), 'Daily status belongs beside the icon in a shorter card');
+    return name.left >= icon.right && status.left >= icon.right &&
+      status.top >= name.bottom && status.right <= bounds.right && bounds.height < 100;
+  }), 'Daily card uses the compact Games layout');
+  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 2 done');
+  assert.equal(await home.locator('.library-daily-box').evaluate(el=>getComputedStyle(el).backgroundColor),
+    await home.evaluate(el=>{const sample=document.createElement('span');sample.style.backgroundColor='var(--yellow)';el.append(sample);const color=getComputedStyle(sample).backgroundColor;sample.remove();return color;}));
   assert.ok(await checkWidth());
   await home.getByText('66 flags to match the leader').waitFor();
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
@@ -140,6 +143,10 @@ async function test(browser, engine, width, theme) {
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/New words in 2 h 01 min/);
   assert.equal(await home.locator('.home-featured').count(),1);
+  assert.equal(await home.locator('.home-featured').getAttribute('href'),'/play/flag-quiz');
+  assert.equal(await home.locator('.home-featured').getAttribute('data-featured-game'),'flag');
+  assert.equal(await home.locator('.home-featured.home-geography').count(),1);
+  assert.equal(await home.locator('.home-featured h2').innerText(),'Flag Quiz');
   assert.equal(await home.getByText('Featured game',{exact:true}).count(),1);
   assert.equal(await home.locator('#home-discover').innerText(),'Haven’t tried yet');
   assert.equal(await empty.locator('a').count(),4);
@@ -235,7 +242,7 @@ async function test(browser, engine, width, theme) {
   await home.getByText('Weekly ranking unavailable').waitFor();
   await home.getByText('Open game',{exact:true}).first().waitFor();
   assert.equal(await home.getByText('Open game',{exact:true}).count(),2);
-  assert.equal(await home.locator('.home-daily-loading').count(),0);
+  assert.equal(await home.locator('.library-daily-link.is-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);
   await context.close();

@@ -83,7 +83,9 @@
 .library-filter-row button[aria-pressed="true"] { border-color: var(--library-ink); color: var(--library-ink); background: var(--lime); }
 .games-library [hidden] { display: none; }
 
+.home-returning .library-daily-box { gap: 8px; }
 .library-daily-box {
+  --library-ink: #17131f;
   display: grid;
   gap: 8px;
   border-radius: 20px;
@@ -94,10 +96,10 @@
 }
 .library-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
 .library-section-heading h2, .library-section > h2, .library-empty h2 { font-size: 24px; letter-spacing: -.04em; }
-.library-section-heading small, [data-library-done] { font-size: .73rem; font-weight: 800; text-align: right; }
+.library-section-heading small, [data-library-done], [data-home-done] { font-size: .73rem; font-weight: 800; text-align: right; }
 .library-section-heading small { color: var(--muted); }
 .library-daily-box h2 { font-size: 15px; letter-spacing: .03em; text-transform: uppercase; }
-.library-daily-box [data-library-clock] { font-size: .74rem; font-weight: 740; margin-top: 2px; }
+.library-daily-box :is([data-library-clock], [data-home-clock]) { font-size: .74rem; font-weight: 740; margin-top: 2px; }
 .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .library-daily-link {
   display: flex;

@@ -221,7 +221,7 @@ async function test(browser, engine, width, theme) {
   });
   await page.getByRole('heading',{name:/^Good (morning|afternoon|evening)$/}).waitFor();
   const personal=page.locator('.home-returning');
-  await personal.locator('.home-daily-card').first().getByText('Solved',{exact:true}).waitFor();
+  await personal.locator('.library-daily-link').first().getByText('Solved',{exact:true}).waitFor();
   assert.equal(await app.count(),0);
   assert.equal(await personal.getByText('Solved in 3/6',{exact:true}).count(),0);
   await shot('registered');
@@ -255,7 +255,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(attempt.returnToGame,'/');
   assert.equal(await page.evaluate(()=>storedAccountId()),'guest-fixture');
   assert.equal(new URL(page.url()).hash,'');
-  await personal.locator('.home-daily-card').first().getByText('Solved',{exact:true}).waitFor();
+  await personal.locator('.library-daily-link').first().getByText('Solved',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
   await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();

@@ -13,13 +13,27 @@ function homeDailyStatus(daily, loading = true) {
   return { known: known && typeof daily.done === 'boolean', complete, pending, label };
 }
 
-function homeStatusCard(game, daily, loading = true) {
-  const { complete, pending, label } = homeDailyStatus(daily, loading);
-  return `<a class="home-daily-card${pending ? ' home-daily-loading' : complete ? ' home-daily-complete' : ''}" href="${game.url}">
-    ${graphic(game.art, 'home-daily-art')}
-    <strong>${escapeRankingText(game.name)}</strong>
-    <span class="home-daily-status"${pending ? ' aria-busy="true"' : ''}>${complete && daily.won ? '<span class="home-daily-check" aria-hidden="true">✓</span> ' : ''}<span class="home-daily-label">${label}</span></span>
-  </a>`;
+// Home and Games share the exact same daily banner and visual status states.
+function dailyBoxMarkup(prefix) {
+  return `<section class="library-daily-box" aria-labelledby="${prefix}-daily-title">
+      <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2><p data-${prefix}-clock></p></div><strong data-${prefix}-done></strong></div>
+      <div class="library-grid" data-${prefix}-day-cards></div>
+    </section>`;
+}
+
+function dailyBoxCards(daily, loading, keepStreak = false) {
+  return homeDailyGames.map(id => {
+    const game = games.find(item => item.id === id);
+    const status = homeDailyStatus(daily?.[id], loading);
+    const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
+    return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
+      ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
+  }).join('');
+}
+
+function dailyBoxDone(daily, user) {
+  return user && homeDailyGames.every(id => homeDailyStatus(daily?.[id], false).known)
+    ? `${homeDailyGames.filter(id => daily[id].done).length} of 2 done` : '';
 }
 
 function homeDescription(game) {
@@ -48,8 +62,7 @@ function home() {
   return `<div class="home-returning">
     <section aria-labelledby="home-greeting"><h1 id="home-greeting">${homeGreeting(new Date().getHours())}</h1>
       <p class="home-intro" data-home-intro>Pick a game and give it a go.</p></section>
-    <section aria-labelledby="home-today"><div class="home-section-heading"><h2 id="home-today">Today</h2><div class="home-clock" data-home-clock></div></div>
-      <div class="home-grid" data-home-daily>${homeDailyGames.map(id => homeStatusCard(games.find(game => game.id === id))).join('')}</div></section>
+    ${dailyBoxMarkup('home')}
     <section aria-labelledby="home-continue"><h2 id="home-continue">Continue</h2><div class="home-continue" data-home-continue></div></section>
     ${homeFeatured()}
     <a class="home-week" href="${homeWeekRoute}">
@@ -242,8 +255,8 @@ function homeTick(state, refresh = true) {
 
 function renderHomeDaily(state) {
   const daily = state.snapshot?.daily;
-  homePaint(state.root.querySelector('[data-home-daily]'), homeDailyGames.map(id =>
-    homeStatusCard(games.find(game => game.id === id), daily?.[id], state.dailyLoading)).join(''));
+  homePaint(state.root.querySelector('[data-home-day-cards]'), dailyBoxCards(daily, state.dailyLoading, true));
+  state.root.querySelector('[data-home-done]').textContent = dailyBoxDone(daily, state.user);
   renderHomeSummary(state);
 }
 
