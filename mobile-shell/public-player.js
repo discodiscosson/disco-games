@@ -119,7 +119,7 @@ function renderPublicPlayer(panel, data, registered) {
       <h2 id="public-player-game-title">Game by game</h2>
       ${scored.length ? `<ul>${scored.map(game => {
         const medal = game.rank && game.rank <= 3 ? ` data-rank="${game.rank}"` : '';
-        const showBest = game.best > 0 && !game.id.endsWith('-play-offs') && !['what', 'va'].includes(game.id);
+        const showBest = game.best > 0 && !game.id.endsWith('-play-offs');
         return `<li class="${game.category}">
           <span class="public-player-game-dot" aria-hidden="true"></span>
           <strong>${escapeRankingText(game.name)}</strong>
