@@ -90,6 +90,14 @@ async function test(browser, engine, width, theme) {
   assert.match(await hub.locator('.boards-personal').innerText(), /377 pts to pass Jamie R/);
   assert.equal(await hub.locator('a').filter({ hasText: 'Nora M.' }).first().getAttribute('href'), '#player/' + fixture[0].profile_id);
   await hub.getByRole('img', { name: 'Capitals completed' }).first().waitFor();
+  await hub.locator('.boards-podium-name .ranking-overall-award:not([hidden])').first().waitFor();
+  await hub.locator('.boards-row-heading .ranking-overall-award:not([hidden])').first().waitFor();
+  assert.equal(await hub.locator('.boards-podium-awards').count(), 0);
+  assert.ok(await hub.locator('.boards-step').evaluateAll(steps => steps.every(step => {
+    const css = getComputedStyle(step);
+    return css.display === 'grid' && css.alignItems === 'center' && css.justifyItems === 'center';
+  })));
+  assert.ok(await widthFits());
   if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `hub-${width}-${theme}.png`), fullPage: false });
   await hub.getByRole('button', { name: 'Show all 28 players' }).click();
   assert.equal(await hub.locator('.boards-row').count(), 21);
