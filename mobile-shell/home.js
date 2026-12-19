@@ -8,7 +8,7 @@ function homeStatusCard(game, daily, loading = true) {
   const complete = known && daily.done === true;
   const pending = !daily && loading;
   const label = pending ? 'Loading…' : daily?.available === false ? 'Puzzle unavailable' : !known ? 'Open game'
-    : complete ? (daily.won ? `Solved in ${count}/6` : 'Not solved today')
+    : complete ? (daily.won ? 'Solved' : 'Not solved today')
       : count > 0 ? 'Continue' : daily.keep_streak ? 'Play · keep streak' : 'Play';
   return `<a class="home-daily-card${pending ? ' home-daily-loading' : complete ? ' home-daily-complete' : ''}" href="${game.url}">
     ${graphic(game.art, 'home-daily-art')}

@@ -122,7 +122,7 @@ async function test(browser, engine, width, theme) {
     f.resolves.splice(0).forEach(resolve=>resolve());
   });
   await sw.getByText('Play · keep streak', {exact:true}).waitFor();
-  await en.getByText('Solved in 3/6', {exact:false}).waitFor();
+  await en.getByText('Solved', {exact:false}).waitFor();
   assert.ok(await en.evaluate(card => {
     const icon = card.querySelector('.home-daily-art').getBoundingClientRect();
     const status = card.querySelector('.home-daily-status').getBoundingClientRect();
@@ -188,7 +188,7 @@ async function test(browser, engine, width, theme) {
     sw:{available:true,next_available:true,attempts:3,done:true,won:true},
     en:{available:true,next_available:true,attempts:0,done:false,won:false,keep_streak:true}
   });
-  await sw.getByText('Solved in 3/6',{exact:false}).waitFor();
+  await sw.getByText('Solved',{exact:false}).waitFor();
   await en.getByText('Play · keep streak',{exact:true}).waitFor();
   await page.evaluate(() => {
     window.homeFixture.sw = {available:true,next_available:true,attempts:0,done:false,won:false};
