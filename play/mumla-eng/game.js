@@ -1,4 +1,4 @@
-import { api, guestControls, validateSession, playAsGuest } from './api.js?v=guess-errors1';
+import { api, guestControls, validateSession, playAsGuest } from './api.js?v=parity1';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -10,7 +10,6 @@ const priority = { miss: 1, near: 2, hit: 3 };
 let play;
 let guess = '';
 let busy = false;
-let dayLabel = '';
 
 function el(tag, value) {
   const node = document.createElement(tag);
@@ -26,17 +25,12 @@ const tiles = Array.from({ length: 30 }, () => {
 });
 const keys = new Map();
 
-for (const row of [[...'1234567890'], [...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'ZXCVBNM', 'Backspace'], ['Enter']]) {
+for (const row of [[...'QWERTYUIOP'], [...'ASDFGHJKL'], ['Enter', ...'ZXCVBNM', 'Backspace']]) {
   const line = el('div');
-  line.className = 'disco-key-row' + (row[0] === '1' ? ' disco-number-row' : '');
+  line.className = 'disco-key-row';
   for (const key of row) {
     const button = el('button', key === 'Backspace' ? '⌫' : key === 'Enter' ? 'ENTER' : key);
     button.type = 'button';
-    button.dataset.key = key;
-    if (/^[0-9]$/.test(key)) {
-      button.disabled = true;
-      button.title = 'Only letters are allowed in Mumla';
-    }
     if (key === 'Enter') button.className = 'disco-enter';
     if (key === 'Backspace') button.setAttribute('aria-label','Delete');
     button.addEventListener('click', event => {
@@ -50,8 +44,6 @@ for (const row of [[...'1234567890'], [...'QWERTYUIOP'], [...'ASDFGHJKL'], [...'
 }
 
 function render() {
-  byId('round-description').textContent = `${play.won ? 1 : 0} / 1 words found`;
-  byId('round-description').title = dayLabel;
   const colors = new Map();
   for (let i=0; i<30; i++) {
     const row = Math.floor(i/5);
@@ -70,7 +62,7 @@ function render() {
   }
   for (const [key, button] of keys) {
     button.dataset.score = colors.get(key) ?? '';
-    button.disabled = busy || play.done || /^[0-9]$/.test(key);
+    button.disabled = busy || play.done;
   }
   byId('word-details').hidden = !play.done;
 }
@@ -113,7 +105,7 @@ function finishedMessage(play) {
 }
 
 async function press(key) {
-  if (busy || !play || play.done || panel.open || /^[0-9]$/.test(key)) return;
+  if (busy || !play || play.done || panel.open) return;
   let justWon = false;
   if (key === 'Backspace') guess = guess.slice(0,-1);
   else if (key === 'Enter') {
@@ -249,7 +241,7 @@ try {
   } else {
   const puzzle = await api.puzzle();
   play = await api.myPlay();
-  dayLabel = puzzle.label;
+  byId('round-description').textContent = puzzle.label;
   feedback.textContent = play.done ? finishedMessage(play) : 'Five letters · Six tries';
   render();
   }

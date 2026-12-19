@@ -6,7 +6,7 @@ const catalog = [...read('mobile-shell/catalog.js').matchAll(/id: '([^']+)'.*?ur
 const rankings = read('mobile-shell/rankings.js');
 let count = 0;
 for (const [, id, dir] of catalog) {
-  if (id === 'mumla') continue; // Swedish Mumla is deliberately excluded.
+  if (id === 'mumla' || id === 'mumla-eng') continue; // Both daily word puzzles use the Mumla layout.
   const path = /^(football|hockey|basketball)-play-offs$/.test(dir)
     ? 'play/shared/playoffs/pages/' + dir.replace('-play-offs', '') + '.html'
     : 'play/' + dir + '/index.html';
@@ -45,15 +45,30 @@ for (const [, id, dir] of catalog) {
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
 }
-// Swedish Mumla is exempt from the frame, but uses the same leaderboard label.
-if (!/<a\b[^>]*class="button game-leaderboard"[^>]*href="\/#rankings\/mumla">Leaderboard<\/a>/.test(read('play/mumla/index.html'))) throw Error('Swedish Mumla leaderboard label mismatch');
-if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
+// Both Mumla versions share layout, navigation order and a letter-only keyboard.
+for (const dir of ['mumla', 'mumla-eng']) {
+  const page = read('play/' + dir + '/index.html');
+  const header = page.match(/<nav\b[^>]*class="game-header"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '';
+  const rank = header.indexOf('href="/#rankings/' + dir + '"');
+  const language = header.indexOf('class="button mumla-language-link"');
+  if (rank < 0 || language < rank || !header.includes('>Leaderboard</a>') ||
+      !page.includes('/play/mumla/game.css?v=') || page.includes('/play/shared/game-frame.css')) {
+    throw Error('Mumla layout mismatch: ' + dir);
+  }
+  const code = read('play/' + dir + '/game.js');
+  if (code.includes('1234567890') || code.includes('disco-number-row') ||
+      !code.includes("['Enter', ...'ZXCVBNM', 'Backspace']") ||
+      !code.includes("byId('round-description').textContent = puzzle.label")) {
+    throw Error('Mumla keyboard or daily label mismatch: ' + dir);
+  }
+}
+if (!count || count !== catalog.length - 2) throw Error('Game frame coverage mismatch');
 const scripts = [
   'capitals/game.js','countries/game.js','elements/game.js','f1-tracks/game.js',
   'flag-quiz/game.js','football-kits/game.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
-  'guess-the-war/game.js','mlb-ballparks/game.js','mumla-eng/game.js',
+  'guess-the-war/game.js','mlb-ballparks/game.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
   'shared/vocabulary/game.js'
 ];
@@ -66,7 +81,7 @@ console.log('Verified shared game frame for ' + count + ' games and syntax for '
 // All typed-answer quiz keyboards have the same permanent number row.
 const sharedKeyboard = read('play/shared/keyboard.js');
 if (!sharedKeyboard.includes("Array.from('1234567890'") || !sharedKeyboard.includes('disco-key-row disco-number-row">') || /numberToggle|data-number-toggle|disco-number-row" hidden/.test(sharedKeyboard)) throw Error('Shared keyboard must show digits without a toggle');
-const customKeys = ['elements','f1-tracks','mlb-ballparks','us-states','us-elections','team-colors-shared','mumla-eng'];
+const customKeys = ['elements','f1-tracks','mlb-ballparks','us-states','us-elections','team-colors-shared'];
 for (const dir of customKeys) {
   const code = read('play/' + dir + '/game.js');
   if (!code.includes('1234567890') || !code.includes('disco-number-row')) throw Error('Missing number row: ' + dir);

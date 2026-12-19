@@ -140,7 +140,9 @@ const liveApi={
     const result=await rpc('puzzle_day');
     if(!result.available||!/^\d{4}-\d{2}-\d{2}$/.test(result.day)) throw Error('Puzzle unavailable');
     day=result.day;
-    return {label:'Daily word · No. '+result.number};
+    const number = Number(result.number);
+    return {label: Number.isSafeInteger(number) && number > 0
+      ? "Today's word #"+number : "Today's word"};
   },
   async myPlay(){
     if(!day)throw Error('Puzzle not initialized');
