@@ -136,7 +136,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
   assert.match(await home.locator('[data-home-week]').innerText(),/#4 of 38.*141 pts/);
   assert.match(await home.locator('[data-home-intro]').innerText(),/One daily game left.*17 pts behind Nora C/);
-  assert.match(await home.locator('#home-greeting').innerText(),/^(Morning|Afternoon|Evening), Jamie\.$/);
+  assert.match(await home.locator('#home-greeting').innerText(),/^Good (morning|afternoon|evening)$/);
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/New words in 2 h 01 min/);
   assert.equal(await home.locator('.home-featured').count(),1);
@@ -166,9 +166,9 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('a[href="#words"] span').textContent(),'4');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
-  assert.equal(await page.evaluate(() => homeGreeting(9,'Disco Nova')),'Morning, Disco Nova.');
-  assert.equal(await page.evaluate(() => homeGreeting(15,'Jamie Rivera')),'Afternoon, Jamie.');
-  assert.equal(await page.evaluate(() => homeGreeting(19,'Jamie Rivera')),'Evening, Jamie.');
+  assert.equal(await page.evaluate(() => homeGreeting(9,'DiscoPanda8D63B288BBB9')),'Good morning');
+  assert.equal(await page.evaluate(() => homeGreeting(15,'Jamie Rivera')),'Good afternoon');
+  assert.equal(await page.evaluate(() => homeGreeting(19,'Jamie Rivera')),'Good evening');
 
   await set({
     separate:true,
@@ -219,7 +219,7 @@ async function test(browser, engine, width, theme) {
     f.selectAccount('new');
     f.resolves.splice(0).forEach(resolve=>resolve());
   });
-  await home.getByText(/(Morning|Afternoon|Evening), Disco Nova\./).waitFor();
+  await home.getByText(/^Good (morning|afternoon|evening)$/).waitFor();
   await sw.getByText('Play',{exact:true}).waitFor();
   await en.getByText('Play',{exact:true}).waitFor();
   assert.equal(await home.locator('#home-discover').innerText(),'Discover games');

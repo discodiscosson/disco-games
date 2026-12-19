@@ -219,7 +219,7 @@ async function test(browser, engine, width, theme) {
     f.setUser(f.signedIn,'SIGNED_IN');
     f.release();
   });
-  await page.getByRole('heading',{name:/, Saved\./}).waitFor();
+  await page.getByRole('heading',{name:/^Good (morning|afternoon|evening)$/}).waitFor();
   const personal=page.locator('.home-returning');
   await personal.locator('.home-daily-card').first().getByText('Solved',{exact:true}).waitFor();
   assert.equal(await app.count(),0);
@@ -233,7 +233,7 @@ async function test(browser, engine, width, theme) {
   // The fake provider redirects back through the normal authorization callback.
   await page.evaluate(()=>sessionStorage.setItem('test-oauth-user',JSON.stringify(window.guestFixture.signedIn)));
   await page.locator('.masthead').getByRole('button',{name:'Sign in',exact:true}).click();
-  await page.getByRole('heading',{name:/, Saved\./}).waitFor();
+  await page.getByRole('heading',{name:/^Good (morning|afternoon|evening)$/}).waitFor();
   assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-entry')).type),'oauth');
   assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-attempt')).returnToHome),true);
   assert.equal(new URL(page.url()).hash,'');
@@ -246,7 +246,7 @@ async function test(browser, engine, width, theme) {
   });
   await app.locator('[data-guest-daily-status="mumla"]').getByText('Solved').waitFor();
   await app.getByRole('button',{name:'Sign in with Google',exact:true}).click();
-  await page.getByRole('heading',{name:/, Saved\./}).waitFor();
+  await page.getByRole('heading',{name:/^Good (morning|afternoon|evening)$/}).waitFor();
   const entry=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-entry')));
   assert.equal(entry.type,'link');
   assert.equal(entry.sandboxOAuth,true);

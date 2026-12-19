@@ -41,7 +41,7 @@ function homeFooter() {
 
 function home() {
   return `<div class="home-returning">
-    <section aria-labelledby="home-greeting"><h1 id="home-greeting">Welcome to Disco Games.</h1>
+    <section aria-labelledby="home-greeting"><h1 id="home-greeting">${homeGreeting(new Date().getHours())}</h1>
       <p class="home-intro" data-home-intro>Pick a game and give it a go.</p></section>
     <section aria-labelledby="home-today"><div class="home-section-heading"><h2 id="home-today">Today</h2><div class="home-clock" data-home-clock></div></div>
       <div class="home-grid" data-home-daily>${homeDailyGames.map(id => homeStatusCard(games.find(game => game.id === id))).join('')}</div></section>
@@ -70,11 +70,8 @@ function homeDisplayName() {
   return name && !name.includes('@') && shellAuth.user && !shellAuth.user.is_anonymous ? name : '';
 }
 
-function homeGreeting(hour, name) {
-  if (!name) return 'Welcome to Disco Games.';
-  const part = hour < 12 ? 'Morning' : hour < 18 ? 'Afternoon' : 'Evening';
-  const display = /^disco(?:\b|\d|[_-])/i.test(name) ? name : name.split(/\s+/u)[0];
-  return `${part}, ${display}.`;
+function homeGreeting(hour) {
+  return hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
 }
 
 function homeHeader(root, streak) {
@@ -177,7 +174,7 @@ function renderHomeGames(state) {
 
 function renderHomeSummary(state) {
   const { root, snapshot, week, activity } = state;
-  root.querySelector('#home-greeting').textContent = homeGreeting(new Date().getHours(), homeDisplayName());
+  root.querySelector('#home-greeting').textContent = homeGreeting(new Date().getHours());
   homeHeader(root, activity?.day_streak);
   const daily = homeDailyGames.map(id => snapshot?.daily?.[id]);
   const remaining = daily.every(item => item?.available && typeof item.done === 'boolean')
