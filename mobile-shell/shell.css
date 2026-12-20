@@ -880,9 +880,7 @@ h2 { font-size: 27px; }
   font-weight: 750;
 }
 .boards-periods button[aria-pressed="true"] { color: var(--ink); background: var(--board-paper); }
-.boards-scope, .boards-picker { display: flex; gap: 8px; align-items: center; }
-.boards-scope { flex-wrap: wrap; }
-.boards .boards-scope[hidden], .boards .boards-picker[hidden], .boards .boards-chip[hidden] { display: none; }
+.boards-picker { display: flex; gap: 8px; align-items: center; }
 .boards-picker { position: relative; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; -ms-overflow-style: none; }
 .boards-picker::-webkit-scrollbar { display: none; }
 .boards .boards-chip {
@@ -913,11 +911,6 @@ h2 { font-size: 27px; }
   padding-inline: 12px; /* Same outer width as the inactive 1px-border chip. */
   color: var(--board-ink);
   background: var(--board-accent);
-}
-.boards-scope .boards-chip:is([aria-pressed="true"], [aria-expanded="true"]) {
-  color: var(--paper);
-  background: var(--ink);
-  border-color: var(--ink);
 }
 .boards-back { width: fit-content; font-weight: 800; font-size: .92rem; }
 .boards-back:hover, .boards .ranking-player-link:hover { text-decoration: underline; }
