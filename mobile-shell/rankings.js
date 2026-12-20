@@ -349,15 +349,13 @@ function rankingsPage(games, graphic) {
   const overall = rankingGame === 'overall';
   const category = categories.find(item => item.id === game.category);
   return `<div class="boards boards-${game.category}" data-board="${game.id}">
-    ${overall ? `<div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
-      <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
-        `<button type="button" data-board-period="${period}" aria-pressed="${period === initialBoardPeriod()}">${label}</button>`).join('')}</div>
-      <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>`
-    : `<a class="boards-back" href="#rankings">‹ All leaderboards</a>
-      <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>
-      <section class="boards-hero">
+    <div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
+    <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
+      `<button type="button" data-board-period="${period}" aria-pressed="${period === initialBoardPeriod()}">${label}</button>`).join('')}</div>
+    <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>
+    ${overall ? '' : `<section class="boards-hero">
         <div class="boards-hero-meta"><span>${category.name}</span><span class="boards-player-count"></span></div>
-        <div class="boards-hero-title"><h1>${escapeRankingText(game.name)}</h1>${graphic(game.art, 'sticker')}</div>
+        <div class="boards-hero-title"><h2>${escapeRankingText(game.name)}</h2>${graphic(game.art, 'sticker')}</div>
         <div class="boards-hero-stats"></div>
         <a class="boards-play" href="${game.url}">Play ${escapeRankingText(game.name)}</a>
       </section>`}
@@ -376,7 +374,8 @@ async function readPublicPreviewLeaderboard(args, signal) {
 }
 
 function initialBoardPeriod() {
-  return location.hash === '#rankings/overall/week' ? 'week' : 'all';
+  if (location.hash === '#rankings/overall/week') return 'week';
+  return boardView?.results?.isConnected ? boardView.period : 'all';
 }
 
 let boardView;
@@ -396,7 +395,7 @@ function loadRankings(previousPickerScroll = null) {
     return;
   }
   const newView = boardView?.results !== results;
-  if (newView) boardView = { results, period: initialBoardPeriod() };
+  if (newView) boardView = { results, period: results.closest('.boards').querySelector('[data-board-period][aria-pressed="true"]')?.dataset.boardPeriod || 'all' };
   const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
   if (strip && newView) strip.scrollLeft = boardPickerScroll(strip, previousPickerScroll);
   void fetchBoard();
@@ -410,6 +409,7 @@ async function fetchBoard() {
   const overall = gameId === 'overall';
   const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
+  if (!overall) boardStats({}, gameId);
   results.setAttribute('aria-busy', 'true');
   results.innerHTML = '<p class="boards-status" role="status">Loading leaderboard…</p>';
   if (shellAuth.loading && shellAuth.enabled) return;
@@ -424,6 +424,13 @@ async function fetchBoard() {
     return;
   }
 
+  // The installed RPC rejects non-all-time periods for individual games.
+  // Never reuse all-time totals under a week/month label. Remove this guard only
+  // after a verified backend supports per-game period rankings.
+  if (!overall && period !== 'all') {
+    results.innerHTML = '<p class="boards-status" role="status">Weekly and monthly rankings for individual games are not available yet.</p>';
+    return;
+  }
   const controller = new AbortController();
   const { signal } = controller;
   rankingRequest = controller;

@@ -912,8 +912,7 @@ h2 { font-size: 27px; }
   color: var(--board-ink);
   background: var(--board-accent);
 }
-.boards-back { width: fit-content; font-weight: 800; font-size: .92rem; }
-.boards-back:hover, .boards .ranking-player-link:hover { text-decoration: underline; }
+.boards .ranking-player-link:hover { text-decoration: underline; }
 .boards .boards-personal .ranking-player-link:hover { color: var(--board-ink); }
 .boards :is(.boards-personal, .boards-hero) :focus-visible { outline-color: var(--board-ink); }
 [data-theme="dark"] .boards-row .ranking-award { color: var(--theme-warning-text); }
@@ -1061,7 +1060,7 @@ h2 { font-size: 27px; }
 }
 .boards-list-footer > button { width: 100%; }
 .boards-hero { display: grid; gap: 12px; background: var(--board-accent); }
-.boards-hero-title h1 { font-size: clamp(28px, 8vw, 45px); overflow-wrap: anywhere; }
+.boards-hero-title h2 { font-size: clamp(28px, 8vw, 45px); overflow-wrap: anywhere; margin: 0; line-height: 1.05; letter-spacing: -.04em; }
 .boards-hero-title svg { flex: none; width: clamp(46px, 16vw, 70px); height: clamp(46px, 16vw, 70px); }
 .boards-hero-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 .boards-hero-stats:empty { display: none; }

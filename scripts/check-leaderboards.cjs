@@ -169,6 +169,17 @@ async function test(browser, engine, width, theme) {
     assert.ok(Math.abs(after.scroll-before.scroll)<=1 && Math.abs(after.left-before.left)<=1,'Selecting a leaderboard must not move the picker');
   };
   await chooseWithoutJump('Flag Quiz');
+  assert.equal(await hub.getByRole('heading',{name:'Leaderboards',level:1,exact:true}).count(),1);
+  assert.equal(await hub.getByRole('heading',{name:'Flag Quiz',level:2,exact:true}).count(),1);
+  for (const period of ['This week','Month']) {
+    const beforeCalls=await page.evaluate(()=>window.boardFixture.calls.length);
+    await hub.getByRole('button',{name:period,exact:true}).click();
+    await hub.getByText('Weekly and monthly rankings for individual games are not available yet.').waitFor();
+    assert.equal(await hub.locator('.boards-podium,.boards-row').count(),0);
+    assert.deepEqual(await hub.locator('.boards-hero-stats strong').allTextContents(),['—','—','—']);
+    assert.equal(await page.evaluate(()=>window.boardFixture.calls.length),beforeCalls);
+  }
+  await hub.getByRole('button',{name:'All time',exact:true}).click();
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
   assert.equal(await hub.getByRole('link', { name: 'Play Flag Quiz' }).getAttribute('href'), '/play/flag-quiz');
@@ -241,7 +252,7 @@ async function test(browser, engine, width, theme) {
   if (screens && engine === 'chromium' && width > 320) await page.screenshot({ path: path.join(screens, `football-${width}-${theme}.png`) });
   await page.goBack();
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
-  await hub.getByRole('link', { name: 'All leaderboards' }).click();
+  await hub.locator('.boards-picker').getByRole('link', { name: 'Overall', exact: true }).click();
   await hub.getByRole('button', { name: 'All time' }).waitFor();
   assert.equal(await hub.getByRole('button', { name: 'All time' }).getAttribute('aria-pressed'), 'true');
   await page.evaluate(() => { window.boardFixture.failNext = true; loadRankings(); });
@@ -281,6 +292,7 @@ async function test(browser, engine, width, theme) {
   });
   await hub.locator('.boards-personal').waitFor();
   await assertPicker();
+  await hub.getByRole('button',{name:'All time',exact:true}).click();
   await page.evaluate(() => {
     Object.assign(shellAuth, { user: null, profile: null, privateClient: null });
     location.hash = 'rankings/what';
