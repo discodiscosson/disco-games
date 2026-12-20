@@ -94,6 +94,12 @@ async function test(browser, engine, width, theme) {
   assert.ok(await widthFits());
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
   assert.equal(await hub.locator('.boards-own').count(), 1);
+  assert.equal(await hub.locator('.boards-own .boards-you').innerText(),'You');
+  assert.ok(await hub.locator('.boards-own').evaluate(own=>{
+    const other=own.parentElement.querySelector('.boards-row:not(.boards-own)');
+    const a=getComputedStyle(own),b=getComputedStyle(other);
+    return ['backgroundColor','color','borderTopWidth','borderLeftWidth','paddingLeft','paddingRight','marginLeft','marginRight'].every(key=>a[key]===b[key]);
+  }), 'Own row uses the same appearance as other players');
   assert.match(await hub.locator('.boards-personal').innerText(), /377 pts to pass Jamie R/);
   assert.equal(await hub.locator('a').filter({ hasText: 'Nora M.' }).first().getAttribute('href'), '#player/' + fixture[0].profile_id);
   await hub.getByRole('img', { name: 'Capitals completed' }).first().waitFor();
@@ -145,6 +151,13 @@ async function test(browser, engine, width, theme) {
   assert.equal(await hub.locator('[data-board-more]').count(),0);
   assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_limit),10);
   assert.equal(await hub.locator('.boards-row').first().locator('.boards-meter').evaluate(el => el.value), 287/302);
+  assert.ok(await hub.locator('.boards-own').evaluate(own=>{
+    const other=own.parentElement.querySelector('.boards-row:not(.boards-own)');
+    const a=getComputedStyle(own),b=getComputedStyle(other);
+    const am=getComputedStyle(own.querySelector('.boards-meter')),bm=getComputedStyle(other.querySelector('.boards-meter'));
+    return a.backgroundColor===b.backgroundColor && a.color===b.color &&
+      ['--board-track','--board-fill'].every(key=>am.getPropertyValue(key)===bm.getPropertyValue(key));
+  }), 'Own game row and progress meter use standard colors');
   const assertShortPodium = async (view, steps) => {
     await state(view);
     await ready();
