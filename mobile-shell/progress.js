@@ -63,6 +63,10 @@ function loadProfileProgress(onlyGame) {
     return { count, played, perfect };
   }];
   const gamesToLoad = {
+    'car-plates': ['Countries found', async () => {
+      const data = await progressRPC(privateClient, 'disco_plates_stats', signal);
+      return { count: progressCount(data.completed), current: progressCount(data.current_streak), streak: progressCount(data.best_streak) };
+    }],
     sudoku: ['Puzzles solved', async () => {
       const data = await progressRPC(privateClient, 'disco_sudoku_stats', signal);
       return { count: progressCount(data.solved), current: progressCount(data.current_streak), streak: progressCount(data.best_streak) };

@@ -70,7 +70,7 @@ const scripts = [
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
-  'shared/vocabulary/game.js','sudoku/game.js'
+  'shared/vocabulary/game.js','sudoku/game.js','car-plates/game.js'
 ];
 for (const script of scripts) {
   const result = spawnSync(process.execPath, ['--input-type=module','--check'], {input:read('play/' + script),encoding:'utf8'});

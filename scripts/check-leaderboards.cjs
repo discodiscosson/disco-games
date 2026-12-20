@@ -130,7 +130,7 @@ async function test(browser, engine, width, theme) {
   await assertTopTen();
   const assertPicker = async () => {
     assert.equal(await hub.locator('.boards-picker:visible').count(),1);
-    assert.equal(await hub.locator('.boards-picker a').count(),28);
+    assert.equal(await hub.locator('.boards-picker a').count(),29);
     assert.equal(await hub.locator('.boards-picker [aria-current="page"]').innerText(),'Overall');
     assert.equal(await hub.locator('.boards-scope,[data-board-country],[data-board-picker]').count(),0);
     for (const name of ['Global','Sweden','By game']) assert.equal(await hub.getByRole('button',{name,exact:true}).count(),0);

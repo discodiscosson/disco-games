@@ -411,4 +411,12 @@
     </g>
     <path d="m79 11 4 7 8 3-8 3-4 8-3-8-7-3 7-3Z" fill="#ffe54e" stroke="#17131f" stroke-width="3" stroke-linejoin="round"/>
   </symbol>
+  <symbol id="car-plates" viewBox="0 0 64 64">
+    <g transform="rotate(-8 32 32)" stroke-linejoin="round">
+      <rect x="5" y="16" width="54" height="32" rx="8" fill="#83d8f4" stroke="#fff" stroke-width="8"/>
+      <rect x="5" y="16" width="54" height="32" rx="8" fill="#83d8f4" stroke="#17131f" stroke-width="3"/>
+      <path d="M17 25h30a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4v-6a4 4 0 0 1 4-4Z" fill="#fff" stroke="#17131f" stroke-width="2.5"/>
+      <path d="m23 29-3 6m6-6h4v6h-4m9-6h4v6h-4m9-6v6" fill="none" stroke="#17131f" stroke-linecap="round" stroke-width="2.4"/>
+    </g>
+  </symbol>
 </svg>

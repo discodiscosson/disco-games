@@ -218,8 +218,8 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await discoverIds(),secondDiscover);
 
   const gameCount = await page.evaluate(() => games.length);
-  assert.equal(gameCount,27);
-  assert.equal(await page.evaluate(() => guestHomeMarkup().includes(gameCount+' free quiz games.')),true);
+  assert.equal(gameCount,28);
+  assert.equal(await page.evaluate(count => guestHomeMarkup().includes(count+' free quiz games.'), gameCount),true);
   const search = home.getByRole('searchbox',{name:'All '+gameCount+' games'});
   await search.fill('EL');
   assert.deepEqual(await home.locator('[data-home-search-results] .game-copy strong').allTextContents(),['Elements','US Elections']);
