@@ -62,3 +62,8 @@
 #stadium-result-guess { background: var(--theme-track, #f3f2ef); border-radius: 12px; padding: 12px; overflow-wrap: anywhere; }
 #stadium-next { background: #17131f; color: white; font-weight: 850; min-height: 44px; }
 @media (prefers-reduced-motion: no-preference) { #stadium-result[open] { animation: stadium-sheet-in .2s ease-out; } @keyframes stadium-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } } }
+
+/* Keep the entire lower ticket section on the surface color. */
+.game.stadium-game .quiz-card { background: var(--theme-surface, white); }
+.game.stadium-game .quiz-text-body { background: var(--theme-surface, white); padding-top: 0; }
+.game.stadium-game #clue { background: #d7fa54; padding-top: 10px; }
