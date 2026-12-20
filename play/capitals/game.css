@@ -67,7 +67,7 @@
 .game.capitals-ticket .game-header { flex-wrap: wrap; }
 .game.capitals-ticket .game-header #flip { order: 3; flex: 1 0 100%; padding: 3px; gap: 3px; background: var(--theme-track, #e8e7e2); }
 .game.capitals-ticket #flip span { flex: 1; padding: 8px 4px; border-radius: 999px; font-size: .79rem; text-align: center; }
-.game.capitals-ticket #flip[aria-pressed="false"] [data-direction="stadium"], .game.capitals-ticket #flip[aria-pressed="true"] [data-direction="club"] { background: var(--theme-surface, white); color: var(--theme-ink, #17131f); font-weight: 850; }
+.game.capitals-ticket #flip[aria-pressed="false"] [data-direction="capital"], .game.capitals-ticket #flip[aria-pressed="true"] [data-direction="country"] { background: var(--theme-surface, white); color: var(--theme-ink, #17131f); font-weight: 850; }
 .capital-progress { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
 .capital-progress #metrics { text-align: left; font-weight: 750; }
 #capital-streak { background: #ffb56c; color: #17131f; border-radius: 999px; padding: 4px 9px; font-size: .72rem; font-weight: 800; }
@@ -125,7 +125,7 @@
 .game.capitals-ticket > .game-header > .disco-guest-google { grid-column: 1 / -1; }
 .game.capitals-ticket .capital-progress { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .capital-summary { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
-.game.capitals-ticket .capital-summary .game-title { text-align: left; }
+.game.capitals-ticket .capital-summary .game-title { text-align: left; justify-content: flex-start; }
 .game.capitals-ticket .capital-summary h1 { font-size: clamp(.98rem, 3.8vw, 1.45rem); line-height: 1.1; letter-spacing: -.045em; }
 .game.capitals-ticket .capital-summary #metrics { white-space: nowrap; text-align: right; font-size: clamp(.7rem, 2.6vw, .9rem); color: var(--theme-ink, #17131f); font-weight: 850; }
 .game.capitals-ticket #capital-streak { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; border: 2px solid #17131f; padding: 7px 9px; font-size: clamp(.65rem, 2.3vw, .78rem); }
