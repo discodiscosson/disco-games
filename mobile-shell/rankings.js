@@ -244,6 +244,7 @@ const boardSessionGames = new Set([
   'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors'
 ]);
 const boardPageSize = 12;
+const gameBoardLimit = 10;
 const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
 
 function boardAvatar(entry) {
@@ -254,16 +255,22 @@ function boardScore(entry, unit) {
   return `<strong>${entry.score}</strong>${unit === 'points' ? ' <small>pts</small>' : ''}`;
 }
 
-function boardPodium(entries, showAwards) {
+function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
   const leaders = entries.filter(row => row.pos <= 3);
   // A three-step podium is only possible if all three places are unshared.
   if (leaders.length !== 3 || leaders.some((row, i) => row.pos !== i + 1)) return '';
   const crown = '<svg class="boards-crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 19 5 5l7 7 5-10 5 10 7-7 2 14z"/></svg>';
   return `<ol class="boards-podium" aria-label="Top three places">${[1, 0, 2].map(index => {
     const entry = leaders[index];
+    const individual = gameId !== 'overall';
+    const own = individual && entry.profileId && entry.profileId === mine?.profileId;
+    const sourceUnit = leaderboardSources[gameId].unit;
+    const unit = sourceUnit === 'play-off points' ? 'points' : sourceUnit;
+    const name = individual && Object.hasOwn(completionGameNames, gameId)
+      ? rankingIdentity(entry, gameId) : rankingName(entry);
     return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
-      <div class="boards-podium-name">${rankingName(entry)}${showAwards ? rankingOverallAward(entry) : ''}</div>
-      <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, 'points')}</div>
+      <div class="boards-podium-name">${name}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
+      <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, unit)}${individual && unit !== 'points' ? ' <small>' + escapeRankingText(unit) + '</small>' : ''}</div>
       <div class="boards-step" aria-label="Place ${entry.pos}">${entry.pos}</div>
     </li>`;
   }).join('')}</ol>`;
@@ -386,6 +393,7 @@ async function fetchBoard(append = false) {
   const { results, period } = state;
   const gameId = rankingGame;
   const overall = gameId === 'overall';
+  if (!overall && append) return;
   const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
   const board = results.closest('.boards');
@@ -438,7 +446,7 @@ async function fetchBoard(append = false) {
   if (more) more.disabled = true;
   if (retry) retry.disabled = true;
   const client = user ? shellAuth.privateClient : authClient;
-  const args = { p_game: gameId, p_period: period, p_offset: state.offset, p_limit: boardPageSize };
+  const args = { p_game: gameId, p_period: period, p_offset: state.offset, p_limit: overall ? boardPageSize : gameBoardLimit };
   if (state.country) args.p_country = state.country;
 
   try {
@@ -456,11 +464,12 @@ async function fetchBoard(append = false) {
       return;
     }
     if (data?.status !== 'ok' || !Array.isArray(data.entries)) throw new Error('Invalid leaderboard');
-    const page = data.entries.map(rankingEntry).filter(Boolean);
+    const entries = data.entries.map(rankingEntry).filter(Boolean);
+    const page = overall ? entries : entries.filter(entry => entry.pos <= gameBoardLimit).slice(0, gameBoardLimit);
     const mine = user && !user.is_anonymous ? rankingEntry(data.me) : null;
     const leader = rankingEntry(data.leader);
     const showAwards = overall && period === 'all';
-    const podium = overall ? boardPodium(append ? state.entries : page, showAwards) : '';
+    const podium = boardPodium(append ? state.entries : page, showAwards, gameId, mine);
     const options = { gameId, mine, leader, showAwards };
     if (!append) {
       results.innerHTML = `${overall ? boardPersonal(mine, rankingEntry(data.above), user, period) : ''}${podium}
@@ -473,7 +482,7 @@ async function fetchBoard(append = false) {
       const newRows = page.filter(entry => !entry.profileId || !known.has(entry.profileId));
       list.insertAdjacentHTML('beforeend', newRows.slice(!append && podium ? 3 : 0).map(entry => boardRow(entry, options)).join(''));
       const footer = results.querySelector('.boards-list-footer');
-      footer.innerHTML = data.has_more ? `<button type="button" data-board-more>${append ? 'Show more players' : `Show all ${rankingScores.format(data.total)} players`}</button>` : '';
+      footer.innerHTML = overall && data.has_more ? `<button type="button" data-board-more>${append ? 'Show more players' : `Show all ${rankingScores.format(data.total)} players`}</button>` : '';
       // Keep focus on the newly revealed content when the pagination button is replaced.
       if (append && document.activeElement === document.body && (more || retry)) {
         const firstNewLink = newRows.length ? Array.from(list.children).at(-newRows.length)?.querySelector('a') : null;
