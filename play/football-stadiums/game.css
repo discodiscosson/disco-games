@@ -87,5 +87,6 @@
 .game.stadium-game .stadium-summary h1 { font-size: clamp(.98rem, 3.8vw, 1.45rem); line-height: 1.1; letter-spacing: -.045em; }
 .game.stadium-game .stadium-summary #metrics { white-space: nowrap; text-align: right; font-size: clamp(.7rem, 2.6vw, .9rem); color: var(--theme-ink, #17131f); font-weight: 850; }
 .game.stadium-game #stadium-streak { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; border: 2px solid #17131f; padding: 7px 9px; font-size: clamp(.65rem, 2.3vw, .78rem); }
-.stadium-ranking-link { display: flex; justify-content: center; text-decoration: none; margin-bottom: 10px; }
 @media (max-width: 360px) { .game.stadium-game > .game-header { grid-template-columns: 38px minmax(0,1fr) 38px; gap: 5px; } .game.stadium-game > .game-header > .back, .game.stadium-game > .game-header > #open-filters { width: 38px; } .game.stadium-game .stadium-summary { gap: 4px; } .game.stadium-game #stadium-streak { padding: 6px; } }
+
+.game.stadium-game #keyboard .disco-answer[data-result="wrong"] .stadium-skip { display: none; }
