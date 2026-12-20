@@ -116,7 +116,6 @@ function render() {
   });
   loadRankings();
   loadProfileActivity();
-  loadProfileProgress();
   loadPublicPlayer();
 }
 
