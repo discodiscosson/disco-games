@@ -36,6 +36,7 @@
       "all-leaderboards-top-ten-podium": false,
       "leaderboards-shared-first-podium": false,
       "hide-leaderboard-picker-scrollbar": false,
+      "preserve-leaderboard-picker-position": false,
       "home-greeting-no-name": false,
       "profile-guest-cleanup": false,
       "leaderboards-guest-cleanup": false,

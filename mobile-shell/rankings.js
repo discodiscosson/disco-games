@@ -384,19 +384,25 @@ function initialBoardPeriod() {
 }
 
 let boardView;
-function loadRankings() {
+function boardPickerScroll(strip, previousScroll) {
+  if (previousScroll !== null && Number.isFinite(previousScroll)) return previousScroll;
+  const active = strip.querySelector('[aria-current]');
+  if (!active) return strip.scrollLeft;
+  // Only a newly opened leaderboard needs to reveal an offscreen active chip.
+  if (active.offsetLeft < strip.scrollLeft) return active.offsetLeft;
+  return Math.max(strip.scrollLeft, active.offsetLeft + active.offsetWidth - strip.clientWidth);
+}
+function loadRankings(previousPickerScroll = null) {
   rankingRequest?.abort();
   const results = document.getElementById('ranking-results');
   if (!results) {
     boardView = null;
     return;
   }
-  if (boardView?.results !== results) boardView = { results, period: initialBoardPeriod(), country: '' };
+  const newView = boardView?.results !== results;
+  if (newView) boardView = { results, period: initialBoardPeriod(), country: '' };
   const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
-  if (strip) {
-    const active = strip.querySelector('[aria-current]');
-    strip.scrollLeft = Math.max(0, active.offsetLeft + active.offsetWidth - strip.clientWidth);
-  }
+  if (strip && newView) strip.scrollLeft = boardPickerScroll(strip, previousPickerScroll);
   void fetchBoard();
 }
 

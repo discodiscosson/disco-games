@@ -149,7 +149,24 @@ async function test(browser, engine, width, theme) {
     return css.overflowX === 'auto' && canScroll &&
       (css.scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
   }), 'Game picker remains horizontally scrollable without a visible scrollbar');
-  await hub.getByRole('link', { name: 'Flag Quiz', exact: true }).click();
+  const picker = hub.locator('.boards-picker:visible');
+  const chooseWithoutJump = async name => {
+    const link = picker.getByRole('link',{name,exact:true});
+    const before = await link.evaluate(el=>{
+      const strip=el.closest('.boards-picker');
+      strip.scrollLeft=Math.max(0,el.offsetLeft-16);
+      return {scroll:strip.scrollLeft,left:el.getBoundingClientRect().left-strip.getBoundingClientRect().left};
+    });
+    await link.click();
+    await hub.getByRole('heading',{name,exact:true}).waitFor();
+    const after=await picker.locator('[aria-current]').evaluate(el=>{
+      const strip=el.closest('.boards-picker');
+      return {scroll:strip.scrollLeft,left:el.getBoundingClientRect().left-strip.getBoundingClientRect().left,name:el.textContent};
+    });
+    assert.equal(after.name.trim(),name);
+    assert.ok(Math.abs(after.scroll-before.scroll)<=1 && Math.abs(after.left-before.left)<=1,'Selecting a leaderboard must not move the picker');
+  };
+  await chooseWithoutJump('Flag Quiz');
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
   assert.equal(await hub.getByRole('link', { name: 'Play Flag Quiz' }).getAttribute('href'), '/play/flag-quiz');
@@ -209,8 +226,12 @@ async function test(browser, engine, width, theme) {
   await hub.locator('.boards-podium').waitFor();
   assert.ok(await widthFits());
   if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `flag-${width}-${theme}.png`) });
-  await hub.getByRole('link', { name: 'Football Play-offs', exact: true }).click();
+  await chooseWithoutJump('Football Play-offs');
   await hub.getByRole('heading', { name: 'Football Play-offs' }).waitFor();
+  const beforeRefresh=await picker.evaluate(el=>el.scrollLeft);
+  await state('normal');
+  await hub.locator('.boards-podium').waitFor();
+  assert.equal(await picker.evaluate(el=>el.scrollLeft),beforeRefresh);
   await hub.getByText('28 players', { exact: true }).waitFor();
   await hub.locator('.boards-podium').waitFor();
   await hub.locator('.boards-podium-name .ranking-completed:not([hidden])').first().waitFor();

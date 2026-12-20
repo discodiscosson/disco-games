@@ -910,6 +910,7 @@ h2 { font-size: 27px; }
 }
 .boards-picker .boards-chip[aria-current] {
   border: 2px solid var(--board-ink);
+  padding-inline: 12px; /* Same outer width as the inactive 1px-border chip. */
   color: var(--board-ink);
   background: var(--board-accent);
 }
