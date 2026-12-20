@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "airport-suggestions-below-card": false,
       "fix-sudoku-library-duplicate": false,
       "add-car-plates": false,
       "add-sudoku": false,

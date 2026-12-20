@@ -40,3 +40,20 @@
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
+
+/* Keep the runway card and the independent suggestion list within the old clue budget. */
+.game.airport-game .airport-round {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  height: calc(var(--career-height) + 46px);
+  max-height: 100%;
+}
+.game.airport-game .airport-round:has(#airport-suggestions .disco-suggestions:not([hidden])) { gap: 6px; }
+.game.airport-game .airport-round .career-card { grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
+.game.airport-game .airport-round .career-workspace { height: 100%; grid-template-rows: minmax(0, 1fr); }
+@media (max-height: 740px) {
+  .game.airport-game .airport-round { height: calc(var(--career-height) + 38px); }
+}
