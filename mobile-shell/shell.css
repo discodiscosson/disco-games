@@ -883,7 +883,8 @@ h2 { font-size: 27px; }
 .boards-scope, .boards-picker { display: flex; gap: 8px; align-items: center; }
 .boards-scope { flex-wrap: wrap; }
 .boards .boards-scope[hidden], .boards .boards-picker[hidden], .boards .boards-chip[hidden] { display: none; }
-.boards-picker { position: relative; overflow-x: auto; padding: 4px; margin: -4px; }
+.boards-picker { position: relative; overflow-x: auto; padding: 4px; margin: -4px; scrollbar-width: none; -ms-overflow-style: none; }
+.boards-picker::-webkit-scrollbar { display: none; }
 .boards .boards-chip {
   flex: none;
   display: inline-flex;
