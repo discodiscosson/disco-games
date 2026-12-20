@@ -78,7 +78,7 @@ function showResult(status, response, guess) {
   const correct = status === 'correct';
   const revealed = correct ? (response.correct_name || response.display_name || response.correct_answer || response.answer || guess) : wrongAnswer(response);
   byId('capital-result-title').textContent = correct ? 'Correct!' : 'Not quite';
-  const best = response.next?.best_streak;
+  const best = response.next?.longest_streak ?? response.next?.best_streak;
   byId('capital-result-streak').textContent = (correct ? streak + ' in a row' : 'Streak reset') + (Number.isSafeInteger(best) && best > 0 ? ' · Best ' + best : '');
   byId('capital-result-clue').textContent = current.reverse ? 'WHICH COUNTRY HAS ' + current.clue + '?' : 'THE CAPITAL OF ' + current.clue + ' IS';
   byId('capital-result-answer').textContent = typeof revealed === 'string' ? revealed : '';
