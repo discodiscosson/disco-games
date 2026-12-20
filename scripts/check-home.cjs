@@ -88,6 +88,7 @@ async function test(browser, engine, width, theme) {
             return {data:{ ...board,me:{...mine,score:236},leader:{...mine,score:302} }};
           if (name==='disco_leaderboard_page' && args.p_game==='overall' && args.p_period==='week')
             return {data:account==='returning' ? fixture.board : {status:'unavailable'}};
+          if (name==='disco_leaderboard_page' && args.p_game!=='overall') return {data:{status:'ok',me:{...mine,pos:3,score:27}}};
           throw new Error('Unexpected game or write request');
         }};
       }
@@ -150,7 +151,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('.home-featured.home-geography').count(),1);
   assert.equal(await home.locator('.home-featured h2').innerText(),'Flag Quiz');
   assert.equal(await home.getByText('Featured game',{exact:true}).count(),1);
-  assert.equal(await home.locator('#home-discover').innerText(),'Haven’t tried yet');
+  assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
   assert.equal(await empty.locator('a').count(),4);
   const discoverIds = () => empty.locator('a').evaluateAll(cards => cards.map(card => card.dataset.homeGame));
   const assertDiscover = async () => {
@@ -165,28 +166,30 @@ async function test(browser, engine, width, theme) {
       const game = catalog.find(game=>game.id===card.id);
       assert.equal(card.href,game.url);
       assert.equal(card.art,game.art);
-      assert.ok(!['flag','mumla','mumla-eng'].includes(card.id));
+      assert.ok(!['flag','mumla','mumla-eng','sudoku'].includes(card.id));
+      assert.notEqual(game.category,'geography');
     }
-    const compact = await empty.locator('a').evaluateAll(items => items.every(card => {
-      const bounds = card.getBoundingClientRect();
-      const heading = card.querySelector('.home-discover-heading').getBoundingClientRect();
-      const icon = card.querySelector('.home-discover-art').getBoundingClientRect();
-      const description = card.querySelector('.home-discover-description').getBoundingClientRect();
-      const title = card.querySelector('strong').getBoundingClientRect();
-      return heading.right <= icon.left + 1 &&
-        description.top >= Math.max(heading.bottom, icon.bottom) - 1 &&
-        description.top - Math.max(heading.bottom, icon.bottom) <= 9 &&
-        title.right <= icon.left + 1 && description.right <= bounds.right &&
-        icon.width >= (innerWidth <= 380 ? 36 : 41) && Math.abs(icon.width - icon.height) < 1 &&
-        description.width <= (card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft) - parseFloat(getComputedStyle(card).paddingRight)) * (innerWidth <= 380 ? .92 : .88) + 1 &&
-        description.bottom <= bounds.bottom + 1 && card.scrollWidth <= card.clientWidth + 1;
+    const layout = await empty.locator('a').evaluateAll(items => items.every(card => {
+      const tile = card.querySelector('.home-discover-tile').getBoundingClientRect();
+      const art = card.querySelector('.home-discover-art').getBoundingClientRect();
+      const play = card.querySelector('.home-play-icon').getBoundingClientRect();
+      const desc = card.querySelector('.home-discover-description');
+      return Math.abs(tile.width-64)<1 && Math.abs(tile.height-64)<1 && art.width>=54 &&
+        play.width>=30 && desc.textContent.trim().split(/\s+/).length<=8 &&
+        card.scrollWidth<=card.clientWidth+1;
     }));
-    assert.ok(compact, 'Discover cards keep the title beside the icon and the description close below without overflow');
+    assert.ok(layout, 'Discover cards have equal tiles, concise text and play controls');
+    if (width===320) assert.ok(await empty.evaluate(track=>track.scrollWidth>track.clientWidth));
+    else assert.ok(await empty.evaluate(track=>track.scrollWidth<=track.clientWidth+1));
   };
   await assertDiscover();
   const firstDiscover = await discoverIds();
+  await home.getByRole('button',{name:'Shuffle games'}).click();
+  await assertDiscover();
+  const shuffledDiscover = await discoverIds();
+  assert.notDeepEqual([...shuffledDiscover].sort(), [...firstDiscover].sort());
   assert.ok(await checkWidth());
-  assert.equal(await page.evaluate(() => window.homeFixture.readCalls.length),4);
+  assert.ok(await page.evaluate(() => {const calls=window.homeFixture.readCalls;return calls.length>=4 && calls.length<=8 && calls.filter(call=>call.name==='disco_home_snapshot').length===1;}));
   await shot('returning');
 
   await home.getByRole('link',{name:/Your week/}).click();
@@ -197,7 +200,7 @@ async function test(browser, engine, width, theme) {
   await empty.locator('a').last().waitFor();
   await assertDiscover();
   const secondDiscover = await discoverIds();
-  assert.notDeepEqual([...secondDiscover].sort(), [...firstDiscover].sort());
+  assert.notDeepEqual([...secondDiscover].sort(), [...shuffledDiscover].sort());
   // A background/statistics refresh and an auth repaint are not new visits.
   await page.evaluate(() => { refreshHome(homeState); });
   await home.getByText('66 flags to match the leader').waitFor();
@@ -206,7 +209,10 @@ async function test(browser, engine, width, theme) {
   await home.getByText('66 flags to match the leader').waitFor();
   assert.deepEqual(await discoverIds(),secondDiscover);
 
-  const search = home.getByRole('searchbox',{name:'All 27 games'});
+  const gameCount = await page.evaluate(() => games.length);
+  assert.equal(gameCount,27);
+  assert.equal(await page.evaluate(() => guestHomeMarkup().includes(gameCount+' free quiz games.')),true);
+  const search = home.getByRole('searchbox',{name:'All '+gameCount+' games'});
   await search.fill('chemistry');
   await home.getByText('No games match your search.').waitFor();
   await search.fill('geography');
@@ -263,7 +269,7 @@ async function test(browser, engine, width, theme) {
     window.homeFixture.board={status:'unavailable'};
     refreshHome(homeState);
   });
-  await home.getByText('Weekly ranking unavailable').waitFor();
+  await home.locator('.home-week').waitFor({state:'hidden'});
   assert.doesNotMatch(await home.locator('[data-home-intro]').innerText(),/#\d/);
   await page.evaluate(() => {
     const f = window.homeFixture;
@@ -294,7 +300,7 @@ async function test(browser, engine, width, theme) {
     window.homeFixture.fail=true;
     window.homeFixture.selectAccount('returning');
   });
-  await home.getByText('Weekly ranking unavailable').waitFor();
+  await home.locator('.home-week').waitFor({state:'hidden'});
   await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning .library-daily-link small')]
     .filter(x=>x.textContent==='Open game').length===2);
   assert.equal(await home.locator('.library-daily-link.is-loading').count(),0);

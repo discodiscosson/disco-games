@@ -1261,36 +1261,67 @@ h2 { font-size: 27px; }
 .home-week-icon svg { width: 29px; height: 29px; }
 .home-week strong { font-size: .82rem; display: block; line-height: 1.2; margin-top: 3px; }
 .home-week-link { font-size: .75rem; align-self: center; font-weight: 820; text-decoration: underline; }
+.home-week[hidden] { display: none; }
+.home-discover-section { min-width: 0; }
+.home-discover-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-discover-shuffle {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 38px; padding: 6px 12px; border: 1.5px solid var(--ink); border-radius: 999px;
+  color: var(--ink); background: var(--home-surface); font: inherit; font-size: .75rem; font-weight: 850; cursor: pointer;
+}
+.home-discover-shuffle:disabled { opacity: .5; cursor: default; }
+.home-discover-shuffle svg { width: 18px; height: 18px; }
+.home-discover-track {
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 20px) / 2.2);
+  gap: 10px; align-items: stretch; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory; padding: 2px 2px 7px; scrollbar-width: thin;
+}
 .home-discover-card {
-  display: grid;
-  align-content: start;
-  gap: 7px;
-  min-width: 0;
-  padding: 12px;
-  border-radius: 18px;
-  color: var(--home-dark);
-  background: var(--home-accent);
+  display: flex; flex-direction: column; align-items: stretch; gap: 5px;
+  min-width: 0; padding: 11px; border: 1px solid var(--line); border-radius: 19px;
+  color: var(--ink); background: var(--home-surface); box-shadow: 0 2px 0 var(--line);
+  scroll-snap-align: start;
 }
-.home-discover-top {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
+.home-discover-top { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-height: 96px; }
+.home-discover-tile {
+  display: grid; place-items: center; width: 64px; height: 64px; flex: none;
+  border: 1.5px solid #17131f; border-radius: 16px; background: var(--home-accent);
 }
-.home-discover-heading { display: grid; align-content: center; gap: 3px; min-width: 0; }
-.home-discover-heading .home-label { font-size: .6rem; letter-spacing: .045em; overflow-wrap: anywhere; }
-.home-discover-art { width: clamp(36px, 11vw, 56px); height: clamp(36px, 11vw, 56px); flex: none; }
+.home-discover-art { width: 54px; height: 54px; }
+.home-discover-badge {
+  display: inline-block; max-width: 100%; padding: 3px 6px; border-radius: 999px;
+  border: 1px solid #17131f; background: #eae8e3; color: #17131f;
+  font-size: .64rem; font-weight: 850; line-height: 1.15; overflow-wrap: anywhere;
+}
+.home-discover-badge[hidden] { display: none; }
+.home-discover-badge[data-status="new"] { background: var(--pink); }
+.home-discover-badge[data-status="untried"] { background: var(--purple); }
+.home-discover-badge[data-status="rank"] { background: var(--lime); }
+.home-discover-card .home-label { color: var(--muted); font-size: .59rem; letter-spacing: .035em; overflow-wrap: anywhere; }
+.home-discover-card strong { font-size: .95rem; line-height: 1.12; font-weight: 900; overflow-wrap: anywhere; }
+.home-discover-description { font-size: .78rem; line-height: 1.3; overflow-wrap: anywhere; }
+.home-discover-bottom { display: flex; align-items: center; justify-content: space-between; gap: 5px; margin-top: auto; padding-top: 6px; }
+.home-discover-facts { color: var(--muted); font-size: .68rem; font-weight: 750; line-height: 1.2; overflow-wrap: anywhere; min-width: 0; }
+.home-discover-card .home-play-icon { width: 30px; height: 30px; flex: none; }
 .home-discover-loading { grid-column: 1 / -1; }
-.home-discover-card strong { font-size: .98rem; font-weight: 900; line-height: 1.13; overflow-wrap: anywhere; }
-.home-discover-description { max-width: 88%; font-size: .76rem; line-height: 1.3; overflow-wrap: anywhere; }
+.home-discover-hint { color: var(--muted); font-size: .72rem; }
+.home-discover-announcement { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 380px) {
-  .home-discover-card { gap: 6px; }
-  .home-discover-top { gap: 4px; }
-  .home-discover-heading .home-label { font-size: .56rem; letter-spacing: .015em; }
-  .home-discover-card strong { font-size: .85rem; }
-  .home-discover-art { width: 36px; height: 36px; }
-  .home-discover-description { max-width: 92%; }
+  .home-discover-shuffle { width: 38px; padding: 0; }
+  .home-discover-shuffle span { display: none; }
+  .home-discover-card { padding: 9px; border-radius: 15px; }
+  .home-discover-card strong { font-size: .86rem; }
+  .home-discover-description { font-size: .74rem; }
+}
+@media (min-width: 1000px) {
+  .home-returning .home-discover-section {
+    width: min(960px, calc(100vw - 48px)); margin-inline: calc((100% - min(960px, calc(100vw - 48px))) / 2);
+  }
+  .home-discover-track { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+  .home-discover-card { padding: 15px; gap: 7px; }
+  .home-discover-top { min-height: 64px; flex-direction: row; justify-content: space-between; }
+  .home-discover-card strong { font-size: 1.05rem; }
+  .home-discover-hint { display: none; }
 }
 .home-search {
   display: flex;
