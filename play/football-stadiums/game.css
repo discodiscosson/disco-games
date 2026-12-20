@@ -76,8 +76,9 @@
 .stadium-result-card:has(#stadium-result-facts:not([hidden])) > p { padding-top: 12px; }
 
 /* Stadiums compact header pilot; no shared layout changes. */
-.game.stadium-game > .game-header { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
-.game.stadium-game > .game-header > .back, .game.stadium-game > .game-header > #open-filters { width: 44px; height: 44px; padding: 0; margin: 0; justify-content: center; }
+.game.stadium-game > .game-header { --stadium-control-size: 44px; display: grid; grid-template-columns: var(--stadium-control-size) minmax(0, 1fr) var(--stadium-control-size); gap: 8px; align-items: center; }
+.game.stadium-game > .game-header > .back, .game.stadium-game > .game-header > #open-filters { box-sizing: border-box; width: var(--stadium-control-size); height: var(--stadium-control-size); min-width: var(--stadium-control-size); min-height: var(--stadium-control-size); max-width: var(--stadium-control-size); max-height: var(--stadium-control-size); aspect-ratio: 1; border-radius: 50%; padding: 0; margin: 0 !important; justify-self: center; justify-content: center; }
+.game.stadium-game > .game-header > :is(#flip, #open-filters):disabled { opacity: 1; }
 .game.stadium-game > .game-header > #flip { order: 0; min-width: 0; width: 100%; min-height: 44px; white-space: normal; }
 .game.stadium-game #flip span { min-width: 0; font-size: clamp(.65rem, 2.4vw, .79rem); line-height: 1.15; padding: 8px 3px; }
 .game.stadium-game > .game-header > .disco-guest-google { grid-column: 1 / -1; }
@@ -87,6 +88,6 @@
 .game.stadium-game .stadium-summary h1 { font-size: clamp(.98rem, 3.8vw, 1.45rem); line-height: 1.1; letter-spacing: -.045em; }
 .game.stadium-game .stadium-summary #metrics { white-space: nowrap; text-align: right; font-size: clamp(.7rem, 2.6vw, .9rem); color: var(--theme-ink, #17131f); font-weight: 850; }
 .game.stadium-game #stadium-streak { display: flex; align-items: center; justify-content: center; gap: 4px; white-space: nowrap; border: 2px solid #17131f; padding: 7px 9px; font-size: clamp(.65rem, 2.3vw, .78rem); }
-@media (max-width: 360px) { .game.stadium-game > .game-header { grid-template-columns: 38px minmax(0,1fr) 38px; gap: 5px; } .game.stadium-game > .game-header > .back, .game.stadium-game > .game-header > #open-filters { width: 38px; } .game.stadium-game .stadium-summary { gap: 4px; } .game.stadium-game #stadium-streak { padding: 6px; } }
+@media (max-width: 360px) { .game.stadium-game > .game-header { --stadium-control-size: 38px; gap: 5px; } .game.stadium-game .stadium-summary { gap: 4px; } .game.stadium-game #stadium-streak { padding: 6px; } }
 
 .game.stadium-game #keyboard .disco-answer[data-result="wrong"] .stadium-skip { display: none; }
