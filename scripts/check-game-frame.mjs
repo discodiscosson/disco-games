@@ -20,7 +20,7 @@ for (const [, id, dir] of catalog) {
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
   const compactStadium = id === 'football-stadiums';
-  const validCompact = compactStadium && header?.includes('id="flip"') && header?.includes('id="open-filters"') && !link?.length && /<dialog id="filters"[\s\S]*?href="\/#rankings\/football-stadiums"[^>]*>Leaderboard<\/a>[\s\S]*?<\/dialog>/.test(page);
+  const validCompact = compactStadium && header?.includes('id="flip"') && header?.includes('id="open-filters"') && !link?.length && !page.includes('href="/#rankings/football-stadiums"') && page.includes('data-hide-answers-setting="true"');
   if (!validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header))) {
     throw Error('Unexpected game header control order: ' + path);
@@ -108,10 +108,12 @@ store.set('disco.quiz.showAnswers.capitals','true');
 if(settingsFor('/play/capitals').wrongAnswer(wrong)!=='Example' ||
    settingsFor('/play/countries').wrongAnswer(wrong)!=='' ||
    settingsFor('/play/capitals').wrongAnswer({status:'skip',answer:'Example'})!=='') throw Error('Incorrect reveal preference or skip behavior');
-const stadiumPref = () => new Function('location','localStorage','document', moduleText+'\nreturn {wrongAnswer};')({pathname:'/play/football-stadiums'},storage,{...fakeDocument,querySelector:()=>({})});
+const stadiumPref = () => new Function('location','localStorage','document', moduleText+'\nreturn {wrongAnswer};')({pathname:'/play/football-stadiums'},storage,{...fakeDocument,querySelector:selector=>selector.includes('data-hide-answers-setting')?{}:null});
 if(stadiumPref().wrongAnswer(wrong)!=='Example') throw Error('Stadiums default reveal missing');
-store.set('disco.quiz.showAnswers.football-stadiums','false');
+store.set('disco.quiz.hideAnswers.football-stadiums','true');
 if(stadiumPref().wrongAnswer(wrong)!=='') throw Error('Stadiums explicit opt-out ignored');
+store.set('disco.quiz.hideAnswers.football-stadiums','false');
+if(stadiumPref().wrongAnswer(wrong)!=='Example') throw Error('Stadiums re-enabled reveal ignored');
 console.log('Verified per-game answer preference and skip protection.');
 
 // Team Colors dropdown must live in the answer area, never inside the clue card.
@@ -150,7 +152,7 @@ for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airpor
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
     throw Error('Missing collapsed filter section: '+dir);
   }
-  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'football-stadiums' ? '4' : '3'))) throw Error('Stale settings module: '+dir);
+  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'football-stadiums' ? '5' : '3'))) throw Error('Stale settings module: '+dir);
 }
 console.log('Verified collapsed filter panels.');
 
