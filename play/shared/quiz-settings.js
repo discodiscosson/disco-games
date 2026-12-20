@@ -1,7 +1,8 @@
 // Per-game preference. Only a submitted, wrong answer may reveal the server's facit.
-const key = 'disco.quiz.showAnswers.' + location.pathname.replace(/\/$/, '').split('/').pop();
-let showAnswers = Boolean(document.querySelector?.('[data-show-answers-default="true"]'));
-try { const stored = localStorage.getItem(key); if (stored != null) showAnswers = stored === 'true'; } catch {}
+const inverted = Boolean(document.querySelector?.('[data-hide-answers-setting="true"]'));
+const key = (inverted ? 'disco.quiz.hideAnswers.' : 'disco.quiz.showAnswers.') + location.pathname.replace(/\/$/, '').split('/').pop();
+let showAnswers = inverted || Boolean(document.querySelector?.('[data-show-answers-default="true"]'));
+try { const stored = localStorage.getItem(key); if (stored != null) showAnswers = inverted ? stored !== 'true' : stored === 'true'; } catch {}
 export function revealedAnswer(status, ...names) {
   if (status !== 'wrong' || !showAnswers) return '';
   return names.find(name => typeof name === 'string' && name.trim())?.trim() || '';
@@ -21,13 +22,13 @@ function initSettings() {
   const disclosure = document.getElementById('quiz-filter-disclosure');
   const note = document.getElementById('filter-note');
   if (!dialog || !trigger || !apply || !cancel) return;
-  toggle.checked = showAnswers;
+  toggle.checked = inverted ? !showAnswers : showAnswers;
   let before = null;
   const selection = () => [...dialog.querySelectorAll('input:not(#quiz-show-answers), select')]
     .map(input => ({ input, value: input.value, checked: input.checked, indeterminate: input.indeterminate }));
   const signature = items => JSON.stringify(items.map(({value,checked,indeterminate}) => [value,checked,indeterminate]));
   function begin() {
-    toggle.checked = showAnswers;
+    toggle.checked = inverted ? !showAnswers : showAnswers;
     if (disclosure) disclosure.open = false;
     before = { items: selection(), note: note?.textContent };
   }
@@ -40,7 +41,7 @@ function initSettings() {
       }
       if (note) note.textContent = before.note;
     }
-    toggle.checked = showAnswers;
+    toggle.checked = inverted ? !showAnswers : showAnswers;
     if (disclosure) disclosure.open = false;
     before = null;
   }
@@ -60,8 +61,8 @@ function initSettings() {
   });
   apply.addEventListener('click', event => {
     const changed = before === null || signature(before.items) !== signature(selection());
-    showAnswers = toggle.checked;
-    try { localStorage.setItem(key, String(showAnswers)); } catch {}
+    showAnswers = inverted ? !toggle.checked : toggle.checked;
+    try { localStorage.setItem(key, String(toggle.checked)); } catch {}
     before = null;
     // Keep existing game Apply handlers for changed filters only.
     if (!filters || !changed) {
