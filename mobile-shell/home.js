@@ -99,7 +99,6 @@ function home() {
         <button class="home-discover-shuffle" type="button" data-home-shuffle aria-label="Shuffle games" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-4c1-2 2-4 4-4h3m-4-4 4 4-4 4"/></svg><span>Shuffle</span></button>
       </div>
       <div class="home-discover-track" id="home-discover-track" data-home-discover tabindex="0" aria-label="Suggested games"></div>
-      <p class="home-discover-hint">Swipe for more. Shuffle for fresh picks.</p>
       <span class="home-discover-announcement" role="status" data-home-discover-status></span>
     </section>
     <section id="home-game-search" aria-labelledby="all-games"><h2 id="all-games"><label for="home-search">All ${games.length} games</label></h2>
@@ -126,8 +125,7 @@ function homeGreeting(hour) {
 
 function homeHeader(root, streak) {
   const masthead = document.querySelector('.masthead');
-  const changedView = masthead.classList.toggle('home-masthead', !!root);
-  masthead.querySelector('.brand span').innerHTML = changedView ? 'Disco Games' : 'Disco<br>Games';
+  masthead.classList.toggle('home-masthead', !!root);
   if (!root) {
     masthead.querySelector('.home-account')?.remove();
     return;
@@ -395,6 +393,16 @@ function renderHomeDaily(state) {
   renderHomeSummary(state);
 }
 
+async function homeWarTotal(client, user, rows, signal) {
+  const war = Array.isArray(rows) ? rows.find(row => row.game === 'war') : null;
+  if (!client || !user || !war || !(war.tried || war.score > 0) || progressCount(war.total) > 0) return rows;
+  // This existing game endpoint supplies the live catalogue size.
+  const data = await homeRead(client, 'gw_my_progress', {}, signal);
+  const total = progressCount(data?.total);
+  if (signal.aborted || !(total > 0) || progressCount(war.score) === null || war.score > total) return rows;
+  return rows.map(row => row === war ? { ...row, total } : row);
+}
+
 function refreshHome(state) {
   state.request?.abort();
   state.request = new AbortController();
@@ -428,6 +436,13 @@ function refreshHome(state) {
     renderHomeDaily(state);
     renderHomeGames(state);
     void readHomeDiscoveryRanks(state);
+    if (state.snapshot === data) {
+      void homeWarTotal(client, user, data.games, signal).then(rows => {
+        if (!current() || state.snapshot !== data || rows === data.games) return;
+        state.snapshot = { ...data, games: rows };
+        renderHomeGames(state);
+      });
+    }
     homeTick(state);
     if (!user || user.is_anonymous || !state.continueGames.includes('flag')) return;
     const board = await homeRead(client, 'disco_leaderboard_page', { p_game: 'flag', p_limit: 1 }, signal);

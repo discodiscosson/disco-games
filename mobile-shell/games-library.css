@@ -41,8 +41,11 @@
   overflow-x: auto;
   padding: 4px;
   margin: -4px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+.library-categories::-webkit-scrollbar,
+.library-subcategories::-webkit-scrollbar { display: none; }
 .library-categories a, .library-subcategories a {
   display: inline-flex;
   flex: none;

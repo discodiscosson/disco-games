@@ -103,6 +103,9 @@ function render() {
       : '<p class="guest-home-loading" data-home-kind="loading" role="status">Loading Disco Games…</p>';
   }
 
+  // Capture before replacing the old navigation DOM; detached elements lose their scroll offset.
+  const previousPickerScroll = active === 'rankings'
+    ? view.querySelector('.boards-picker:not([hidden])')?.scrollLeft ?? null : null;
   document.body.classList.toggle('view-settings', route === 'settings');
   if (markup !== undefined) view.innerHTML = markup;
   updateHome();
@@ -114,9 +117,8 @@ function render() {
     if (link.dataset.nav === active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   });
-  loadRankings();
+  loadRankings(previousPickerScroll);
   loadProfileActivity();
-  loadProfileProgress();
   loadPublicPlayer();
 }
 

@@ -246,7 +246,7 @@ const boardSessionGames = new Set([
   'countries', 'football-stadiums', 'f1', 'elections', 'nhl-team-colors',
   'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors'
 ]);
-const boardPageSize = 12;
+const boardLimit = 10;
 const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
 
 function boardAvatar(entry) {
@@ -257,19 +257,39 @@ function boardScore(entry, unit) {
   return `<strong>${entry.score}</strong>${unit === 'points' ? ' <small>pts</small>' : ''}`;
 }
 
-function boardPodium(entries, showAwards) {
+function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
   const leaders = entries.filter(row => row.pos <= 3);
-  // A three-step podium is only possible if all three places are unshared.
-  if (leaders.length !== 3 || leaders.some((row, i) => row.pos !== i + 1)) return '';
+  // Keep the real server ranks. Two or three shared leaders can occupy equal gold steps.
+  if (!leaders.length || leaders.length > 3) return '';
+  const sharedFirst = leaders.length >= 2 && leaders[0].pos === 1 && leaders[1].pos === 1;
+  const validSharedFirst = sharedFirst && (leaders.length === 2 ||
+    leaders[2].pos === 1 || leaders[2].pos === 3);
+  if (!validSharedFirst && leaders.some((row, i) => row.pos !== i + 1)) return '';
+  const order = validSharedFirst ? leaders.map((_, index) => index) :
+    [1, 0, 2].filter(index => index < leaders.length);
   const crown = '<svg class="boards-crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 19 5 5l7 7 5-10 5 10 7-7 2 14z"/></svg>';
-  return `<ol class="boards-podium" aria-label="Top three places">${[1, 0, 2].map(index => {
+  return `<ol class="boards-podium" data-size="${leaders.length}" aria-label="Top places">${order.map(index => {
     const entry = leaders[index];
+    const individual = gameId !== 'overall';
+    const own = individual && entry.profileId && entry.profileId === mine?.profileId;
+    const sourceUnit = leaderboardSources[gameId].unit;
+    const unit = sourceUnit === 'play-off points' ? 'points' : sourceUnit;
+    const name = individual && Object.hasOwn(completionGameNames, gameId)
+      ? rankingIdentity(entry, gameId) : rankingName(entry);
     return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
-      <div class="boards-podium-name">${rankingName(entry)}${showAwards ? rankingOverallAward(entry) : ''}</div>
-      <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, 'points')}</div>
-      <div class="boards-step" aria-label="Place ${entry.pos}">${entry.pos}</div>
+      <div class="boards-podium-name">${name}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
+      <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, unit)}${individual && unit !== 'points' ? ' <small>' + escapeRankingText(unit) + '</small>' : ''}</div>
+      <div class="boards-step" aria-label="${sharedFirst && entry.pos === 1 ? 'Shared first place' : 'Place ' + entry.pos}">${entry.pos}</div>
     </li>`;
   }).join('')}</ol>`;
+}
+
+function boardTopEntries(entries) {
+  return entries.map(rankingEntry).filter(entry => entry && entry.pos <= boardLimit).slice(0, boardLimit);
+}
+
+function boardListEntries(entries, podium) {
+  return podium ? entries.filter(entry => entry.pos > 3) : entries;
 }
 
 function boardRow(entry, { gameId, mine, leader, showAwards }) {
@@ -321,13 +341,46 @@ function boardStats(data, gameId) {
   count.textContent = Number.isSafeInteger(data.total) ? `${rankingScores.format(data.total)} ${data.total === 1 ? 'player' : 'players'}` : '';
 }
 
+// Sort by the same all-time point breakdown as the public player card, not game ranks.
+let boardPickerSession = null;
+
+function boardPickerAccount() {
+  const user = shellAuth.user;
+  return !shellAuth.loading && user && !user.is_anonymous && shellAuth.privateClient ? user.id : null;
+}
+
+function boardPickerGames(catalogue) {
+  return [{ id: 'overall', name: 'Overall', category: 'overall' },
+    ...catalogue.filter(game => Object.hasOwn(leaderboardSources, game.id))];
+}
+
+function boardPickerPoints(rows, catalogue) {
+  if (!Array.isArray(rows)) return null;
+  const ids = new Set(catalogue.filter(game => game.id !== 'overall').map(game => game.id));
+  const points = new Map();
+  for (const row of rows) {
+    if (!ids.has(row?.game_id)) continue;
+    if (points.has(row.game_id) || !Number.isSafeInteger(row.completed) || row.completed < 0) return null;
+    points.set(row.game_id, row.completed);
+  }
+  return points.size === ids.size ? points : null;
+}
+
+function boardPickerOrder(catalogue, points) {
+  if (!points) return catalogue;
+  const overall = catalogue.filter(game => game.id === 'overall');
+  const rest = catalogue.filter(game => game.id !== 'overall');
+  return [...overall, ...rest.sort((a, b) => points.get(b.id) - points.get(a.id))];
+}
+
 function boardPicker(boardGames, selected) {
-  return boardGames.map(game => `<a href="${boardRoute(game.id)}" class="boards-chip boards-${game.category}"
+  return boardGames.map(game => `<a href="${boardRoute(game.id)}" class="boards-chip boards-${game.category}" data-board-game="${game.id}"
     ${selected === game.id ? 'aria-current="page"' : ''}><span aria-hidden="true"></span>${escapeRankingText(game.name)}</a>`).join('');
 }
 
 function rankingsPage(games, graphic) {
-  const boardGames = [{ id: 'overall', name: 'Overall', category: 'overall' }, ...games.filter(game => Object.hasOwn(leaderboardSources, game.id))];
+  const points = boardPickerSession?.account === boardPickerAccount() ? boardPickerSession?.points : null;
+  const boardGames = boardPickerOrder(boardPickerGames(games), points);
   const game = boardGames.find(item => item.id === rankingGame);
   const overall = rankingGame === 'overall';
   const category = categories.find(item => item.id === game.category);
@@ -335,11 +388,7 @@ function rankingsPage(games, graphic) {
     ${overall ? `<div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
       <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
         `<button type="button" data-board-period="${period}" aria-pressed="${period === initialBoardPeriod()}">${label}</button>`).join('')}</div>
-      <div class="boards-scope"${shellAuth.loading || !shellAuth.user || shellAuth.user.is_anonymous ? ' hidden' : ''}><button class="boards-chip" type="button" data-board-country="" aria-pressed="true">Global</button>
-        <button class="boards-chip" type="button" data-board-country hidden></button>
-        <button class="boards-chip" type="button" aria-expanded="false" aria-controls="boards-picker" data-board-picker>By game</button>
-      </div>
-      <nav class="boards-picker" id="boards-picker" aria-label="By game" hidden>${boardPicker(boardGames, game.id)}</nav>`
+      <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>`
     : `<a class="boards-back" href="#rankings">‹ All leaderboards</a>
       <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>
       <section class="boards-hero">
@@ -367,23 +416,86 @@ function initialBoardPeriod() {
 }
 
 let boardView;
-function loadRankings() {
+
+function resetBoardPickerSession() {
+  boardPickerSession?.controller?.abort();
+  boardPickerSession = null;
+}
+
+function applyBoardPickerOrder(points) {
+  const strip = document.querySelector('.boards-picker:not([hidden])');
+  if (!strip) return;
+  const links = [...strip.querySelectorAll('[data-board-game]')];
+  const order = boardPickerOrder(boardPickerGames(games), points);
+  if (links.length !== order.length || links.every((link, index) => link.dataset.boardGame === order[index].id)) return;
+  const byId = new Map(links.map(link => [link.dataset.boardGame, link]));
+  if (!order.every(game => byId.has(game.id))) return;
+  const left = strip.scrollLeft;
+  const active = strip.querySelector('[aria-current]');
+  const focused = links.includes(document.activeElement) ? document.activeElement : null;
+  const anchor = active && active.offsetLeft + active.offsetWidth > left &&
+    active.offsetLeft < left + strip.clientWidth && rankingGame !== 'overall'
+    ? active : left > 0 ? links.find(link => link.offsetLeft + link.offsetWidth > left) : null;
+  const relative = anchor ? anchor.offsetLeft - left : 0;
+  strip.replaceChildren(...order.map(game => byId.get(game.id)));
+  strip.scrollLeft = anchor ? Math.max(0, anchor.offsetLeft - relative) : boardPickerScroll(strip, null);
+  if (focused) focused.focus({ preventScroll: true });
+}
+
+function prepareBoardPickerOrder() {
+  const account = boardPickerAccount();
+  if (boardPickerSession?.account === account) return;
+  const hadPersonalOrder = Boolean(boardPickerSession?.points);
+  resetBoardPickerSession();
+  if (hadPersonalOrder) applyBoardPickerOrder(null);
+  const session = { account, points: null, controller: new AbortController() };
+  boardPickerSession = session;
+  if (!account) return;
+  const client = shellAuth.privateClient;
+  const { signal } = session.controller;
+  const current = () => !signal.aborted && boardPickerSession === session && boardPickerAccount() === account;
+  void (async () => {
+    try {
+      const overall = await client.rpc('disco_leaderboard_page',
+        { p_game: 'overall', p_period: 'all', p_offset: 0, p_limit: 1 }, { get: true }).abortSignal(signal);
+      if (!current() || overall.error || overall.data?.status !== 'ok') return;
+      const mine = rankingEntry(overall.data.me);
+      if (!mine?.profileId) return;
+      const card = await client.rpc('disco_public_player_card', { p_profile_id: mine.profileId }).abortSignal(signal);
+      if (!current() || card.error || card.data?.profile_id !== mine.profileId) return;
+      const points = boardPickerPoints(card.data.games, boardPickerGames(games));
+      if (!points) return;
+      session.points = points;
+      applyBoardPickerOrder(points);
+    } catch { /* Keep the original catalogue order when score data is unavailable. */ }
+  })();
+}
+
+function boardPickerScroll(strip, previousScroll) {
+  if (previousScroll !== null && Number.isFinite(previousScroll)) return previousScroll;
+  const active = strip.querySelector('[aria-current]');
+  if (!active) return strip.scrollLeft;
+  // Only a newly opened leaderboard needs to reveal an offscreen active chip.
+  if (active.offsetLeft < strip.scrollLeft) return active.offsetLeft;
+  return Math.max(strip.scrollLeft, active.offsetLeft + active.offsetWidth - strip.clientWidth);
+}
+function loadRankings(previousPickerScroll = null) {
   rankingRequest?.abort();
   const results = document.getElementById('ranking-results');
   if (!results) {
     boardView = null;
+    resetBoardPickerSession();
     return;
   }
-  if (boardView?.results !== results) boardView = { results, period: initialBoardPeriod(), country: '', entries: [], offset: 0 };
+  const newView = boardView?.results !== results;
+  if (newView) boardView = { results, period: initialBoardPeriod() };
   const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
-  if (strip) {
-    const active = strip.querySelector('[aria-current]');
-    strip.scrollLeft = Math.max(0, active.offsetLeft + active.offsetWidth - strip.clientWidth);
-  }
+  if (strip && newView) strip.scrollLeft = boardPickerScroll(strip, previousPickerScroll);
+  prepareBoardPickerOrder();
   void fetchBoard();
 }
 
-async function fetchBoard(append = false) {
+async function fetchBoard() {
   rankingRequest?.abort();
   const state = boardView;
   const { results, period } = state;
@@ -391,35 +503,8 @@ async function fetchBoard(append = false) {
   const overall = gameId === 'overall';
   const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
-  const board = results.closest('.boards');
-  const scope = board.querySelector('.boards-scope');
-  const registered = !shellAuth.loading && user && !user.is_anonymous;
-  if (scope) {
-    scope.hidden = !registered;
-    if (!registered) {
-      state.country = '';
-      board.querySelector('#boards-picker').hidden = true;
-      scope.querySelector('[data-board-picker]').setAttribute('aria-expanded', 'false');
-    }
-  }
-  const countryChip = board.querySelector('[data-board-country]:nth-child(2)');
-  if (countryChip) {
-    const code = registered ? shellAuth.profile?.country_code?.toUpperCase() : '';
-    countryChip.hidden = !/^[A-Z]{2}$/.test(code || '');
-    countryChip.dataset.boardCountry = countryChip.hidden ? '' : code;
-    countryChip.textContent = countryChip.hidden ? '' : rankingCountryNames.of(code);
-    if (state.country && state.country !== code) state.country = '';
-    for (const button of results.closest('.boards').querySelectorAll('[data-board-country]')) {
-      button.setAttribute('aria-pressed', String(!button.hidden && button.dataset.boardCountry === state.country));
-    }
-  }
-
-  if (!append) {
-    results.setAttribute('aria-busy', 'true');
-    state.entries = [];
-    state.offset = 0;
-    results.innerHTML = '<p class="boards-status" role="status">Loading leaderboard…</p>';
-  }
+  results.setAttribute('aria-busy', 'true');
+  results.innerHTML = '<p class="boards-status" role="status">Loading leaderboard…</p>';
   if (shellAuth.loading && shellAuth.enabled) return;
   results.setAttribute('aria-busy', 'false');
   if (!shellAuth.enabled && !publicPreview) {
@@ -436,13 +521,8 @@ async function fetchBoard(append = false) {
   const { signal } = controller;
   rankingRequest = controller;
   results.setAttribute('aria-busy', 'true');
-  const more = results.querySelector('[data-board-more]');
-  const retry = results.querySelector('[data-ranking-retry]');
-  if (more) more.disabled = true;
-  if (retry) retry.disabled = true;
   const client = user ? shellAuth.privateClient : authClient;
-  const args = { p_game: gameId, p_period: period, p_offset: state.offset, p_limit: boardPageSize };
-  if (state.country) args.p_country = state.country;
+  const args = { p_game: gameId, p_period: period, p_offset: 0, p_limit: boardLimit };
 
   try {
     let data;
@@ -459,32 +539,16 @@ async function fetchBoard(append = false) {
       return;
     }
     if (data?.status !== 'ok' || !Array.isArray(data.entries)) throw new Error('Invalid leaderboard');
-    const page = data.entries.map(rankingEntry).filter(Boolean);
+    const page = boardTopEntries(data.entries);
     const mine = user && !user.is_anonymous ? rankingEntry(data.me) : null;
     const leader = rankingEntry(data.leader);
     const showAwards = overall && period === 'all';
-    const podium = overall ? boardPodium(append ? state.entries : page, showAwards) : '';
+    const podium = boardPodium(page, showAwards, gameId, mine);
     const options = { gameId, mine, leader, showAwards };
-    if (!append) {
-      results.innerHTML = `${overall ? boardPersonal(mine, rankingEntry(data.above), user, period) : ''}${podium}
-        ${page.length ? '<div class="boards-list"><ol aria-label="Placements"></ol><div class="boards-list-footer"></div></div>'
-          : '<p class="boards-status" role="status">No scores have been posted yet.</p>'}`;
-    }
-    const list = results.querySelector('.boards-list ol');
-    if (list) {
-      const known = new Set(state.entries.map(entry => entry.profileId));
-      const newRows = page.filter(entry => !entry.profileId || !known.has(entry.profileId));
-      list.insertAdjacentHTML('beforeend', newRows.slice(!append && podium ? 3 : 0).map(entry => boardRow(entry, options)).join(''));
-      const footer = results.querySelector('.boards-list-footer');
-      footer.innerHTML = data.has_more ? `<button type="button" data-board-more>${append ? 'Show more players' : `Show all ${rankingScores.format(data.total)} players`}</button>` : '';
-      // Keep focus on the newly revealed content when the pagination button is replaced.
-      if (append && document.activeElement === document.body && (more || retry)) {
-        const firstNewLink = newRows.length ? Array.from(list.children).at(-newRows.length)?.querySelector('a') : null;
-        (firstNewLink || footer.querySelector('button'))?.focus({ preventScroll: true });
-      }
-    }
-    state.entries.push(...page);
-    state.offset += data.entries.length;
+    const rows = boardListEntries(page, podium);
+    results.innerHTML = `${overall ? boardPersonal(mine, rankingEntry(data.above), user, period) : ''}${podium}
+      ${rows.length ? '<div class="boards-list"><ol aria-label="Placements">' + rows.map(entry => boardRow(entry, options)).join('') + '</ol></div>'
+        : !page.length ? '<p class="boards-status" role="status">No scores have been posted yet.</p>' : ''}`;
     if (!overall) boardStats(data, gameId);
     if (showAwards || dynamicCompletionGames.includes(gameId)) {
       const totals = client ? readCompletionTotals(client, signal, gameId) : Promise.resolve(knownCompletionTotals());
@@ -493,9 +557,8 @@ async function fetchBoard(append = false) {
   } catch {
     if (signal.aborted) return;
     const retryMarkup = `<div class="boards-status" role="status">Could not load the leaderboard.
-      <button type="button" data-ranking-retry ${append ? 'data-append' : ''}>Try again</button></div>`;
-    if (append) results.querySelector('.boards-list-footer').innerHTML = retryMarkup;
-    else results.innerHTML = retryMarkup;
+      <button type="button" data-ranking-retry>Try again</button></div>`;
+    results.innerHTML = retryMarkup;
   } finally {
     if (!signal.aborted) results.setAttribute('aria-busy', 'false');
   }
@@ -504,18 +567,12 @@ async function fetchBoard(append = false) {
 document.addEventListener('click', event => {
   const button = event.target.closest('.boards button');
   if (!button || !boardView) return;
-  if (button.hasAttribute('data-board-picker')) {
-    const picker = document.getElementById('boards-picker');
-    picker.hidden = !picker.hidden;
-    button.setAttribute('aria-expanded', String(!picker.hidden));
-    return;
-  }
   if (button.hasAttribute('data-ranking-retry') && !authClient && !isPublicRankingsPreview()) {
     location.reload();
     return;
   }
-  if (button.hasAttribute('data-board-more') || button.hasAttribute('data-ranking-retry')) {
-    void fetchBoard(button.hasAttribute('data-board-more') || button.hasAttribute('data-append'));
+  if (button.hasAttribute('data-ranking-retry')) {
+    void fetchBoard();
     return;
   }
   if (button.dataset.boardPeriod) {
@@ -523,9 +580,6 @@ document.addEventListener('click', event => {
     boardView.period = button.dataset.boardPeriod;
     document.querySelector('.boards-periods [aria-pressed="true"]').setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
-  } else if (button.hasAttribute('data-board-country')) {
-    if (boardView.country === button.dataset.boardCountry) return;
-    boardView.country = button.dataset.boardCountry;
   } else return;
   void fetchBoard();
 });
