@@ -50,7 +50,7 @@ function paintFacts(id, data) {
   const root = byId(id);
   const facts = data?.facts;
   const labels = [facts?.country, facts?.league].filter(value => typeof value === 'string' && value.trim());
-  if (Number.isSafeInteger(facts?.capacity) && facts.capacity > 0) labels.push(new Intl.NumberFormat('en').format(facts.capacity) + ' seats');
+  if (Number.isSafeInteger(facts?.capacity) && facts.capacity > 0) labels.push('Capacity: ' + new Intl.NumberFormat('en').format(facts.capacity));
   root.replaceChildren(...labels.map(label => {
     const chip = document.createElement('span');
     chip.textContent = label;
