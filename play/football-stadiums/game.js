@@ -68,10 +68,6 @@ function showResult(status, response, guess) {
   byId('stadium-result-clue').textContent = current.clue;
   byId('stadium-result-answer').textContent = typeof revealed === 'string' ? revealed : '';
   paintFacts('stadium-result-facts', response.facts ? response : current);
-  const aliases = byId('stadium-result-aliases');
-  const names = Array.isArray(response.stadium_aliases) ? response.stadium_aliases.filter(name => typeof name === 'string' && name.trim() && name !== revealed && name !== current.clue) : [];
-  aliases.textContent = names.length && (correct || revealed) ? 'Also known as ' + names.join(', ') : '';
-  aliases.hidden = !aliases.textContent;
   const own = byId('stadium-result-guess');
   const match = response.guessed_match;
   own.textContent = 'You guessed ' + guess + (revealed && typeof match?.club === 'string' && typeof match?.stadium === 'string' ? '. ' + match.club + ' plays at ' + match.stadium + '.' : '.');
