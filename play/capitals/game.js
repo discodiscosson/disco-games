@@ -83,6 +83,9 @@ function showResult(status, response, guess) {
   byId('capital-result-clue').textContent = current.reverse ? 'WHICH COUNTRY HAS ' + current.clue + '?' : 'THE CAPITAL OF ' + current.clue + ' IS';
   byId('capital-result-answer').textContent = typeof revealed === 'string' ? revealed : '';
   paintFacts('capital-result-facts', response.facts ? response : current, true);
+  const notes = byId('capital-result-notes');
+  notes.textContent = typeof response.notes === 'string' ? response.notes : '';
+  notes.hidden = !notes.textContent;
   const own = byId('capital-result-guess');
   const match = response.guessed_match;
   own.textContent = 'You guessed ' + guess + (typeof match?.capital === 'string' && typeof match?.country === 'string' ? '. ' + match.capital + ' is the capital of ' + match.country + '.' : '.');
@@ -119,10 +122,14 @@ function showRound(round) {
   resetAnswer();
   byId('question').textContent = questions[Number(round.reverse)];
   byId('clue').textContent = round.clue;
-  byId('metrics').textContent = `${round.completed} / ${round.total}`;
+  const directional = Number.isSafeInteger(round.direction_completed) && Number.isSafeInteger(round.direction_total) && round.direction_total > 0 && round.direction_completed >= 0 && round.direction_completed <= round.direction_total;
+  const completed = directional ? round.direction_completed : round.completed;
+  const total = directional ? round.direction_total : round.total;
+  byId('metrics').textContent = `${completed} / ${total}`;
+  byId('metrics').title = `${round.completed} / ${round.total} overall`;
   flip.setReversed(round.reverse);
-  byId('capital-progress').max = round.total;
-  byId('capital-progress').value = round.completed;
+  byId('capital-progress').max = total;
+  byId('capital-progress').value = completed;
   byId('capital-streak-text').textContent = streak + ' in a row';
   byId('capital-streak').hidden = !streak;
   paintFacts('capital-facts', round);
@@ -166,7 +173,7 @@ async function advance(action, value = null) {
         }
       }
     }
-    if (status === 'skip') streak = 0;
+    if (status === 'skip' && action !== 'flip') streak = 0;
     showRound(next);
   } catch {
     gate('Could not load the next question. Try again to resume your round.', { retry: true });
