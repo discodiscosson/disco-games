@@ -149,8 +149,9 @@ function homeProgressCard(game, row, flagBoard) {
 function homeDiscoveryCard(game) {
   const category = categories.find(item => item.id === game.category);
   return `<a class="home-discover-card home-${game.category}" href="${game.url}" data-home-game="${game.id}">
-    <span class="home-discover-top"><span class="home-label">${category.name}</span>${graphic(game.art, 'home-discover-art')}</span><strong>${escapeRankingText(game.name)}</strong>
-    <span>${escapeRankingText(homeDescription(game))}</span></a>`;
+    <span class="home-discover-top"><span class="home-discover-heading"><span class="home-label">${category.name}</span>
+      <strong>${escapeRankingText(game.name)}</strong></span>${graphic(game.art, 'home-discover-art')}</span>
+    <span class="home-discover-description">${escapeRankingText(homeDescription(game))}</span></a>`;
 }
 
 function pickHomeDiscovery(choices, exclude, untried, previous, random = Math.random) {
