@@ -8,11 +8,11 @@ The public branch contains the game and site integration. The private companion 
 
 - Cyprus keeps the long format. Lithuania and Malta now use distinct, documented compact dimensions. [Lithuanian format](https://sede.agenciatributaria.gob.es/Sede/en_gb/ayuda/manuales-videos-folletos/manuales-practicos/manual-transito/parte-ii-estatuto-mercancias/ii_8-anexos/ii_8_3-prueba-estatuto-aduanero-vehiculos-union.html), [Transport Malta](https://www.transport.gov.mt/land/vehicles/registering-and-licensing-a-motor-vehicle/number-plates-808)
 - The source manifest marks 46 format-only and seven dated or regional drafts. Validate those against current passenger registrations. Several designs still look similar once country marks are omitted.
-- The supplier flagged eight source images for rights review. Attribution and any applicable ShareAlike obligations must travel with the distributed artwork. Review notes and all original source metadata are in the private package. No plates or answer mappings are published in GitHub.
+- The private package records source credits, licence terms and the illustration provenance confirmed by the project owner. Any applicable attribution and ShareAlike obligations must travel with the distributed artwork. The artwork and answer map remain private during the review.
 
 ## Launch preparation
 
-The private review package contains the per-country fact and rights record, canonical Commons metadata and a launch runbook. All 170 source references resolve and their recorded licence labels match the supplier manifest. The reference licence and the right to publish the supplied drawing are assessed separately. Three original authors remain unresolved in the source chain. The audit explicitly records incomplete format checks.
+The private review package contains the per-country fact and rights record, canonical Commons metadata and a launch runbook. All 170 source references resolve and their recorded licence labels match the supplier manifest. The reference licence and the right to publish the supplied drawing are assessed separately. There are independent replacement drawings where the original reference-image authorship was unclear. The audit records 13 approved formats and 157 pending. The automated comparison is a starting point for the remaining passenger format checks.
 
 Hungary and Tajikistan have revised serial layouts in the private art package. [Hungarian 2022 format](https://mabisz.hu/wp-content/uploads/2022/08/New-Hungarian-Registration-Plates.pdf), [Tajikistan plate series](https://kapo.tg.ch/public/upload/assets/139201/License%20plate%20Guide%20Asia%202023%20ENG%20ROADPOL.pdf#page=133)
 
