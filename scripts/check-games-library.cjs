@@ -117,6 +117,18 @@ async function test(browser, engine, width, theme) {
   assert.equal(await card('sudoku').count(),0);
   assert.equal(await library.locator('#library-heading-logic').count(),0);
   assert.equal(await library.locator('.library-categories a').count(),8);
+  const assertHiddenScrollbar = async selector => {
+    assert.ok(await library.locator(selector).evaluate(el => {
+      const css = getComputedStyle(el);
+      const old = el.scrollLeft;
+      el.scrollLeft = el.scrollWidth;
+      const canScroll = el.scrollWidth <= el.clientWidth || el.scrollLeft > 0;
+      el.scrollLeft = old;
+      return css.overflowX === 'auto' && canScroll &&
+        (css.scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
+    }), 'Horizontal strip must remain scrollable without a visible scrollbar');
+  };
+  await assertHiddenScrollbar('.library-categories');
   assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 27');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
