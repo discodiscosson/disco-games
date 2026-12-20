@@ -136,3 +136,5 @@
 .capitals-ticket #capital-facts[hidden], #capital-result-facts[hidden], .capitals-ticket #capital-streak[hidden] { display: none; }
 .game.capitals-ticket .disco-keys .disco-enter { background: #79d8ee; color: #17131f; }
 .capital-facts img { width: 30px; height: auto; object-fit: contain; }
+
+#capital-result-notes { margin: 0; padding: 10px 12px; font-size: .85rem; line-height: 1.4; background: var(--theme-track, #f3f2ef); border-radius: 12px; }
