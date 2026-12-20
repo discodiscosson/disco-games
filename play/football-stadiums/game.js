@@ -122,11 +122,11 @@ function showRound(data, note = '') {
   clearFeedback();
   byId('question').textContent = questions[Number(data.reverse)];
   byId('clue').textContent = data.clue ?? '';
-  byId('metrics').textContent = `${data.completed} / 202 stadiums found`;
+  byId('metrics').textContent = `${data.completed} / ${data.total}`;
   flip.setReversed(data.reverse);
   byId('stadium-progress').value = data.completed;
   const streakEl = byId('stadium-streak');
-  streakEl.textContent = streak + ' in a row';
+  byId('stadium-streak-text').textContent = streak + ' in a row';
   streakEl.hidden = !streak;
   paintFacts('stadium-facts', data);
   byId('gate').hidden = true;
