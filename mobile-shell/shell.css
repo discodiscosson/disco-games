@@ -1262,7 +1262,7 @@ h2 { font-size: 27px; }
 .home-week strong { font-size: .82rem; display: block; line-height: 1.2; margin-top: 3px; }
 .home-week-link { font-size: .75rem; align-self: center; font-weight: 820; text-decoration: underline; }
 .home-week[hidden] { display: none; }
-.home-discover-section { min-width: 0; }
+.home-discover-section { min-width: 0; width: 100%; max-width: 100%; }
 .home-discover-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .home-discover-shuffle {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -1314,14 +1314,9 @@ h2 { font-size: 27px; }
   .home-discover-description { font-size: .74rem; }
 }
 @media (min-width: 1000px) {
-  .home-returning .home-discover-section {
-    width: min(960px, calc(100vw - 48px)); margin-inline: calc((100% - min(960px, calc(100vw - 48px))) / 2);
-  }
-  .home-discover-track { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
-  .home-discover-card { padding: 15px; gap: 7px; }
+  .home-discover-card { padding: 13px; gap: 7px; }
   .home-discover-top { min-height: 64px; flex-direction: row; justify-content: space-between; }
   .home-discover-card strong { font-size: 1.05rem; }
-  .home-discover-hint { display: none; }
 }
 .home-search {
   display: flex;
