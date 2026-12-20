@@ -1,4 +1,4 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=4';
+import { wrongAnswer, shouldShowAnswers } from '../shared/quiz-settings.js?v=5';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=guestdiag1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';
@@ -171,7 +171,13 @@ function advance(action, value = null) {
       streak = Number.isSafeInteger(next?.current_streak) && next.current_streak >= 0 ? next.current_streak : status === 'correct' ? streak + 1 : 0;
       if (action === 'guess' && typeof value === 'string' && value.trim()) {
         keyboard.setAnswer(value);
-        await showResult(status, response, value);
+        if (status === 'wrong' && !shouldShowAnswers()) {
+          answer.dataset.result = 'wrong';
+          verdict.textContent = 'Incorrect';
+          await new Promise(resolve => setTimeout(resolve, 500));
+        } else {
+          await showResult(status, response, value);
+        }
       }
     } else if (!['skip', 'flip', 'filter', 'stale', 'flip_unavailable'].includes(status)) {
       throw new Error('Invalid result');
