@@ -21,7 +21,7 @@
   .stadium-game { --key-height: 34px; --keyboard-gap: 4px; }
 }
 
-/* Stadiums pilot: separate ticket, in-flow suggestions and a persistent result sheet. */
+/* Stadiums pilot: separate ticket, anchored suggestions and a persistent result sheet. */
 .game.stadium-game { gap: 8px; }
 .game.stadium-game .game-header { flex-wrap: wrap; }
 .game.stadium-game .game-header #flip { order: 3; flex: 1 0 100%; padding: 3px; gap: 3px; background: var(--theme-track, #e8e7e2); }
@@ -42,9 +42,11 @@
 .stadium-facts { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 16px; background: var(--theme-surface, white); border-top: 2px dashed var(--theme-ink, #17131f); }
 .stadium-facts span { background: var(--theme-track, #f3f2ef); color: var(--theme-ink, #17131f); padding: 5px 9px; border-radius: 8px; font-size: .75rem; font-weight: 750; }
 .game.stadium-game #round-note:not(:empty), .game.stadium-game #gate { padding: 10px 16px; background: var(--theme-surface, white); }
-.game.stadium-game #suggestion-mount { position: static; inset: auto; margin-bottom: 6px; }
-.game.stadium-game #suggestion-mount .disco-suggestions:not([hidden]) { display: flex !important; flex-wrap: wrap; gap: 5px !important; border: 0; background: transparent; max-height: min(96px, 16dvh) !important; }
-.game.stadium-game #suggestion-mount .disco-suggestions button:not([hidden]) { border: 1px solid var(--theme-border, #e2ded7) !important; border-radius: 999px !important; min-height: 32px; max-width: 100%; white-space: normal; font-weight: 650 !important; }
+.game.stadium-game #suggestion-mount { position: absolute; inset: auto 0 calc(100% + 5px); z-index: 3; margin: 0; }
+.game.stadium-game #suggestion-mount .disco-suggestions:not([hidden]) { display: grid !important; grid-template-columns: minmax(0, 1fr) !important; grid-auto-rows: 36px !important; max-height: 110px !important; overflow-y: auto; }
+@media (max-width: 520px), (max-height: 740px), (pointer: coarse) {
+  .game.stadium-game #suggestion-mount .disco-suggestions:not([hidden]) { grid-auto-rows: 32px !important; max-height: 98px !important; }
+}
 .stadium-skip { border: 0; background: transparent; text-decoration: underline; font: inherit; font-size: .78rem; font-weight: 750; cursor: pointer; }
 #stadium-result { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(100%, 520px); max-height: 88dvh; padding: 0; border: 2px solid var(--theme-ink, #17131f); border-bottom: 0; border-radius: 28px 28px 0 0; background: var(--theme-surface, white); overflow: auto; }
 #stadium-result::backdrop { background: #17131f55; }
@@ -67,3 +69,8 @@
 .game.stadium-game .quiz-card { background: var(--theme-surface, white); }
 .game.stadium-game .quiz-text-body { background: var(--theme-surface, white); padding-top: 0; }
 .game.stadium-game #clue { background: #d7fa54; padding-top: 10px; }
+
+/* Result facts are the final white section, with no trailing lime strip. */
+.stadium-result-card:has(#stadium-result-facts:not([hidden])) { background: var(--theme-surface, white); padding-top: 0; }
+.stadium-result-card:has(#stadium-result-facts:not([hidden])) > :is(p, strong) { background: #d7fa54; }
+.stadium-result-card:has(#stadium-result-facts:not([hidden])) > p { padding-top: 12px; }
