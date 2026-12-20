@@ -48,8 +48,9 @@ function libraryMarkup() {
 function libraryGameData(game, state) {
   const row = state.progress.get(game.id);
   const daily = state.daily?.[game.id];
-  const score = progressCount(row?.score);
-  const total = progressCount(row?.total) ?? state.totals[game.id];
+  const mumla = homeDailyGames.includes(game.id);
+  const score = mumla ? (state.mumlaCounts?.get(game.id) ?? progressCount(row?.score)) : progressCount(row?.score);
+  const total = mumla ? null : (progressCount(row?.total) ?? state.totals[game.id]);
   const tried = row?.tried === true || score > 0 || row?.active_run === true ||
     (state.user && daily?.available === true && (daily.attempts > 0 || daily.done === true));
   const untried = row?.history_complete === true && row.tried === false && score === 0;
@@ -185,6 +186,20 @@ function paintLibraryRoute(state) {
   }
 }
 
+async function libraryMumlaCounts(client, user, rows, signal) {
+  const counts = new Map();
+  if (!client || !user) return counts;
+  await Promise.all(homeDailyGames.map(async game => {
+    const row = rows.find(item => item.game === game);
+    if (progressCount(row?.score) !== null) return;
+    const board = await homeRead(client, 'disco_leaderboard_page',
+      { p_game: game, p_period: 'all', p_offset: 0, p_limit: 1 }, signal);
+    const score = progressCount(board?.me?.score);
+    if (!signal.aborted && board?.status === 'ok' && score !== null) counts.set(game, score);
+  }));
+  return counts;
+}
+
 function readLibrary(state, refreshDailyOnly = false) {
   state.request?.abort();
   state.request = new AbortController();
@@ -203,7 +218,13 @@ function readLibrary(state, refreshDailyOnly = false) {
     state.offset = Number.isFinite(time) ? time - Date.now() : 0;
     const rows = user && Array.isArray(data?.games) ? data.games : [];
     state.progress = new Map(rows.map(row => [row.game, row]));
+    state.mumlaCounts = new Map();
     renderLibrary(state);
+    void libraryMumlaCounts(client, user, rows, signal).then(counts => {
+      if (!current() || !counts.size) return;
+      state.mumlaCounts = counts;
+      renderLibrary(state);
+    });
     void homeWarTotal(client, user, rows, signal).then(updated => {
       if (!current() || updated === rows) return;
       state.progress = new Map(updated.map(row => [row.game, row]));
@@ -223,6 +244,7 @@ function updateLibraryAccount() {
   if (!libraryState) return;
   libraryState.user = shellAuth.user;
   libraryState.progress = new Map();
+  libraryState.mumlaCounts = new Map();
   libraryState.gamesTried = null;
   libraryState.daily = null;
   libraryState.loading = true;
