@@ -165,6 +165,19 @@ async function test(browser, engine, width, theme) {
       assert.equal(card.art,game.art);
       assert.ok(!['flag','mumla','mumla-eng'].includes(card.id));
     }
+    const compact = await empty.locator('a').evaluateAll(items => items.every(card => {
+      const bounds = card.getBoundingClientRect();
+      const heading = card.querySelector('.home-discover-heading').getBoundingClientRect();
+      const icon = card.querySelector('.home-discover-art').getBoundingClientRect();
+      const description = card.querySelector('.home-discover-description').getBoundingClientRect();
+      const title = card.querySelector('strong').getBoundingClientRect();
+      return heading.right <= icon.left + 1 &&
+        description.top >= Math.max(heading.bottom, icon.bottom) - 1 &&
+        description.top - Math.max(heading.bottom, icon.bottom) <= 9 &&
+        title.right <= icon.left + 1 && description.right <= bounds.right &&
+        description.bottom <= bounds.bottom + 1 && card.scrollWidth <= card.clientWidth + 1;
+    }));
+    assert.ok(compact, 'Discover cards keep the title beside the icon and the description close below without overflow');
   };
   await assertDiscover();
   const firstDiscover = await discoverIds();
