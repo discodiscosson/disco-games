@@ -17,10 +17,10 @@ function profileActivityMarkup() {
       .map(([key, label]) => `<div class="profile-summary-card"><dt>${label}</dt><dd data-metric="${key}" aria-label="Unavailable">—</dd></div>`).join('')}
   </dl>
   <section class="profile-calendar" aria-labelledby="profile-calendar-title">
-    <header><h2 id="profile-calendar-title">Last 4 weeks</h2><strong data-profile-days></strong></header>
+    <header><h2 id="profile-calendar-title">Last 4 weeks</h2></header>
     <ol class="profile-calendar-grid" aria-label="28 calendar days in UTC, oldest first"></ol>
     <p class="profile-calendar-detail" data-profile-day-detail role="status"></p>
-    <div class="profile-calendar-legend"><span>No play</span><span>Played</span></div>
+    <div class="profile-calendar-legend"><span>No play</span><span>Played</span><span title="More than 10 points earned in one UTC day">Perfect day</span></div>
   </section>`;
 }
 
@@ -40,6 +40,11 @@ function calendarPoints(text) {
   return svg;
 }
 
+function profileCalendarState(active, covered, points) {
+  if (Number.isSafeInteger(points) && points > 10) return 'perfect';
+  return active === true ? 'played' : active === false && covered ? 'idle' : 'unknown';
+}
+
 function paintProfileCalendar(panel, days = null, dates = profileDates(), knownFrom = null, pointsByDay = null) {
   const grid = panel.querySelector('.profile-calendar-grid');
   const detail = panel.querySelector('[data-profile-day-detail]');
@@ -49,23 +54,22 @@ function paintProfileCalendar(panel, days = null, dates = profileDates(), knownF
   }));
   const active = days ? new Set([...days, ...totals.keys()]) : null;
   const complete = active && knownFrom && knownFrom <= dates[0];
-  panel.querySelector('[data-profile-days]').textContent = complete ? `${active.size} of 28 days played`
-    : active?.size ? `${active.size} days confirmed` : 'Activity unavailable';
   const fallback = complete ? 'Dates use UTC.' : 'Complete point history is unavailable.';
   detail.textContent = fallback;
   grid.replaceChildren(...dates.map(day => {
     const item = document.createElement('li');
     const button = document.createElement('button');
     const covered = Boolean(knownFrom && day >= knownFrom);
-    const state = active?.has(day) ? 'played' : active && covered ? 'idle' : 'unknown';
     const points = totals.get(day);
+    const state = profileCalendarState(active?.has(day), covered, points);
     let status = state === 'idle' ? 'No play · No points earned' : 'Activity unavailable';
-    if (state === 'played') {
+    if (state === 'played' || state === 'perfect') {
+      const kind = state === 'perfect' ? 'Perfect day' : 'Played';
       if (points === undefined) status = 'Played · Point total unavailable';
       else {
         const amount = points.toLocaleString('en');
         const unit = points === 1 ? 'point' : 'points';
-        status = covered ? `Played · ${amount} ${unit}` : `Played · At least ${amount} ${unit} (incomplete history)`;
+        status = covered ? `${kind} · ${amount} ${unit}` : `${kind} · At least ${amount} ${unit} (incomplete history)`;
         button.append(calendarPoints((covered ? '' : '≥') + amount));
       }
     }
