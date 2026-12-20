@@ -63,12 +63,18 @@ function showResult(status, response, guess) {
   const correct = status === 'correct';
   const revealed = correct ? (response.correct_name || response.display_name || response.correct_answer || response.answer || guess) : wrongAnswer(response);
   byId('stadium-result-title').textContent = correct ? 'Correct!' : 'Not quite';
-  byId('stadium-result-streak').textContent = correct ? streak + ' in a row' : 'Streak reset';
+  const best = response.next?.best_streak;
+  byId('stadium-result-streak').textContent = (correct ? streak + ' in a row' : 'Streak reset') + (Number.isSafeInteger(best) && best > 0 ? ' · Best ' + best : '');
   byId('stadium-result-clue').textContent = current.clue;
   byId('stadium-result-answer').textContent = typeof revealed === 'string' ? revealed : '';
-  paintFacts('stadium-result-facts', current);
+  paintFacts('stadium-result-facts', response.facts ? response : current);
+  const aliases = byId('stadium-result-aliases');
+  const names = Array.isArray(response.stadium_aliases) ? response.stadium_aliases.filter(name => typeof name === 'string' && name.trim() && name !== revealed && name !== current.clue) : [];
+  aliases.textContent = names.length && (correct || revealed) ? 'Also known as ' + names.join(', ') : '';
+  aliases.hidden = !aliases.textContent;
   const own = byId('stadium-result-guess');
-  own.textContent = 'You guessed ' + guess;
+  const match = response.guessed_match;
+  own.textContent = 'You guessed ' + guess + (revealed && typeof match?.club === 'string' && typeof match?.stadium === 'string' ? '. ' + match.club + ' plays at ' + match.stadium + '.' : '.');
   own.hidden = correct;
   sheet.dataset.result = status;
   byId('stadium-result').showModal();
@@ -115,6 +121,7 @@ function showRound(data, note = '') {
     throw new Error('Invalid round');
   }
   current = data;
+  if (Number.isSafeInteger(data.current_streak) && data.current_streak >= 0) streak = data.current_streak;
   keyboard.reset();
   clearFeedback();
   byId('question').textContent = questions[Number(data.reverse)];
@@ -165,7 +172,7 @@ function advance(action, value = null) {
       return;
     }
     if (status === 'correct' || status === 'wrong') {
-      streak = status === 'correct' ? streak + 1 : 0;
+      streak = Number.isSafeInteger(next?.current_streak) && next.current_streak >= 0 ? next.current_streak : status === 'correct' ? streak + 1 : 0;
       if (action === 'guess' && typeof value === 'string' && value.trim()) {
         keyboard.setAnswer(value);
         await showResult(status, response, value);
