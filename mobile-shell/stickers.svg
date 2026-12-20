@@ -141,8 +141,9 @@
   </symbol>
   <symbol id="flag" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-      <path d="M22 20c18-13 38 10 58-3l8 41c-18 15-39-9-57 4z" fill="#1680dd"/>
-      <path d="m40 17 10 43m-26-26c18-13 40 10 59-4" fill="none" stroke="#ffe34f" stroke-width="7"/>
+      <!-- Four curved blue panels on the yellow cloth keep the cross inside the flag, including in external SVG use. -->
+      <path d="M22 20c18-13 38 10 58-3l8 41c-18 15-39-9-57 4z" fill="#ffe34f" stroke="none"/>
+      <path fill="#1680dd" stroke="none" d="M22 20C27.04 16.36 32.237 15.542 37.546 15.967L40.84 31.14C35.505 30.691 30.28 31.48 25.24 35.12Z M26.77 42.26C31.81 38.62 37.048 37.844 42.395 38.305L46.694 58.114C41.315 57.621 36.04 58.36 31 62Z M44.432 17.072C56 19.64 68 24.8 80 17L82.88 31.76C71.312 39.992 59.355 34.875 47.753 32.273Z M49.321 39.451C60.94 42.07 72.876 47.166 84.24 38.73L88 58C77.2 67 65.32 61.96 53.656 59.296Z"/>
       <path d="M22 20c18-13 38 10 58-3l8 41c-18 15-39-9-57 4z" fill="none"/>
       <path d="m20 17 16 69" stroke-width="7"/>
       <path d="m20 17 16 69" stroke="white" stroke-width="2"/>
