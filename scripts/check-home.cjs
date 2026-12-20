@@ -83,6 +83,7 @@ async function test(browser, engine, width, theme) {
               }
             }};
           }
+          if (name==='gw_my_progress') return {data:{total:180,completed:28}};
           if (name==='disco_profile_activity') return {data:{day_streak:account==='returning' ? fixture.streak : null}};
           if (name==='disco_leaderboard_page' && args.p_game==='flag')
             return {data:{ ...board,me:{...mine,score:236},leader:{...mine,score:302} }};
