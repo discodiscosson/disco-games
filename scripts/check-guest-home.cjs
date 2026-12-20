@@ -98,8 +98,7 @@ async function test(browser, engine, width, theme) {
               return {data:{
               games:[],daily:{
                 mumla:{available:true,attempts:3,done:true,won:true},
-                'mumla-eng':{available:true,attempts:2,done:false,won:false},
-                'car-plates':{available:true,attempts:0,done:false,won:false}
+                'mumla-eng':{available:true,attempts:2,done:false,won:false}
               },asserted_account:account?.id,
               weekly:{sudoku:{week:crossing?'2026-12-21':'2026-12-28',status:crossing?'solved':'play'}},
               server_now:crossing?'2026-12-27T23:59:59.600Z':'2026-12-28T00:00:00Z'
@@ -156,7 +155,7 @@ async function test(browser, engine, width, theme) {
   assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/4 games/);
   assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/1 game/);
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flag-quiz','/play/guess-the-movie','/play/football-kits']);
-  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname+a.search)),['/play/mumla','/play/mumla-eng','/play/car-plates?mode=daily']);
+  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng']);
   const randomTargets=await page.evaluate(()=>{
     const previous=Math.random;
     try {

@@ -20,10 +20,7 @@ async function test(browser, engine, width, theme) {
   let starts = 0;
   let guesses = 0;
   let completed = 0;
-  let daily = false;
-  let timeout = false;
-  let nextTimeout = false;
-  let dailyPlayed = false;
+  let activeRound;
 
   await context.addInitScript(value => {
     localStorage.setItem('disco-games-theme',value);
@@ -45,19 +42,16 @@ async function test(browser, engine, width, theme) {
       }
       if (rpc==='disco_plates_names') return route.fulfill({ json:names });
       if (rpc==='disco_plates_start') {
-        starts++;
-        daily = body.p_mode==='daily';
-        timeout = nextTimeout;
-        nextTimeout = false;
-        if (daily && dailyPlayed) return route.fulfill({json:{...stats,status:'daily_done',result:'correct'}});
-        return route.fulfill({json:{...stats,status:'play',round_id:String(starts),image_id:id,remaining:timeout ? 0.1 : 19.9}});
+        assert.deepEqual(body,{});
+        if (!activeRound) activeRound=String(++starts);
+        return route.fulfill({json:{...stats,status:'play',round_id:activeRound,image_id:id}});
       }
       assert.equal(rpc,'disco_plates_guess');
-      assert.equal(body.p_round,String(starts));
+      assert.equal(body.p_round,activeRound);
+      activeRound=undefined;
       guesses++;
-      let status = body.p_guess==='Côte d’Ivoire' ? 'correct' : body.p_guess ? 'wrong' : timeout ? 'timeout' : 'skip';
-      timeout = false;
-      if (status==='correct') { completed=1; if (daily) dailyPlayed=true; }
+      const status = body.p_guess==='Côte d’Ivoire' ? 'correct' : body.p_guess ? 'wrong' : 'skip';
+      if (status==='correct') completed=1;
       return route.fulfill({json:{...stats,completed,status}});
     }
     if (target.origin!==origin) return route.abort();
@@ -81,7 +75,6 @@ async function test(browser, engine, width, theme) {
   assert.equal(starts,0);
   await page.getByRole('button',{name:'Play as guest',exact:true}).click();
   await page.locator('#map:visible').waitFor();
-  assert.equal(await page.locator('#timer').getAttribute('max'),'20');
   assert.equal(await page.locator('#answers').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.keyboard.type('cote');
@@ -90,29 +83,23 @@ async function test(browser, engine, width, theme) {
   await suggestion.click();
   await page.getByText('Correct',{exact:true}).waitFor();
   await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('1 / 170'));
-  await page.waitForFunction(()=>!document.querySelector('#open-filters').disabled);
+  await page.waitForFunction(()=>!document.querySelector('#open-settings').disabled);
   assert.equal(guesses,1);
   await page.keyboard.type('swe');
   await page.getByRole('button',{name:'Sweden',exact:true}).click();
   await page.getByText('Incorrect',{exact:true}).waitFor();
-  await page.waitForFunction(()=>!document.querySelector('#open-filters').disabled);
-  nextTimeout = true;
+  await page.waitForFunction(()=>!document.querySelector('#open-settings').disabled);
   await page.keyboard.press('Enter');
-  await page.getByText("Time's up",{exact:true}).waitFor();
-  await page.waitForFunction(()=>!document.querySelector('#open-filters').disabled);
-  assert.equal(guesses,4);
-  await page.getByRole('button',{name:'Settings',exact:true}).click();
-  await page.getByText('Filters',{exact:true}).click();
-  await page.getByRole('radio',{name:'Easy · distinctive designs'}).check();
-  await page.getByRole('button',{name:'Apply',exact:true}).click();
-  await page.getByText(/^Easy · /).waitFor();
-  await page.goto(url+'?mode=daily');
-  await page.locator('#map:visible').waitFor();
-  await page.keyboard.type('cote');
-  await suggestion.click();
-  await page.getByText('Daily Challenge solved!',{exact:true}).waitFor();
+  await page.waitForFunction(()=>!document.querySelector('#open-settings').disabled);
+  assert.equal(guesses,3);
+  assert.equal(starts,4);
   await page.reload();
-  await page.getByText('Daily Challenge solved!',{exact:true}).waitFor();
+  await page.locator('#map:visible').waitFor();
+  await page.getByText('1 / 170 countries found', {exact:false}).waitFor();
+  assert.equal(starts,4);
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.getByRole('switch',{name:/Show answers/}).waitFor();
+  await page.getByRole('button',{name:'Cancel',exact:true}).click();
   assert.equal(completed,1);
   assert.deepEqual(exceptions,[]);
   if (process.env.DISCO_PLATES_SCREENSHOTS && reviewSvg) {

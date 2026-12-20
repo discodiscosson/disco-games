@@ -79,7 +79,6 @@ async function test(browser, engine, width, theme) {
               weekly:{sudoku:{status:fixture.sudokuStatus ?? (account==='returning'?'continue':'play')}},
               daily:{
                 mumla:{...daily[0],reset_at:timer},
-                'car-plates':{available:true,attempts:0,done:false,won:false,reset_at:timer},
                 'mumla-eng':{...daily[1],reset_at:fixture.separate ? new Date(now+10860000).toISOString() : timer}
               }
             }};
@@ -102,7 +101,7 @@ async function test(browser, engine, width, theme) {
 
   const home = page.locator('.home-returning');
   const sw = home.locator('.library-daily-link').first();
-  const en = home.locator('.library-daily-link[href="/play/mumla-eng"]');
+  const en = home.locator('.library-daily-link').last();
   const set = fields => page.evaluate(fields => { Object.assign(window.homeFixture, fields); refreshHome(homeState); },fields);
   const empty = home.locator('[data-home-discover]');
   const checkWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -116,9 +115,9 @@ async function test(browser, engine, width, theme) {
     }
   };
   await home.locator('.library-daily-link.is-loading').first().waitFor();
-  assert.equal(await home.locator('.library-daily-link.is-loading').count(),3);
+  assert.equal(await home.locator('.library-daily-link.is-loading').count(),2);
   assert.equal(await home.locator('.library-daily-link').getByText('Open game',{exact:true}).count(),0);
-  assert.deepEqual(await home.locator('.library-daily-link small').allTextContents(),['Loading…','Loading…','Loading…']);
+  assert.deepEqual(await home.locator('.library-daily-link small').allTextContents(),['Loading…','Loading…']);
   await page.evaluate(() => {
     const f=window.homeFixture;
     f.delay=false;
@@ -135,14 +134,14 @@ async function test(browser, engine, width, theme) {
     return name.left >= icon.right && status.left >= icon.right &&
       status.top >= name.bottom && status.right <= bounds.right && bounds.height < 100;
   }), 'Daily card uses the compact Games layout');
-  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 3 done');
+  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 2 done');
   assert.equal(await home.locator('.library-daily-box').evaluate(el=>getComputedStyle(el).backgroundColor),
     await home.evaluate(el=>{const sample=document.createElement('span');sample.style.backgroundColor='var(--yellow)';el.append(sample);const color=getComputedStyle(sample).backgroundColor;sample.remove();return color;}));
   assert.ok(await checkWidth());
   await home.getByText('66 flags to match the leader').waitFor();
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
   assert.match(await home.locator('[data-home-week]').innerText(),/#4 of 38.*141 pts/);
-  assert.match(await home.locator('[data-home-intro]').innerText(),/2 daily games left.*17 pts behind Nora C/);
+  assert.match(await home.locator('[data-home-intro]').innerText(),/One daily game left.*17 pts behind Nora C/);
   assert.match(await home.locator('#home-greeting').innerText(),/^Good (morning|afternoon|evening)$/);
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/New words in 2 h 01 min/);
@@ -314,7 +313,7 @@ async function test(browser, engine, width, theme) {
   });
   await home.locator('.home-week').waitFor({state:'hidden'});
   await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning .library-daily-link small')]
-    .filter(x=>x.textContent==='Open game').length===3);
+    .filter(x=>x.textContent==='Open game').length===2);
   assert.equal(await home.locator('.library-daily-link.is-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);

@@ -1,5 +1,4 @@
-const homeDailyGames = ['mumla', 'mumla-eng', 'car-plates'];
-const dailyGameUrl = game => game.id === 'car-plates' ? game.url + '?mode=daily' : game.url;
+const homeDailyGames = ['mumla', 'mumla-eng'];
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
 let lastHomeDiscover = [];
@@ -33,14 +32,14 @@ function dailyBoxCards(daily, loading, keepStreak = false) {
     const game = games.find(item => item.id === id);
     const status = homeDailyStatus(daily?.[id], loading);
     const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
-    return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${dailyGameUrl(game)}">
+    return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
       ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
   }).join('');
 }
 
 function dailyBoxDone(daily, user) {
   return user && homeDailyGames.every(id => homeDailyStatus(daily?.[id], false).known)
-    ? `${homeDailyGames.filter(id => daily[id].done).length} of ${homeDailyGames.length} done` : '';
+    ? `${homeDailyGames.filter(id => daily[id].done).length} of 2 done` : '';
 }
 
 function homeDescription(game) {
@@ -289,7 +288,7 @@ function renderHomeGames(state) {
   const { root, snapshot } = state;
   const rows = new Map((snapshot?.games || []).map(row => [row.game, row]));
   const featured = root.querySelector('[data-featured-game]')?.dataset.featuredGame;
-  const choices = games.filter(game => !['mumla', 'mumla-eng', 'sudoku'].includes(game.id));
+  const choices = games.filter(game => !homeDailyGames.includes(game.id) && game.id !== 'sudoku');
   const eligible = new Map(choices.map(game => [game.id, game]));
   const recent = [...rows.values()].filter(row => {
     const total = progressCount(row.total) ?? fixedCompletionTotals[row.game];
@@ -332,8 +331,8 @@ function renderHomeSummary(state) {
   const daily = homeDailyGames.map(id => snapshot?.daily?.[id]);
   const remaining = daily.every(item => item?.available && typeof item.done === 'boolean')
     ? daily.filter(item => !item.done).length : null;
-  const summary = remaining === 0 ? ['All daily games are complete.']
-    : remaining === 1 ? ['One daily game left.'] : remaining === null ? [] : [`${remaining} daily games left.`];
+  const summary = remaining === 2 ? ['Two daily games left.']
+    : remaining === 1 ? ['One daily game left.'] : remaining === 0 ? ['Both daily games are complete.'] : [];
   const rank = week?.status === 'ok' ? rankingEntry(week.me) : null;
   const above = rankingEntry(week?.above);
   const rankLabel = root.querySelector('[data-home-week]');
@@ -360,10 +359,8 @@ function homeClockText(daily, now) {
     const minutes = Math.ceil((reset - now) / 60000);
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
-  const [swedish, english, plates] = available;
-  const wordClock = swedish && swedish === english ? [`New words in ${format(swedish)}`]
-    : [swedish && `Swe in ${format(swedish)}`, english && `Eng in ${format(english)}`];
-  return [...wordClock, plates && `Plate in ${format(plates)}`].filter(Boolean).join(' · ');
+  if (available[0] && available[0] === available[1]) return `New words in ${format(available[0])}`;
+  return available.map((stamp, i) => stamp ? `${i === 0 ? 'Swe' : 'Eng'} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {

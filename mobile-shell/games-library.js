@@ -68,9 +68,9 @@ function libraryProgressText(game, data) {
     : `${rankingScores.format(data.score)} / ${rankingScores.format(data.total)} ${label}`;
 }
 
-function libraryGameCard(game, data, dailyOnly = false) {
+function libraryGameCard(game, data) {
   const text = libraryProgressText(game, data);
-  return `<a class="library-card home-${game.category}" data-library-game="${game.id}" href="${dailyOnly ? dailyGameUrl(game) : game.url}">
+  return `<a class="library-card home-${game.category}" data-library-game="${game.id}" href="${game.url}">
     <div class="library-card-top"><span class="library-art">${graphic(game.art, 'sticker')}</span>
       ${data.status ? `<span class="library-badge" data-status="${data.status.toLowerCase().replace(' ', '-')}">${data.status}</span>` : ''}</div>
     <h3>${escapeRankingText(game.name)}</h3><p>${escapeRankingText(homeDescription(game))}</p>
@@ -93,7 +93,7 @@ function librarySection(category, entries, state, collapse) {
   return `<section class="library-section home-${category.id}" aria-labelledby="library-heading-${category.id}">
     <div class="library-section-heading"><h2 id="library-heading-${category.id}"><span></span>${category.name}</h2>
       ${exact ? `<small>${entries.filter(({ data }) => data.tried).length} of ${entries.length} played</small>` : ''}</div>
-    <div class="library-grid" id="library-grid-${category.id}">${subset.map(({ game, data }) => libraryGameCard(game, data, state.dailyOnly)).join('')}</div>
+    <div class="library-grid" id="library-grid-${category.id}">${subset.map(({ game, data }) => libraryGameCard(game, data)).join('')}</div>
     ${collapse && entries.length > 6 ? `<button class="library-more" type="button" aria-controls="library-grid-${category.id}" aria-expanded="${state.expanded}" data-library-more>
       ${remaining ? `Show ${remaining} more sport games` : 'Show fewer sport games'}</button>` : ''}
   </section>`;
@@ -156,7 +156,7 @@ function renderLibrary(state) {
       categories.find(item => item.id === id), matches.filter(({ game }) => game.category === id), state, id === 'sport'
     )).join('') + libraryMoreCategories()
       : category ? librarySection(category, matches, state, false)
-        : `<div class="library-grid">${matches.map(({ game, data }) => libraryGameCard(game, data, state.dailyOnly)).join('')}</div>`;
+        : `<div class="library-grid">${matches.map(({ game, data }) => libraryGameCard(game, data)).join('')}</div>`;
   homePaint(root.querySelector('[data-library-results]'), results);
   libraryDaily(state);
 }
