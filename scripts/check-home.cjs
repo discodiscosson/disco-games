@@ -179,8 +179,15 @@ async function test(browser, engine, width, theme) {
         card.scrollWidth<=card.clientWidth+1;
     }));
     assert.ok(layout, 'Discover cards have equal tiles, concise text and play controls');
-    if (width===320) assert.ok(await empty.evaluate(track=>track.scrollWidth>track.clientWidth));
-    else assert.ok(await empty.evaluate(track=>track.scrollWidth<=track.clientWidth+1));
+    assert.ok(await empty.evaluate(track=>track.scrollWidth>track.clientWidth));
+    assert.ok(await empty.evaluate(track=>{
+      const section=track.closest('.home-discover-section').getBoundingClientRect();
+      const featured=track.closest('.home-returning').querySelector('.home-featured').getBoundingClientRect();
+      const bounds=track.getBoundingClientRect();
+      return Math.abs(section.left-featured.left)<1 && Math.abs(section.right-featured.right)<1 &&
+        bounds.left>=section.left-1 && bounds.right<=section.right+1 &&
+        document.documentElement.scrollWidth<=innerWidth;
+    }), 'Discover stays within the same content column as Featured game at every viewport');
   };
   await assertDiscover();
   const firstDiscover = await discoverIds();
