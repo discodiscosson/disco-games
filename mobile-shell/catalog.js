@@ -84,3 +84,36 @@ const games = [
   { id: 'elements', name: 'Elements', category: 'science', tags: ['chemistry'], art: 'elements', description: 'Identify chemical elements and complete your periodic table.', url: '/play/elements' },
   { id: 'mlb-ballparks', name: 'MLB Ballparks', category: 'sport', tags: ['baseball'], art: 'mlb-ballparks', description: 'Identify MLB ballparks from their field dimensions.', url: '/play/mlb-ballparks' }
 ];
+
+// Shared search for Home and Games. Short queries only match title word prefixes;
+// longer queries may also match meaningful words in the catalogue metadata.
+function gameSearchTerms(value) {
+  return String(value ?? '').toLocaleLowerCase('en').normalize('NFD')
+    .replace(/\p{M}/gu, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(/\s+/).filter(Boolean);
+}
+
+function gameSearchRank(game, words) {
+  if (!words.length) return 0;
+  const titleWords = gameSearchTerms(game.name);
+  const title = titleWords.join(' ');
+  const query = words.join(' ');
+  const category = categories.find(item => item.id === game.category);
+  const tags = category?.subcategories.filter(item => game.tags.includes(item.id)).map(item => item.name) || [];
+  const language = game.id === 'mumla' || game.id === 'va' ? 'Swedish svenska' :
+    game.id === 'mumla-eng' || game.id === 'what' ? 'English engelska' : '';
+  const metadata = gameSearchTerms([category?.name, ...game.tags, ...tags, language].join(' '));
+  const descriptions = gameSearchTerms([game.description, homeDescription(game)].join(' '));
+  const prefix = (tokens, word) => tokens.some(token => token.startsWith(word));
+  const ranks = words.map(word => {
+    if (prefix(titleWords, word)) return 0;
+    if (word.length < 3) return Infinity;
+    if (prefix(metadata, word)) return 1;
+    if (prefix(descriptions, word)) return 2;
+    return Infinity;
+  });
+  if (ranks.includes(Infinity)) return Infinity;
+  if (title === query) return 0;
+  if (title.startsWith(query)) return 1;
+  if (ranks.every(rank => rank === 0)) return 2;
+  return 3 + Math.max(...ranks);
+}

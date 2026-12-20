@@ -220,7 +220,11 @@ async function test(browser, engine, width, theme) {
   assert.equal(gameCount,27);
   assert.equal(await page.evaluate(() => guestHomeMarkup().includes(gameCount+' free quiz games.')),true);
   const search = home.getByRole('searchbox',{name:'All '+gameCount+' games'});
+  await search.fill('EL');
+  assert.deepEqual(await home.locator('[data-home-search-results] .game-copy strong').allTextContents(),['Elements','US Elections']);
   await search.fill('chemistry');
+  await home.locator('[data-home-search-results]').getByRole('link',{name:/Elements/}).waitFor();
+  await search.fill('zzzz');
   await home.getByText('No games match your search.').waitFor();
   await search.fill('geography');
   await home.locator('[data-home-search-results]').getByRole('link',{name:/Guess the Airport/}).waitFor();
