@@ -10,7 +10,7 @@ const dates = Array.from({length:28}, (_, i) => new Date(Date.UTC(2026, 11, 1 + 
 const payload = {
   today:dates[27],known_from:dates[10],active_dates:[dates[2],dates[5],dates[16],dates[20],dates[21],dates[22],dates[27]],
   daily_points:{[dates[2]]:18,[dates[16]]:12345,[dates[20]]:1,[dates[21]]:10,[dates[22]]:11,[dates[27]]:47},
-  week_rank:4,games_tried:12,day_streak:2
+  week_rank:4,games_tried:null,confirmed_games_tried:26,day_streak:null
 };
 
 async function test(browser, engine, width, theme) {
@@ -60,16 +60,32 @@ async function test(browser, engine, width, theme) {
     window.calendarFixture=data;
     Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
       if (name==='disco_sudoku_stats') throw new Error('Profile must not request individual Sudoku stats');
+      if (name==='disco_home_snapshot') return {data:{games:games.map(game=>({game:game.id,tried:true,score:1}))},error:null};
       if (name==='disco_profile_activity') {
         if (args!==undefined) throw new Error('The calendar request must be account-bound');
         return {data:window.calendarFixture,error:null};
       }
-      return {data:{me:{user_id:user.id,score:120}},error:null};
+      return {data:{me:{user_id:user.id,score:1033}},error:null};
     }}});
     return loadProfileActivity();
   },payload);
   assert.equal(await page.locator('#profile-progress,[data-progress="sudoku"]').count(),0);
   assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),0);
+  assert.equal(await page.locator('[data-metric="points"]').innerText(),'1,033');
+  assert.equal(await page.locator('[data-metric="games"]').innerText(),String(await page.evaluate(()=>games.length)));
+  assert.equal(await page.locator('[data-metric="games"]').getAttribute('aria-label'),null);
+  assert.equal(await page.getByText('Games played',{exact:true}).count(),1);
+  assert.equal(await page.locator('[data-metric="streak"]').innerText(),'1');
+  assert.ok(await page.locator('[data-metric]').evaluateAll(cells=>cells.every(cell=>cell.scrollWidth<=cell.clientWidth+1 && getComputedStyle(cell).whiteSpace==='nowrap')));
+  await page.evaluate(async ()=>{
+    const dates=profileDates();
+    window.calendarFixture={...window.calendarFixture,today:dates[27],known_from:dates[26],
+      active_dates:dates.slice(-4),daily_points:Object.fromEntries(dates.slice(-4).map(day=>[day,3])),day_streak:null};
+    await loadProfileActivity();
+  });
+  assert.equal(await page.locator('[data-metric="streak"]').innerText(),'4');
+  assert.match(await page.locator('[data-metric="streak"]').getAttribute('aria-label'),/4 consecutive confirmed days/);
+  await page.evaluate(async data=>{window.calendarFixture=data;await loadProfileActivity();},payload);
 
   const state=(index)=>cells.nth(index).getAttribute('data-state');
   assert.equal(await state(0),'unknown');

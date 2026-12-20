@@ -766,11 +766,17 @@ h2 { font-size: 27px; }
   border: 1px solid var(--line);
   border-radius: clamp(13px, 4vw, 24px);
   background: var(--theme-surface, white);
-  padding: 4px 2px;
+  padding: 4px 5px;
+  min-width: 0;
+  container-type: inline-size;
 }
 .profile-summary-card:nth-child(3) { border: 2px solid var(--ink); background: var(--orange); }
-.profile-summary-card dt { font-size: clamp(.6rem, 2.45vw, 1rem); font-weight: 850; }
-.profile-summary-card dd { margin: 0; font-size: clamp(1.1rem, 5vw, 2.5rem); font-weight: 950; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.profile-summary-card dt { font-size: clamp(.6rem, 2.2vw, .92rem); font-weight: 850; line-height: 1.18; }
+.profile-summary-card dd {
+  margin: 0 0 4px; font-size: clamp(1rem, 3.8vw, 1.5rem);
+  font-size: min(2.25rem, var(--metric-size, 37cqi));
+  font-weight: 950; font-variant-numeric: tabular-nums; line-height: 1.1; white-space: nowrap;
+}
 .profile-calendar {
   border: 1px solid var(--line);
   border-radius: clamp(20px, 5vw, 32px);
