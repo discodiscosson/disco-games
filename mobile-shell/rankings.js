@@ -352,11 +352,7 @@ function rankingsPage(games, graphic) {
     ${overall ? `<div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
       <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
         `<button type="button" data-board-period="${period}" aria-pressed="${period === initialBoardPeriod()}">${label}</button>`).join('')}</div>
-      <div class="boards-scope"${shellAuth.loading || !shellAuth.user || shellAuth.user.is_anonymous ? ' hidden' : ''}><button class="boards-chip" type="button" data-board-country="" aria-pressed="true">Global</button>
-        <button class="boards-chip" type="button" data-board-country hidden></button>
-        <button class="boards-chip" type="button" aria-expanded="false" aria-controls="boards-picker" data-board-picker>By game</button>
-      </div>
-      <nav class="boards-picker" id="boards-picker" aria-label="By game" hidden>${boardPicker(boardGames, game.id)}</nav>`
+      <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>`
     : `<a class="boards-back" href="#rankings">‹ All leaderboards</a>
       <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>
       <section class="boards-hero">
@@ -400,7 +396,7 @@ function loadRankings(previousPickerScroll = null) {
     return;
   }
   const newView = boardView?.results !== results;
-  if (newView) boardView = { results, period: initialBoardPeriod(), country: '' };
+  if (newView) boardView = { results, period: initialBoardPeriod() };
   const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
   if (strip && newView) strip.scrollLeft = boardPickerScroll(strip, previousPickerScroll);
   void fetchBoard();
@@ -414,29 +410,6 @@ async function fetchBoard() {
   const overall = gameId === 'overall';
   const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
-  const board = results.closest('.boards');
-  const scope = board.querySelector('.boards-scope');
-  const registered = !shellAuth.loading && user && !user.is_anonymous;
-  if (scope) {
-    scope.hidden = !registered;
-    if (!registered) {
-      state.country = '';
-      board.querySelector('#boards-picker').hidden = true;
-      scope.querySelector('[data-board-picker]').setAttribute('aria-expanded', 'false');
-    }
-  }
-  const countryChip = board.querySelector('[data-board-country]:nth-child(2)');
-  if (countryChip) {
-    const code = registered ? shellAuth.profile?.country_code?.toUpperCase() : '';
-    countryChip.hidden = !/^[A-Z]{2}$/.test(code || '');
-    countryChip.dataset.boardCountry = countryChip.hidden ? '' : code;
-    countryChip.textContent = countryChip.hidden ? '' : rankingCountryNames.of(code);
-    if (state.country && state.country !== code) state.country = '';
-    for (const button of results.closest('.boards').querySelectorAll('[data-board-country]')) {
-      button.setAttribute('aria-pressed', String(!button.hidden && button.dataset.boardCountry === state.country));
-    }
-  }
-
   results.setAttribute('aria-busy', 'true');
   results.innerHTML = '<p class="boards-status" role="status">Loading leaderboard…</p>';
   if (shellAuth.loading && shellAuth.enabled) return;
@@ -457,7 +430,6 @@ async function fetchBoard() {
   results.setAttribute('aria-busy', 'true');
   const client = user ? shellAuth.privateClient : authClient;
   const args = { p_game: gameId, p_period: period, p_offset: 0, p_limit: boardLimit };
-  if (state.country) args.p_country = state.country;
 
   try {
     let data;
@@ -502,12 +474,6 @@ async function fetchBoard() {
 document.addEventListener('click', event => {
   const button = event.target.closest('.boards button');
   if (!button || !boardView) return;
-  if (button.hasAttribute('data-board-picker')) {
-    const picker = document.getElementById('boards-picker');
-    picker.hidden = !picker.hidden;
-    button.setAttribute('aria-expanded', String(!picker.hidden));
-    return;
-  }
   if (button.hasAttribute('data-ranking-retry') && !authClient && !isPublicRankingsPreview()) {
     location.reload();
     return;
@@ -521,9 +487,6 @@ document.addEventListener('click', event => {
     boardView.period = button.dataset.boardPeriod;
     document.querySelector('.boards-periods [aria-pressed="true"]').setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
-  } else if (button.hasAttribute('data-board-country')) {
-    if (boardView.country === button.dataset.boardCountry) return;
-    boardView.country = button.dataset.boardCountry;
   } else return;
   void fetchBoard();
 });

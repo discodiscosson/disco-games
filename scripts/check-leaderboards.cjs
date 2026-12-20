@@ -67,8 +67,7 @@ async function test(browser, engine, width, theme) {
           if (f.view === 'empty') all = [];
           if (f.view === 'one') all = all.slice(0, 1);
           if (f.view === 'two') all = all.slice(0, 2);
-          if (args.p_country) all = all.filter(row => row.country_code === args.p_country)
-            .map((row, i) => ({ ...row, pos: i + 1 }));
+          assert.equal(args.p_country, undefined, 'Leaderboard requests are unfiltered by country');
           const mine = shellAuth.user && !shellAuth.user.is_anonymous ? all.find(row => row.username === 'Riley T.') : null;
           return { data: {
             status: 'ok', total: all.length, me: mine, leader: all[0],
@@ -120,11 +119,15 @@ async function test(browser, engine, width, theme) {
     assert.ok(await widthFits());
   };
   await assertTopTen();
-  await hub.getByRole('button', { name: 'Sweden' }).click();
-  await hub.locator('.boards-podium').waitFor();
-  await assertTopTen();
-  assert.equal(await page.evaluate(() => window.boardFixture.calls.at(-1).p_country), 'SE');
-  await hub.getByRole('button', { name: 'Global' }).click();
+  const assertPicker = async () => {
+    assert.equal(await hub.locator('.boards-picker:visible').count(),1);
+    assert.equal(await hub.locator('.boards-picker a').count(),28);
+    assert.equal(await hub.locator('.boards-picker [aria-current="page"]').innerText(),'Overall');
+    assert.equal(await hub.locator('.boards-scope,[data-board-country],[data-board-picker]').count(),0);
+    for (const name of ['Global','Sweden','By game']) assert.equal(await hub.getByRole('button',{name,exact:true}).count(),0);
+    assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_country),undefined);
+  };
+  await assertPicker();
   await hub.getByRole('button', { name: 'This week' }).click();
   await hub.locator('.boards-personal').waitFor();
   await assertTopTen();
@@ -138,8 +141,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await hub.locator('.boards-position').allTextContents(), ['#4','#5','#6','#7','#8','#9','#10']);
   assert.equal(await hub.locator('.boards-step[aria-label="Shared first place"]').count(),2);
   await state('normal');
-  await hub.getByRole('button', { name: 'By game', exact: true }).click();
-  assert.equal(await hub.locator('.boards-picker a').count(), 28);
+  await assertPicker();
   assert.ok(await hub.locator('.boards-picker:visible').evaluate(el => {
     const css = getComputedStyle(el);
     const before = el.scrollLeft;
@@ -251,9 +253,7 @@ async function test(browser, engine, width, theme) {
   await assertShortPodium('empty',[]);
   await state('normal');
   await hub.locator('.boards-podium').waitFor();
-  await hub.getByRole('button', { name: 'Sweden' }).click();
-  await hub.locator('.boards-podium').waitFor();
-  await hub.getByRole('button', { name: 'By game', exact: true }).click();
+  await assertPicker();
   await page.evaluate(() => {
     window.boardFixture.registeredUser = shellAuth.user;
     window.boardFixture.registeredProfile = shellAuth.profile;
@@ -261,7 +261,7 @@ async function test(browser, engine, width, theme) {
     loadRankings();
   });
   await hub.locator('.boards-podium').waitFor();
-  assert.equal(await hub.locator('.boards-scope:visible,.boards-picker:visible').count(),0);
+  await assertPicker();
   assert.equal(await hub.getByText('to see your personal rank.', { exact:false }).count(),0);
   assert.equal(await hub.locator('.boards-personal').count(),0);
   assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_country),undefined);
@@ -272,14 +272,15 @@ async function test(browser, engine, width, theme) {
     loadRankings();
   });
   await hub.locator('.boards-podium').waitFor();
-  assert.equal(await hub.locator('.boards-scope:visible,.boards-picker:visible,.boards-personal').count(),0);
+  await assertPicker();
+  assert.equal(await hub.locator('.boards-personal').count(),0);
   assert.equal(await hub.getByText('to see your personal rank.', { exact:false }).count(),0);
   await page.evaluate(() => {
     Object.assign(shellAuth, { user:window.boardFixture.registeredUser, profile:window.boardFixture.registeredProfile, privateClient:authClient });
     loadRankings();
   });
   await hub.locator('.boards-personal').waitFor();
-  await hub.getByRole('button', { name:'Sweden' }).waitFor();
+  await assertPicker();
   await page.evaluate(() => {
     Object.assign(shellAuth, { user: null, profile: null, privateClient: null });
     location.hash = 'rankings/what';
