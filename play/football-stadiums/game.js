@@ -1,9 +1,9 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=4';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=guestdiag1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createFlip } from '../shared/flip.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
-import { nameSuggestions } from './answers.js?v=1';
+import { nameSuggestions } from './answers.js?v=ticket1';
 
 const byId = id => document.getElementById(id);
 const api = createDiscoRpcClient();
@@ -11,6 +11,8 @@ const questions = ['What is the home stadium?', 'Which club plays here?'];
 let suggestions = [() => [], () => []];
 let current;
 let busy = false;
+let streak = 0;
+let pendingNext = null;
 
 const keyboard = createDiscoKeyboard(byId('keyboard'), {
   suggest: query => suggestions[Number(current?.reverse ?? false)](query),
@@ -28,6 +30,57 @@ const verdict = document.createElement('span');
 verdict.className = 'disco-verdict';
 verdict.setAttribute('role', 'status');
 answer.append(verdict);
+const skip = document.createElement('button');
+skip.type = 'button';
+skip.className = 'stadium-skip';
+skip.textContent = 'Skip';
+skip.onclick = () => advance('skip');
+answer.append(skip);
+const sheet = byId('stadium-result');
+sheet.addEventListener('cancel', event => event.preventDefault());
+byId('stadium-next').onclick = () => {
+  if (!pendingNext) return;
+  const resolve = pendingNext;
+  pendingNext = null;
+  sheet.close();
+  resolve();
+};
+
+function paintFacts(id, data) {
+  const root = byId(id);
+  const facts = data?.facts;
+  const labels = [facts?.country, facts?.league].filter(value => typeof value === 'string' && value.trim());
+  if (Number.isSafeInteger(facts?.capacity) && facts.capacity > 0) labels.push('Capacity: ' + new Intl.NumberFormat('en').format(facts.capacity));
+  root.replaceChildren(...labels.map(label => {
+    const chip = document.createElement('span');
+    chip.textContent = label;
+    return chip;
+  }));
+  root.hidden = !labels.length;
+}
+
+function showResult(status, response, guess) {
+  const correct = status === 'correct';
+  const revealed = correct ? (response.correct_name || response.display_name || response.correct_answer || response.answer || guess) : wrongAnswer(response);
+  byId('stadium-result-title').textContent = correct ? 'Correct!' : 'Not quite';
+  const best = response.next?.best_streak;
+  byId('stadium-result-streak').textContent = (correct ? streak + ' in a row' : 'Streak reset') + (Number.isSafeInteger(best) && best > 0 ? ' · Best ' + best : '');
+  byId('stadium-result-clue').textContent = current.clue;
+  byId('stadium-result-answer').textContent = typeof revealed === 'string' ? revealed : '';
+  paintFacts('stadium-result-facts', response.facts ? response : current);
+  const aliases = byId('stadium-result-aliases');
+  const names = Array.isArray(response.stadium_aliases) ? response.stadium_aliases.filter(name => typeof name === 'string' && name.trim() && name !== revealed && name !== current.clue) : [];
+  aliases.textContent = names.length && (correct || revealed) ? 'Also known as ' + names.join(', ') : '';
+  aliases.hidden = !aliases.textContent;
+  const own = byId('stadium-result-guess');
+  const match = response.guessed_match;
+  own.textContent = 'You guessed ' + guess + (revealed && typeof match?.club === 'string' && typeof match?.stadium === 'string' ? '. ' + match.club + ' plays at ' + match.stadium + '.' : '.');
+  own.hidden = correct;
+  sheet.dataset.result = status;
+  byId('stadium-result').showModal();
+  byId('stadium-next').focus();
+  return new Promise(resolve => { pendingNext = resolve; });
+}
 
 function lock(value) {
   busy = value;
@@ -35,6 +88,7 @@ function lock(value) {
   byId('keyboard').toggleAttribute('data-pending', value && active);
   keyboard.setEnabled(!value && active, { preserveSuggestions: !value });
   flip.setEnabled(!value && active);
+  skip.disabled = value || !active;
   byId('open-filters').disabled = value || !current;
   for (const id of ['guest', 'retry', 'show-all']) byId(id).disabled = value;
 }
@@ -49,6 +103,7 @@ function gate(message, { guest = false, retry = false, profile = true, showAll =
   keyboard.reset();
   clearFeedback();
   byId('clue').textContent = '';
+  paintFacts('stadium-facts', null);
   byId('message').textContent = message;
   byId('gate').hidden = false;
   byId('guest').hidden = !guest;
@@ -66,12 +121,18 @@ function showRound(data, note = '') {
     throw new Error('Invalid round');
   }
   current = data;
+  if (Number.isSafeInteger(data.current_streak) && data.current_streak >= 0) streak = data.current_streak;
   keyboard.reset();
   clearFeedback();
   byId('question').textContent = questions[Number(data.reverse)];
   byId('clue').textContent = data.clue ?? '';
   byId('metrics').textContent = `${data.completed} / 202 stadiums found`;
   flip.setReversed(data.reverse);
+  byId('stadium-progress').value = data.completed;
+  const streakEl = byId('stadium-streak');
+  streakEl.textContent = streak + ' in a row';
+  streakEl.hidden = !streak;
+  paintFacts('stadium-facts', data);
   byId('gate').hidden = true;
   if (data.done) {
     gate(data.league === 'All' ? 'All 202 stadiums found!' : `${data.league} complete!`, {
@@ -111,19 +172,21 @@ function advance(action, value = null) {
       return;
     }
     if (status === 'correct' || status === 'wrong') {
-      const reveal = action === 'guess' && typeof value === 'string' && value.trim() ? wrongAnswer(response) : '';
-      if (action === 'guess') keyboard.setAnswer(value);
-      answer.dataset.result = status;
-      verdict.textContent = reveal || (status === 'correct' ? 'Correct' : 'Incorrect');
-      await new Promise(resolve => setTimeout(resolve, reveal ? 1400 : 250));
+      streak = Number.isSafeInteger(next?.current_streak) && next.current_streak >= 0 ? next.current_streak : status === 'correct' ? streak + 1 : 0;
+      if (action === 'guess' && typeof value === 'string' && value.trim()) {
+        keyboard.setAnswer(value);
+        await showResult(status, response, value);
+      }
     } else if (!['skip', 'flip', 'filter', 'stale', 'flip_unavailable'].includes(status)) {
       throw new Error('Invalid result');
     }
+    if (status === 'skip') streak = 0;
     showRound(next, status === 'flip_unavailable' ? 'Finish this question or change leagues to flip.' : '');
   });
 }
 
 async function connect() {
+  streak = 0;
   if (!await api.account()) {
     current = null;
     gate('Sign in or play as a guest to save your progress.', { guest: true });

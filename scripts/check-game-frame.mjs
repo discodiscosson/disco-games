@@ -106,6 +106,10 @@ store.set('disco.quiz.showAnswers.capitals','true');
 if(settingsFor('/play/capitals').wrongAnswer(wrong)!=='Example' ||
    settingsFor('/play/countries').wrongAnswer(wrong)!=='' ||
    settingsFor('/play/capitals').wrongAnswer({status:'skip',answer:'Example'})!=='') throw Error('Incorrect reveal preference or skip behavior');
+const stadiumPref = () => new Function('location','localStorage','document', moduleText+'\nreturn {wrongAnswer};')({pathname:'/play/football-stadiums'},storage,{...fakeDocument,querySelector:()=>({})});
+if(stadiumPref().wrongAnswer(wrong)!=='Example') throw Error('Stadiums default reveal missing');
+store.set('disco.quiz.showAnswers.football-stadiums','false');
+if(stadiumPref().wrongAnswer(wrong)!=='') throw Error('Stadiums explicit opt-out ignored');
 console.log('Verified per-game answer preference and skip protection.');
 
 // Team Colors dropdown must live in the answer area, never inside the clue card.
@@ -144,7 +148,7 @@ for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airpor
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
     throw Error('Missing collapsed filter section: '+dir);
   }
-  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v=3')) throw Error('Stale settings module: '+dir);
+  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'football-stadiums' ? '4' : '3'))) throw Error('Stale settings module: '+dir);
 }
 console.log('Verified collapsed filter panels.');
 
