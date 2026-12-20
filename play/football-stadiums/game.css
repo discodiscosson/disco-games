@@ -79,8 +79,8 @@
 .game.stadium-game > .game-header { --stadium-control-size: 44px; display: grid; grid-template-columns: var(--stadium-control-size) minmax(0, 1fr) var(--stadium-control-size); gap: 8px; align-items: center; }
 .game.stadium-game > .game-header > .back, .game.stadium-game > .game-header > #open-filters { box-sizing: border-box; width: var(--stadium-control-size); height: var(--stadium-control-size); min-width: var(--stadium-control-size); min-height: var(--stadium-control-size); max-width: var(--stadium-control-size); max-height: var(--stadium-control-size); aspect-ratio: 1; border-radius: 50%; padding: 0; margin: 0 !important; justify-self: center; justify-content: center; }
 .game.stadium-game > .game-header > :is(#flip, #open-filters):disabled { opacity: 1; }
-.game.stadium-game > .game-header > #flip { order: 0; min-width: 0; width: 100%; min-height: 44px; white-space: normal; }
-.game.stadium-game #flip span { min-width: 0; font-size: clamp(.65rem, 2.4vw, .79rem); line-height: 1.15; padding: 8px 3px; }
+.game.stadium-game > .game-header > #flip { order: 0; box-sizing: border-box; min-width: 0; width: 100%; height: var(--stadium-control-size); min-height: var(--stadium-control-size); max-height: var(--stadium-control-size); padding: 3px; border-radius: calc(var(--stadium-control-size) / 2); align-items: stretch; white-space: normal; }
+.game.stadium-game #flip span { min-width: 0; display: flex; align-items: center; justify-content: center; font-size: clamp(.65rem, 2.4vw, .79rem); line-height: 1.15; padding: 0 3px; }
 .game.stadium-game > .game-header > .disco-guest-google { grid-column: 1 / -1; }
 .game.stadium-game .stadium-progress { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
 .stadium-summary { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 8px; }
