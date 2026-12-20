@@ -1,6 +1,12 @@
 const homeDailyGames = ['mumla', 'mumla-eng'];
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
+let lastHomeDiscover = [];
+const homeDiscoverStorage = 'disco-home-discover-last';
+try {
+  const saved = JSON.parse(sessionStorage.getItem(homeDiscoverStorage) || '[]');
+  if (Array.isArray(saved)) lastHomeDiscover = saved.filter(id => typeof id === 'string').slice(0, 4);
+} catch { /* Storage is optional. */ }
 
 function homeDailyStatus(daily, loading = true) {
   const count = progressCount(daily?.attempts);
@@ -143,8 +149,25 @@ function homeProgressCard(game, row, flagBoard) {
 function homeDiscoveryCard(game) {
   const category = categories.find(item => item.id === game.category);
   return `<a class="home-discover-card home-${game.category}" href="${game.url}" data-home-game="${game.id}">
-    <span class="home-label">${category.name}</span><strong>${escapeRankingText(game.name)}</strong>
+    <span class="home-discover-top"><span class="home-label">${category.name}</span>${graphic(game.art, 'home-discover-art')}</span><strong>${escapeRankingText(game.name)}</strong>
     <span>${escapeRankingText(homeDescription(game))}</span></a>`;
+}
+
+function pickHomeDiscovery(choices, exclude, untried, previous, random = Math.random) {
+  const shuffled = choices.filter(game => !exclude.has(game.id));
+  for (let i = shuffled.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+  }
+  // Prefer unseen suggestions, then verified untried games. Never repeat a category.
+  shuffled.sort((a, b) => Number(previous.has(a.id)) - Number(previous.has(b.id)) ||
+    Number(untried.has(b.id)) - Number(untried.has(a.id)));
+  const seen = new Set();
+  return shuffled.filter(game => {
+    if (seen.has(game.category)) return false;
+    seen.add(game.category);
+    return true;
+  }).slice(0, 4);
 }
 
 function homePaint(element, markup) {
@@ -170,24 +193,26 @@ function renderHomeGames(state) {
        ${starters.map(game => homeProgressCard(game)).join('')}`);
   state.continueGames = recent.map(game => game.id);
 
-  const exclude = new Set([featured, ...homeDailyGames, ...(recent.length ? recent : starters).map(game => game.id)]);
-  // A missing attempt only means "untried" when that game's history is complete.
-  const untried = choices.filter(game => {
-    const row = rows.get(game.id);
-    return row?.history_complete && row.tried === false && row.score === 0;
-  });
-  const title = untried.length ? "Haven’t tried yet" : 'Discover games';
-  const pool = untried.length ? untried : choices;
-  const candidates = pool.filter(game => !exclude.has(game.id));
-  const distinct = new Set();
-  const variety = candidates.filter(game => {
-    if (distinct.has(game.category)) return false;
-    distinct.add(game.category);
-    return true;
-  });
-  const picks = [...new Set([...variety, ...candidates, ...pool])].slice(0, 4);
-  root.querySelector('#home-discover').textContent = title;
-  homePaint(root.querySelector('[data-home-discover]'), picks.map(homeDiscoveryCard).join(''));
+  // Choose only once after the first snapshot (or its fallback) for this Home visit.
+  // Refreshes, clock rollovers and the optional Flag board must not shuffle visible cards.
+  const discover = root.querySelector('[data-home-discover]');
+  if (!state.discovery && !state.dailyLoading) {
+    const exclude = new Set([featured, ...homeDailyGames, ...(recent.length ? recent : starters).map(game => game.id)]);
+    const untried = new Set(choices.filter(game => {
+      const row = rows.get(game.id);
+      return row?.history_complete && row.tried === false && row.score === 0;
+    }).map(game => game.id));
+    const picks = pickHomeDiscovery(choices, exclude, untried, new Set(lastHomeDiscover));
+    state.discovery = { picks, title: picks.length && picks.every(game => untried.has(game.id))
+      ? "Haven’t tried yet" : 'Discover games' };
+    lastHomeDiscover = picks.map(game => game.id);
+    // Persist only catalogue IDs in this tab, never identity or progress.
+    try { sessionStorage.setItem(homeDiscoverStorage, JSON.stringify(lastHomeDiscover)); } catch {}
+  }
+  root.querySelector('#home-discover').textContent = state.discovery?.title || 'Discover games';
+  homePaint(discover, state.discovery
+    ? state.discovery.picks.map(homeDiscoveryCard).join('')
+    : '<p class="home-meta home-discover-loading" role="status">Loading games…</p>');
 }
 
 function renderHomeSummary(state) {
@@ -268,6 +293,7 @@ function refreshHome(state) {
   if (!shellAuth.enabled) {
     state.dailyLoading = false;
     renderHomeDaily(state);
+    renderHomeGames(state);
     return;
   }
   state.dailyLoading = true;
@@ -312,6 +338,7 @@ function refreshHome(state) {
 
 function updateHome() {
   const root = document.querySelector('.home-returning');
+  const discovery = homeState?.user?.id === shellAuth.user?.id ? homeState?.discovery : null;
   if (homeState) {
     homeState.request?.abort();
     clearInterval(homeState.timer);
@@ -321,7 +348,7 @@ function updateHome() {
     homeHeader(null);
     return;
   }
-  const state = { root, user: shellAuth.user, clockOffset: 0, dailyLoading: true };
+  const state = { root, user: shellAuth.user, clockOffset: 0, dailyLoading: true, discovery };
   homeState = state;
   renderHomeGames(state);
   renderHomeDaily(state);
@@ -337,7 +364,12 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pageshow', event => {
-  if (event.persisted && homeState) refreshHome(homeState);
+  if (event.persisted && homeState) {
+    // Returning from a game through the back-forward cache is a new visit.
+    homeState.discovery = null;
+    renderHomeGames(homeState);
+    refreshHome(homeState);
+  }
 });
 
 document.addEventListener('input', event => {
