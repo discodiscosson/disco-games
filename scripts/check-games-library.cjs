@@ -113,6 +113,9 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
   assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),5);
   assert.equal(await library.locator('.library-category-row').count(),5);
+  assert.equal(await library.locator('.library-category-row[href="#games/logic"]').count(),1);
+  assert.equal(await card('sudoku').count(),0);
+  assert.equal(await library.locator('#library-heading-logic').count(),0);
   assert.equal(await library.locator('.library-categories a').count(),8);
   assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 27');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
@@ -158,6 +161,9 @@ async function test(browser, engine, width, theme) {
   await library.locator('#library-grid-sport a').first().waitFor();
   assert.equal(await search.inputValue(),'');
   assert.equal(await dailyBox.isVisible(),true);
+  await search.fill('Sudoku');
+  await card('sudoku').waitFor();
+  assert.equal(await results.locator('[data-library-game]').count(),1);
   await search.fill('movies');
   await card('movie').waitFor();
   await search.fill('Swedish Mumla');
@@ -178,6 +184,7 @@ async function test(browser, engine, width, theme) {
   await card('sudoku').waitFor();
   await page.goBack();
   await library.getByRole('heading',{name:'More categories'}).waitFor();
+  assert.equal(await card('sudoku').count(),0);
   await page.evaluate(()=>{location.hash='sport/football'});
   await page.waitForURL('**/#games/sport/football');
   assert.equal(await card('football-play-offs').count(),1);
