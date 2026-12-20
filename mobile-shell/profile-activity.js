@@ -19,7 +19,6 @@ function profileActivityMarkup() {
   <section class="profile-calendar" aria-labelledby="profile-calendar-title">
     <header><h2 id="profile-calendar-title">Last 4 weeks</h2></header>
     <ol class="profile-calendar-grid" aria-label="28 calendar days in UTC, oldest first"></ol>
-    <p class="profile-calendar-detail" data-profile-day-detail role="status"></p>
     <div class="profile-calendar-legend"><span>No play</span><span>Played</span><span title="More than 10 points earned in one UTC day">Perfect day</span></div>
   </section>`;
 }
@@ -47,18 +46,14 @@ function profileCalendarState(active, covered, points) {
 
 function paintProfileCalendar(panel, days = null, dates = profileDates(), knownFrom = null, pointsByDay = null) {
   const grid = panel.querySelector('.profile-calendar-grid');
-  const detail = panel.querySelector('[data-profile-day-detail]');
   const totals = new Map(dates.flatMap(day => {
     const points = pointsByDay?.[day];
     return Number.isSafeInteger(points) && points > 0 ? [[day, points]] : [];
   }));
   const active = days ? new Set([...days, ...totals.keys()]) : null;
-  const complete = active && knownFrom && knownFrom <= dates[0];
-  const fallback = complete ? 'Dates use UTC.' : 'Complete point history is unavailable.';
-  detail.textContent = fallback;
   grid.replaceChildren(...dates.map(day => {
     const item = document.createElement('li');
-    const button = document.createElement('button');
+    const cell = document.createElement('span');
     const covered = Boolean(knownFrom && day >= knownFrom);
     const points = totals.get(day);
     const state = profileCalendarState(active?.has(day), covered, points);
@@ -70,19 +65,15 @@ function paintProfileCalendar(panel, days = null, dates = profileDates(), knownF
         const amount = points.toLocaleString('en');
         const unit = points === 1 ? 'point' : 'points';
         status = covered ? `${kind} · ${amount} ${unit}` : `${kind} · At least ${amount} ${unit} (incomplete history)`;
-        button.append(calendarPoints((covered ? '' : '≥') + amount));
+        cell.append(calendarPoints((covered ? '' : '≥') + amount));
       }
     }
     const label = profileCalendarDate.format(new Date(day + 'T00:00:00Z')) + ' · ' + status;
-    button.type = 'button';
-    button.dataset.state = state;
-    button.setAttribute('aria-label', label);
-    button.title = label;
-    const show = () => { detail.textContent = label; };
-    button.addEventListener('focus', show);
-    button.addEventListener('pointerenter', show);
-    button.addEventListener('click', show);
-    item.append(button);
+    cell.className = 'profile-calendar-cell';
+    cell.dataset.state = state;
+    cell.setAttribute('role', 'img');
+    cell.setAttribute('aria-label', label);
+    item.append(cell);
     return item;
   }));
 }

@@ -32,8 +32,7 @@ async function test(browser, engine, width, theme) {
   });
   const page=await context.newPage();
   await page.goto(origin+'/#profile');
-  const cells=page.locator('.profile-calendar-grid button');
-  const detail=page.locator('[data-profile-day-detail]');
+  const cells=page.locator('.profile-calendar-grid .profile-calendar-cell');
   await page.getByRole('heading',{name:'Welcome to Disco Games'}).waitFor();
   assert.equal(await page.locator('.profile-summary,.profile-calendar').count(),0);
   assert.ok(await page.locator('.profile-initials svg').evaluate(svg=>{
@@ -53,7 +52,7 @@ async function test(browser, engine, width, theme) {
   });
   await cells.last().waitFor();
   assert.equal(await cells.count(),28);
-  assert.equal(await page.locator('.profile-calendar-grid button[data-state="unknown"]').count(),28);
+  assert.equal(await page.locator('.profile-calendar-grid .profile-calendar-cell[data-state="unknown"]').count(),28);
   const oldHeight=await cells.last().evaluate(el=>el.getBoundingClientRect().height);
   await page.evaluate(data=>{
     const user={id:'fixture',is_anonymous:false};
@@ -115,17 +114,13 @@ async function test(browser, engine, width, theme) {
   }));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 
-  await cells.nth(2).click();
-  assert.match(await detail.innerText(),/December 3, 2026.*Perfect day.*At least 18 points \(incomplete history\)/);
-  await cells.nth(4).focus();
-  await page.keyboard.press(engine==='webkit' ? 'Alt+Tab' : 'Tab');
-  assert.match(await detail.innerText(),/December 6, 2026.*Played.*Point total unavailable/);
-  if (!mobile) {
-    await cells.nth(16).hover();
-    assert.match(await detail.innerText(),/December 17, 2026.*12,345 points/);
-  }
-  await cells.nth(11).click();
-  assert.match(await detail.innerText(),/No play.*No points earned/);
+  assert.match(await cells.nth(2).getAttribute('aria-label'),/December 3, 2026.*Perfect day.*At least 18 points \(incomplete history\)/);
+  assert.match(await cells.nth(5).getAttribute('aria-label'),/December 6, 2026.*Played.*Point total unavailable/);
+  assert.match(await cells.nth(16).getAttribute('aria-label'),/December 17, 2026.*12,345 points/);
+  assert.match(await cells.nth(11).getAttribute('aria-label'),/No play.*No points earned/);
+  assert.equal(await page.locator('[data-profile-day-detail],.profile-calendar-cell[title],.profile-calendar-grid button').count(),0);
+  if (!mobile) await cells.nth(16).hover();
+  assert.equal(await page.locator('.profile-calendar-detail').count(),0);
   assert.match(await cells.nth(2).getAttribute('aria-label'),/At least 18 points/);
 
   await page.evaluate(async () => {
