@@ -149,6 +149,12 @@ for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airpor
 console.log('Verified collapsed filter panels.');
 
 // Airport settings must not duplicate progress or the standalone leaderboard.
+const airportPage = read('play/guess-the-airport/index.html');
+const airportCard = airportPage.match(/<section class="flag-card career-card quiz-card"[^>]*>[\s\S]*?<\/section>/)?.[0];
+if (!airportCard || airportCard.includes('airport-suggestions') ||
+    !/<\/section>\s*<div id="airport-suggestions"><\/div>\s*<\/div>\s*<div class="answer-area" id="answer-keyboard">/.test(airportPage)) {
+  throw Error('Airport suggestions must be outside the runway card and above the answer');
+}
 const airportSettings = read('play/guess-the-airport/index.html').match(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
 if (!airportSettings || /progress-details|airport-leaderboard|airport-rank-/.test(airportSettings)) throw Error('Unexpected extra Airport settings sections');
 for (const name of ['game.js','live-game.js','read-preview.js']) {
