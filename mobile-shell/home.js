@@ -126,8 +126,7 @@ function homeGreeting(hour) {
 
 function homeHeader(root, streak) {
   const masthead = document.querySelector('.masthead');
-  const changedView = masthead.classList.toggle('home-masthead', !!root);
-  masthead.querySelector('.brand span').innerHTML = changedView ? 'Disco Games' : 'Disco<br>Games';
+  masthead.classList.toggle('home-masthead', !!root);
   if (!root) {
     masthead.querySelector('.home-account')?.remove();
     return;

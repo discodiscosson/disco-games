@@ -138,3 +138,8 @@ details .answer { padding: 4px 16px 14px; }
 :root[data-theme="dark"] .btn-secondary { background: var(--theme-surface); }
 :root[data-theme="dark"] :is(.btn-secondary:hover, .site-header .btn-secondary:hover) { background: var(--accent); color: var(--theme-accent-ink); }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+/* Shared website logo; preserve original artwork and contrast in dark mode. */
+.brand { display: inline-flex; align-items: center; min-width: 0; max-width: 100%; }
+.brand-logo { display: block; width: 216px; max-width: 100%; height: auto; object-fit: contain; }
+:root[data-theme="dark"] .brand-logo { border-radius: 7px; }
