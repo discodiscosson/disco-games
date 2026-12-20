@@ -314,7 +314,7 @@ async function test(browser, engine, width, theme) {
   });
   await home.locator('.home-week').waitFor({state:'hidden'});
   await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning .library-daily-link small')]
-    .filter(x=>x.textContent==='Open game').length===2);
+    .filter(x=>x.textContent==='Open game').length===3);
   assert.equal(await home.locator('.library-daily-link.is-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);
