@@ -58,8 +58,6 @@ function updateProgress(data) {
         Number.isInteger(data.filters[name].completed))) throw Error('Invalid progress');
   progress = data;
   byId('metrics').textContent = `${data.completed} / 197 countries found`;
-  const region = data.filters[continent];
-  byId('selection').textContent = `${continent} · ${region.completed}/${region.total}`;
 }
 
 async function start(hold = 0) {

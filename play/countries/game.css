@@ -2,24 +2,15 @@
   --geography: #7bdcf6;
   height: 100dvh;
   min-height: 490px;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
 }
 .countries .primary, .countries .disco-keys .disco-enter { background: var(--geography); }
-.countries .metrics, .countries > footer { text-align: center; }
-.countries > footer { color: var(--muted); font-size: .68rem; }
+.countries .metrics { text-align: center; }
+.country-credits { color: var(--muted); font-size: .78rem; margin-top: 12px; }
 .country-round, .map-stage { min-width: 0; min-height: 0; }
-.country-round { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 5px; }
+.country-round { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 5px; }
 .country-question { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 30px; }
 .country-question h2 { font-size: clamp(.85rem, 3.8vw, 1.05rem); }
-.country-selection {
-  border-radius: 999px;
-  background: #d3f0f8;
-  font-size: .69rem;
-  font-weight: 650;
-  padding: 3px 7px;
-  text-align: center;
-}
-.country-selection:empty { display: none; }
 .map-stage {
   display: grid;
   place-items: center;
@@ -34,6 +25,7 @@
 .country-intro p { margin-block: 6px; font-size: .84rem; }
 .country-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .country-actions a { display: inline-flex; align-items: center; text-decoration: none; }
+.country-answer-area { display: grid; gap: 6px; min-width: 0; min-height: 0; }
 .game.countries .disco-keyboard { grid-template-rows: 38px auto; }
 .game.countries .disco-answer { grid-row: 1; }
 .game.countries .disco-keys { grid-row: 2; }
