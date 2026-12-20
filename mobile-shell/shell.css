@@ -792,14 +792,13 @@ h2 { font-size: 27px; }
   padding: 0;
   margin: 12px 0 0;
 }
-.profile-calendar-grid button {
+.profile-calendar-grid .profile-calendar-cell {
   position: relative;
   display: block;
   width: 100%;
   aspect-ratio: 1.25;
   border: 2px solid transparent;
   border-radius: clamp(5px, 2vw, 12px);
-  cursor: pointer;
 }
 .profile-calendar-grid [data-state="played"] { background: var(--lime); border-color: var(--ink); }
 .profile-calendar-grid [data-state="perfect"] { background: #d6b6fa; border-color: var(--ink); }
@@ -819,7 +818,7 @@ h2 { font-size: 27px; }
   font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
-.profile-calendar-detail, .profile-calendar-legend { color: var(--muted); font-size: .76rem; margin-top: 8px; }
+.profile-calendar-legend { color: var(--muted); font-size: .76rem; margin-top: 8px; }
 .profile-calendar-legend { display: flex; flex-wrap: wrap; gap: 6px 13px; font-weight: 800; }
 .profile-calendar-legend span::before { content: ''; display: inline-block; vertical-align: middle; width: .85em; height: .85em; margin-right: 5px; background: white; box-shadow: inset 0 0 0 1px var(--line); border-radius: 3px; }
 .profile-calendar-legend span:nth-child(2)::before { background: var(--lime); box-shadow: none; }
