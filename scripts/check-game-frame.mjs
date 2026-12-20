@@ -15,7 +15,7 @@ for (const [, id, dir] of catalog) {
   const leaderboardLabel = 'Leaderboard';
   const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
   const link = header?.match(new RegExp(linkPattern, 'g'));
-  const quiz = id !== 'mumla-eng' && !/play-offs$/.test(dir);
+  const quiz = id !== 'sudoku' && id !== 'mumla-eng' && !/play-offs$/.test(dir);
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
@@ -33,7 +33,7 @@ for (const [, id, dir] of catalog) {
       throw Error('Filter confirmation must say Apply: ' + path);
     }
   }
-  if (id !== 'mumla-eng' && !/play-offs$/.test(dir)) {
+  if (quiz) {
     if (!/\/play\/shared\/quiz-card\.css\?v=[\w-]+"/.test(page) ||
         !/class="[^"]*\bquiz-card\b[^"]*"/.test(page) ||
         !/class="[^"]*\bquiz-question\b[^"]*"/.test(page)) {
@@ -70,7 +70,7 @@ const scripts = [
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
-  'shared/vocabulary/game.js'
+  'shared/vocabulary/game.js','sudoku/game.js'
 ];
 for (const script of scripts) {
   const result = spawnSync(process.execPath, ['--input-type=module','--check'], {input:read('play/' + script),encoding:'utf8'});

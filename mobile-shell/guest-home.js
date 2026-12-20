@@ -2,6 +2,7 @@ const guestQuickGames = ['flag', 'movie', 'football-kits'];
 const guestCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertainment', 'science', 'logic'];
 // Each listed game has an existing guest entry point, including shared Play-offs.
 const guestPlayableGames = new Set([
+  'sudoku',
   'basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'football-stadiums', 'football-kits',
   'artist', 'movie', 'what', 'va', 'mumla', 'mumla-eng', 'career', 'flag', 'capitals', 'airport',
   'war', 'elections', 'f1', 'countries', 'us-states', 'nhl-team-colors', 'nba-team-colors',
@@ -63,6 +64,7 @@ function guestHomeMarkup() {
         ${guestDailyLink('mumla', 'Swedish')}${guestDailyLink('mumla-eng', 'English')}
       </div>
     </section>
+    ${homeWeekly()}
     <section aria-labelledby="guest-home-categories-title">
       <h2 id="guest-home-categories-title">Pick a category</h2>
       <div class="guest-home-grid">${guestCategoryOrder.map(id => {
@@ -107,6 +109,7 @@ function updateGuestHomeControls() {
 }
 
 function readGuestHome(state) {
+  clearTimeout(state.weeklyTimer);
   state.request?.abort();
   state.request = new AbortController();
   const { signal } = state.request;
@@ -116,9 +119,17 @@ function readGuestHome(state) {
   void homeRead(authClient, 'disco_leaderboard_page', { p_game: 'overall', p_period: 'week', p_limit: 3 }, signal).then(data => {
     if (current()) homePaint(weekly, guestHomeWeek(data));
   });
-  if (!state.user?.is_anonymous || !shellAuth.privateClient) return;
-  void homeRead(shellAuth.privateClient, 'disco_home_snapshot', {}, signal).then(data => {
+  const snapshotClient = state.user?.is_anonymous ? shellAuth.privateClient : authClient;
+  void homeRead(snapshotClient, 'disco_home_snapshot', {}, signal).then(data => {
     if (!current()) return;
+    paintSudokuWeekly(state.root, data);
+    const week = Date.parse(data?.weekly?.sudoku?.week + 'T00:00:00Z');
+    const observed = Date.parse(data?.server_now);
+    const weekMs = 7 * 86400000;
+    const delay = week + weekMs - observed;
+    state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
+      delay > 0 && delay <= weekMs ? delay : 60000);
+    if (!state.user?.is_anonymous) return;
     for (const label of state.root.querySelectorAll('[data-guest-daily-status]')) {
       const row = data?.daily?.[label.dataset.guestDailyStatus];
       const count = progressCount(row?.attempts);
@@ -131,6 +142,7 @@ function readGuestHome(state) {
 }
 
 function mountGuestHome() {
+  clearTimeout(guestHomeState?.weeklyTimer);
   guestHomeState?.request?.abort();
   guestHomeState = null;
   const root = document.querySelector('.guest-home');
@@ -145,6 +157,10 @@ function mountGuestHome() {
   updateGuestHomeControls();
   readGuestHome(guestHomeState);
 }
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted && guestHomeState) readGuestHome(guestHomeState);
+});
 
 document.addEventListener('click', event => {
   const button = event.target.closest('button');

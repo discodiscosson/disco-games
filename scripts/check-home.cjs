@@ -47,7 +47,7 @@ async function test(browser, engine, width, theme) {
         {game:'airport',tried:false,score:0,history_complete:true},
         {game:'countries',tried:false,score:0,history_complete:true},
         {game:'artist',tried:false,score:0,history_complete:true},
-        {game:'war',tried:false,score:0,history_complete:true}
+        {game:'war',tried:false,score:0,history_complete:true},{game:'elements',tried:false,score:0,history_complete:true}
       ],
       selectAccount(kind) {
         this.account=kind;
@@ -76,6 +76,7 @@ async function test(browser, engine, width, theme) {
             return { data:{
               server_now:new Date(now).toISOString(),
               games:account==='returning' ? fixture.snapshotGames : [],
+              weekly:{sudoku:{status:fixture.sudokuStatus ?? (account==='returning'?'continue':'play')}},
               daily:{
                 mumla:{...daily[0],reset_at:timer},
                 'mumla-eng':{...daily[1],reset_at:fixture.separate ? new Date(now+10860000).toISOString() : timer}
@@ -114,8 +115,8 @@ async function test(browser, engine, width, theme) {
   };
   await home.locator('.library-daily-link.is-loading').first().waitFor();
   assert.equal(await home.locator('.library-daily-link.is-loading').count(),2);
-  assert.equal(await home.getByText('Open game',{exact:true}).count(),0);
-  assert.equal(await home.getByText('Loading…',{exact:true}).count(),2);
+  assert.equal(await home.locator('.library-daily-link').getByText('Open game',{exact:true}).count(),0);
+  assert.deepEqual(await home.locator('.library-daily-link small').allTextContents(),['Loading…','Loading…']);
   await page.evaluate(() => {
     const f=window.homeFixture;
     f.delay=false;
@@ -123,6 +124,7 @@ async function test(browser, engine, width, theme) {
   });
   await sw.getByText('Play · keep streak', {exact:true}).waitFor();
   await en.getByText('Solved', {exact:false}).waitFor();
+  await home.locator('.home-weekly').getByText('Continue',{exact:true}).waitFor();
   assert.ok(await en.evaluate(card => {
     const icon = card.querySelector('svg').getBoundingClientRect();
     const status = card.querySelector('small').getBoundingClientRect();
@@ -204,7 +206,7 @@ async function test(browser, engine, width, theme) {
   await home.getByText('66 flags to match the leader').waitFor();
   assert.deepEqual(await discoverIds(),secondDiscover);
 
-  const search = home.getByRole('searchbox',{name:'All 26 games'});
+  const search = home.getByRole('searchbox',{name:'All 27 games'});
   await search.fill('chemistry');
   await home.getByText('No games match your search.').waitFor();
   await search.fill('geography');
@@ -213,7 +215,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
   await search.fill('');
   assert.equal(await home.locator('.home-categories a').count(),7);
-  await home.locator('a[href="#games/logic"]').getByText('0').waitFor();
+  await home.locator('a[href="#games/logic"]').getByText('1').waitFor();
   assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'4');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
@@ -248,6 +250,14 @@ async function test(browser, engine, width, theme) {
   });
   await sw.getByText('Play',{exact:true}).waitFor();
   await en.getByText('Play · keep streak',{exact:true}).waitFor();
+
+  await page.evaluate(() => {
+    window.homeFixture.sudokuStatus = 'play';
+    homeState.utcDay = '2026-12-27';
+    homeState.clockOffset = Date.parse('2026-12-28T00:00:00Z') - Date.now();
+    homeTick(homeState);
+  });
+  await home.locator('.home-weekly').getByText('Play',{exact:true}).waitFor();
 
   await page.evaluate(() => {
     window.homeFixture.board={status:'unavailable'};
@@ -285,8 +295,8 @@ async function test(browser, engine, width, theme) {
     window.homeFixture.selectAccount('returning');
   });
   await home.getByText('Weekly ranking unavailable').waitFor();
-  await home.getByText('Open game',{exact:true}).first().waitFor();
-  assert.equal(await home.getByText('Open game',{exact:true}).count(),2);
+  await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning .library-daily-link small')]
+    .filter(x=>x.textContent==='Open game').length===2);
   assert.equal(await home.locator('.library-daily-link.is-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);

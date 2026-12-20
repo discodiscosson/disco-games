@@ -163,7 +163,8 @@ function renderLibrary(state) {
          ${hasFilters ? '<button class="library-more" type="button" data-library-reset>Clear filters</button>' : ''}</div>`
     : browse ? libraryCategoryOrder.slice(0, 2).map(id => librarySection(
       categories.find(item => item.id === id), matches.filter(({ game }) => game.category === id), state, id === 'sport'
-    )).join('') + libraryMoreCategories()
+    )).join('') + libraryMoreCategories() + librarySection(categories.find(item => item.id === 'logic'),
+      matches.filter(({ game }) => game.category === 'logic'), state, false)
       : category ? librarySection(category, matches, state, false)
         : `<div class="library-grid">${matches.map(({ game, data }) => libraryGameCard(game, data)).join('')}</div>`;
   homePaint(root.querySelector('[data-library-results]'), results);

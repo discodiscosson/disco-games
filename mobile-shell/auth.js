@@ -101,7 +101,7 @@ async function readOnlyShellFetch(input, init = {}) {
   const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
     .includes(url.pathname);
   const readRPC = [
-    '/rest/v1/rpc/disco_profile_activity',
+    '/rest/v1/rpc/disco_profile_activity', '/rest/v1/rpc/disco_sudoku_stats',
     '/rest/v1/rpc/disco_public_player_card',
     '/rest/v1/rpc/vocab_get_leaderboard',
     '/rest/v1/rpc/bpo_my_progress', '/rest/v1/rpc/bpo_get_leaderboard',
@@ -486,6 +486,11 @@ async function completeGoogleReturn() {
     if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
     }
+    if (attempt.returnToSudoku === true) {
+      try { sessionStorage.setItem('disco-sudoku-google-return', String(Date.now())); } catch { /* Continue without draft transfer. */ }
+      location.replace('/play/sudoku');
+      return true;
+    }
     if (attempt.returnToMumlaEng === true) location.replace('/play/mumla-eng');
     else if (attempt.returnToMumla === true) location.replace('/play/mumla');
     else if (attempt.returnToHome === true) {
@@ -582,7 +587,7 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
       ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGuestReturn(returnPath) }
-        : { returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng', returnToHome: returnPath === '/' })
+        : { returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng', returnToHome: returnPath === '/' })
     }));
     if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);
     location.assign(destination);

@@ -58,15 +58,23 @@ async function test(browser, engine, width, theme) {
   await page.evaluate(data=>{
     const user={id:'fixture',is_anonymous:false};
     window.calendarFixture=data;
-    Object.assign(shellAuth,{user,loading:false,privateClient:{async rpc(name,args) {
+    Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
+      if (name==='disco_sudoku_stats') {
+        return {abortSignal:async () => ({data:{solved:12,current_streak:2,best_streak:5},error:null})};
+      }
       if (name==='disco_profile_activity') {
         if (args!==undefined) throw new Error('The calendar request must be account-bound');
         return {data:window.calendarFixture,error:null};
       }
       return {data:{me:{user_id:user.id,score:120}},error:null};
     }}});
+    loadProfileProgress();
     return loadProfileActivity();
   },payload);
+  const sudoku=page.locator('[data-progress="sudoku"]');
+  await sudoku.getByText('Puzzles solved',{exact:true}).waitFor();
+  assert.deepEqual(await sudoku.locator('dd').allTextContents(),['12','2','5']);
+  assert.match(await sudoku.innerText(),/Weekly streak/);
 
   const state=(index)=>cells.nth(index).getAttribute('data-state');
   assert.equal(await state(0),'unknown');
@@ -124,7 +132,7 @@ async function test(browser, engine, width, theme) {
     await loadProfileActivity();
   });
   assert.equal(await page.locator('.profile-summary,.profile-calendar').count(),0);
-  assert.equal(await page.locator('.profile-calendar-points').count(),0);
+  assert.equal(await page.locator('.profile-calendar-points,[data-progress="sudoku"]').count(),0);
   await context.close();
   console.log(engine,width,theme,'PASS');
 }
