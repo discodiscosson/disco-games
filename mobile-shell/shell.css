@@ -991,6 +991,9 @@ h2 { font-size: 27px; }
 .boards-crown { width: 34px; fill: var(--yellow); stroke: var(--board-ink); stroke-width: 2.5px; stroke-linejoin: round; }
 .boards-podium-name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 4px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; font-weight: 850; line-height: 1.2; }
 .boards-podium-name > a { min-width: 0; }
+.boards-podium-name .ranking-identity { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 4px; min-width: 0; max-width: 100%; }
+.boards-podium-name .ranking-name { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.boards-podium-name .ranking-completed { font-size: .68rem; }
 .boards-podium-name .ranking-overall-award { font-size: .78rem; }
 .boards-podium-score { color: var(--muted); font-size: .75rem; overflow-wrap: anywhere; }
 .boards-step {

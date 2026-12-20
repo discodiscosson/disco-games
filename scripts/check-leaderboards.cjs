@@ -57,6 +57,8 @@ async function test(browser, engine, width, theme) {
             all = all.map((row, i) => ({ ...row, score: best - i * 5 }));
           }
           if (f.view === 'tie') all = all.map((row, i) => i <= 1 ? { ...row, pos: 1, score: all[0].score } : row);
+          if (f.view === 'third-tie') all = all.map((row, i) => i === 3 ? { ...row, pos: 3, score: all[2].score } : row);
+          if (f.view === 'outside') all = all.map((row, i) => ({...row, username: i === 3 ? 'Other player' : i === 14 ? 'Riley T.' : row.username}));
           if (f.view === 'empty') all = [];
           if (f.view === 'one') all = all.slice(0, 1);
           if (f.view === 'two') all = all.slice(0, 2);
@@ -128,13 +130,33 @@ async function test(browser, engine, width, theme) {
   await hub.getByText('28 players', { exact: true }).waitFor();
   assert.equal(await hub.getByRole('link', { name: 'Play Flag Quiz' }).getAttribute('href'), '/play/flag-quiz');
   assert.match(await hub.locator('.boards-hero-stats').innerText(), /Your score · flags.*#4.*Your rank/s);
-  assert.equal(await hub.locator('.boards-row').first().locator('.boards-meter').evaluate(el => el.value), 1);
+  await hub.locator('.boards-podium').waitFor();
+  assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2','1','3']);
+  assert.deepEqual(await hub.locator('.boards-position').allTextContents(), ['#4','#5','#6','#7','#8','#9','#10']);
+  assert.equal(await hub.locator('[data-board-more]').count(),0);
+  assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_limit),10);
+  assert.equal(await hub.locator('.boards-row').first().locator('.boards-meter').evaluate(el => el.value), 287/302);
+  for (const [view, count] of [['one',1],['two',2],['tie',10],['third-tie',10]]) {
+    await state(view);
+    await ready();
+    assert.equal(await hub.locator('.boards-podium').count(),0);
+    assert.equal(await hub.locator('.boards-row').count(),count);
+    assert.equal(await hub.locator('[data-board-more]').count(),0);
+  }
+  await state('outside');
+  await hub.locator('.boards-podium').waitFor();
+  assert.match(await hub.locator('.boards-hero-stats').innerText(),/#15.*Your rank/s);
+  assert.equal(await hub.locator('.boards-own').count(),0);
+  await state('normal');
+  await hub.locator('.boards-podium').waitFor();
   assert.ok(await widthFits());
   if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `flag-${width}-${theme}.png`) });
   await hub.getByRole('link', { name: 'Football Play-offs', exact: true }).click();
   await hub.getByRole('heading', { name: 'Football Play-offs' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
-  await hub.getByText('Completed', { exact: false }).first().waitFor();
+  await hub.locator('.boards-podium').waitFor();
+  await hub.locator('.boards-podium-name .ranking-completed').getByText('Completed', { exact: false }).first().waitFor();
+  assert.equal(await hub.locator('.boards-row').count(),7);
   if (screens && engine === 'chromium' && width > 320) await page.screenshot({ path: path.join(screens, `football-${width}-${theme}.png`) });
   await page.goBack();
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
