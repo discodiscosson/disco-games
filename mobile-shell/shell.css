@@ -919,9 +919,9 @@ h2 { font-size: 27px; }
 }
 .boards-back { width: fit-content; font-weight: 800; font-size: .92rem; }
 .boards-back:hover, .boards .ranking-player-link:hover { text-decoration: underline; }
-.boards :is(.boards-personal, .boards-own) .ranking-player-link:hover { color: var(--board-ink); }
-.boards :is(.boards-personal, .boards-own, .boards-hero) :focus-visible { outline-color: var(--board-ink); }
-[data-theme="dark"] .boards-row:not(.boards-own) .ranking-award { color: var(--theme-warning-text); }
+.boards .boards-personal .ranking-player-link:hover { color: var(--board-ink); }
+.boards :is(.boards-personal, .boards-hero) :focus-visible { outline-color: var(--board-ink); }
+[data-theme="dark"] .boards-row .ranking-award { color: var(--theme-warning-text); }
 
 #ranking-results { display: grid; gap: 18px; min-width: 0; }
 .boards-personal, .boards-hero {
@@ -1036,15 +1036,6 @@ h2 { font-size: 27px; }
 }
 .boards:not(.boards-overall) .boards-row { grid-template-columns: minmax(36px, max-content) minmax(0, 1fr) max-content; }
 .boards-row:last-child { border-block-end-color: transparent; }
-.boards-own {
-  margin: 4px -6px;
-  padding-inline: 5px;
-  border: 2px solid var(--pink);
-  border-radius: 14px;
-  color: var(--board-ink);
-  background: #ffe3f1;
-}
-.boards-own .boards-avatar { --avatar-color: var(--pink); }
 .boards-position {
   width: max-content;
   min-width: 30px;
@@ -1064,9 +1055,7 @@ h2 { font-size: 27px; }
 .boards-row .ranking-overall-award { justify-content: flex-start; }
 .boards-row-heading .ranking-name { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .boards-you, .boards-country { color: var(--muted); font-size: .73rem; }
-.boards-own :is(.boards-you, .boards-country) { color: #504954; }
 .boards-score { text-align: right; font-size: clamp(.8rem, 3.2vw, 1rem); font-variant-numeric: tabular-nums; }
-.boards-own .boards-meter { --board-track: #17131f26; --board-fill: #bd246d; }
 .boards-list-footer button, .boards-status button {
   background: transparent;
   border: 0;

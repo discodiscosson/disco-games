@@ -56,7 +56,12 @@ async function test(browser, engine, width, theme) {
             const best = { flag: 302, 'football-play-offs': 145, what: 421 }[args.p_game] || 250;
             all = all.map((row, i) => ({ ...row, score: best - i * 5 }));
           }
-          if (f.view === 'tie') all = all.map((row, i) => i <= 1 ? { ...row, pos: 1, score: all[0].score } : row);
+          if (['tie','tie-two','tie-three','tie-four'].includes(f.view)) {
+            const count = f.view === 'tie-three' ? 3 : f.view === 'tie-four' ? 4 : 2;
+            all = all.map((row,i)=>i<count ? {...row,pos:1,score:all[0].score} : row);
+            if (f.view === 'tie-two') all = all.slice(0,2);
+            if (f.view === 'tie-three') all = all.slice(0,3);
+          }
           if (f.view === 'third-tie') all = all.map((row, i) => i === 3 ? { ...row, pos: 3, score: all[2].score } : row);
           if (f.view === 'outside') all = all.map((row, i) => ({...row, username: i === 3 ? 'Other player' : i === 14 ? 'Riley T.' : row.username}));
           if (f.view === 'empty') all = [];
@@ -89,6 +94,12 @@ async function test(browser, engine, width, theme) {
   assert.ok(await widthFits());
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
   assert.equal(await hub.locator('.boards-own').count(), 1);
+  assert.equal(await hub.locator('.boards-own .boards-you').innerText(),'You');
+  assert.ok(await hub.locator('.boards-own').evaluate(own=>{
+    const other=own.parentElement.querySelector('.boards-row:not(.boards-own)');
+    const a=getComputedStyle(own),b=getComputedStyle(other);
+    return ['backgroundColor','color','borderTopWidth','borderLeftWidth','paddingLeft','paddingRight','marginLeft','marginRight'].every(key=>a[key]===b[key]);
+  }), 'Own row uses the same appearance as other players');
   assert.match(await hub.locator('.boards-personal').innerText(), /377 pts to pass Jamie R/);
   assert.equal(await hub.locator('a').filter({ hasText: 'Nora M.' }).first().getAttribute('href'), '#player/' + fixture[0].profile_id);
   await hub.getByRole('img', { name: 'Capitals completed' }).first().waitFor();
@@ -122,9 +133,10 @@ async function test(browser, engine, width, theme) {
   await hub.getByText('This period is unavailable', { exact: false }).waitFor();
   await hub.getByRole('button', { name: 'All time' }).click();
   await state('tie');
-  await hub.locator('.boards-row').first().waitFor();
-  assert.equal(await hub.locator('.boards-podium').count(), 0);
-  assert.deepEqual((await hub.locator('.boards-position').allTextContents()).slice(0, 3), ['#1','#1','#3']);
+  await hub.locator('.boards-podium').waitFor();
+  assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['1','1','3']);
+  assert.deepEqual(await hub.locator('.boards-position').allTextContents(), ['#4','#5','#6','#7','#8','#9','#10']);
+  assert.equal(await hub.locator('.boards-step[aria-label="Shared first place"]').count(),2);
   await state('normal');
   await hub.getByRole('button', { name: 'By game', exact: true }).click();
   assert.equal(await hub.locator('.boards-picker a').count(), 28);
@@ -139,6 +151,13 @@ async function test(browser, engine, width, theme) {
   assert.equal(await hub.locator('[data-board-more]').count(),0);
   assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_limit),10);
   assert.equal(await hub.locator('.boards-row').first().locator('.boards-meter').evaluate(el => el.value), 287/302);
+  assert.ok(await hub.locator('.boards-own').evaluate(own=>{
+    const other=own.parentElement.querySelector('.boards-row:not(.boards-own)');
+    const a=getComputedStyle(own),b=getComputedStyle(other);
+    const am=getComputedStyle(own.querySelector('.boards-meter')),bm=getComputedStyle(other.querySelector('.boards-meter'));
+    return a.backgroundColor===b.backgroundColor && a.color===b.color &&
+      ['--board-track','--board-fill'].every(key=>am.getPropertyValue(key)===bm.getPropertyValue(key));
+  }), 'Own game row and progress meter use standard colors');
   const assertShortPodium = async (view, steps) => {
     await state(view);
     await ready();
@@ -157,7 +176,16 @@ async function test(browser, engine, width, theme) {
   };
   await assertShortPodium('one',['1']);
   await assertShortPodium('two',['2','1']);
-  for (const view of ['tie','third-tie']) {
+  await assertShortPodium('tie-two',['1','1']);
+  assert.ok(await hub.locator('.boards-step').evaluateAll(steps=>steps.length===2 &&
+    steps[0].getBoundingClientRect().height===steps[1].getBoundingClientRect().height &&
+    getComputedStyle(steps[0]).backgroundColor===getComputedStyle(steps[1]).backgroundColor));
+  await assertShortPodium('tie-three',['1','1','1']);
+  await state('tie');
+  await hub.locator('.boards-podium').waitFor();
+  assert.deepEqual(await hub.locator('.boards-step').allTextContents(),['1','1','3']);
+  assert.equal(await hub.locator('.boards-row').count(),7);
+  for (const view of ['tie-four','third-tie']) {
     await state(view);
     await ready();
     assert.equal(await hub.locator('.boards-podium').count(),0);
