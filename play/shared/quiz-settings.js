@@ -1,7 +1,7 @@
 // Per-game preference. Only a submitted, wrong answer may reveal the server's facit.
 const key = 'disco.quiz.showAnswers.' + location.pathname.replace(/\/$/, '').split('/').pop();
-let showAnswers = false;
-try { showAnswers = localStorage.getItem(key) === 'true'; } catch {}
+let showAnswers = document.querySelector('[data-show-answers-default="true"]') !== null;
+try { const stored = localStorage.getItem(key); if (stored !== null) showAnswers = stored === 'true'; } catch {}
 export function revealedAnswer(status, ...names) {
   if (status !== 'wrong' || !showAnswers) return '';
   return names.find(name => typeof name === 'string' && name.trim())?.trim() || '';
