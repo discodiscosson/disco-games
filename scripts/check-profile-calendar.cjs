@@ -8,8 +8,8 @@ const origin = 'https://www.disco.games';
 const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
 const dates = Array.from({length:28}, (_, i) => new Date(Date.UTC(2026, 11, 1 + i)).toISOString().slice(0,10));
 const payload = {
-  today:dates[27],known_from:dates[10],active_dates:[dates[2],dates[5],dates[16],dates[27]],
-  daily_points:{[dates[2]]:18,[dates[16]]:12345,[dates[27]]:47},
+  today:dates[27],known_from:dates[10],active_dates:[dates[2],dates[5],dates[16],dates[20],dates[21],dates[22],dates[27]],
+  daily_points:{[dates[2]]:18,[dates[16]]:12345,[dates[20]]:1,[dates[21]]:10,[dates[22]]:11,[dates[27]]:47},
   week_rank:4,games_tried:12,day_streak:2
 };
 
@@ -78,10 +78,16 @@ async function test(browser, engine, width, theme) {
 
   const state=(index)=>cells.nth(index).getAttribute('data-state');
   assert.equal(await state(0),'unknown');
-  assert.equal(await state(2),'played');
+  assert.equal(await state(2),'perfect');
   assert.equal(await state(5),'played');
   assert.equal(await state(11),'idle');
-  assert.equal(await state(27),'played');
+  assert.equal(await state(27),'perfect');
+  assert.equal(await state(20),'played');
+  assert.equal(await state(21),'played');
+  assert.equal(await state(22),'perfect');
+  assert.equal(await cells.nth(22).evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(214, 182, 250)');
+  assert.equal(await page.locator('.profile-calendar-legend span').allTextContents().then(x=>x.join('|')),'No play|Played|Perfect day');
+  assert.equal(await page.locator('[data-profile-days]').count(),0);
   assert.equal(await cells.nth(2).textContent(),'≥18');
   assert.equal(await cells.nth(5).textContent(),'');
   assert.equal(await cells.nth(11).textContent(),'');
@@ -99,7 +105,7 @@ async function test(browser, engine, width, theme) {
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
 
   await cells.nth(2).click();
-  assert.match(await detail.innerText(),/December 3, 2026.*At least 18 points \(incomplete history\)/);
+  assert.match(await detail.innerText(),/December 3, 2026.*Perfect day.*At least 18 points \(incomplete history\)/);
   await cells.nth(4).focus();
   await page.keyboard.press(engine==='webkit' ? 'Alt+Tab' : 'Tab');
   assert.match(await detail.innerText(),/December 6, 2026.*Played.*Point total unavailable/);
@@ -117,7 +123,8 @@ async function test(browser, engine, width, theme) {
   });
   assert.equal(await state(0),'idle');
   assert.equal(await cells.nth(2).textContent(),'18');
-  assert.equal(await page.locator('[data-profile-days]').innerText(),'4 of 28 days played');
+  assert.equal(await page.locator('[data-profile-days]').count(),0);
+  assert.equal(await state(2),'perfect');
 
   await page.evaluate(async () => {
     const {daily_points, ...old}=window.calendarFixture;

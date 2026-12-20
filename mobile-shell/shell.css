@@ -778,7 +778,6 @@ h2 { font-size: 27px; }
   padding: clamp(13px, 4vw, 26px);
 }
 .profile-calendar h2 { font-size: clamp(1rem, 5vw, 2rem); }
-.profile-calendar header strong { color: var(--muted); font-size: clamp(.63rem, 2.6vw, 1rem); text-align: right; }
 .profile-calendar-grid {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
@@ -797,6 +796,7 @@ h2 { font-size: 27px; }
   cursor: pointer;
 }
 .profile-calendar-grid [data-state="played"] { background: var(--lime); border-color: var(--ink); }
+.profile-calendar-grid [data-state="perfect"] { background: #d6b6fa; border-color: var(--ink); }
 .profile-calendar-grid [data-state="idle"] { background: white; border-color: var(--line); }
 [data-theme="dark"] .profile-calendar-grid [data-state="idle"] { border-color: #90839b; }
 .profile-calendar-grid [data-state="unknown"] { background: transparent; border: 1px dashed #a39d94; }
@@ -814,9 +814,10 @@ h2 { font-size: 27px; }
   font-variant-numeric: tabular-nums;
 }
 .profile-calendar-detail, .profile-calendar-legend { color: var(--muted); font-size: .76rem; margin-top: 8px; }
-.profile-calendar-legend { display: flex; gap: 13px; font-weight: 800; }
+.profile-calendar-legend { display: flex; flex-wrap: wrap; gap: 6px 13px; font-weight: 800; }
 .profile-calendar-legend span::before { content: ''; display: inline-block; vertical-align: middle; width: .85em; height: .85em; margin-right: 5px; background: white; box-shadow: inset 0 0 0 1px var(--line); border-radius: 3px; }
-.profile-calendar-legend span + span::before { background: var(--lime); box-shadow: none; }
+.profile-calendar-legend span:nth-child(2)::before { background: var(--lime); box-shadow: none; }
+.profile-calendar-legend span:nth-child(3)::before { background: #d6b6fa; box-shadow: none; }
 
 /* Shared Leaderboards hub and individual game boards. */
 .boards {
