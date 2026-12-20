@@ -151,7 +151,6 @@ function mountGuestHome() {
   masthead.querySelector('.guest-home-sign-in')?.remove();
   if (!root) return;
   masthead.classList.add('home-masthead');
-  masthead.querySelector('.brand span').textContent = 'Disco Games';
   masthead.insertAdjacentHTML('beforeend', '<button type="button" class="guest-home-sign-in guest-home-button" data-guest-home-google>Sign in</button>');
   guestHomeState = { root, user: shellAuth.user };
   updateGuestHomeControls();
