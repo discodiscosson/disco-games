@@ -19,8 +19,10 @@ for (const [, id, dir] of catalog) {
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
-  if (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
-      !lastControl.test(header)) {
+  const compactStadium = id === 'football-stadiums';
+  const validCompact = compactStadium && header?.includes('id="flip"') && header?.includes('id="open-filters"') && !link?.length && /<dialog id="filters"[\s\S]*?href="\/#rankings\/football-stadiums"[^>]*>Leaderboard<\/a>[\s\S]*?<\/dialog>/.test(page);
+  if (!validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
+      !lastControl.test(header))) {
     throw Error('Unexpected game header control order: ' + path);
   }
   if (!header.includes('/#games') || !/\/play\/shared\/game-frame\.css\?v=[\w-]+"/.test(page) ||
