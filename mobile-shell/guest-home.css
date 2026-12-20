@@ -70,8 +70,10 @@ body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: 
   overflow-x: auto;
   padding: 5px 5px 9px;
   margin: -5px;
-  scrollbar-width: thin;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
+.guest-home-quick::-webkit-scrollbar { display: none; }
 .guest-home-quick-card {
   display: flex;
   flex: 0 0 clamp(145px, 42vw, 178px);
