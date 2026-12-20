@@ -982,6 +982,8 @@ h2 { font-size: 27px; }
 }
 .boards-podium, .boards-list ol { margin: 0; padding: 0; list-style: none; }
 .boards-podium { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; }
+.boards-podium[data-size="1"] { grid-template-columns: minmax(0, 1fr); width: calc((100% - 16px) / 3); margin-inline: auto; }
+.boards-podium[data-size="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); width: calc((200% - 8px) / 3); margin-inline: auto; }
 .boards-place { position: relative; display: grid; justify-items: center; gap: 5px; min-width: 0; text-align: center; }
 .boards-place-1 { --avatar-color: var(--yellow); }
 .boards-place-2 { --avatar-color: var(--blue); }
