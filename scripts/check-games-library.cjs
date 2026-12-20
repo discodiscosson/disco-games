@@ -67,6 +67,10 @@ async function test(browser, engine, width, theme) {
         return {async abortSignal(){
           if (f.pending) await new Promise(resolve=>f.callbacks.push(resolve));
           if (f.fail) return {error:'offline'};
+          if (name==='disco_leaderboard_page' && ['mumla','mumla-eng'].includes(args.p_game)) {
+            if (args.p_period!=='all') throw new Error('Expected all-time word count');
+            return {data:{status:'ok',me:mode==='returning'?{score:args.p_game==='mumla'?12:8}:null}};
+          }
           if (name==='gw_my_progress') return {data:{total:180,completed:28}};
           if (name==='disco_profile_activity') return {data:{games_tried:mode==='returning' ? 8 : null}};
           if (name!=='disco_home_snapshot') throw new Error('Unexpected game or account request');
@@ -270,6 +274,12 @@ async function test(browser, engine, width, theme) {
   await card('va').getByText('3 / 417 words').waitFor();
   await card('va').getByText('Match uncommon Swedish words to their meanings.').waitFor();
   await sort.selectOption('default');
+  await library.locator('[data-library-category="words"]').click();
+  await card('mumla').getByText('12 words',{exact:true}).waitFor();
+  await card('mumla-eng').getByText('8 words',{exact:true}).waitFor();
+  assert.equal(await card('mumla').locator('progress').count(),0);
+  assert.equal(await card('mumla-eng').locator('progress').count(),0);
+  await library.locator('[data-library-category=""]').click();
 
   await page.evaluate(()=>{
     const f=window.libraryFixture;
