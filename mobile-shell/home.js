@@ -90,11 +90,18 @@ function home() {
     ${homeWeekly()}
     <section aria-labelledby="home-continue"><h2 id="home-continue">Continue</h2><div class="home-continue" data-home-continue></div></section>
     ${homeFeatured()}
-    <a class="home-week" href="${homeWeekRoute}">
+    <a class="home-week" href="${homeWeekRoute}" hidden>
       <span class="home-week-icon">${graphic('trophy', 'sticker')}</span>
       <span><span class="home-label">Your week</span><strong data-home-week>Sign in to see your rank</strong></span>
       <span class="home-week-link">Leaderboard</span></a>
-    <section aria-labelledby="home-discover"><h2 id="home-discover">Discover games</h2><div class="home-grid" data-home-discover></div></section>
+    <section class="home-discover-section" aria-labelledby="home-discover">
+      <div class="home-discover-header"><h2 id="home-discover">Discover games</h2>
+        <button class="home-discover-shuffle" type="button" data-home-shuffle aria-label="Shuffle games" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-4c1-2 2-4 4-4h3m-4-4 4 4-4 4"/></svg><span>Shuffle</span></button>
+      </div>
+      <div class="home-discover-track" id="home-discover-track" data-home-discover tabindex="0" aria-label="Suggested games"></div>
+      <p class="home-discover-hint">Swipe for more. Shuffle for fresh picks.</p>
+      <span class="home-discover-announcement" role="status" data-home-discover-status></span>
+    </section>
     <section id="home-game-search" aria-labelledby="all-games"><h2 id="all-games"><label for="home-search">All ${games.length} games</label></h2>
       <div class="home-search">
         <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5"/><path d="m12 12 4 4"/></svg>
@@ -165,12 +172,93 @@ function homeProgressCard(game, row, flagBoard) {
   </a>`;
 }
 
-function homeDiscoveryCard(game) {
+const homeDiscoveryCopy = {
+  'basketball-play-offs': 'Pick the winners. Relive the play-offs.',
+  'hockey-play-offs': 'Who made it through the play-offs?',
+  'football-play-offs': 'Predict the winners of historic knockouts.',
+  'football-stadiums': 'Name the club from its stadium.',
+  'football-kits': 'Recognize clubs from their iconic kits.',
+  artist: 'Spot the artist from their albums.',
+  movie: 'Five actors. Name the film.',
+  what: 'Unusual words. Can you crack them?',
+  va: 'Kluriga svenska ord, fem alternativ.',
+  career: 'Follow the clubs. Name the player.',
+  flag: 'Spot the flag. Name the country.',
+  capitals: 'Match the capital to its country.',
+  airport: 'Can you recognize the runway?',
+  war: 'Two opposing sides. Name the war.',
+  elections: 'Name the year from the map.',
+  f1: 'Recognize the circuit from its shape.',
+  countries: '197 shapes. How many can you place?',
+  'us-states': 'Can you place all 50 states?',
+  'nhl-team-colors': '32 teams, just their colors.',
+  'nba-team-colors': '30 teams, just their colors.',
+  'nfl-team-colors': '32 teams, just their colors.',
+  'mlb-team-colors': '30 teams, just their colors.',
+  elements: 'Can you complete the periodic table?',
+  'mlb-ballparks': 'Name the ballpark from its dimensions.',
+  sudoku: 'A new grid every Monday.',
+  mumla: 'Five letters. Six tries. Swedish words.',
+  'mumla-eng': 'Five letters. Six tries. English words.'
+};
+
+function homeDiscoveryCard(game, state) {
   const category = categories.find(item => item.id === game.category);
+  const row = state.discoveryRows?.get(game.id);
+  const score = progressCount(row?.score);
+  const total = progressCount(row?.total) ?? fixedCompletionTotals[game.id];
+  const tried = row?.tried === true || score > 0 || row?.active_run === true;
+  const untried = row?.history_complete === true && row.tried === false && score === 0;
+  const rank = state.discoveryRanks?.get(game.id);
+  const badge = game.newRelease === true ? ['new','New'] : untried ? ['untried','Not tried yet'] :
+    rank ? ['rank', "You’re #" + rankingScores.format(rank)] : tried ? ['played','Played'] : null;
+  const unit = leaderboardSources[game.id]?.unit;
+  const label = unit === 'play-off points' ? 'play-offs' : unit;
+  const scoreUnit = unit === 'play-off points' ? 'perfect play-offs' : label;
+  const size = total > 0 && label ? rankingScores.format(total) + ' ' + label : '';
+  const progress = tried && score !== null && label ?
+    (total > 0 && score <= total ? rankingScores.format(score) + ' / ' + rankingScores.format(total) + ' ' + scoreUnit : rankingScores.format(score) + ' ' + scoreUnit) : size;
   return `<a class="home-discover-card home-${game.category}" href="${game.url}" data-home-game="${game.id}">
-    <span class="home-discover-top"><span class="home-discover-heading"><span class="home-label">${category.name}</span>
-      <strong>${escapeRankingText(game.name)}</strong></span>${graphic(game.art, 'home-discover-art')}</span>
-    <span class="home-discover-description">${escapeRankingText(homeDescription(game))}</span></a>`;
+    <span class="home-discover-top"><span class="home-discover-tile">${graphic(game.art, 'home-discover-art')}</span>
+      <span class="home-discover-badge"${badge ? ' data-status="' + badge[0] + '"' : ' hidden'}>${badge ? escapeRankingText(badge[1]) : ''}</span></span>
+    <span class="home-label">${category.name}${game.id === 'va' ? ' · Svenska' : ''}</span>
+    <strong>${escapeRankingText(game.name)}</strong>
+    <span class="home-discover-description">${escapeRankingText(homeDiscoveryCopy[game.id] || 'Give this game a go.')}</span>
+    <span class="home-discover-bottom"><span class="home-discover-facts">${escapeRankingText(progress)}</span><span class="home-play-icon">${graphic('play', 'icon')}</span></span></a>`;
+}
+
+function paintHomeDiscovery(state) {
+  const discover = state.root.querySelector('[data-home-discover]');
+  const picks = state.discovery?.picks;
+  const focused = document.activeElement?.closest?.('.home-discover-card')?.dataset.homeGame;
+  const scroll = discover.scrollLeft;
+  homePaint(discover, picks ? picks.map(game => homeDiscoveryCard(game, state)).join('')
+    : '<p class="home-meta home-discover-loading" role="status">Loading games…</p>');
+  discover.scrollLeft = scroll;
+  if (focused && !discover.contains(document.activeElement)) discover.querySelector('[data-home-game="' + focused + '"]')?.focus({preventScroll:true});
+  state.root.querySelector('[data-home-shuffle]').disabled = !picks?.length;
+}
+
+// Read only ranks for the currently suggested played games, never all catalogue games.
+async function readHomeDiscoveryRanks(state) {
+  const { signal } = state.request || {};
+  if (!signal || signal.aborted || !state.user || state.user.is_anonymous || !state.discovery) return;
+  const client = shellAuth.privateClient;
+  if (!client) return;
+  const ranks = state.discoveryRanks ??= new Map();
+  const requested = state.discoveryRankRequested ??= new Set();
+  const ids = state.discovery.picks.filter(game => {
+    const row = state.discoveryRows?.get(game.id);
+    return progressCount(row?.score) > 0 && game.newRelease !== true && !requested.has(game.id);
+  }).map(game => game.id);
+  for (const id of ids) requested.add(id);
+  await Promise.all(ids.map(async id => {
+    const board = await homeRead(client, 'disco_leaderboard_page', {p_game:id, p_limit:1}, signal);
+    if (signal.aborted || state !== homeState || shellAuth.user?.id !== state.user.id) return;
+    const mine = board?.status === 'ok' ? rankingEntry(board.me) : null;
+    ranks.set(id, mine?.pos ?? null);
+  }));
+  if (!signal.aborted && state === homeState && state.root.isConnected && shellAuth.user?.id === state.user.id) paintHomeDiscovery(state);
 }
 
 function pickHomeDiscovery(choices, exclude, untried, previous, random = Math.random) {
@@ -213,26 +301,27 @@ function renderHomeGames(state) {
        ${starters.map(game => homeProgressCard(game)).join('')}`);
   state.continueGames = recent.map(game => game.id);
 
-  // Choose only once after the first snapshot (or its fallback) for this Home visit.
-  // Refreshes, clock rollovers and the optional Flag board must not shuffle visible cards.
-  const discover = root.querySelector('[data-home-discover]');
-  if (!state.discovery && !state.dailyLoading) {
-    const exclude = new Set([featured, ...homeDailyGames, ...(recent.length ? recent : starters).map(game => game.id)]);
-    const untried = new Set(choices.filter(game => {
-      const row = rows.get(game.id);
-      return row?.history_complete && row.tried === false && row.score === 0;
-    }).map(game => game.id));
-    const picks = pickHomeDiscovery(choices, exclude, untried, new Set(lastHomeDiscover));
-    state.discovery = { picks, title: picks.length && picks.every(game => untried.has(game.id))
-      ? "Haven’t tried yet" : 'Discover games' };
-    lastHomeDiscover = picks.map(game => game.id);
-    // Persist only catalogue IDs in this tab, never identity or progress.
-    try { sessionStorage.setItem(homeDiscoverStorage, JSON.stringify(lastHomeDiscover)); } catch {}
-  }
-  root.querySelector('#home-discover').textContent = state.discovery?.title || 'Discover games';
-  homePaint(discover, state.discovery
-    ? state.discovery.picks.map(homeDiscoveryCard).join('')
-    : '<p class="home-meta home-discover-loading" role="status">Loading games…</p>');
+  // A visit or explicit Shuffle chooses cards. Background refreshes only update their data.
+  state.discoveryRows = rows;
+  const featuredCategory = games.find(game => game.id === featured)?.category;
+  const pool = choices.filter(game => game.category !== featuredCategory);
+  const exclude = new Set([featured, ...homeDailyGames, ...(recent.length ? recent : starters).map(game => game.id)]);
+  const untried = new Set(pool.filter(game => {
+    const row = rows.get(game.id);
+    return row?.history_complete === true && row.tried === false && row.score === 0;
+  }).map(game => game.id));
+  state.discoveryPool = {pool, exclude, untried};
+  if (!state.discovery && !state.dailyLoading) chooseHomeDiscovery(state);
+  paintHomeDiscovery(state);
+}
+
+function chooseHomeDiscovery(state) {
+  const {pool, exclude, untried} = state.discoveryPool;
+  const previous = new Set(state.discovery?.picks.map(game => game.id) || lastHomeDiscover);
+  const picks = pickHomeDiscovery(pool, exclude, untried, previous);
+  state.discovery = {picks};
+  lastHomeDiscover = picks.map(game => game.id);
+  try { sessionStorage.setItem(homeDiscoverStorage, JSON.stringify(lastHomeDiscover)); } catch {}
 }
 
 function renderHomeSummary(state) {
@@ -247,7 +336,8 @@ function renderHomeSummary(state) {
   const rank = week?.status === 'ok' ? rankingEntry(week.me) : null;
   const above = rankingEntry(week?.above);
   const rankLabel = root.querySelector('[data-home-week]');
-  if (rank && progressCount(week.total) !== null) {
+  rankLabel.closest('.home-week').hidden = !(rank && progressCount(week.total) > 0 && rank.pos <= week.total);
+  if (!rankLabel.closest('.home-week').hidden) {
     rankLabel.textContent = `#${rankingScores.format(rank.pos)} of ${rankingScores.format(week.total)} · ${rank.score} pts`;
     const gap = above && above.pos < rank.pos && above.scoreValue > rank.scoreValue
       ? rankingScores.format(above.scoreValue - rank.scoreValue) : null;
@@ -256,8 +346,7 @@ function renderHomeSummary(state) {
       ? `#${rankingScores.format(rank.pos)} this week, ${gap} pts behind ${player}.`
       : `#${rankingScores.format(rank.pos)} this week.`);
   } else {
-    rankLabel.textContent = !state.user || state.user.is_anonymous ? 'Sign in to see your rank'
-      : week?.status === 'ok' ? 'No rank this week yet' : week ? 'Weekly ranking unavailable' : 'Loading your week…';
+    rankLabel.textContent = '';
   }
   root.querySelector('[data-home-intro]').textContent = summary.join(' ') || 'Pick a game and give it a go.';
 }
@@ -309,6 +398,7 @@ function renderHomeDaily(state) {
 function refreshHome(state) {
   state.request?.abort();
   state.request = new AbortController();
+  state.discoveryRankRequested = new Set();
   const { signal } = state.request;
   if (shellAuth.loading) return;
   if (!shellAuth.enabled) {
@@ -337,6 +427,7 @@ function refreshHome(state) {
     }
     renderHomeDaily(state);
     renderHomeGames(state);
+    void readHomeDiscoveryRanks(state);
     homeTick(state);
     if (!user || user.is_anonymous || !state.continueGames.includes('flag')) return;
     const board = await homeRead(client, 'disco_leaderboard_page', { p_game: 'flag', p_limit: 1 }, signal);
@@ -391,6 +482,17 @@ window.addEventListener('pageshow', event => {
     renderHomeGames(homeState);
     refreshHome(homeState);
   }
+});
+
+document.addEventListener('click', event => {
+  const button = event.target.closest?.('[data-home-shuffle]');
+  const state = homeState;
+  if (!button || !state || !state.root.contains(button) || !state.discovery || !state.discoveryPool) return;
+  chooseHomeDiscovery(state);
+  paintHomeDiscovery(state);
+  state.root.querySelector('[data-home-discover]').scrollLeft = 0;
+  state.root.querySelector('[data-home-discover-status]').textContent = 'New picks: ' + state.discovery.picks.map(game => game.name).join(', ');
+  void readHomeDiscoveryRanks(state);
 });
 
 document.addEventListener('input', event => {
