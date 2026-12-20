@@ -1,0 +1,172 @@
+/* Browser fixture with intercepted auth, Turnstile and Sudoku endpoints. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const origin = 'https://www.disco.games';
+const root = path.resolve(__dirname, '..');
+const screens = process.env.DISCO_SUDOKU_SCREENSHOTS;
+const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml' };
+// Synthetic example, unrelated to the provisioned schedule.
+const givens = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+const answer = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
+const week = '2026-12-21';
+const cookie = 'sb-hnsldcynysirhrwahaif-auth-token.0';
+const account = (id, guest) => ({
+  user:{id,is_anonymous:guest},access_token:id,refresh_token:'fixture-refresh',expires_at:4102444800
+});
+
+async function test(browser, engine, width, theme) {
+  const mobile = width < 500;
+  const context = await browser.newContext({
+    viewport:{width,height:mobile ? 650 : 850},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',
+    ...(mobile && engine==='webkit' ? {userAgent:playwright.devices['iPhone 14'].userAgent} : {})
+  });
+  const guest = account('guest-fixture',true);
+  const registered = account('other-fixture',false);
+  let users = new Map([[guest.user.id,guest.user],[registered.user.id,registered.user]]);
+  const rows = new Map();
+  let requests = 0;
+  let points = 0;
+  await context.addInitScript(theme=>{
+    localStorage.setItem('disco-games-theme',theme);
+    window.turnstile={render(widget,options){queueMicrotask(()=>options.callback('fixture-captcha'));return 1;}, remove(){}};
+  },theme);
+  await context.route('**/*',async route=>{
+    const url=new URL(route.request().url());
+    const auth=route.request().headers().authorization?.replace('Bearer ','');
+    if (url.hostname.endsWith('supabase.co')) {
+      if (url.pathname==='/auth/v1/user') return route.fulfill({json:users.get(auth)});
+      if (url.pathname==='/auth/v1/signup') {
+        assert.equal(route.request().postDataJSON().gotrue_meta_security.captcha_token,'fixture-captcha');
+        return route.fulfill({json:guest});
+      }
+      const row=rows.get(auth);
+      const rpc=url.pathname.split('/').at(-1);
+      requests++;
+      if (rpc==='disco_sudoku_state') {
+        assert.equal(route.request().method(),'GET');
+        return route.fulfill({json:{week,givens,board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
+          status:row?.solved ? 'solved' : row ? 'continue' : 'play',reset_at:'2026-12-28T00:00:00Z',server_now:'2026-12-22T00:00:00Z'}});
+      }
+      assert.equal(rpc,'disco_sudoku_write');
+      const body=route.request().postDataJSON();
+      assert.equal(body.p_week,week);
+      if (row?.solved) return route.fulfill({json:{status:'solved',revision:row.revision}});
+      if ((row?.revision ?? 0)!==body.p_revision) return route.fulfill({json:{status:'conflict',...row}});
+      const solved=body.p_submit && body.p_board===answer;
+      const updated={board:body.p_board,notes:body.p_notes,revision:body.p_revision+1,solved};
+      rows.set(auth,updated);
+      if (solved) points++;
+      return route.fulfill({json:{status:solved?'solved':body.p_submit?'incorrect':'saved',revision:updated.revision}});
+    }
+    if (url.origin!==origin) return route.abort();
+    const file=path.join(root,url.pathname==='/play/sudoku'?'/play/sudoku/index.html':url.pathname);
+    try { return await route.fulfill({path:file,contentType:mime[path.extname(file)]||'text/html'}); }
+    catch (error) { if (error.code!=='ENOENT') throw error; return route.fulfill({status:404}); }
+  });
+  const page=await context.newPage();
+  const exceptions=[];
+  page.on('pageerror',error=>exceptions.push(error.message));
+  const board=page.getByRole('grid',{name:'Sudoku board'});
+  const cell=i=>board.locator('button').nth(i);
+  const digit=n=>page.locator('#digits').getByRole('button',{name:String(n),exact:true});
+  const submit=page.getByRole('button',{name:'Submit'});
+  await page.goto(origin+'/play/sudoku');
+  await board.waitFor();
+  assert.equal(await board.getByRole('row').count(),9);
+  assert.equal(await board.getByRole('gridcell').count(),81);
+  assert.equal(await submit.isDisabled(),true);
+  await cell(0).click();
+  assert.equal(await digit(1).isDisabled(),true);
+  await cell(2).click();
+  await page.getByRole('button',{name:'Notes',exact:true}).click();
+  await digit(2).click();
+  await digit(4).click();
+  assert.match(await cell(2).getAttribute('aria-label'),/Notes 2, 4/);
+  assert.equal(await submit.isDisabled(),true);
+  await page.getByRole('button',{name:'Undo',exact:true}).click();
+  assert.match(await cell(2).getAttribute('aria-label'),/Notes 2$/);
+  await page.getByRole('button',{name:'Notes',exact:true}).click();
+  await cell(3).click();
+  await page.keyboard.press('5');
+  assert.match(await cell(3).getAttribute('aria-label'),/: 5$/);
+  assert.equal(await page.locator('#feedback').innerText(),'');
+  await page.reload();
+  await cell(3).getAttribute('aria-label');
+  assert.match(await cell(3).getAttribute('aria-label'),/: 5$/);
+  assert.match(await cell(2).getAttribute('aria-label'),/Notes 2$/);
+  await cell(3).click();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await cell(4).getAttribute('aria-current'),'true');
+  await cell(3).click();
+  await page.getByRole('button',{name:'Erase',exact:true}).click();
+  assert.match(await cell(3).getAttribute('aria-label'),/Empty/);
+  assert.equal(requests,2);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  assert.ok(await submit.evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight));
+  if (screens && engine==='chromium' && (width===390 || width===1280)) {
+    await page.screenshot({path:path.join(screens,`sudoku-${width}-${theme}.png`)});
+  }
+
+  await page.getByRole('button',{name:'Play as guest',exact:true}).click();
+  await page.getByRole('button',{name:'Play as guest',exact:true}).waitFor({state:'hidden'});
+  await board.waitFor();
+  await page.waitForFunction(()=>localStorage.getItem('disco-sudoku-v1:guest-fixture:2026-12-21')!==null);
+  for (let i=0;i<60 && !rows.get(guest.user.id);i++) await new Promise(resolve=>setTimeout(resolve,25));
+  assert.equal(rows.get(guest.user.id).notes[2],2);
+  const fill=async values=>page.evaluate(({givens,values})=>{
+    const cells=[...document.querySelectorAll('.sudoku-cell')];
+    const digits=[...document.querySelectorAll('#digits button')];
+    for (let i=0;i<81;i++) if (givens[i]==='0') {
+      cells[i].click();
+      digits[Number(values[i])-1].click();
+    }
+  },{givens,values});
+  const wrong=answer.slice(0,2)+'5'+answer.slice(3);
+  await fill(wrong);
+  await submit.click();
+  await page.getByText('Keep going',{exact:true}).waitFor();
+  assert.deepEqual(rows.get(guest.user.id).board,wrong);
+  assert.equal(points,0);
+  await fill(answer);
+  await submit.click();
+  await page.getByText('Solved!',{exact:true}).waitFor();
+  assert.equal(await board.getAttribute('data-solved'),'');
+  assert.match(await page.locator('#feedback').innerText(),/\+1 point.*New Sudoku on Monday/s);
+  assert.equal(await submit.isDisabled(),true);
+  assert.equal(points,1);
+  await page.reload();
+  await page.getByText('Solved!',{exact:true}).waitFor();
+  assert.equal(points,1);
+  if (screens && engine==='chromium' && width===390 && theme==='dark') {
+    await page.screenshot({path:path.join(screens,'sudoku-solved-390-dark.png')});
+  }
+
+  const setAccount=async session=>{
+    await context.clearCookies({name:cookie});
+    await context.addCookies([{name:cookie,value:encodeURIComponent(JSON.stringify(session)),domain:'.disco.games',path:'/',secure:true}]);
+  };
+  await setAccount(registered);
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await cell(2).getByText(/./).waitFor({state:'hidden'});
+  await board.waitFor();
+  assert.match(await cell(2).getAttribute('aria-label'),/Empty/);
+  assert.equal(await board.getAttribute('data-solved'),null);
+  users.set(guest.user.id,{...guest.user,is_anonymous:false});
+  await setAccount({...guest,user:users.get(guest.user.id)});
+  await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+  await page.getByText('Solved!',{exact:true}).waitFor();
+  assert.equal(points,1);
+  assert.deepEqual(exceptions,[]);
+  await context.close();
+  console.log(engine,width,theme,'PASS');
+}
+
+(async ()=>{
+  const engine=process.argv[2]||'chromium';
+  if (screens) await fs.mkdir(screens,{recursive:true});
+  const browser=await playwright[engine].launch(process.env.DISCO_BROWSER_PATH?{executablePath:process.env.DISCO_BROWSER_PATH}:{});
+  try { for (const width of [320,390,1280]) for (const theme of ['light','dark']) await test(browser,engine,width,theme); }
+  finally { await browser.close(); }
+})().catch(error=>{console.error(error);process.exitCode=1;});

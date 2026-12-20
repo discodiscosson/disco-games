@@ -114,7 +114,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),5);
   assert.equal(await library.locator('.library-category-row').count(),5);
   assert.equal(await library.locator('.library-categories a').count(),8);
-  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 26');
+  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 27');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.locator('.dock .dock-icon-active:visible').count(),1);
@@ -135,7 +135,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.locator('#library-grid-sport a').count(),6);
 
   await sort.selectOption('alphabetical');
-  assert.equal(await results.locator('[data-library-game]').count(),26);
+  assert.equal(await results.locator('[data-library-game]').count(),27);
   const catalogue=await page.evaluate(()=>games.map(game=>({id:game.id,url:game.url,art:game.art,name:game.name})));
   const rendered=await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>({
     id:row.dataset.libraryGame,url:row.getAttribute('href'),art:row.querySelector('use').getAttribute('href').split('#').at(-1),
@@ -173,8 +173,9 @@ async function test(browser, engine, width, theme) {
   assert.equal(await sw.getAttribute('href'),'/play/mumla');
   assert.equal(await en.getAttribute('href'),'/play/mumla-eng');
   await library.locator('.library-category-row[href="#games/logic"]').click();
-  await library.getByRole('heading',{name:'No games match'}).waitFor();
-  assert.equal(await dailyBox.isVisible(),false);
+  await page.waitForURL('**/#games/logic');
+  await dailyBox.waitFor({state:'hidden'});
+  await card('sudoku').waitFor();
   await page.goBack();
   await library.getByRole('heading',{name:'More categories'}).waitFor();
   await page.evaluate(()=>{location.hash='sport/football'});
@@ -230,7 +231,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await card('us-states').getByText('Complete',{exact:true}).count(),1);
   assert.equal(await card('football-stadiums').getByText('Played',{exact:true}).count(),1);
   assert.equal(await card('hockey-play-offs').locator('.library-badge').count(),0);
-  assert.match(await library.locator('[data-library-untried]').innerText(),/18 you haven't tried/);
+  assert.match(await library.locator('[data-library-untried]').innerText(),/19 you haven't tried/);
   await shot('registered');
   if (screens && engine==='chromium' && width===390 && theme==='light') {
     await library.locator('.library-category-row[href="#games/logic"]').scrollIntoViewIfNeeded();

@@ -1,6 +1,7 @@
 // The same RPC signatures and global scope as the existing homepage.
 const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
+  sudoku: { rpc: 'disco_leaderboard_page', filters: { p_game: 'sudoku' }, unit: 'puzzles' },
   what: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'what' }, unit: 'words' },
   va: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'va' }, unit: 'words' },
   'basketball-play-offs': { rpc: 'bpo_get_leaderboard', filters: {}, unit: 'play-off points' },

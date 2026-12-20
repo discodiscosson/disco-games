@@ -34,10 +34,10 @@ async function careerStreak(client, userId, signal) {
   return progressCount(data?.longest_streak);
 }
 
-function progressMarkup(graphic) {
+function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'nhl-team-colors', 'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums']) {
   return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
     <h2 id="progress-title">Game stats</h2>
-    <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'nhl-team-colors', 'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums'].filter(id => games.some(game => game.id === id)).map(id => {
+    <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${ids.filter(id => games.some(game => game.id === id)).map(id => {
       const game = games.find(item => item.id === id);
       return `<li class="profile-stat-card ${game.category}">
         <div class="profile-stat-heading">${graphic(game.art, 'sticker')}<h3>${game.name}</h3></div>
@@ -63,6 +63,10 @@ function loadProfileProgress(onlyGame) {
     return { count, played, perfect };
   }];
   const gamesToLoad = {
+    sudoku: ['Puzzles solved', async () => {
+      const data = await progressRPC(privateClient, 'disco_sudoku_stats', signal);
+      return { count: progressCount(data.solved), current: progressCount(data.current_streak), streak: progressCount(data.best_streak) };
+    }],
     'basketball-play-offs': playOffProgress('bpo_my_progress'),
     'hockey-play-offs': playOffProgress('hpo_my_progress'),
     'football-kits': ['Clubs found', async () => {
@@ -212,6 +216,7 @@ function loadProfileProgress(onlyGame) {
         ${total == null ? '' : `<div><dt>${label}</dt><dd>${progressNumber.format(total)}</dd></div>`}
         ${count.status === 'fulfilled' && count.value?.played != null
           ? `<div><dt>Editions played</dt><dd>${progressNumber.format(count.value.played)}</dd></div>` : ''}
+        ${count.value?.current == null ? '' : `<div><dt>Weekly streak</dt><dd>${progressNumber.format(count.value.current)}</dd></div>`}
         ${best == null ? '' : `<div><dt>Longest streak</dt><dd>${progressNumber.format(best)}</dd></div>`}
       </dl>${count.status === 'rejected' || streak.status === 'rejected'
         ? '<p class="ranking-note">Some progress could not be loaded.</p><button class="profile-button" data-progress-retry type="button">Try again</button>' : ''}`;

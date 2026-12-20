@@ -56,6 +56,7 @@ categories.push({ id: 'entertainment', name: 'Entertainment', art: 'movie', desc
 
 // Confirmed titles and destinations come from the repository's root index.html.
 const games = [
+  { id: 'sudoku', name: 'Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'sudoku', description: 'Solve a new classic 9 × 9 puzzle each Monday.', url: '/play/sudoku' },
   { id: 'basketball-play-offs', name: 'Basketball Play-offs', category: 'sport', tags: ['basketball'], art: 'basketball-play-offs', description: 'Pick the teams that advanced through historic basketball play-offs.', url: '/play/basketball-play-offs' },
   { id: 'hockey-play-offs', name: 'Hockey Play-offs', category: 'sport', tags: ['ice-hockey'], art: 'hockey-play-offs', description: 'Pick the teams that advanced through historic hockey play-offs.', url: '/play/hockey-play-offs' },
   { id: 'football-play-offs', name: 'Football Play-offs', category: 'sport', tags: ['football'], art: 'football-play-offs', description: 'Pick the teams that advanced through historic knockout rounds.', url: '/play/football-play-offs' },

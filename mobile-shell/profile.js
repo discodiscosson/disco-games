@@ -49,7 +49,7 @@ function profilePage(graphic) {
         </div>
         ${canEdit ? profileNameForm() : ''}
       </section>
-      ${registered && !loading ? profileActivityMarkup() : ''}
+      ${registered && !loading ? profileActivityMarkup() + progressMarkup(graphic, ['sudoku']) : ''}
     </div>`;
 }
 

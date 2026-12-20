@@ -134,6 +134,10 @@ export function createDiscoRpcClient() {
       try { saveSession(data, null); }
       catch { throw Object.assign(new Error('Guest session could not be saved'), { diagnostic: 'guest-session-save' }); }
     },
+    matchesSession() {
+      try { return raw === stored(); } catch { return false; }
+    },
+    publicRpc(name) { return request('/rest/v1/rpc/' + name); },
     rpc: privateRequest
   };
 }

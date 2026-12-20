@@ -1,0 +1,93 @@
+:root {
+  color-scheme: light;
+  --sudoku-ink: var(--theme-ink, #17131f);
+  --sudoku-paper: var(--theme-canvas, #f7f6f2);
+  --sudoku-cell: var(--theme-surface, #fff);
+  --sudoku-line: var(--theme-border, #b6aebe);
+  --sudoku-purple: #d6b6fa;
+  --sudoku-lime: #d7fa54;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--sudoku-paper);
+  color: var(--sudoku-ink);
+  font: 16px/1.35 ui-rounded, "Avenir Next", system-ui, sans-serif;
+}
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--theme-focus, #632f9c); outline-offset: 3px; }
+.sudoku-game {
+  width: min(100%, 476px);
+  padding-block-end: max(12px, env(safe-area-inset-bottom));
+}
+.sudoku-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-block: 9px; }
+.sudoku-heading h1 { margin: 0; font-size: clamp(26px, 7vw, 37px); font-weight: 950; letter-spacing: -.05em; }
+#week { margin: 0; font-size: .73rem; font-weight: 730; text-align: right; }
+.sudoku-game .button, #guest-check .button {
+  background: var(--sudoku-cell);
+  color: inherit;
+  border: 1px solid var(--sudoku-line);
+  border-radius: 12px;
+  min-height: 36px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: .82rem;
+  font-weight: 800;
+  cursor: pointer;
+  text-decoration: none;
+  touch-action: manipulation;
+}
+.sudoku-game .game-header .button { border-radius: 999px; padding-inline: 12px; }
+.sudoku-game .button.primary { background: var(--sudoku-lime); color: #17131f; border-color: #17131f; }
+.sudoku-game .button:disabled { background: var(--sudoku-paper); color: var(--theme-muted, #62586a); opacity: .8; cursor: default; }
+.sudoku-game .button[aria-pressed="true"] { background: var(--sudoku-purple); color: #17131f; }
+.sudoku-board {
+  background: var(--sudoku-ink);
+  border: 2px solid var(--sudoku-ink);
+  border-radius: 7px;
+  overflow: hidden;
+  display: grid;
+  grid-template-rows: repeat(9, minmax(0, 1fr));
+  aspect-ratio: 1;
+}
+.sudoku-row { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); min-height: 0; }
+.sudoku-row:not(:last-child) { border-bottom: 1px solid var(--sudoku-line); }
+.sudoku-row:nth-child(3n):not(:last-child) { border-bottom: 2px solid var(--sudoku-ink); }
+.sudoku-slot { height: 100%; min-width: 0; min-height: 0; }
+.sudoku-slot:not(:last-child) { border-right: 1px solid var(--sudoku-line); }
+.sudoku-slot:nth-child(3n):not(:last-child) { border-right: 2px solid var(--sudoku-ink); }
+.sudoku-cell {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: var(--sudoku-cell);
+  color: var(--sudoku-ink);
+  font: inherit;
+  font-size: clamp(16px, 5vw, 26px);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.sudoku-cell[data-given] { background: var(--theme-raised, #ede8f2); font-weight: 900; }
+.sudoku-cell[aria-current="true"] { background: var(--sudoku-purple); color: #17131f; box-shadow: inset 0 0 0 2px #632f9c; }
+.sudoku-cell:focus-visible { outline-offset: -3px; position: relative; z-index: 1; }
+.sudoku-board[data-solved] .sudoku-cell { color: #17131f; background: var(--sudoku-lime); box-shadow: none; cursor: default; }
+.sudoku-mini {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  place-items: center;
+  font-size: clamp(7px, 2.2vw, 11px);
+  line-height: 1;
+}
+.sudoku-digits, .sudoku-tools { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 7px; }
+.sudoku-digits .button { flex: 1 1 0; min-width: 0; padding-inline: 0; font-size: 1rem; }
+.sudoku-tools .button { display: inline-flex; align-items: center; justify-content: center; flex: 1 0 auto; }
+#feedback { min-height: 22px; margin-top: 8px; text-align: center; font-size: .85rem; }
+#feedback strong { font-weight: 900; }
+#guest-check { background: var(--sudoku-cell); color: var(--sudoku-ink); border: 1px solid var(--sudoku-line); border-radius: 15px; max-width: calc(100vw - 12px); }
+#guest-check::backdrop { background: #17131f99; }

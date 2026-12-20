@@ -138,28 +138,28 @@ async function test(browser, engine, width, theme) {
   await page.getByText('Loading Disco Games…').waitFor();
   assert.equal(await page.locator('.guest-home,.home-returning').count(),0);
   await page.evaluate(()=>window.guestFixture.setUser(null,'INITIAL_SESSION'));
-  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'27 free quiz games.'}).waitFor();
   await app.getByText('Ari N.',{exact:true}).waitFor();
   assert.deepEqual(await app.locator('.guest-home-leaders li').evaluateAll(rows=>rows.map(row=>row.value)),[1,1,3]);
   assert.equal(await app.getByRole('link',{name:'Ari N.'}).getAttribute('href'),'#player/'+'d'.repeat(32));
-  assert.equal(await page.evaluate(()=>window.guestFixture.calls.some(c=>c.name==='disco_home_snapshot')),false);
+  assert.equal(await page.evaluate(()=>window.guestFixture.calls.some(c=>c.name==='disco_home_snapshot' && c.bound)),false);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await app.locator('footer a').count(),6);
   assert.equal(await app.locator('.guest-home-category').count(),7);
   assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/4 games/);
-  assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/0 games/);
+  assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/1 game/);
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flag-quiz','/play/guess-the-movie','/play/football-kits']);
   assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng']);
   const randomTargets=await page.evaluate(()=>{
     const previous=Math.random;
     try {
-      return Array.from({length:26},(_,i)=>{
-        Math.random=()=> (i+0.5)/26;
+      return Array.from({length:27},(_,i)=>{
+        Math.random=()=> (i+0.5)/27;
         return guestRandomGame()?.url;
       });
     } finally {Math.random=previous;}
   });
-  assert.equal(new Set(randomTargets).size,26);
+  assert.equal(new Set(randomTargets).size,27);
   for (const url of randomTargets) {
     const localPath=path.join(root,url);
     const candidates=[path.join(localPath,'index.html'),path.join(root,'play/shared/playoffs/pages',url.split('/').pop().split('-')[0]+'.html')];
@@ -180,7 +180,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(new URL(page.url()).hash,'#rankings/overall/week');
   await page.getByRole('heading',{name:'Leaderboards'}).waitFor();
   await page.goBack();
-  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'27 free quiz games.'}).waitFor();
 
   for (const [status,text] of [['unavailable','Weekly ranking unavailable'],['error','Could not load'],['ok','No scores']]) {
     await page.evaluate(status=>{
@@ -226,7 +226,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await personal.getByText('Solved in 3/6',{exact:true}).count(),0);
   await shot('registered');
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'27 free quiz games.'}).waitFor();
   assert.equal(await page.evaluate(()=>storedAccountId()),null);
   assert.equal(await app.locator('[data-guest-daily-status]:visible').count(),0);
 
@@ -238,7 +238,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-attempt')).returnToHome),true);
   assert.equal(new URL(page.url()).hash,'');
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'27 free quiz games.'}).waitFor();
   await page.evaluate(()=>{
     const f=window.guestFixture;
     f.setUser(f.guest,'SIGNED_IN');
@@ -258,7 +258,7 @@ async function test(browser, engine, width, theme) {
   await personal.locator('.library-daily-link').first().getByText('Solved',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'27 free quiz games.'}).waitFor();
   await page.route(origin+'/play/flag-quiz',route=>route.fulfill({contentType:'text/html',body:'<h1>Flag Quiz</h1>'}));
   await page.evaluate(()=>{
     const list=games.filter(game=>game.url && guestPlayableGames.has(game.id));

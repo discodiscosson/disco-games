@@ -64,11 +64,30 @@ function homeFooter() {
       <a class="inline-link" href="#contact">Contact</a></footer>`;
 }
 
+function homeWeekly() {
+  return `<section class="home-weekly" aria-labelledby="home-weekly-title">
+    <h2 id="home-weekly-title">Weekly</h2>
+    <a class="home-continue-card home-logic" href="/play/sudoku">
+      <span class="home-continue-icon">${graphic('sudoku', 'sticker')}</span>
+      <span class="home-continue-info"><strong>Sudoku</strong><span class="home-meta" data-sudoku-weekly-status>Loading…</span></span>
+      <span class="home-play-icon">${graphic('play', 'icon')}</span>
+    </a>
+  </section>`;
+}
+
+function paintSudokuWeekly(root, snapshot, loading = false) {
+  const target = root.querySelector('[data-sudoku-weekly-status]');
+  if (!target) return;
+  const labels = { play: 'Play', continue: 'Continue', solved: 'Solved', unavailable: 'Puzzle unavailable' };
+  target.textContent = labels[snapshot?.weekly?.sudoku?.status] || (loading ? 'Loading…' : 'Open game');
+}
+
 function home() {
   return `<div class="home-returning">
     <section aria-labelledby="home-greeting"><h1 id="home-greeting">${homeGreeting(new Date().getHours())}</h1>
       <p class="home-intro" data-home-intro>Pick a game and give it a go.</p></section>
     ${dailyBoxMarkup('home')}
+    ${homeWeekly()}
     <section aria-labelledby="home-continue"><h2 id="home-continue">Continue</h2><div class="home-continue" data-home-continue></div></section>
     ${homeFeatured()}
     <a class="home-week" href="${homeWeekRoute}">
@@ -181,7 +200,7 @@ function renderHomeGames(state) {
   const { root, snapshot } = state;
   const rows = new Map((snapshot?.games || []).map(row => [row.game, row]));
   const featured = root.querySelector('[data-featured-game]')?.dataset.featuredGame;
-  const choices = games.filter(game => !homeDailyGames.includes(game.id));
+  const choices = games.filter(game => !homeDailyGames.includes(game.id) && game.id !== 'sudoku');
   const eligible = new Map(choices.map(game => [game.id, game]));
   const recent = [...rows.values()].filter(row => {
     const total = progressCount(row.total) ?? fixedCompletionTotals[row.game];
@@ -280,6 +299,7 @@ function homeTick(state, refresh = true) {
 }
 
 function renderHomeDaily(state) {
+  paintSudokuWeekly(state.root, state.snapshot, state.dailyLoading);
   const daily = state.snapshot?.daily;
   homePaint(state.root.querySelector('[data-home-day-cards]'), dailyBoxCards(daily, state.dailyLoading, true));
   state.root.querySelector('[data-home-done]').textContent = dailyBoxDone(daily, state.user);
