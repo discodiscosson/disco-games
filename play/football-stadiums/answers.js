@@ -14,8 +14,8 @@ export function nameSuggestions(entries) {
     if (!query) return [];
     return index.map(({ name, keys }) => ({
       name, rank: keys.includes(query) ? 0 : keys.some(key => key.startsWith(query)) ? 1
-        : keys.some(key => key.includes(query)) ? 2 : 3
-    })).filter(entry => entry.rank < 3)
+        : 2
+    })).filter(entry => entry.rank < 2)
       .sort((a, b) => a.rank - b.rank || a.name.localeCompare(b.name, 'en')).map(entry => entry.name);
   };
 }
