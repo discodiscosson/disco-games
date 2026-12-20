@@ -33,7 +33,7 @@ const leaderboardSources = {
 };
 // A completion award requires every item in the game's global catalog.
 const fixedCompletionTotals = Object.freeze({
-  'car-plates': 170,
+  'car-plates': 146,
   'basketball-play-offs': 99,
   'hockey-play-offs': 199,
   'football-play-offs': 145,

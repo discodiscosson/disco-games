@@ -37,10 +37,12 @@ function intro(title, text, actions = []) {
   resetAnswer();
 }
 
+const countryCount = 146;
+
 function progress(data) {
-  if (data?.total !== 170 || !Number.isInteger(data.completed) ||
+  if (data?.total !== countryCount || !Number.isInteger(data.completed) ||
       !Number.isInteger(data.current_streak) || !Number.isInteger(data.best_streak)) throw Error('Invalid progress');
-  byId('metrics').textContent = `${data.completed} / 170 countries found · Streak ${data.current_streak} · Best run ${data.best_streak}`;
+  byId('metrics').textContent = `${data.completed} / ${countryCount} countries found · Streak ${data.current_streak} · Best run ${data.best_streak}`;
 }
 
 async function start(hold = 0) {
@@ -52,7 +54,7 @@ async function start(hold = 0) {
   }
   progress(data);
   if (data.status === 'complete') {
-    intro('All 170 countries found!', 'You completed Car Plates.');
+    intro(`All ${countryCount} countries found!`, 'You completed Car Plates.');
     return;
   }
   if (data.status !== 'play' || !/^[0-9a-f]{12}$/.test(data.image_id) ||
@@ -113,7 +115,7 @@ async function connect() {
     return;
   }
   const names = await api.rpc('disco_plates_names', {});
-  if (!Array.isArray(names) || (names.length && names.length !== 170)) throw Error('Invalid country catalog');
+  if (!Array.isArray(names) || (names.length && names.length !== countryCount)) throw Error('Invalid country catalog');
   suggest = createSuggestions(names);
   ready = true;
   await start();

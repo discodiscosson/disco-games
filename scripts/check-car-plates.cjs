@@ -14,7 +14,7 @@ async function test(browser, engine, width, theme) {
     hasTouch: width < 500, reducedMotion:'reduce'
   });
   const guest = { id:'plate-fixture', is_anonymous:true };
-  const names = ['Côte d’Ivoire','Sweden','France', ...Array.from({ length:167 }, (_, i) => 'Fixture '+i)];
+  const names = ['Côte d’Ivoire','Sweden','France', ...Array.from({ length:143 }, (_, i) => 'Fixture '+i)];
   const id = 'a0b1c2d3e4f5';
   const reviewSvg = process.env.DISCO_PLATES_REVIEW_SVG && await fs.readFile(process.env.DISCO_PLATES_REVIEW_SVG, 'utf8');
   let starts = 0;
@@ -34,7 +34,7 @@ async function test(browser, engine, width, theme) {
     if (target.hostname.endsWith('.supabase.co')) {
       const rpc = target.pathname.split('/').at(-1);
       const body = route.request().postDataJSON();
-      const stats = { total:170, completed, current_streak:completed, best_streak:completed };
+      const stats = { total:146, completed, current_streak:completed, best_streak:completed };
       if (target.pathname==='/auth/v1/user') return route.fulfill({ json:guest });
       if (target.pathname==='/auth/v1/signup') {
         assert.equal(body.gotrue_meta_security.captcha_token,'fixture-captcha');
@@ -82,7 +82,7 @@ async function test(browser, engine, width, theme) {
   await suggestion.waitFor();
   await suggestion.click();
   await page.getByText('Correct',{exact:true}).waitFor();
-  await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('1 / 170'));
+  await page.waitForFunction(()=>document.querySelector('#metrics').textContent.includes('1 / 146'));
   await page.waitForFunction(()=>!document.querySelector('#open-settings').disabled);
   assert.equal(guesses,1);
   await page.keyboard.type('swe');
@@ -95,7 +95,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(starts,4);
   await page.reload();
   await page.locator('#map:visible').waitFor();
-  await page.getByText('1 / 170 countries found', {exact:false}).waitFor();
+  await page.getByText('1 / 146 countries found', {exact:false}).waitFor();
   assert.equal(starts,4);
   await page.getByRole('button',{name:'Settings',exact:true}).click();
   await page.getByRole('switch',{name:/Show answers/}).waitFor();
