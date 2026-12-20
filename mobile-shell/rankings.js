@@ -338,13 +338,46 @@ function boardStats(data, gameId) {
   count.textContent = Number.isSafeInteger(data.total) ? `${rankingScores.format(data.total)} ${data.total === 1 ? 'player' : 'players'}` : '';
 }
 
+// Sort by the same all-time point breakdown as the public player card, not game ranks.
+let boardPickerSession = null;
+
+function boardPickerAccount() {
+  const user = shellAuth.user;
+  return !shellAuth.loading && user && !user.is_anonymous && shellAuth.privateClient ? user.id : null;
+}
+
+function boardPickerGames(catalogue) {
+  return [{ id: 'overall', name: 'Overall', category: 'overall' },
+    ...catalogue.filter(game => Object.hasOwn(leaderboardSources, game.id))];
+}
+
+function boardPickerPoints(rows, catalogue) {
+  if (!Array.isArray(rows)) return null;
+  const ids = new Set(catalogue.filter(game => game.id !== 'overall').map(game => game.id));
+  const points = new Map();
+  for (const row of rows) {
+    if (!ids.has(row?.game_id)) continue;
+    if (points.has(row.game_id) || !Number.isSafeInteger(row.completed) || row.completed < 0) return null;
+    points.set(row.game_id, row.completed);
+  }
+  return points.size === ids.size ? points : null;
+}
+
+function boardPickerOrder(catalogue, points) {
+  if (!points) return catalogue;
+  const overall = catalogue.filter(game => game.id === 'overall');
+  const rest = catalogue.filter(game => game.id !== 'overall');
+  return [...overall, ...rest.sort((a, b) => points.get(b.id) - points.get(a.id))];
+}
+
 function boardPicker(boardGames, selected) {
-  return boardGames.map(game => `<a href="${boardRoute(game.id)}" class="boards-chip boards-${game.category}"
+  return boardGames.map(game => `<a href="${boardRoute(game.id)}" class="boards-chip boards-${game.category}" data-board-game="${game.id}"
     ${selected === game.id ? 'aria-current="page"' : ''}><span aria-hidden="true"></span>${escapeRankingText(game.name)}</a>`).join('');
 }
 
 function rankingsPage(games, graphic) {
-  const boardGames = [{ id: 'overall', name: 'Overall', category: 'overall' }, ...games.filter(game => Object.hasOwn(leaderboardSources, game.id))];
+  const points = boardPickerSession?.account === boardPickerAccount() ? boardPickerSession?.points : null;
+  const boardGames = boardPickerOrder(boardPickerGames(games), points);
   const game = boardGames.find(item => item.id === rankingGame);
   const overall = rankingGame === 'overall';
   const category = categories.find(item => item.id === game.category);
@@ -380,6 +413,61 @@ function initialBoardPeriod() {
 }
 
 let boardView;
+
+function resetBoardPickerSession() {
+  boardPickerSession?.controller?.abort();
+  boardPickerSession = null;
+}
+
+function applyBoardPickerOrder(points) {
+  const strip = document.querySelector('.boards-picker:not([hidden])');
+  if (!strip) return;
+  const links = [...strip.querySelectorAll('[data-board-game]')];
+  const order = boardPickerOrder(boardPickerGames(games), points);
+  if (links.length !== order.length || links.every((link, index) => link.dataset.boardGame === order[index].id)) return;
+  const byId = new Map(links.map(link => [link.dataset.boardGame, link]));
+  if (!order.every(game => byId.has(game.id))) return;
+  const left = strip.scrollLeft;
+  const active = strip.querySelector('[aria-current]');
+  const focused = links.includes(document.activeElement) ? document.activeElement : null;
+  const anchor = active && active.offsetLeft + active.offsetWidth > left &&
+    active.offsetLeft < left + strip.clientWidth && rankingGame !== 'overall'
+    ? active : left > 0 ? links.find(link => link.offsetLeft + link.offsetWidth > left) : null;
+  const relative = anchor ? anchor.offsetLeft - left : 0;
+  strip.replaceChildren(...order.map(game => byId.get(game.id)));
+  strip.scrollLeft = anchor ? Math.max(0, anchor.offsetLeft - relative) : boardPickerScroll(strip, null);
+  if (focused) focused.focus({ preventScroll: true });
+}
+
+function prepareBoardPickerOrder() {
+  const account = boardPickerAccount();
+  if (boardPickerSession?.account === account) return;
+  const hadPersonalOrder = Boolean(boardPickerSession?.points);
+  resetBoardPickerSession();
+  if (hadPersonalOrder) applyBoardPickerOrder(null);
+  const session = { account, points: null, controller: new AbortController() };
+  boardPickerSession = session;
+  if (!account) return;
+  const client = shellAuth.privateClient;
+  const { signal } = session.controller;
+  const current = () => !signal.aborted && boardPickerSession === session && boardPickerAccount() === account;
+  void (async () => {
+    try {
+      const overall = await client.rpc('disco_leaderboard_page',
+        { p_game: 'overall', p_period: 'all', p_offset: 0, p_limit: 1 }, { get: true }).abortSignal(signal);
+      if (!current() || overall.error || overall.data?.status !== 'ok') return;
+      const mine = rankingEntry(overall.data.me);
+      if (!mine?.profileId) return;
+      const card = await client.rpc('disco_public_player_card', { p_profile_id: mine.profileId }).abortSignal(signal);
+      if (!current() || card.error || card.data?.profile_id !== mine.profileId) return;
+      const points = boardPickerPoints(card.data.games, boardPickerGames(games));
+      if (!points) return;
+      session.points = points;
+      applyBoardPickerOrder(points);
+    } catch { /* Keep the original catalogue order when score data is unavailable. */ }
+  })();
+}
+
 function boardPickerScroll(strip, previousScroll) {
   if (previousScroll !== null && Number.isFinite(previousScroll)) return previousScroll;
   const active = strip.querySelector('[aria-current]');
@@ -393,12 +481,14 @@ function loadRankings(previousPickerScroll = null) {
   const results = document.getElementById('ranking-results');
   if (!results) {
     boardView = null;
+    resetBoardPickerSession();
     return;
   }
   const newView = boardView?.results !== results;
   if (newView) boardView = { results, period: initialBoardPeriod() };
   const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
   if (strip && newView) strip.scrollLeft = boardPickerScroll(strip, previousPickerScroll);
+  prepareBoardPickerOrder();
   void fetchBoard();
 }
 
