@@ -175,6 +175,8 @@ async function test(browser, engine, width, theme) {
         description.top >= Math.max(heading.bottom, icon.bottom) - 1 &&
         description.top - Math.max(heading.bottom, icon.bottom) <= 9 &&
         title.right <= icon.left + 1 && description.right <= bounds.right &&
+        icon.width >= (innerWidth <= 380 ? 36 : 41) && Math.abs(icon.width - icon.height) < 1 &&
+        description.width <= (card.clientWidth - parseFloat(getComputedStyle(card).paddingLeft) - parseFloat(getComputedStyle(card).paddingRight)) * (innerWidth <= 380 ? .92 : .88) + 1 &&
         description.bottom <= bounds.bottom + 1 && card.scrollWidth <= card.clientWidth + 1;
     }));
     assert.ok(compact, 'Discover cards keep the title beside the icon and the description close below without overflow');
