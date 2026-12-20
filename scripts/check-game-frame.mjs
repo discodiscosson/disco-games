@@ -127,6 +127,16 @@ for (const script of scripts) {
 }
 console.log('Verified split answer feedback across quiz scripts.');
 
+// Countries keeps search results outside the map card and credits in Settings.
+const countryPage = read('play/countries/index.html');
+const countryCard = countryPage.match(/<section class="country-round quiz-card"[\s\S]*?<\/section>/)?.[0];
+if (!countryCard || countryCard.includes('suggestion-mount') || countryCard.includes('id="selection"') ||
+    !/<\/section>\s*<div class="country-answer-area">\s*<div id="suggestion-mount"><\/div>\s*<div id="keyboard"><\/div>/.test(countryPage) ||
+    countryPage.slice(0, countryPage.indexOf('</main>')).includes('/credits#countries') ||
+    !countryPage.includes('class="country-credits"><a href="/credits#countries">')) {
+  throw Error('Countries map, suggestions or credits layout regressed');
+}
+if (read('play/countries/game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
 // All filter panels start collapsed, without removing their existing controls.
 for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airport','guess-the-career']) {
   const page = read('play/'+dir+'/index.html');
