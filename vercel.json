@@ -2,6 +2,7 @@
   "git": {
     "deploymentEnabled": {
       "fix-sudoku-library-duplicate": false,
+      "add-car-plates": false,
       "add-sudoku": false,
       "vocabulary-icon-refresh": false,
       "profile-redesign": false,

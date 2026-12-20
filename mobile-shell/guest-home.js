@@ -4,7 +4,7 @@ const guestCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertain
 const guestPlayableGames = new Set([
   'sudoku',
   'basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'football-stadiums', 'football-kits',
-  'artist', 'movie', 'what', 'va', 'mumla', 'mumla-eng', 'career', 'flag', 'capitals', 'airport',
+  'artist', 'movie', 'car-plates', 'what', 'va', 'mumla', 'mumla-eng', 'career', 'flag', 'capitals', 'airport',
   'war', 'elections', 'f1', 'countries', 'us-states', 'nhl-team-colors', 'nba-team-colors',
   'nfl-team-colors', 'mlb-team-colors', 'elements', 'mlb-ballparks'
 ]);
@@ -31,7 +31,7 @@ function guestQuickCard(game) {
 
 function guestDailyLink(id, language) {
   const game = games.find(item => item.id === id);
-  return `<a href="${game.url}" class="guest-home-language">
+  return `<a href="${dailyGameUrl(game)}" class="guest-home-language">
     ${graphic(game.art, 'guest-home-language-art')}<span><strong>${language}</strong>
     <small data-guest-daily-status="${id}" hidden></small></span></a>`;
 }
@@ -57,11 +57,11 @@ function guestHomeMarkup() {
     <section class="guest-home-daily" id="guest-home-mumla" tabindex="-1" aria-labelledby="guest-home-daily-title">
       <div class="guest-home-daily-intro">
         <div class="guest-home-tiles" aria-hidden="true">${'<span></span>'.repeat(6)}</div>
-        <div><p class="home-label">Daily · new word every day</p><h2 id="guest-home-daily-title">Mumla</h2>
-          <p>Five letters, six tries. Swedish or English.</p></div>
+        <div><h2 id="guest-home-daily-title">Daily challenges</h2>
+          <p>Play Mumla in Swedish or English, or identify today’s license plate.</p></div>
       </div>
       <div class="guest-home-grid">
-        ${guestDailyLink('mumla', 'Swedish')}${guestDailyLink('mumla-eng', 'English')}
+        ${guestDailyLink('mumla', 'Swedish')}${guestDailyLink('mumla-eng', 'English')}${guestDailyLink('car-plates', 'Car Plates')}
       </div>
     </section>
     ${homeWeekly()}

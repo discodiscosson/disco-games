@@ -1,0 +1,7 @@
+@import url('../countries/game.css');
+
+.game.car-plates .quiz-card > .quiz-question { background: var(--geography); }
+.game.car-plates .map-stage { min-height: clamp(120px, 24dvh, 220px); }
+.game.car-plates .map-stage img { object-fit: contain; width: min(94%, 520px); height: clamp(108px, 22dvh, 200px); }
+.game.car-plates .quiz-question progress { width: clamp(38px, 14%, 90px); height: 7px; accent-color: var(--theme-info-text, #167996); }
+.game.car-plates .quiz-question #seconds { min-width: 2.5ch; font-variant-numeric: tabular-nums; font-size: .75rem; }

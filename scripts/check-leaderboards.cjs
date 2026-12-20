@@ -122,7 +122,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual((await hub.locator('.boards-position').allTextContents()).slice(0, 3), ['#1','#1','#3']);
   await state('normal');
   await hub.getByRole('button', { name: 'By game', exact: true }).click();
-  assert.equal(await hub.locator('.boards-picker a').count(), 28);
+  assert.equal(await hub.locator('.boards-picker a').count(), 29);
   await hub.getByRole('link', { name: 'Flag Quiz', exact: true }).click();
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
