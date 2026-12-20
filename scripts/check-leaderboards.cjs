@@ -140,6 +140,15 @@ async function test(browser, engine, width, theme) {
   await state('normal');
   await hub.getByRole('button', { name: 'By game', exact: true }).click();
   assert.equal(await hub.locator('.boards-picker a').count(), 28);
+  assert.ok(await hub.locator('.boards-picker:visible').evaluate(el => {
+    const css = getComputedStyle(el);
+    const before = el.scrollLeft;
+    el.scrollLeft = el.scrollWidth;
+    const canScroll = el.scrollWidth <= el.clientWidth || el.scrollLeft > before;
+    el.scrollLeft = before;
+    return css.overflowX === 'auto' && canScroll &&
+      (css.scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
+  }), 'Game picker remains horizontally scrollable without a visible scrollbar');
   await hub.getByRole('link', { name: 'Flag Quiz', exact: true }).click();
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
