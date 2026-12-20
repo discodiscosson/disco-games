@@ -256,9 +256,14 @@ function boardScore(entry, unit) {
 
 function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
   const leaders = entries.filter(row => row.pos <= 3);
-  // Show only occupied steps. Shared podium ranks still use the ranked list.
-  if (!leaders.length || leaders.length > 3 || leaders.some((row, i) => row.pos !== i + 1)) return '';
-  const order = [1, 0, 2].filter(index => index < leaders.length);
+  // Keep the real server ranks. Two or three shared leaders can occupy equal gold steps.
+  if (!leaders.length || leaders.length > 3) return '';
+  const sharedFirst = leaders.length >= 2 && leaders[0].pos === 1 && leaders[1].pos === 1;
+  const validSharedFirst = sharedFirst && (leaders.length === 2 ||
+    leaders[2].pos === 1 || leaders[2].pos === 3);
+  if (!validSharedFirst && leaders.some((row, i) => row.pos !== i + 1)) return '';
+  const order = validSharedFirst ? leaders.map((_, index) => index) :
+    [1, 0, 2].filter(index => index < leaders.length);
   const crown = '<svg class="boards-crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 19 5 5l7 7 5-10 5 10 7-7 2 14z"/></svg>';
   return `<ol class="boards-podium" data-size="${leaders.length}" aria-label="Top places">${order.map(index => {
     const entry = leaders[index];
@@ -271,7 +276,7 @@ function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
     return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
       <div class="boards-podium-name">${name}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
       <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, unit)}${individual && unit !== 'points' ? ' <small>' + escapeRankingText(unit) + '</small>' : ''}</div>
-      <div class="boards-step" aria-label="Place ${entry.pos}">${entry.pos}</div>
+      <div class="boards-step" aria-label="${sharedFirst && entry.pos === 1 ? 'Shared first place' : 'Place ' + entry.pos}">${entry.pos}</div>
     </li>`;
   }).join('')}</ol>`;
 }
