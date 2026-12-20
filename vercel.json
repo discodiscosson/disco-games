@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "capitals-ticket-redesign": false,
       "stadiums-ticket-redesign": false,
       "airport-suggestions-below-card": false,
       "fix-sudoku-library-duplicate": false,
