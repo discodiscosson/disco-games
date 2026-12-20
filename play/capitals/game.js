@@ -122,9 +122,8 @@ function showRound(round) {
   resetAnswer();
   byId('question').textContent = questions[Number(round.reverse)];
   byId('clue').textContent = round.clue;
-  const directional = Number.isSafeInteger(round.direction_completed) && Number.isSafeInteger(round.direction_total) && round.direction_total > 0 && round.direction_completed >= 0 && round.direction_completed <= round.direction_total;
-  const completed = directional ? round.direction_completed : round.completed;
-  const total = directional ? round.direction_total : round.total;
+  const completed = round.completed;
+  const total = round.total;
   byId('metrics').textContent = `${completed} / ${total}`;
   byId('metrics').title = `${round.completed} / ${round.total} overall`;
   flip.setReversed(round.reverse);
