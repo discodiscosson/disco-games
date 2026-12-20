@@ -497,13 +497,13 @@ document.addEventListener('click', event => {
 
 document.addEventListener('input', event => {
   if (event.target.id !== 'home-search' || !homeState) return;
-  const query = event.target.value.trim().toLocaleLowerCase('en');
+  const words = gameSearchTerms(event.target.value);
   const results = homeState.root.querySelector('[data-home-search-results]');
-  results.hidden = query.length === 0;
-  const matches = query ? games.filter(game => {
-    const category = categories.find(item => item.id === game.category);
-    return [game.name, category.name, game.description, homeDescription(game)].some(text => text.toLocaleLowerCase('en').includes(query));
-  }) : [];
+  results.hidden = words.length === 0;
+  const matches = words.length ? games.map(game => ({game, rank: gameSearchRank(game, words)}))
+    .filter(item => Number.isFinite(item.rank))
+    .sort((a, b) => a.rank - b.rank || a.game.name.localeCompare(b.game.name, 'en'))
+    .map(item => item.game) : [];
   results.querySelector('p').textContent = matches.length
     ? `${matches.length} ${matches.length === 1 ? 'game' : 'games'} found` : 'No games match your search.';
   results.querySelector('div').innerHTML = matches.length ? gameList(matches.map(game => ({ ...game, description: homeDescription(game) }))) : '';

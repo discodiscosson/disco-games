@@ -152,6 +152,8 @@ async function test(browser, engine, width, theme) {
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await sort.selectOption('default');
+  await search.fill('EL');
+  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['elements','elections']);
   await search.fill('NHL');
   await card('nhl-team-colors').waitFor();
   assert.equal(await dailyBox.isVisible(),false);

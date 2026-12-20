@@ -45,18 +45,6 @@ function libraryMarkup() {
   </div>`;
 }
 
-function libraryTerms(text) {
-  return text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').trim();
-}
-
-function libraryMatches(game, words) {
-  const category = categories.find(item => item.id === game.category);
-  const tags = category.subcategories.filter(item => game.tags.includes(item.id)).map(item => item.name);
-  const dailyLanguage = game.id === 'mumla' ? 'Swedish' : game.id === 'mumla-eng' ? 'English' : '';
-  const text = libraryTerms([game.name, homeDescription(game), game.description, category.name, ...game.tags, ...tags, dailyLanguage].join(' '));
-  return words.every(word => text.includes(word));
-}
-
 function libraryGameData(game, state) {
   const row = state.progress.get(game.id);
   const daily = state.daily?.[game.id];
@@ -147,11 +135,14 @@ function renderLibrary(state) {
 
   const matches = entries.filter(({ game, data }) => (!category || game.category === category.id) &&
     (!route.tag || game.tags.includes(route.tag.id)) && (!state.notPlayed || data.untried) &&
-    (!state.dailyOnly || homeDailyGames.includes(game.id)) && libraryMatches(game, state.words));
+    (!state.dailyOnly || homeDailyGames.includes(game.id)) && Number.isFinite(gameSearchRank(game, state.words)));
   if (state.sort === 'alphabetical') {
     matches.sort((a, b) => a.game.name.localeCompare(b.game.name, 'en'));
   } else if (state.sort === 'progress') {
     matches.sort((a, b) => (b.data.ratio ?? -1) - (a.data.ratio ?? -1));
+  } else if (state.words.length) {
+    matches.sort((a, b) => gameSearchRank(a.game, state.words) - gameSearchRank(b.game, state.words) ||
+      a.game.name.localeCompare(b.game.name, 'en'));
   }
   const browse = !category && state.sort === 'default' && !state.words.length && !state.notPlayed && !state.dailyOnly;
   const hasFilters = category || state.words.length || state.notPlayed || state.dailyOnly;
@@ -270,7 +261,7 @@ document.addEventListener('visibilitychange', () => {
 
 document.addEventListener('input', event => {
   if (event.target.id !== 'library-search' || !libraryState) return;
-  libraryState.words = libraryTerms(event.target.value).split(/\s+/).filter(Boolean);
+  libraryState.words = gameSearchTerms(event.target.value);
   renderLibrary(libraryState);
 });
 
