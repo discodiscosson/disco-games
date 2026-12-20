@@ -1280,16 +1280,17 @@ h2 { font-size: 27px; }
 }
 .home-discover-heading { display: grid; align-content: center; gap: 3px; min-width: 0; }
 .home-discover-heading .home-label { font-size: .6rem; letter-spacing: .045em; overflow-wrap: anywhere; }
-.home-discover-art { width: clamp(30px, 9vw, 46px); height: clamp(30px, 9vw, 46px); flex: none; }
+.home-discover-art { width: clamp(36px, 11vw, 56px); height: clamp(36px, 11vw, 56px); flex: none; }
 .home-discover-loading { grid-column: 1 / -1; }
 .home-discover-card strong { font-size: .98rem; font-weight: 900; line-height: 1.13; overflow-wrap: anywhere; }
-.home-discover-description { font-size: .76rem; line-height: 1.3; overflow-wrap: anywhere; }
+.home-discover-description { max-width: 88%; font-size: .76rem; line-height: 1.3; overflow-wrap: anywhere; }
 @media (max-width: 380px) {
   .home-discover-card { gap: 6px; }
   .home-discover-top { gap: 4px; }
   .home-discover-heading .home-label { font-size: .56rem; letter-spacing: .015em; }
   .home-discover-card strong { font-size: .85rem; }
-  .home-discover-art { width: 30px; height: 30px; }
+  .home-discover-art { width: 36px; height: 36px; }
+  .home-discover-description { max-width: 92%; }
 }
 .home-search {
   display: flex;
