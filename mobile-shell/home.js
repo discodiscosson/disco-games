@@ -99,7 +99,6 @@ function home() {
         <button class="home-discover-shuffle" type="button" data-home-shuffle aria-label="Shuffle games" disabled><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h3c5 0 7 12 12 12h3m-4-4 4 4-4 4M3 18h3c2 0 3-2 4-4m4-4c1-2 2-4 4-4h3m-4-4 4 4-4 4"/></svg><span>Shuffle</span></button>
       </div>
       <div class="home-discover-track" id="home-discover-track" data-home-discover tabindex="0" aria-label="Suggested games"></div>
-      <p class="home-discover-hint">Swipe for more. Shuffle for fresh picks.</p>
       <span class="home-discover-announcement" role="status" data-home-discover-status></span>
     </section>
     <section id="home-game-search" aria-labelledby="all-games"><h2 id="all-games"><label for="home-search">All ${games.length} games</label></h2>
