@@ -180,7 +180,11 @@ document.addEventListener('click', event => {
   switch (action) {
     case 'edit-name': toggleProfileNameEditor(true); break;
     case 'cancel-name': toggleProfileNameEditor(false); break;
-    case 'google': signInWithGoogle(); break;
+    case 'google': {
+      const sudoku = new URLSearchParams(location.search).get('sudoku-sign-in') === '1';
+      signInWithGoogle(sudoku ? '/play/sudoku' : undefined);
+      break;
+    }
     case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;
     case 'logout': signOutShellAccount(); break;
     case 'delete-account': openAccountDeletion(); break;

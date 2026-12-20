@@ -191,6 +191,16 @@ function acceptServer(game, snapshot) {
   game.undo = [];
 }
 
+function takeGoogleReturn(user) {
+  if (!user || user.is_anonymous) return false;
+  try {
+    const key = 'disco-sudoku-google-return';
+    const value = Number(sessionStorage.getItem(key));
+    sessionStorage.removeItem(key);
+    return value > 0 && Date.now() - value < 15 * 60 * 1000;
+  } catch { return false; }
+}
+
 async function load(adoptLocal = false) {
   if (loading) return;
   clearTimeout(timer);
@@ -216,7 +226,9 @@ async function load(adoptLocal = false) {
       reset: Date.parse(snapshot.reset_at), offset: Date.parse(snapshot.server_now) - Date.now() };
     acceptServer(game, snapshot);
     const draft = readCache(game);
-    const unsignedDraft = adoptLocal && user?.is_anonymous && !snapshot.revision
+    const googleReturn = takeGoogleReturn(user);
+    const adoptUnsigned = (adoptLocal && user?.is_anonymous) || googleReturn;
+    const unsignedDraft = adoptUnsigned && !snapshot.revision && !draft?.dirty
       ? readCache({ ...game, user: null }) : null;
     const restored = unsignedDraft ?? draft;
     if (!game.solved && restored && (restored.dirty || !user)) {
@@ -241,7 +253,10 @@ async function load(adoptLocal = false) {
     byId('week').textContent = 'Week of ' + numberFormat.format(new Date(game.week + 'T00:00:00Z'));
     keepDraft();
     if (game.solved) solvedFeedback();
-    else message(game.conflict ? 'There is a newer board on another device.' : '');
+    else if (game.conflict) message('There is a newer board on another device.');
+    else if (googleReturn && !unsignedDraft && (snapshot.revision || draft?.dirty) && readCache({ ...game, user: null })?.dirty) {
+      message('Your saved account board is shown. Your offline draft is still on this device.');
+    } else message('');
     paint();
     scheduleSave();
   } catch {

@@ -109,6 +109,35 @@ async function test(browser, engine, width, theme) {
     await page.screenshot({path:path.join(screens,`sudoku-${width}-${theme}.png`)});
   }
 
+  const setAccount=async session=>{
+    await context.clearCookies({name:cookie});
+    await context.addCookies([{name:cookie,value:encodeURIComponent(JSON.stringify(session)),domain:'.disco.games',path:'/',secure:true}]);
+  };
+  // The actual OAuth callback is exercised by the shell suite.
+  // Simulate a successful Google return and verify draft handling at the game.
+  const googleReturn = async () => {
+    await page.evaluate(() => sessionStorage.setItem('disco-sudoku-google-return', String(Date.now())));
+    await setAccount(registered);
+    await page.reload();
+    await board.waitFor();
+  };
+  assert.equal(await page.locator('#profile').getAttribute('href'), '/?sudoku-sign-in=1#profile');
+  await googleReturn();
+  assert.match(await cell(2).getAttribute('aria-label'), /Notes 2$/);
+  for (let i=0;i<60 && !rows.get(registered.user.id);i++) await new Promise(resolve=>setTimeout(resolve,25));
+  assert.equal(rows.get(registered.user.id).notes[2], 2);
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('disco-sudoku-google-return')), null);
+  const existing = {board:givens.slice(0,2)+'7'+givens.slice(3),notes:Array(81).fill(0),revision:8,solved:false};
+  rows.set(registered.user.id,existing);
+  await googleReturn();
+  await page.getByText('Your saved account board is shown.',{exact:false}).waitFor();
+  assert.match(await cell(2).getAttribute('aria-label'), /: 7$/);
+  assert.strictEqual(rows.get(registered.user.id),existing);
+  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('disco-sudoku-v1:local:2026-12-21')).notes[2]),2);
+
+  await context.clearCookies({name:cookie});
+  await page.reload();
+  await board.waitFor();
   await page.getByRole('button',{name:'Play as guest',exact:true}).click();
   await page.getByRole('button',{name:'Play as guest',exact:true}).waitFor({state:'hidden'});
   await board.waitFor();
@@ -143,15 +172,10 @@ async function test(browser, engine, width, theme) {
     await page.screenshot({path:path.join(screens,'sudoku-solved-390-dark.png')});
   }
 
-  const setAccount=async session=>{
-    await context.clearCookies({name:cookie});
-    await context.addCookies([{name:cookie,value:encodeURIComponent(JSON.stringify(session)),domain:'.disco.games',path:'/',secure:true}]);
-  };
   await setAccount(registered);
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
-  await cell(2).getByText(/./).waitFor({state:'hidden'});
-  await board.waitFor();
-  assert.match(await cell(2).getAttribute('aria-label'),/Empty/);
+  await cell(2).getByText('7',{exact:true}).waitFor();
+  assert.match(await cell(2).getAttribute('aria-label'),/: 7$/);
   assert.equal(await board.getAttribute('data-solved'),null);
   users.set(guest.user.id,{...guest.user,is_anonymous:false});
   await setAccount({...guest,user:users.get(guest.user.id)});

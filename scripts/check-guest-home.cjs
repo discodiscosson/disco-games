@@ -92,12 +92,18 @@ async function test(browser, engine, width, theme) {
             if (name==='disco_leaderboard_page' && args.p_game==='overall' && args.p_period==='week') {
               return fixtures.status==='error' ? {error:'offline'} : {data:{status:fixtures.status,entries:fixtures.rows,total:fixtures.rows.length}};
             }
-            if (name==='disco_home_snapshot') return {data:{
+            if (name==='disco_home_snapshot') {
+              const crossing = fixtures.rollover === 1;
+              if (crossing) fixtures.rollover++;
+              return {data:{
               games:[],daily:{
                 mumla:{available:true,attempts:3,done:true,won:true},
                 'mumla-eng':{available:true,attempts:2,done:false,won:false}
-              },asserted_account:account?.id
+              },asserted_account:account?.id,
+              weekly:{sudoku:{week:crossing?'2026-12-21':'2026-12-28',status:crossing?'solved':'play'}},
+              server_now:crossing?'2026-12-27T23:59:59.600Z':'2026-12-28T00:00:00Z'
             }};
+            }
             if (name==='disco_profile_activity') return {data:{day_streak:7}};
             throw new Error('Unexpected game or modification');
           }};
@@ -174,6 +180,13 @@ async function test(browser, engine, width, theme) {
     await rail.evaluate(el=>{el.scrollLeft=0});
   }
   await shot('signed-out');
+  const weeklySudoku = app.locator('[data-sudoku-weekly-status]');
+  await page.evaluate(()=>{
+    window.guestFixture.rollover=1;
+    readGuestHome(guestHomeState);
+  });
+  await weeklySudoku.getByText('Solved',{exact:true}).waitFor();
+  await weeklySudoku.getByText('Play',{exact:true}).waitFor();
   await app.getByRole('button',{name:"Today's Mumla"}).click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'guest-home-mumla');
   await app.getByRole('link',{name:'See all'}).click();
@@ -268,6 +281,17 @@ async function test(browser, engine, width, theme) {
   await app.getByRole('button',{name:'Play a random game'}).click();
   await page.getByRole('heading',{name:'Flag Quiz'}).waitFor();
   assert.equal(new URL(page.url()).pathname,'/play/flag-quiz');
+  await page.route(origin+'/play/sudoku',route=>route.fulfill({contentType:'text/html',body:'<h1>Sudoku</h1>'}));
+  await page.goto(origin+'/?sudoku-sign-in=1#profile');
+  await page.evaluate(()=>{
+    window.guestFixture.setUser(null,'INITIAL_SESSION');
+    sessionStorage.setItem('test-oauth-user',JSON.stringify(window.guestFixture.signedIn));
+  });
+  await page.locator('[data-profile-action="google"]').click();
+  await page.waitForURL(origin+'/play/sudoku');
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-attempt')).returnToSudoku),true);
+  assert.ok(await page.evaluate(()=>Number(sessionStorage.getItem('disco-sudoku-google-return'))>0));
+  assert.deepEqual(errors,[]);
   await context.close();
   console.log(engine,width,theme,'PASS');
 }

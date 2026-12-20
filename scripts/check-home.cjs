@@ -76,7 +76,7 @@ async function test(browser, engine, width, theme) {
             return { data:{
               server_now:new Date(now).toISOString(),
               games:account==='returning' ? fixture.snapshotGames : [],
-              weekly:{sudoku:{status:account==='returning'?'continue':'play'}},
+              weekly:{sudoku:{status:fixture.sudokuStatus ?? (account==='returning'?'continue':'play')}},
               daily:{
                 mumla:{...daily[0],reset_at:timer},
                 'mumla-eng':{...daily[1],reset_at:fixture.separate ? new Date(now+10860000).toISOString() : timer}
@@ -250,6 +250,14 @@ async function test(browser, engine, width, theme) {
   });
   await sw.getByText('Play',{exact:true}).waitFor();
   await en.getByText('Play · keep streak',{exact:true}).waitFor();
+
+  await page.evaluate(() => {
+    window.homeFixture.sudokuStatus = 'play';
+    homeState.utcDay = '2026-12-27';
+    homeState.clockOffset = Date.parse('2026-12-28T00:00:00Z') - Date.now();
+    homeTick(homeState);
+  });
+  await home.locator('.home-weekly').getByText('Play',{exact:true}).waitFor();
 
   await page.evaluate(() => {
     window.homeFixture.board={status:'unavailable'};

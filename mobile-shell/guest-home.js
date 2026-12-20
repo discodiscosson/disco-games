@@ -109,6 +109,7 @@ function updateGuestHomeControls() {
 }
 
 function readGuestHome(state) {
+  clearTimeout(state.weeklyTimer);
   state.request?.abort();
   state.request = new AbortController();
   const { signal } = state.request;
@@ -122,6 +123,12 @@ function readGuestHome(state) {
   void homeRead(snapshotClient, 'disco_home_snapshot', {}, signal).then(data => {
     if (!current()) return;
     paintSudokuWeekly(state.root, data);
+    const week = Date.parse(data?.weekly?.sudoku?.week + 'T00:00:00Z');
+    const observed = Date.parse(data?.server_now);
+    const weekMs = 7 * 86400000;
+    const delay = week + weekMs - observed;
+    state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
+      delay > 0 && delay <= weekMs ? delay : 60000);
     if (!state.user?.is_anonymous) return;
     for (const label of state.root.querySelectorAll('[data-guest-daily-status]')) {
       const row = data?.daily?.[label.dataset.guestDailyStatus];
@@ -135,6 +142,7 @@ function readGuestHome(state) {
 }
 
 function mountGuestHome() {
+  clearTimeout(guestHomeState?.weeklyTimer);
   guestHomeState?.request?.abort();
   guestHomeState = null;
   const root = document.querySelector('.guest-home');
@@ -149,6 +157,10 @@ function mountGuestHome() {
   updateGuestHomeControls();
   readGuestHome(guestHomeState);
 }
+
+window.addEventListener('pageshow', event => {
+  if (event.persisted && guestHomeState) readGuestHome(guestHomeState);
+});
 
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
