@@ -37,7 +37,7 @@ const fixedCompletionTotals = Object.freeze({
   'basketball-play-offs': 99,
   'hockey-play-offs': 199,
   'football-play-offs': 145,
-  capitals: 195,
+  capitals: 197,
   'football-stadiums': 202,
   countries: 197,
   'football-kits': 200, artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
