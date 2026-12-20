@@ -243,8 +243,7 @@ const boardSessionGames = new Set([
   'countries', 'football-stadiums', 'f1', 'elections', 'nhl-team-colors',
   'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors'
 ]);
-const boardPageSize = 12;
-const gameBoardLimit = 10;
+const boardLimit = 10;
 const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
 
 function boardAvatar(entry) {
@@ -257,10 +256,11 @@ function boardScore(entry, unit) {
 
 function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
   const leaders = entries.filter(row => row.pos <= 3);
-  // A three-step podium is only possible if all three places are unshared.
-  if (leaders.length !== 3 || leaders.some((row, i) => row.pos !== i + 1)) return '';
+  // Show only occupied steps. Shared podium ranks still use the ranked list.
+  if (!leaders.length || leaders.length > 3 || leaders.some((row, i) => row.pos !== i + 1)) return '';
+  const order = [1, 0, 2].filter(index => index < leaders.length);
   const crown = '<svg class="boards-crown" viewBox="0 0 34 22" aria-hidden="true"><path d="M3 19 5 5l7 7 5-10 5 10 7-7 2 14z"/></svg>';
-  return `<ol class="boards-podium" aria-label="Top three places">${[1, 0, 2].map(index => {
+  return `<ol class="boards-podium" data-size="${leaders.length}" aria-label="Top places">${order.map(index => {
     const entry = leaders[index];
     const individual = gameId !== 'overall';
     const own = individual && entry.profileId && entry.profileId === mine?.profileId;
@@ -274,6 +274,14 @@ function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
       <div class="boards-step" aria-label="Place ${entry.pos}">${entry.pos}</div>
     </li>`;
   }).join('')}</ol>`;
+}
+
+function boardTopEntries(entries) {
+  return entries.map(rankingEntry).filter(entry => entry && entry.pos <= boardLimit).slice(0, boardLimit);
+}
+
+function boardListEntries(entries, podium) {
+  return podium ? entries.filter(entry => entry.pos > 3) : entries;
 }
 
 function boardRow(entry, { gameId, mine, leader, showAwards }) {
@@ -378,7 +386,7 @@ function loadRankings() {
     boardView = null;
     return;
   }
-  if (boardView?.results !== results) boardView = { results, period: initialBoardPeriod(), country: '', entries: [], offset: 0 };
+  if (boardView?.results !== results) boardView = { results, period: initialBoardPeriod(), country: '' };
   const strip = results.closest('.boards').querySelector('.boards-picker:not([hidden])');
   if (strip) {
     const active = strip.querySelector('[aria-current]');
@@ -387,13 +395,12 @@ function loadRankings() {
   void fetchBoard();
 }
 
-async function fetchBoard(append = false) {
+async function fetchBoard() {
   rankingRequest?.abort();
   const state = boardView;
   const { results, period } = state;
   const gameId = rankingGame;
   const overall = gameId === 'overall';
-  if (!overall && append) return;
   const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
   const board = results.closest('.boards');
@@ -419,12 +426,8 @@ async function fetchBoard(append = false) {
     }
   }
 
-  if (!append) {
-    results.setAttribute('aria-busy', 'true');
-    state.entries = [];
-    state.offset = 0;
-    results.innerHTML = '<p class="boards-status" role="status">Loading leaderboard…</p>';
-  }
+  results.setAttribute('aria-busy', 'true');
+  results.innerHTML = '<p class="boards-status" role="status">Loading leaderboard…</p>';
   if (shellAuth.loading && shellAuth.enabled) return;
   results.setAttribute('aria-busy', 'false');
   if (!shellAuth.enabled && !publicPreview) {
@@ -441,12 +444,8 @@ async function fetchBoard(append = false) {
   const { signal } = controller;
   rankingRequest = controller;
   results.setAttribute('aria-busy', 'true');
-  const more = results.querySelector('[data-board-more]');
-  const retry = results.querySelector('[data-ranking-retry]');
-  if (more) more.disabled = true;
-  if (retry) retry.disabled = true;
   const client = user ? shellAuth.privateClient : authClient;
-  const args = { p_game: gameId, p_period: period, p_offset: state.offset, p_limit: overall ? boardPageSize : gameBoardLimit };
+  const args = { p_game: gameId, p_period: period, p_offset: 0, p_limit: boardLimit };
   if (state.country) args.p_country = state.country;
 
   try {
@@ -464,33 +463,16 @@ async function fetchBoard(append = false) {
       return;
     }
     if (data?.status !== 'ok' || !Array.isArray(data.entries)) throw new Error('Invalid leaderboard');
-    const entries = data.entries.map(rankingEntry).filter(Boolean);
-    const page = overall ? entries : entries.filter(entry => entry.pos <= gameBoardLimit).slice(0, gameBoardLimit);
+    const page = boardTopEntries(data.entries);
     const mine = user && !user.is_anonymous ? rankingEntry(data.me) : null;
     const leader = rankingEntry(data.leader);
     const showAwards = overall && period === 'all';
-    const podium = boardPodium(append ? state.entries : page, showAwards, gameId, mine);
+    const podium = boardPodium(page, showAwards, gameId, mine);
     const options = { gameId, mine, leader, showAwards };
-    if (!append) {
-      results.innerHTML = `${overall ? boardPersonal(mine, rankingEntry(data.above), user, period) : ''}${podium}
-        ${page.length ? '<div class="boards-list"><ol aria-label="Placements"></ol><div class="boards-list-footer"></div></div>'
-          : '<p class="boards-status" role="status">No scores have been posted yet.</p>'}`;
-    }
-    const list = results.querySelector('.boards-list ol');
-    if (list) {
-      const known = new Set(state.entries.map(entry => entry.profileId));
-      const newRows = page.filter(entry => !entry.profileId || !known.has(entry.profileId));
-      list.insertAdjacentHTML('beforeend', newRows.slice(!append && podium ? 3 : 0).map(entry => boardRow(entry, options)).join(''));
-      const footer = results.querySelector('.boards-list-footer');
-      footer.innerHTML = overall && data.has_more ? `<button type="button" data-board-more>${append ? 'Show more players' : `Show all ${rankingScores.format(data.total)} players`}</button>` : '';
-      // Keep focus on the newly revealed content when the pagination button is replaced.
-      if (append && document.activeElement === document.body && (more || retry)) {
-        const firstNewLink = newRows.length ? Array.from(list.children).at(-newRows.length)?.querySelector('a') : null;
-        (firstNewLink || footer.querySelector('button'))?.focus({ preventScroll: true });
-      }
-    }
-    state.entries.push(...page);
-    state.offset += data.entries.length;
+    const rows = boardListEntries(page, podium);
+    results.innerHTML = `${overall ? boardPersonal(mine, rankingEntry(data.above), user, period) : ''}${podium}
+      ${rows.length ? '<div class="boards-list"><ol aria-label="Placements">' + rows.map(entry => boardRow(entry, options)).join('') + '</ol></div>'
+        : !page.length ? '<p class="boards-status" role="status">No scores have been posted yet.</p>' : ''}`;
     if (!overall) boardStats(data, gameId);
     if (showAwards || dynamicCompletionGames.includes(gameId)) {
       const totals = client ? readCompletionTotals(client, signal, gameId) : Promise.resolve(knownCompletionTotals());
@@ -499,9 +481,8 @@ async function fetchBoard(append = false) {
   } catch {
     if (signal.aborted) return;
     const retryMarkup = `<div class="boards-status" role="status">Could not load the leaderboard.
-      <button type="button" data-ranking-retry ${append ? 'data-append' : ''}>Try again</button></div>`;
-    if (append) results.querySelector('.boards-list-footer').innerHTML = retryMarkup;
-    else results.innerHTML = retryMarkup;
+      <button type="button" data-ranking-retry>Try again</button></div>`;
+    results.innerHTML = retryMarkup;
   } finally {
     if (!signal.aborted) results.setAttribute('aria-busy', 'false');
   }
@@ -520,8 +501,8 @@ document.addEventListener('click', event => {
     location.reload();
     return;
   }
-  if (button.hasAttribute('data-board-more') || button.hasAttribute('data-ranking-retry')) {
-    void fetchBoard(button.hasAttribute('data-board-more') || button.hasAttribute('data-append'));
+  if (button.hasAttribute('data-ranking-retry')) {
+    void fetchBoard();
     return;
   }
   if (button.dataset.boardPeriod) {

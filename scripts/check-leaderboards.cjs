@@ -84,7 +84,7 @@ async function test(browser, engine, width, theme) {
   const results = page.locator('#ranking-results');
   const widthFits = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
   const state = view => page.evaluate(view => { window.boardFixture.view = view; loadRankings(); }, view);
-  const ready = () => results.filter({ has: page.locator('.boards-status, .boards-list') }).waitFor();
+  const ready = () => results.locator('.boards-podium, .boards-list, .boards-status:not(:has-text("Loading leaderboard"))').first().waitFor();
   await hub.locator('.boards-podium').waitFor();
   assert.ok(await widthFits());
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
@@ -101,19 +101,22 @@ async function test(browser, engine, width, theme) {
   })));
   assert.ok(await widthFits());
   if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `hub-${width}-${theme}.png`), fullPage: false });
-  await hub.getByRole('button', { name: 'Show all 28 players' }).click();
-  assert.equal(await hub.locator('.boards-row').count(), 21);
-  await hub.getByRole('button', { name: 'Show more players' }).click();
-  assert.equal(await hub.locator('.boards-row').count(), 25);
-  assert.equal(await hub.locator('.boards-own').count(), 1);
-  assert.ok(await widthFits());
-  assert.deepEqual(await page.evaluate(() => window.boardFixture.calls.map(call => call.p_offset)), [0,12,24]);
+  const assertTopTen = async () => {
+    assert.deepEqual(await hub.locator('.boards-position').allTextContents(), ['#4','#5','#6','#7','#8','#9','#10']);
+    assert.equal(await hub.locator('[data-board-more]').count(),0);
+    assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_limit),10);
+    assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_offset),0);
+    assert.ok(await widthFits());
+  };
+  await assertTopTen();
   await hub.getByRole('button', { name: 'Sweden' }).click();
-  await hub.getByRole('button', { name: 'Show all 21 players' }).waitFor();
+  await hub.locator('.boards-podium').waitFor();
+  await assertTopTen();
   assert.equal(await page.evaluate(() => window.boardFixture.calls.at(-1).p_country), 'SE');
   await hub.getByRole('button', { name: 'Global' }).click();
   await hub.getByRole('button', { name: 'This week' }).click();
   await hub.locator('.boards-personal').waitFor();
+  await assertTopTen();
   assert.equal(await hub.locator('[data-game-awards]').count(), 0);
   await hub.getByRole('button', { name: 'Month', exact: true }).click();
   await hub.getByText('This period is unavailable', { exact: false }).waitFor();
@@ -136,11 +139,29 @@ async function test(browser, engine, width, theme) {
   assert.equal(await hub.locator('[data-board-more]').count(),0);
   assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_limit),10);
   assert.equal(await hub.locator('.boards-row').first().locator('.boards-meter').evaluate(el => el.value), 287/302);
-  for (const [view, count] of [['one',1],['two',2],['tie',10],['third-tie',10]]) {
+  const assertShortPodium = async (view, steps) => {
+    await state(view);
+    await ready();
+    assert.deepEqual(await hub.locator('.boards-step').allTextContents(),steps);
+    assert.equal(await hub.locator('.boards-row').count(),0);
+    assert.equal(await hub.locator('.boards-list').count(),0);
+    assert.equal(await hub.locator('[data-board-more]').count(),0);
+    if (steps.length) {
+      assert.equal(await hub.locator('.boards-podium').getAttribute('data-size'),String(steps.length));
+      assert.ok(await hub.locator('.boards-podium').evaluate(el=>{
+        const box=el.getBoundingClientRect(), parent=el.parentElement.getBoundingClientRect();
+        return Math.abs((box.left+box.right-parent.left-parent.right)/2)<2 && box.width<=parent.width;
+      }));
+    }
+    assert.ok(await widthFits());
+  };
+  await assertShortPodium('one',['1']);
+  await assertShortPodium('two',['2','1']);
+  for (const view of ['tie','third-tie']) {
     await state(view);
     await ready();
     assert.equal(await hub.locator('.boards-podium').count(),0);
-    assert.equal(await hub.locator('.boards-row').count(),count);
+    assert.equal(await hub.locator('.boards-row').count(),10);
     assert.equal(await hub.locator('[data-board-more]').count(),0);
   }
   await state('outside');
@@ -155,7 +176,7 @@ async function test(browser, engine, width, theme) {
   await hub.getByRole('heading', { name: 'Football Play-offs' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
   await hub.locator('.boards-podium').waitFor();
-  await hub.locator('.boards-podium-name .ranking-completed').getByText('Completed', { exact: false }).first().waitFor();
+  await hub.locator('.boards-podium-name .ranking-completed:not([hidden])').first().waitFor();
   assert.equal(await hub.locator('.boards-row').count(),7);
   if (screens && engine === 'chromium' && width > 320) await page.screenshot({ path: path.join(screens, `football-${width}-${theme}.png`) });
   await page.goBack();
@@ -167,12 +188,9 @@ async function test(browser, engine, width, theme) {
   await hub.getByRole('button', { name: 'Try again' }).click();
   await hub.locator('.boards-podium').waitFor();
 
-  for (const [view, count] of [['one', 1], ['two', 2], ['empty', 0]]) {
-    await state(view);
-    await ready();
-    assert.equal(await hub.locator('.boards-row').count(), count);
-    assert.ok(await widthFits());
-  }
+  await assertShortPodium('one',['1']);
+  await assertShortPodium('two',['2','1']);
+  await assertShortPodium('empty',[]);
   await state('normal');
   await hub.locator('.boards-podium').waitFor();
   await hub.getByRole('button', { name: 'Sweden' }).click();
