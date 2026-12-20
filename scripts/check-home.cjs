@@ -150,6 +150,24 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.getByText('Featured game',{exact:true}).count(),1);
   assert.equal(await home.locator('#home-discover').innerText(),'Haven’t tried yet');
   assert.equal(await empty.locator('a').count(),4);
+  const discoverIds = () => empty.locator('a').evaluateAll(cards => cards.map(card => card.dataset.homeGame));
+  const assertDiscover = async () => {
+    const cards = await empty.locator('a').evaluateAll(items => items.map(card => ({
+      id:card.dataset.homeGame, href:card.getAttribute('href'),
+      art:card.querySelector('.home-discover-art use')?.getAttribute('href')?.split('#').at(-1)
+    })));
+    const catalog = await page.evaluate(() => games);
+    assert.equal(cards.length,4);
+    assert.equal(new Set(cards.map(card=>catalog.find(game=>game.id===card.id).category)).size,4);
+    for (const card of cards) {
+      const game = catalog.find(game=>game.id===card.id);
+      assert.equal(card.href,game.url);
+      assert.equal(card.art,game.art);
+      assert.ok(!['flag','mumla','mumla-eng'].includes(card.id));
+    }
+  };
+  await assertDiscover();
+  const firstDiscover = await discoverIds();
   assert.ok(await checkWidth());
   assert.equal(await page.evaluate(() => window.homeFixture.readCalls.length),4);
   await shot('returning');
@@ -159,6 +177,17 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.getByRole('button',{name:'This week'}).getAttribute('aria-pressed'),'true');
   await page.goBack();
   await home.getByText('Play · keep streak').waitFor();
+  await empty.locator('a').last().waitFor();
+  await assertDiscover();
+  const secondDiscover = await discoverIds();
+  assert.notDeepEqual([...secondDiscover].sort(), [...firstDiscover].sort());
+  // A background/statistics refresh and an auth repaint are not new visits.
+  await page.evaluate(() => { refreshHome(homeState); });
+  await home.getByText('66 flags to match the leader').waitFor();
+  assert.deepEqual(await discoverIds(),secondDiscover);
+  await page.evaluate(() => updateHome());
+  await home.getByText('66 flags to match the leader').waitFor();
+  assert.deepEqual(await discoverIds(),secondDiscover);
 
   const search = home.getByRole('searchbox',{name:'All 26 games'});
   await search.fill('chemistry');
@@ -230,6 +259,7 @@ async function test(browser, engine, width, theme) {
   await sw.getByText('Play',{exact:true}).waitFor();
   await en.getByText('Play',{exact:true}).waitFor();
   assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
+  await assertDiscover();
   assert.equal(await home.getByText('5 / 145 perfect play-offs').count(),0);
   assert.equal(await page.locator('.home-streak').count(),0);
   assert.ok(await checkWidth());
