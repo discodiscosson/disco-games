@@ -67,6 +67,7 @@ async function test(browser, engine, width, theme) {
         return {async abortSignal(){
           if (f.pending) await new Promise(resolve=>f.callbacks.push(resolve));
           if (f.fail) return {error:'offline'};
+          if (name==='gw_my_progress') return {data:{total:180,completed:28}};
           if (name==='disco_profile_activity') return {data:{games_tried:mode==='returning' ? 8 : null}};
           if (name!=='disco_home_snapshot') throw new Error('Unexpected game or account request');
           const noAttempts={available:true,attempts:0,done:false,won:false,next_available:true};

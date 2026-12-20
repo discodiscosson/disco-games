@@ -201,8 +201,14 @@ function readLibrary(state, refreshDailyOnly = false) {
     state.daily = data?.daily || null;
     const time = Date.parse(data?.server_now);
     state.offset = Number.isFinite(time) ? time - Date.now() : 0;
-    state.progress = new Map((user && Array.isArray(data?.games) ? data.games : []).map(row => [row.game, row]));
+    const rows = user && Array.isArray(data?.games) ? data.games : [];
+    state.progress = new Map(rows.map(row => [row.game, row]));
     renderLibrary(state);
+    void homeWarTotal(client, user, rows, signal).then(updated => {
+      if (!current() || updated === rows) return;
+      state.progress = new Map(updated.map(row => [row.game, row]));
+      renderLibrary(state);
+    });
   });
   if (client && user && !user.is_anonymous && !refreshDailyOnly) {
     void homeRead(client, 'disco_profile_activity', {}, signal).then(data => {

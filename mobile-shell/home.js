@@ -393,6 +393,16 @@ function renderHomeDaily(state) {
   renderHomeSummary(state);
 }
 
+async function homeWarTotal(client, user, rows, signal) {
+  const war = Array.isArray(rows) ? rows.find(row => row.game === 'war') : null;
+  if (!client || !user || !war || !(war.tried || war.score > 0) || progressCount(war.total) > 0) return rows;
+  // This existing game endpoint supplies the live catalogue size.
+  const data = await homeRead(client, 'gw_my_progress', {}, signal);
+  const total = progressCount(data?.total);
+  if (signal.aborted || !(total > 0) || progressCount(war.score) === null || war.score > total) return rows;
+  return rows.map(row => row === war ? { ...row, total } : row);
+}
+
 function refreshHome(state) {
   state.request?.abort();
   state.request = new AbortController();
@@ -426,6 +436,13 @@ function refreshHome(state) {
     renderHomeDaily(state);
     renderHomeGames(state);
     void readHomeDiscoveryRanks(state);
+    if (state.snapshot === data) {
+      void homeWarTotal(client, user, data.games, signal).then(rows => {
+        if (!current() || state.snapshot !== data || rows === data.games) return;
+        state.snapshot = { ...data, games: rows };
+        renderHomeGames(state);
+      });
+    }
     homeTick(state);
     if (!user || user.is_anonymous || !state.continueGames.includes('flag')) return;
     const board = await homeRead(client, 'disco_leaderboard_page', { p_game: 'flag', p_limit: 1 }, signal);
