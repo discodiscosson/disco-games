@@ -215,3 +215,11 @@
 .game.career-game .disco-answer[data-result] .disco-answer-result { color: inherit; }
 .game.career-game .disco-keyboard:has(.disco-answer[data-result]) { grid-template-rows: 38px auto !important; }
 .game.career-game .disco-answer[data-result] .disco-answer-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Three full rows in the viewport, with all remaining matches reachable by scrolling. */
+.game.career-game #career-suggestions .disco-suggestions:not([hidden]) {
+  max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important;
+  box-sizing: border-box;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
