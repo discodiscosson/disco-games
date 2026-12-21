@@ -58,6 +58,7 @@ async function test(browser, engine, width, theme) {
     const user={id:'fixture',is_anonymous:false};
     window.calendarFixture=data;
     Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
+      if (name==='disco_killer_stats'||name==='disco_killer_hard_stats') return {abortSignal:async()=>({data:{solved:2,current_streak:1,best_streak:2}})};
       if (name==='disco_sudoku_stats' || name==='disco_sudoku_hard_stats') {
         const hard=name.includes('_hard_');
         return {abortSignal:async()=>({data:{solved:hard?3:12,current_streak:hard?1:4,best_streak:hard?2:8}})};
@@ -73,7 +74,8 @@ async function test(browser, engine, width, theme) {
     return loadProfileActivity();
   },payload);
   await page.getByText('15 solved in total',{exact:true}).waitFor();
-  assert.deepEqual(await page.locator('.profile-sudoku tbody td').allTextContents(),['12','4','8','3','1','2']);
+  assert.deepEqual(await page.locator('[data-source=sudoku] tbody td').allTextContents(),['12','4','8','3','1','2']);
+  assert.deepEqual(await page.locator('[data-source=killer] tbody td').allTextContents(),['2','1','2','2','1','2']);
   assert.equal(await page.locator('#profile-progress,[data-progress="team-colors"]').count(),0);
   assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),0);
   assert.equal(await page.locator('[data-metric="points"]').innerText(),'1,033');

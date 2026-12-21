@@ -50,14 +50,18 @@ function profilePage(graphic) {
         ${canEdit ? profileNameForm() : ''}
       </section>
       ${registered && !loading ? profileActivityMarkup() : ''}
-      ${user && !loading ? `<section class="profile-sudoku" aria-label="Weekly Sudoku">
-        <h2>Sudoku</h2>
+      ${user && !loading ? `${weeklyStats("Sudoku","sudoku")}${weeklyStats("Killer Sudoku","killer")}` : ''}
+    </div>`;
+}
+
+function weeklyStats(title, source) {
+  return `<section class="profile-sudoku" data-source="${source}" aria-label="Weekly ${title}">
+        <h2>${title}</h2>
         <p data-sudoku-total>Loading…</p>
         <table><thead><tr><th>Mode</th><th>Solved</th><th>Weekly streak</th><th>Best streak</th></tr></thead>
-          <tbody><tr><th scope="row">Sudoku</th><td>–</td><td>–</td><td>–</td></tr>
-          <tr><th scope="row">Sudoku Hard</th><td>–</td><td>–</td><td>–</td></tr></tbody>
-        </table></section>` : ''}
-    </div>`;
+          <tbody><tr><th scope="row">${title}</th><td>–</td><td>–</td><td>–</td></tr>
+          <tr><th scope="row">${title} Hard</th><td>–</td><td>–</td><td>–</td></tr></tbody>
+        </table></section>`;
 }
 
 function profileNameForm() {
@@ -189,7 +193,8 @@ document.addEventListener('click', event => {
     case 'cancel-name': toggleProfileNameEditor(false); break;
     case 'google': {
       const sudoku = new URLSearchParams(location.search).get('sudoku-sign-in') === '1';
-      signInWithGoogle(sudoku ? '/play/sudoku' : undefined);
+      const killer = new URLSearchParams(location.search).get('killer-sudoku-sign-in') === '1';
+      signInWithGoogle(killer ? '/play/killer-sudoku' : sudoku ? '/play/sudoku' : undefined);
       break;
     }
     case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;

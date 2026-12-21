@@ -35,7 +35,7 @@ const categories = [
     ]
   },
   {
-    id: 'logic', name: 'Logic', art: 'logic', description: 'A home for future puzzles and brain teasers.',
+    id: 'logic', name: 'Logic', art: 'logic', description: 'Solve weekly puzzles and brain teasers.',
     subcategories: [
       { id: 'sudoku', name: 'Sudoku' },
       { id: 'numbers', name: 'Numbers' },
@@ -58,6 +58,7 @@ categories.push({ id: 'entertainment', name: 'Entertainment', art: 'movie', desc
 // Confirmed titles and destinations come from the repository's root index.html.
 const games = [
   { id: 'car-plates', name: 'Car Plates', category: 'geography', tags: ['car-plates'], art: 'car-plates', description: 'Identify countries from their license plates.', url: '/play/car-plates' },
+  { id: 'killer-sudoku', name: 'Killer Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'killer-sudoku', description: 'Fill the grid using the sums in each cage.', url: '/play/killer-sudoku' },
   { id: 'sudoku', name: 'Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'sudoku', description: 'Solve a new classic 9 × 9 puzzle each Monday.', url: '/play/sudoku' },
   { id: 'basketball-play-offs', name: 'Basketball Play-offs', category: 'sport', tags: ['basketball'], art: 'basketball-play-offs', description: 'Pick the teams that advanced through historic basketball play-offs.', url: '/play/basketball-play-offs' },
   { id: 'hockey-play-offs', name: 'Hockey Play-offs', category: 'sport', tags: ['ice-hockey'], art: 'hockey-play-offs', description: 'Pick the teams that advanced through historic hockey play-offs.', url: '/play/hockey-play-offs' },

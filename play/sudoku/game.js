@@ -3,6 +3,10 @@ import { guestChallenge } from '../flag-quiz/turnstile.js';
 
 const byId = id => document.getElementById(id);
 const grid = byId('board');
+const killer = grid.hasAttribute('data-killer');
+const cageRenderer = killer ? await import('../killer-sudoku/cages.js?v=1') : null;
+const gameName = killer ? 'Killer Sudoku' : 'Sudoku';
+const prefix = killer ? 'disco-killer-sudoku' : 'disco-sudoku';
 const cells = [];
 const digits = [];
 const numberFormat = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -17,16 +21,16 @@ let submitting = false;
 let timer;
 let hard = false;
 let switchPending = false;
-const modeKey = 'disco-sudoku-mode';
+const modeKey = prefix + '-mode';
 try {
   if (performance.getEntriesByType('navigation')[0]?.type === 'reload' ||
-      sessionStorage.getItem('disco-sudoku-google-return')) {
+      sessionStorage.getItem(prefix + '-google-return')) {
     hard = sessionStorage.getItem(modeKey) === 'hard';
   }
 } catch { /* Start in normal mode. */ }
 
 function endpoint(action, isHard = hard) {
-  return 'disco_sudoku_' + (isHard ? 'hard_' : '') + action;
+  return (killer ? 'disco_killer_' : 'disco_sudoku_') + (isHard ? 'hard_' : '') + action;
 }
 
 for (let row = 0; row < 9; row++) {
@@ -65,12 +69,13 @@ function message(text) {
 }
 
 function cacheKey(game) {
-  return `disco-sudoku${game.hard ? '-hard' : ''}-v1:${game.user?.id ?? 'local'}:${game.week}`;
+  return `${prefix}${game.hard ? '-hard' : ''}-v1:${game.user?.id ?? 'local'}:${game.week}`;
 }
 
 function readCache(game) {
   try {
     const draft = JSON.parse(localStorage.getItem(cacheKey(game)));
+    if (killer && draft?.layout !== game.layout) return null;
     if (validBoard(draft?.board, game.givens) && validNotes(draft.notes) && Number.isSafeInteger(draft.revision)) return draft;
   } catch { /* Continue without a local draft. */ }
   return null;
@@ -80,7 +85,7 @@ function keepDraft(game = state) {
   if (!game) return;
   try {
     const { board, notes, revision, dirty, undo } = game;
-    localStorage.setItem(cacheKey(game), JSON.stringify({ board: board.join(''), notes, revision, dirty, undo }));
+    localStorage.setItem(cacheKey(game), JSON.stringify({ board: board.join(''), notes, revision, dirty, undo, layout: game.layout }));
   } catch { /* The server still stores verified session progress. */ }
 }
 
@@ -147,7 +152,8 @@ function paint() {
     }
     const label = value !== '0' ? (given ? `Given ${value}` : value)
       : noteList.length ? `Notes ${noteList.join(', ')}` : 'Empty';
-    button.setAttribute('aria-label', `Row ${Math.floor(i / 9) + 1}, column ${i % 9 + 1}: ${label}`);
+    const cage = killer ? button.dataset.cage + ' · ' : '';
+    button.setAttribute('aria-label', `${cage}Row ${Math.floor(i / 9) + 1}, column ${i % 9 + 1}: ${label}`);
   }
   select(selected);
 }
@@ -193,7 +199,7 @@ function scheduleSave() {
 
 function solvedFeedback() {
   // A solved row and its award commit together on the server.
-  byId('feedback').innerHTML = '<strong>Solved!</strong> +1 point<br>New Sudoku on Monday';
+  byId('feedback').innerHTML = '<strong>Solved!</strong> +1 point<br>New ' + gameName + ' on Monday';
 }
 
 function acceptServer(game, snapshot) {
@@ -208,7 +214,7 @@ function acceptServer(game, snapshot) {
 function takeGoogleReturn(user) {
   if (!user || user.is_anonymous) return false;
   try {
-    const key = 'disco-sudoku-google-return';
+    const key = prefix + '-google-return';
     const value = Number(sessionStorage.getItem(key));
     sessionStorage.removeItem(key);
     return value > 0 && Date.now() - value < 15 * 60 * 1000;
@@ -223,7 +229,7 @@ async function load(adoptLocal = false) {
   byId('play').hidden = true;
   byId('retry').hidden = true;
   updateControls();
-  const title = hard ? 'Sudoku Hard' : 'Sudoku';
+  const title = gameName + (hard ? ' Hard' : '');
   byId('flip').setAttribute('aria-pressed', String(hard));
   document.querySelector('h1').textContent = title;
   byId('week').textContent = '';
@@ -239,10 +245,15 @@ async function load(adoptLocal = false) {
       message('This week’s Sudoku is not available.');
       return;
     }
+    if (killer) snapshot.givens = '0'.repeat(81);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(snapshot?.week) || !/^[0-9]{81}$/.test(snapshot.givens) ||
         (snapshot.board !== null && !validBoard(snapshot.board, snapshot.givens))) throw Error('Puzzle unavailable');
     const game = { hard, user, week: snapshot.week, givens: snapshot.givens, edits: 0, conflict: null,
       reset: Date.parse(snapshot.reset_at), offset: Date.parse(snapshot.server_now) - Date.now() };
+    if (killer) {
+      cageRenderer.applyCages(cells, snapshot.cages);
+      game.layout = JSON.stringify(snapshot.cages);
+    }
     acceptServer(game, snapshot);
     const draft = readCache(game);
     const googleReturn = takeGoogleReturn(user);

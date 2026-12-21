@@ -1,0 +1,44 @@
+.killer-game .sudoku-heading h1 { font-size:clamp(18px,5.6vw,29px); }
+.killer-game #week { font-size:clamp(10px,2.7vw,12px); }
+.killer-game .sudoku-cell {
+  position:relative;
+  line-height:1;
+  font-size:clamp(16px,5.2vw,24px);
+  --inset:2px;
+  --sum-size:clamp(8px,2.35vw,11px);
+}
+.killer-game .sudoku-cell::after {
+  content:"";
+  pointer-events:none;
+  position:absolute;
+  inset:-1px;
+  border:0 dashed currentColor;
+  opacity:.72;
+}
+.killer-game [data-edges*="t"]::after { top:var(--inset); border-top-width:1px; }
+.killer-game [data-edges*="r"]::after { right:var(--inset); border-right-width:1px; }
+.killer-game [data-edges*="b"]::after { bottom:var(--inset); border-bottom-width:1px; }
+.killer-game [data-edges*="l"]::after { left:var(--inset); border-left-width:1px; }
+.killer-game [data-sum]::before {
+  content:attr(data-sum);
+  position:absolute;
+  top:4px;
+  left:4px;
+  font-size:var(--sum-size);
+  font-weight:850;
+  font-variant-numeric:tabular-nums;
+}
+.killer-game [data-sum] { padding-top:calc(var(--sum-size) + 2px); }
+.killer-game .sudoku-mini { padding:3px; font-size:clamp(7px,2.1vw,10px); }
+.killer-game [data-sum] .sudoku-mini {
+  grid-template-columns:repeat(4, 1fr);
+  position:absolute;
+  inset:3px;
+  width:auto;
+  height:auto;
+  padding:0;
+  font-size:clamp(6px,1.8vw,9px);
+}
+.rules { margin:0 0 12px; font-size:.9rem; }
+.killer-game [data-sum] .sudoku-mini span:first-child { grid-column:4; }
+.killer-game #submit:disabled { color:var(--theme-muted,#62586a); }
