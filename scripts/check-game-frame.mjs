@@ -15,8 +15,9 @@ for (const [, id, dir] of catalog) {
   const leaderboardLabel = 'Leaderboard';
   const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
   const link = header?.match(new RegExp(linkPattern, 'g'));
-  const quiz = id !== 'sudoku' && id !== 'mumla-eng' && !/play-offs$/.test(dir);
-  const lastControl = new RegExp(linkPattern + (quiz || id === 'sudoku'
+  const gridPuzzle = ['sudoku','killer-sudoku'].includes(id);
+  const quiz = !gridPuzzle && id !== 'mumla-eng' && !/play-offs$/.test(dir);
+  const lastControl = new RegExp(linkPattern + (quiz || gridPuzzle
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
   const kits = id === 'football-kits';
@@ -77,7 +78,7 @@ const scripts = [
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
-  'shared/vocabulary/game.js','sudoku/game.js','car-plates/game.js'
+  'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','car-plates/game.js'
 ];
 for (const script of scripts) {
   const result = spawnSync(process.execPath, ['--input-type=module','--check'], {input:read('play/' + script),encoding:'utf8'});
