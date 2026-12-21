@@ -155,6 +155,12 @@ async function run(browser, width, height, theme) {
   await page.keyboard.type('alex');
   assert.equal(await el('#career-suggestions button:visible').count(), 3);
   await stable();
+  assert.ok(await page.evaluate(() => {
+    const list = document.querySelector('#career-suggestions').getBoundingClientRect();
+    const answer = document.querySelector('.disco-answer').getBoundingClientRect();
+    return !document.querySelector('.career-card').contains(document.querySelector('#career-suggestions')) &&
+      Math.abs(list.bottom - answer.top) <= 12 && Math.abs(list.left - answer.left) <= 1;
+  }), 'Suggestions must be anchored directly above the answer, outside the card');
   await shot('suggestions');
   await el('[data-key="Backspace"]').click();
   await stable();
