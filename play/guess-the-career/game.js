@@ -15,8 +15,7 @@ const leagueNames = new Map([
   ['epl', 'Premier League'], ['laliga', 'La Liga'], ['seriea', 'Serie A'],
   ['bundesliga', 'Bundesliga'], ['ligue1', 'Ligue 1'], ['allsvenskan', 'Allsvenskan']
 ]);
-let leagues = fixtureLeagues;
-let players = fixturePlayers.map(player => ({ ...player, id: player.name, clubName: player.club }));
+let players = fixturePlayers.map(player => ({ ...player, id: player.name, clubName: player.club, league: [...leagueNames.keys()][fixtureLeagues.findIndex(([,clubs]) => clubs.includes(player.club))] }));
 let progress;
 let progressError = false;
 
@@ -285,9 +284,9 @@ function checkSession() {
 }
 
 function rebuildPool() {
-  const clubs = [...groups.querySelectorAll('[data-club]:checked')].map(input => input.value);
+  const selected = [...groups.querySelectorAll('[data-league]:checked')].map(input => input.value);
   const eligible = players.filter(player => (readOnly || !completed.has(player.id)) &&
-    (clubs.length === 0 || clubs.includes(player.club)));
+    (selected.length === 0 || selected.includes(player.league)));
   pool = productionPlay && live && progress ? createServerRoundPool(eligible, {
     choose: (ids, previous) => progress.deck(ids, previous),
     isEligible: item => !completed.has(item.id)
@@ -298,89 +297,33 @@ function rebuildPool() {
 
 function buildFilters() {
   groups.replaceChildren();
-  for (const [index, [league, clubs]] of leagues.entries()) {
-    if (!clubs.length) continue;
-    const group = document.createElement('div');
-    group.className = 'filter-group career-league';
-    group.setAttribute('role', 'group');
-    group.setAttribute('aria-label', league);
-
-    const header = document.createElement('div');
-    header.className = 'career-league-header';
-    const leagueLabel = document.createElement('label');
-    leagueLabel.className = 'career-league-select';
-    const leagueBox = document.createElement('input');
-    leagueBox.type = 'checkbox';
-    leagueBox.dataset.league = '';
-    leagueBox.setAttribute('aria-label', 'Select all clubs in ' + league);
-    leagueLabel.append(leagueBox);
-
-    const toggle = document.createElement('button');
-    toggle.type = 'button';
-    toggle.className = 'career-league-toggle';
-    toggle.textContent = league;
-    toggle.setAttribute('aria-expanded', 'false');
-
-    const clubList = document.createElement('div');
-    clubList.className = 'career-league-clubs';
-    clubList.id = 'career-league-clubs-' + index;
-    clubList.hidden = true;
-    toggle.setAttribute('aria-controls', clubList.id);
-    toggle.addEventListener('click', () => {
-      clubList.hidden = !clubList.hidden;
-      toggle.setAttribute('aria-expanded', String(!clubList.hidden));
-    });
-    header.append(leagueLabel, toggle);
-    group.append(header, clubList);
-
-    for (const club of clubs) {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'checkbox';
-      input.value = typeof club === 'string' ? club : club.id;
-      input.dataset.club = '';
-      label.append(input, document.createTextNode(typeof club === 'string' ? club : club.name));
-      clubList.append(label);
-    }
-    groups.append(group);
+  const group = document.createElement('fieldset');
+  group.className = 'filter-group';
+  for (const [id, name] of leagueNames) {
+    if (!players.some(player => player.league === id)) continue;
+    const label = document.createElement('label');
+    const input = document.createElement('input');
+    input.type = 'checkbox';
+    input.value = id;
+    input.dataset.league = '';
+    label.append(input, document.createTextNode(name));
+    group.append(label);
   }
-}
-
-function collapseLeagues() {
-  for (const toggle of groups.querySelectorAll('.career-league-toggle')) {
-    toggle.setAttribute('aria-expanded', 'false');
-    byId(toggle.getAttribute('aria-controls')).hidden = true;
-  }
-}
-
-function updateFilters() {
-  const count = groups.querySelectorAll('[data-club]:checked').length;
-  byId('filter-note').textContent = count === 0 ? 'All clubs' : `${count} ${count === 1 ? 'club' : 'clubs'} selected`;
-  for (const fieldset of groups.children) {
-    const clubs = [...fieldset.querySelectorAll('[data-club]')];
-    const selected = clubs.filter(club => club.checked).length;
-    const league = fieldset.querySelector('[data-league]');
-    league.checked = selected === clubs.length;
-    league.indeterminate = selected > 0 && selected < clubs.length;
-  }
-}
-
-groups.addEventListener('change', event => {
-  if (event.target.hasAttribute('data-league')) {
-    for (const club of event.target.closest('.career-league').querySelectorAll('[data-club]')) {
-      club.checked = event.target.checked;
-    }
-  }
+  groups.append(group);
   updateFilters();
-});
+}
+function updateFilters() {
+  const count = groups.querySelectorAll('[data-league]:checked').length;
+  byId('filter-note').textContent = count === 0 ? 'All leagues' : `${count} ${count === 1 ? 'league' : 'leagues'} selected`;
+}
+groups.addEventListener('change', updateFilters);
 byId('open-filters').addEventListener('click', () => {
-  collapseLeagues();
   updateFilters();
   filters.showModal();
   filters.querySelector('.filter-content').scrollTop = 0;
 });
 byId('reset-filters').addEventListener('click', () => {
-  for (const club of groups.querySelectorAll('[data-club]')) club.checked = false;
+  for (const club of groups.querySelectorAll('[data-league]')) club.checked = false;
   updateFilters();
 });
 byId('apply-filters').addEventListener('click', () => {
@@ -441,8 +384,6 @@ async function openBackend() {
     byId('metrics').textContent = 'Could not read the Career catalog. Reload to try again.';
     return;
   }
-  leagues = [...leagueNames].map(([id, name]) => [name, [...new Map(players.filter(p => p.league === id)
-    .map(p => [p.club, { id: p.club, name: p.clubName }])).values()].sort((a, b) => a.name.localeCompare(b.name))]);
   suggestions = createSuggestions(names);
   try {
     progress = await readProgress({ play: live });
