@@ -192,7 +192,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.evaluate(()=>document.activeElement.id),'guest-home-mumla');
   await app.getByRole('link',{name:'See all'}).click();
   assert.equal(new URL(page.url()).hash,'#rankings/overall/week');
-  await page.getByRole('heading',{name:'Leaderboards'}).waitFor();
+  await page.getByRole('heading',{name:'Leaderboard',exact:true}).waitFor();
   await page.goBack();
   await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
 
