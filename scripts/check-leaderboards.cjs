@@ -21,7 +21,11 @@ async function test(browser, engine, width, theme) {
     viewport: { width, height: mobile ? 740 : 960 }, isMobile: mobile, hasTouch: mobile,
     ...(mobile && engine === 'webkit' ? { userAgent: playwright.devices['iPhone 14'].userAgent } : {})
   });
-  await context.addInitScript(theme => localStorage.setItem('disco-games-theme', theme), theme);
+  await context.addInitScript(theme => {
+    localStorage.setItem('disco-games-theme', theme);
+    localStorage.setItem('disco-board-country','SE');
+    localStorage.setItem('disco-board-scope','country');
+  }, theme);
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.pathname === '/rest/v1/rpc/disco_public_player') {
@@ -50,14 +54,14 @@ async function test(browser, engine, width, theme) {
           if (name === 'disco_public_player_card') {
             f.pickerCalls = (f.pickerCalls || 0) + 1;
             return { data: { profile_id: args.p_profile_id, games: games.map(game => ({
-              game_id: game.id, completed: { countries: 180, elements: 100, flag: 90, sudoku: 1 }[game.id] || 0
+              game_id: game.id, completed: { countries: 180, elements: 100, flag: 90, sudoku: 1, 'killer-sudoku': 1 }[game.id] || 0
             })) }};
           }
           if (name !== 'disco_leaderboard_page') return { error: 'Unused in fixture' };
           if (args.p_limit !== 1) f.calls.push(args);
           if (args.p_limit === 1) return { data:{status:'ok',me:shellAuth.user && !shellAuth.user.is_anonymous ? f.rows[3] : null} };
           if (f.failNext) { f.failNext = false; return { error: 'Network failure' }; }
-          if (args.p_period === 'month') return { data: { status: 'unavailable' } };
+          if (args.p_period === 'month' && (args.p_game==='overall' || args.p_game==='team-colors')) return { data: { status: 'unavailable' } };
           let all = f.rows;
           if (args.p_game !== 'overall') {
             const best = { 'team-colors':124, 'nba-team-colors':30, 'nfl-team-colors':32,
@@ -99,7 +103,7 @@ async function test(browser, engine, width, theme) {
   const ready = () => results.locator('.boards-podium, .boards-list, .boards-status:not(:has-text("Loading leaderboard"))').first().waitFor();
   await hub.locator('.boards-podium').waitFor();
   await page.waitForFunction(()=>document.querySelector('.boards-picker [data-board-game]:nth-child(2)')?.dataset.boardGame==='countries');
-  assert.deepEqual((await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,5),['overall','countries','elements','flag','sudoku']);
+  assert.deepEqual((await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','car-plates']);
   assert.ok(await widthFits());
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
   assert.equal(await hub.locator('.boards-own').count(), 1);
@@ -139,12 +143,26 @@ async function test(browser, engine, width, theme) {
     assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_country),undefined);
   };
   await assertPicker();
-  await hub.getByRole('button', { name: 'This week' }).click();
+  const geometry = () => hub.locator('.boards-title h1,[aria-label="Period"],.boards-picker').evaluateAll(nodes =>
+    nodes.map(el => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight, getComputedStyle(el).fontSize]));
+  const header = await geometry();
+  const checkHeader = async period => {
+    await hub.getByRole('heading',{level:1,name:'Leaderboard',exact:true}).waitFor();
+    assert.deepEqual(await hub.locator('[data-board-period]:visible').allTextContents(), ['All time','Monthly','Daily']);
+    assert.equal(await hub.locator('[data-board-period][aria-pressed=true]').getAttribute('data-board-period'),period);
+    assert.deepEqual(await geometry(),header);
+    assert.equal(await page.evaluate(()=>boardFixture.calls.at(-1).p_period),period);
+    assert.equal(await page.evaluate(()=>boardFixture.calls.some(c=>'p_country' in c)),false);
+  };
+  await checkHeader('all');
+  assert.match(await hub.locator('.boards-row-heading').first().textContent(),/🇸🇪/);
+  await hub.getByRole('button', { name: 'Daily' }).click();
   await hub.locator('.boards-personal').waitFor();
   await assertTopTen();
   assert.equal(await hub.locator('[data-game-awards]').count(), 0);
-  await hub.getByRole('button', { name: 'Month', exact: true }).click();
+  await hub.getByRole('button', { name: 'Monthly', exact: true }).click();
   await hub.getByText('This period is unavailable', { exact: false }).waitFor();
+  await checkHeader('month');
   await hub.getByRole('button', { name: 'All time' }).click();
   await state('tie');
   await hub.locator('.boards-podium').waitFor();
@@ -179,7 +197,23 @@ async function test(browser, engine, width, theme) {
     assert.equal(after.name.trim(),name);
     assert.ok(Math.abs(after.scroll-before.scroll)<=1 && Math.abs(after.left-before.left)<=1,'Selecting a leaderboard must not move the picker');
   };
+  await hub.getByRole('button',{name:'Daily'}).click();
   await chooseWithoutJump('Flag Quiz');
+  await ready();
+  await checkHeader('day');
+  assert.equal(await hub.locator('.ranking-completed').count(),0);
+  const flagOffset=await picker.evaluate(el=>el.scrollLeft);
+  await hub.getByRole('button',{name:'Monthly'}).click();
+  await ready();
+  await checkHeader('month');
+  assert.equal(await picker.evaluate(el=>el.scrollLeft),flagOffset);
+  await chooseWithoutJump('Football Play-offs');
+  await ready();
+  await checkHeader('month');
+  await chooseWithoutJump('Flag Quiz');
+  await hub.getByRole('button',{name:'All time'}).click();
+  await ready();
+  await checkHeader('all');
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
   assert.equal(await hub.getByRole('link', { name: 'Play Flag Quiz' }).getAttribute('href'), '/play/flag-quiz');
@@ -241,7 +275,7 @@ async function test(browser, engine, width, theme) {
   if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `flag-${width}-${theme}.png`) });
   await chooseWithoutJump('Football Play-offs');
   assert.equal(await page.evaluate(()=>window.boardFixture.pickerCalls),1);
-  assert.deepEqual((await picker.locator('[data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,5),['overall','countries','elements','flag','sudoku']);
+  assert.deepEqual((await picker.locator('[data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','car-plates']);
   await hub.getByRole('heading', { name: 'Football Play-offs' }).waitFor();
   const beforeRefresh=await picker.evaluate(el=>el.scrollLeft);
   await state('normal');
@@ -254,7 +288,8 @@ async function test(browser, engine, width, theme) {
   if (screens && engine === 'chromium' && width > 320) await page.screenshot({ path: path.join(screens, `football-${width}-${theme}.png`) });
   await page.goBack();
   await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
-  await hub.getByRole('link', { name: 'All leaderboards' }).click();
+  await hub.getByRole('link', { name: 'Overall', exact: true }).click();
+  await page.locator('.boards[data-board="overall"] .boards-podium').waitFor();
   await hub.getByRole('button', { name: 'All time' }).waitFor();
   assert.equal(await hub.getByRole('button', { name: 'All time' }).getAttribute('aria-pressed'), 'true');
   await page.evaluate(() => { window.boardFixture.failNext = true; loadRankings(); });
@@ -279,7 +314,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await hub.locator('.boards-personal').count(),0);
   assert.equal(await hub.locator('.boards-picker [data-board-game]').nth(1).getAttribute('data-board-game'),'car-plates');
   assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_country),undefined);
-  await hub.getByRole('button', { name:'This week' }).click();
+  await hub.getByRole('button', { name:'Daily' }).click();
   await hub.locator('.boards-podium').waitFor();
   await page.evaluate(() => {
     Object.assign(shellAuth, { user: { id:'guest', is_anonymous:true }, privateClient:authClient });
@@ -287,6 +322,7 @@ async function test(browser, engine, width, theme) {
   });
   await hub.locator('.boards-podium').waitFor();
   await assertPicker();
+  assert.equal(await page.evaluate(()=>Array.from(document.querySelectorAll('[data-board-game]'),a=>a.dataset.boardGame).join()===boardPickerGames(games).map(g=>g.id).join()),true);
   assert.equal(await hub.locator('.boards-personal').count(),0);
   assert.equal(await hub.getByText('to see your personal rank.', { exact:false }).count(),0);
   await page.evaluate(() => {
@@ -309,6 +345,8 @@ async function test(browser, engine, width, theme) {
   if (screens && engine === 'chromium' && mobile) await page.screenshot({ path: path.join(screens, `what-${width}-${theme}.png`) });
   await page.evaluate(() => { location.hash='rankings/team-colors'; });
   await hub.getByRole('heading', {name:'Team Colors'}).waitFor();
+  await checkHeader('day');
+  await hub.locator('[data-board-period="all"]').click();
   for (const league of ['NBA','NFL','NHL','MLB','All']) {
     await hub.locator('[data-team-league="'+league+'"]').click();
     await hub.locator('.ranking-completed:not([hidden])').first().waitFor();
@@ -318,7 +356,7 @@ async function test(browser, engine, width, theme) {
   }
   await hub.locator('[data-board-period="month"]').click();
   await hub.getByText('This period is unavailable', {exact:false}).waitFor();
-  await hub.locator('[data-board-period="week"]').click();
+  await hub.locator('[data-board-period="day"]').click();
   await hub.locator('.boards-podium').waitFor();
   assert.equal(await hub.locator('.ranking-completed:not([hidden])').count(),0);
   assert.deepEqual(exceptions, []);

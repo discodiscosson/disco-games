@@ -142,6 +142,7 @@ function rankingEntry(row) {
   const initials = name.split(/\s+/u).slice(0, 2).map(word => Array.from(word)[0].toLocaleUpperCase('en')).join('');
   return {
     initials,
+    flag: /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...Array.from(code, c => 0x1F1E6 + c.charCodeAt(0) - 65)) : '',
     pos, scoreValue: score, score: rankingScores.format(score),
     profileId: typeof row.profile_id === 'string' && /^[0-9a-f]{32}$/.test(row.profile_id) ? row.profile_id : null,
     name: escapeRankingText(name),
@@ -153,6 +154,11 @@ function rankingName(entry) {
   return entry.profileId ? `<a class="ranking-player-link" href="#player/${entry.profileId}">${entry.name}</a>` : entry.name;
 }
 
+function boardName(entry) {
+  const flag = entry.flag ? `<span aria-hidden="true">${entry.flag}</span> ` : '';
+  return flag + rankingName(entry);
+}
+
 function rankingOverallAward(entry) {
   if (!entry.profileId) return '';
   const cached = cachedAwardProfile(entry.profileId, entry.scoreValue);
@@ -161,11 +167,11 @@ function rankingOverallAward(entry) {
 }
 
 function rankingIdentity(entry, gameId) {
-  const completed = (!gameId.endsWith('team-colors') || boardView?.period === 'all') && isCompletedGame(gameId, entry.scoreValue, knownCompletionTotals());
-  const award = completed || dynamicCompletionGames.includes(gameId)
+  const completed = boardView?.period === 'all' && isCompletedGame(gameId, entry.scoreValue, knownCompletionTotals());
+  const award = completed || (boardView?.period === 'all' && dynamicCompletionGames.includes(gameId))
     ? `<span class="ranking-award ranking-completed" data-completion-score="${entry.scoreValue}" ${completed ? '' : 'hidden'}><span aria-hidden="true">⭐</span> Completed</span>`
     : '';
-  return `<div class="ranking-identity"><strong class="ranking-name">${rankingName(entry)}</strong>${award}</div>`;
+  return `<div class="ranking-identity"><strong class="ranking-name">${boardName(entry)}</strong>${award}</div>`;
 }
 
 function completedAwardGames(data, totals) {
@@ -236,7 +242,7 @@ function isPublicRankingsPreview() {
     && (!shellAuth.enabled || !shellAuth.user);
 }
 
-const boardPeriods = { week: 'This week', month: 'Month', all: 'All time' };
+const boardPeriods = { all: 'All time', month: 'Monthly', day: 'Daily' };
 const boardSessionGames = new Set([
   'what', 'va', 'mumla', 'mumla-eng', 'war', 'mlb-ballparks', 'elements', 'us-states',
   'countries', 'football-stadiums', 'f1', 'elections', 'team-colors'
@@ -274,7 +280,7 @@ function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
     const sourceUnit = boardUnit(gameId);
     const unit = sourceUnit === 'play-off points' ? 'points' : sourceUnit;
     const name = individual && (gameId.endsWith('team-colors') || Object.hasOwn(completionGameNames, gameId))
-      ? rankingIdentity(entry, gameId) : rankingName(entry);
+      ? rankingIdentity(entry, gameId) : boardName(entry);
     return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
       <div class="boards-podium-name">${name}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
       <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, unit)}${individual && unit !== 'points' ? ' <small>' + escapeRankingText(unit) + '</small>' : ''}</div>
@@ -297,7 +303,7 @@ function boardRow(entry, { gameId, mine, leader, showAwards }) {
   const unit = boardUnit(gameId);
   const ratio = leader ? Math.min(1, entry.scoreValue / leader.scoreValue) : 0;
   const completion = individual && (gameId.endsWith('team-colors') || Object.hasOwn(completionGameNames, gameId))
-    ? rankingIdentity(entry, gameId) : `<strong class="ranking-name">${rankingName(entry)}</strong>`;
+    ? rankingIdentity(entry, gameId) : `<strong class="ranking-name">${boardName(entry)}</strong>`;
   return `<li value="${entry.pos}" class="boards-row${own ? ' boards-own' : ''}">
     <span class="boards-position${individual && entry.pos <= 3 ? ' boards-medal-' + entry.pos : ''}" aria-label="Place ${entry.pos}">#${entry.pos}</span>
     ${individual ? '' : boardAvatar(entry)}
@@ -314,7 +320,7 @@ function boardPersonal(mine, above, user, period) {
   const ratio = above ? mine.scoreValue / (above.scoreValue + 1) : 1;
   return `<section class="boards-personal" aria-label="Your rank">
     <div class="boards-personal-top">${boardAvatar(mine)}
-      <div><p class="boards-eyebrow">Your rank · ${boardPeriods[period]}</p><strong class="boards-personal-rank">#${rankingScores.format(mine.pos)}</strong></div>
+      <div><p class="boards-eyebrow">Your rank · ${period === 'week' ? 'This week' : boardPeriods[period]}</p><strong class="boards-personal-rank">#${rankingScores.format(mine.pos)}</strong></div>
       <div class="boards-personal-score">${boardScore(mine, 'points')}</div>
     </div>
     ${mine.pos === 1 ? '<p>You\'re in the lead!</p>' : above
@@ -383,23 +389,22 @@ function rankingsPage(games, graphic) {
   const game = boardGames.find(item => item.id === rankingGame);
   const overall = rankingGame === 'overall';
   const category = categories.find(item => item.id === game.category);
+  const period = initialBoardPeriod();
   return `<div class="boards boards-${game.category}" data-board="${game.id}">
-    ${overall ? `<div class="boards-title"><h1>Leaderboards</h1><span>${graphic('trophy', 'sticker')}</span></div>
-      <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([period, label]) =>
-        `<button type="button" data-board-period="${period}" aria-pressed="${period === initialBoardPeriod()}">${label}</button>`).join('')}</div>
-      <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>`
-    : `<a class="boards-back" href="#rankings">‹ All leaderboards</a>
-      <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>
+    <div class="boards-title"><h1>Leaderboard</h1><span>${graphic('trophy', 'sticker')}</span></div>
+    <div class="boards-periods" role="group" aria-label="Period">${Object.entries(boardPeriods).map(([key, label]) =>
+      `<button type="button" data-board-period="${key}" aria-pressed="${key === period}">${label}</button>`).join('')}</div>
+    <nav class="boards-picker" aria-label="Switch leaderboard">${boardPicker(boardGames, game.id)}</nav>
+    ${period === 'week' ? '<h2 data-week-heading>This week</h2>' : ''}
+    ${overall ? '' : `
       <section class="boards-hero">
         <div class="boards-hero-meta"><span>${category.name}</span><span class="boards-player-count"></span></div>
-        <div class="boards-hero-title"><h1>${escapeRankingText(game.name)}</h1>${graphic(game.art, 'sticker')}</div>
+        <div class="boards-hero-title"><h2>${escapeRankingText(game.name)}</h2>${graphic(game.art, 'sticker')}</div>
         <div class="boards-hero-stats"></div>
         <a class="boards-play" href="${game.url}">Play ${escapeRankingText(game.name)}</a>
       </section>
       ${game.id === 'team-colors' ? `<div class="boards-periods team-filter" role="group" aria-label="League">
         ${['All', ...Object.keys(teamLimits)].map(key => `<button type="button" data-team-league="${key}" aria-pressed="${key === 'All'}">${key}</button>`).join('')}
-      </div><div class="boards-periods" role="group" aria-label="Period">
-        ${Object.entries(boardPeriods).map(([key,label]) => `<button type="button" data-board-period="${key}" aria-pressed="${key === 'all'}">${label}</button>`).join('')}
       </div>` : ''}`}
     <div id="ranking-results" aria-busy="true"><p class="boards-status" role="status">Loading leaderboard…</p></div>
   </div>`;
@@ -416,7 +421,8 @@ async function readPublicPreviewLeaderboard(args, signal) {
 }
 
 function initialBoardPeriod() {
-  return location.hash === '#rankings/overall/week' ? 'week' : 'all';
+  // Home links to a weekly snapshot. Keep that view until a standard filter is chosen.
+  return location.hash === '#rankings/overall/week' ? 'week' : boardView?.period ?? 'all';
 }
 
 let boardView;
@@ -555,7 +561,7 @@ async function fetchBoard() {
       ${rows.length ? '<div class="boards-list"><ol aria-label="Placements">' + rows.map(entry => boardRow(entry, options)).join('') + '</ol></div>'
         : !page.length ? '<p class="boards-status" role="status">No scores have been posted yet.</p>' : ''}`;
     if (!overall) boardStats(data, gameId);
-    if (showAwards || dynamicCompletionGames.includes(gameId)) {
+    if (period === 'all' && (overall || dynamicCompletionGames.includes(gameId))) {
       const totals = client ? readCompletionTotals(client, signal, gameId) : Promise.resolve(knownCompletionTotals());
       void loadRankingAwards(results, signal, gameId, totals);
     }
@@ -582,13 +588,15 @@ document.addEventListener('click', event => {
   }
   if (button.dataset.teamLeague) {
     boardView.league = button.dataset.teamLeague === 'All' ? '' : button.dataset.teamLeague.toLowerCase();
-    button.parentElement.querySelector('[aria-pressed=true]').setAttribute('aria-pressed', 'false');
+    button.parentElement.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
     document.querySelector('.boards-play').href = '/play/team-colors' + (boardView.league ? '?league=' + boardView.league : '');
   } else if (button.dataset.boardPeriod) {
     if (boardView.period === button.dataset.boardPeriod) return;
+    document.querySelector('[data-week-heading]')?.remove();
+    if (location.hash === '#rankings/overall/week') history.replaceState(null, '', '#rankings');
     boardView.period = button.dataset.boardPeriod;
-    button.parentElement.querySelector('[aria-pressed=true]').setAttribute('aria-pressed', 'false');
+    button.parentElement.querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
   } else return;
   void fetchBoard();

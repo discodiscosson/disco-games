@@ -201,8 +201,8 @@ async function test(browser, engine, width, theme) {
   await shot('returning');
 
   await home.getByRole('link',{name:/Your week/}).click();
-  await page.getByRole('heading',{name:'Leaderboards'}).waitFor();
-  assert.equal(await page.getByRole('button',{name:'This week'}).getAttribute('aria-pressed'),'true');
+  await page.getByRole('heading',{name:'Leaderboard',exact:true}).waitFor();
+  await page.getByRole('heading',{name:'This week'}).waitFor();
   await page.goBack();
   await home.getByText('Play · keep streak').waitFor();
   await empty.locator('a').last().waitFor();
