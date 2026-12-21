@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "fix-sudoku-header-controls": false,
       "add-sudoku-hard": false,
       "capitals-ticket-redesign": false,
       "stadiums-ticket-redesign": false,
