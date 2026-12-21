@@ -204,3 +204,11 @@
 .library-category-row small { font-size: .77rem; font-weight: 780; }
 .library-empty { border: 1px solid var(--line); padding: 16px; border-radius: 18px; background: var(--library-surface); }
 .library-empty p { color: var(--muted); margin-block: 8px; }
+
+/* Weekly uses the same geometry as Daily, with the site's purple palette. */
+.library-weekly-box { background: var(--purple, #d6b6fa); }
+.library-weekly-box [data-library-weekly-clock] { font-size: .74rem; font-weight: 740; margin-top: 2px; }
+.library-weekly-box [data-library-weekly-done] { font-size: .73rem; font-weight: 800; text-align: right; }
+.library-weekly-box .library-daily-link { background: #eaddfb; }
+.library-weekly-box .library-daily-link:is(.is-done, .is-loading) { background: #f3eaff; }
+.library-weekly-box .library-daily-link span { min-width: 0; overflow-wrap: anywhere; }
