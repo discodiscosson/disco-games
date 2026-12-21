@@ -92,7 +92,8 @@ for (const dir of customKeys) {
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=alwaysdigits1')) throw Error('Stale shared keyboard import: ' + script);
+  const keyboardVersion = script === 'guess-the-career/game.js' ? 'scrollall1' : 'alwaysdigits1';
+  if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
 if (keyboardSyntax.status !== 0) throw Error(keyboardSyntax.stderr);
