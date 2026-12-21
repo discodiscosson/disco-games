@@ -16,13 +16,16 @@ for (const [, id, dir] of catalog) {
   const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
   const link = header?.match(new RegExp(linkPattern, 'g'));
   const quiz = id !== 'sudoku' && id !== 'mumla-eng' && !/play-offs$/.test(dir);
-  const lastControl = new RegExp(linkPattern + (quiz
+  const lastControl = new RegExp(linkPattern + (quiz || id === 'sudoku'
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
-  const compact = id === 'team-colors' ? page.includes('id="team-leagues"') :
+  const kits = id === 'football-kits';
+  const compact = kits ? header?.includes('id="stadium-progress"') :
+    id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const validCompact = compact && header?.includes(id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
-    && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"');
+  const validCompact = compact && header?.includes(kits || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
+    && !link?.length && (kits ? /<dialog id="filters"[\s\S]*href="\/#rankings\/football-kits">Leaderboard<\/a>[\s\S]*href="\/credits">Credits<\/a>/.test(page)
+      : !page.includes('href="/#rankings/'+id+'"')) && page.includes('data-hide-answers-setting="true"');
   if (!validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header))) {
     throw Error('Unexpected game header control order: ' + path);
@@ -69,7 +72,7 @@ for (const dir of ['mumla', 'mumla-eng']) {
 if (!count || count !== catalog.length - 2) throw Error('Game frame coverage mismatch');
 const scripts = [
   'capitals/game.js','countries/game.js','elements/game.js','f1-tracks/game.js',
-  'flag-quiz/game.js','football-kits/game.js','football-stadiums/game.js',
+  'flag-quiz/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mumla/game.js','mumla-eng/game.js',
@@ -92,7 +95,7 @@ for (const dir of customKeys) {
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = script === 'guess-the-career/game.js' ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['guess-the-career/game.js','football-kits/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
@@ -149,13 +152,13 @@ if (!countryCard || countryCard.includes('suggestion-mount') || countryCard.incl
 }
 if (read('play/countries/game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
 // All filter panels start collapsed, without removing their existing controls.
-for (const dir of ['countries','flag-quiz','football-stadiums','guess-the-airport','guess-the-career']) {
+for (const dir of ['countries','flag-quiz','football-stadiums','football-kits','guess-the-airport','guess-the-career']) {
   const page = read('play/'+dir+'/index.html');
   if (!page.includes('<details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary>') ||
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
     throw Error('Missing collapsed filter section: '+dir);
   }
-  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'football-stadiums' ? '5' : '3'))) throw Error('Stale settings module: '+dir);
+  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (['football-stadiums','football-kits'].includes(dir) ? '5' : '3'))) throw Error('Stale settings module: '+dir);
 }
 console.log('Verified collapsed filter panels.');
 
