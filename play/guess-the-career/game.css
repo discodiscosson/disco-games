@@ -196,3 +196,45 @@
 .career-league-toggle[aria-expanded="true"]::after { transform: rotate(45deg); }
 .career-league-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; border-radius: 6px; }
 .career-league-clubs { padding: 4px 0 8px 36px; border-top: 1px solid var(--line); }
+
+/* Fixed clue height; the suggestions overlay the bottom of the clue, not the keyboard. */
+.game.career-game .career-workspace { position: relative; grid-template-rows: minmax(0, 1fr); box-sizing: border-box; }
+.game.career-game #career-suggestions { position: absolute; inset: auto 5px 5px; z-index: 4; }
+.game.career-game .disco-suggestions:not([hidden]) { max-height: min(108px, var(--career-height)) !important; }
+.game.career-game .career-table :is(th,td) { padding: 2px 6px; line-height: 1.25; }
+.career-table .career-latest td { background: var(--theme-raised,#eef2df); font-weight: 750; }
+.career-table .career-loan td:nth-child(2) { padding-left: 12px; font-size: .73rem; }
+.game.career-game .game-header { flex-wrap: nowrap; }
+.game.career-game .game-header > .button { width: 36px; height: 36px; padding: 0; border: 2px solid var(--theme-ink,#17131f); }
+.game.career-game .game-header > .game-leaderboard { order: 0; }
+#career-streak { font-size: .75rem; font-weight: 850; border-radius: 999px; background: #ffb56c; color: #17131f; padding: 4px 8px; }
+#career-streak:empty { visibility: hidden; }
+.career-progress { display: grid; gap: 3px; }
+.career-progress .metrics { margin: 0; font-size: .75rem; text-align: left; min-height: 1.35em; }
+#career-progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 999px; overflow: hidden; background: var(--theme-track,#deded7); }
+#career-progress::-webkit-progress-bar { background: var(--theme-track,#deded7); }
+#career-progress::-webkit-progress-value { background: var(--theme-ink,#17131f); }
+#career-progress::-moz-progress-bar { background: var(--theme-ink,#17131f); }
+#career-summary { font-size: .68rem; font-weight: 750; white-space: nowrap; }
+#career-skip { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+#career-skip:disabled { opacity: .4; }
+#career-result { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(100%,520px); max-width: 100%; max-height: 90dvh; padding: 0; border: 2px solid var(--theme-ink,#17131f); border-radius: 22px 22px 0 0; background: var(--theme-surface,#fff); color: var(--theme-ink,#17131f); overflow: auto; }
+#career-result::backdrop { background: rgb(0 0 0 / .4); }
+.career-result-inner { display: grid; gap: 12px; padding: 12px 18px max(18px,env(safe-area-inset-bottom)); text-align: center; }
+.career-result-inner h2,.career-result-inner p { margin: 0; }
+.career-handle { width: 36px; height: 4px; background: var(--theme-track,#deded7); border-radius: 999px; margin: auto; }
+.career-result-card { border: 2px solid var(--theme-ink,#17131f); border-radius: 16px; padding: 16px; display: grid; gap: 6px; }
+.career-result-card strong { font-size: 1.5rem; overflow-wrap: anywhere; }
+.career-result-card p,#career-result-streak,#career-result-guess { font-size: .85rem; }
+#career-result[data-result="correct"] .career-result-card { border-color: #709000; }
+#career-result[data-result="wrong"] .career-result-card { border-color: #d65b50; }
+@media (prefers-reduced-motion: no-preference) {
+  #career-result[open] { animation: career-sheet-in .2s ease-out; }
+  @keyframes career-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
+}
+@media (pointer: coarse), (max-width: 520px) {
+  .game.career-game { --career-chrome: 430px; }
+}
+@media (max-height: 680px) and (max-width: 520px) {
+  .game.career-game { --career-chrome: 405px; }
+}
