@@ -25,7 +25,8 @@
   grid-template-rows: minmax(0, 1fr);
   padding: 4px 6px;
 }
-.game.career-game #career-suggestions { position: absolute; inset: auto 5px 5px; z-index: 4; }
+.game.career-game .career-answer-anchor { position: relative; min-width: 0; }
+.game.career-game #career-suggestions { position: absolute; inset: auto 0 calc(100% - 2px); z-index: 4; }
 .game.career-game .career-card > .quiz-question { min-height: 36px; padding: 7px 10px; }
 .game.career-game .career-card > .quiz-question h2 { font-size: clamp(.76rem,3.5vw,.9rem); }
 .career-stage-frame { position: relative; min-height: 0; }
@@ -159,7 +160,7 @@
 .game.career-game .game-header { flex-wrap: nowrap; gap: 4px; }
 .game.career-game .disco-answer { border: 2px solid var(--ink); }
 .career-game .disco-answer:focus { outline: none; }
-.career-game .disco-answer[data-result] #career-skip { display: none; }
+
 .career-game .career-table .career-latest td { font-weight: 750; background: #e6f99b; color: #17131f; }
 .career-game .career-table .career-latest td:first-child { box-shadow: inset 4px 0 #709000; }
 .game.career-game .career-table .career-loan td:nth-child(2) { padding-left: 12px; font-style: italic; }
@@ -173,7 +174,7 @@
 #career-progress::-moz-progress-bar { background: var(--theme-ink,#17131f); }
 #career-summary { font-size: .68rem; font-weight: 750; white-space: nowrap; }
 #career-skip { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
-#career-skip:disabled { opacity: .4; }
+#career-skip:disabled { opacity: 1; cursor: default; }
 #career-result { position: fixed; inset: auto 0 0; margin: 0 auto; width: min(100%,520px); max-width: 100%; max-height: 90dvh; padding: 0; border: 2px solid var(--theme-ink,#17131f); border-radius: 22px 22px 0 0; background: var(--theme-surface,#fff); color: var(--theme-ink,#17131f); overflow: auto; }
 #career-result::backdrop { background: rgb(0 0 0 / .4); }
 .career-result-inner { display: grid; gap: 12px; padding: 12px 18px max(18px,env(safe-area-inset-bottom)); text-align: left; }
@@ -204,3 +205,12 @@
   #career-result[open] { animation: career-sheet-in .2s ease-out; }
   @keyframes career-sheet-in { from { transform: translateY(100%); } to { transform: translateY(0); } }
 }
+
+/* Input locks are functional only. Keep the controls visually stable during submission. */
+.game.career-game .game-header > #open-filters:disabled { opacity: 1; }
+.game.career-game .disco-keys:not(.mumla-keys) .disco-key-row > .disco-enter.is-pressed { background: #d7fa54; color: #17131f; }
+.game.career-game .disco-keys:not(.mumla-keys) .disco-key-row > .disco-enter:active { transform: none; box-shadow: 0 2px 0 var(--theme-border,#e2ded7); }
+.game.career-game .disco-answer[data-result] { background: var(--theme-surface, white); }
+.game.career-game .disco-answer[data-result] .disco-answer-result { color: inherit; }
+.game.career-game .disco-keyboard:has(.disco-answer[data-result]) { grid-template-rows: 38px auto !important; }
+.game.career-game .disco-answer[data-result] .disco-answer-value { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
