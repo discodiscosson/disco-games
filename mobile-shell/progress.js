@@ -47,14 +47,31 @@ function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-off
   </section>`;
 }
 
+async function loadSudokuStats(section, client, signal) {
+  const results = await Promise.allSettled(['disco_sudoku_stats', 'disco_sudoku_hard_stats'].map(
+    rpc => progressRPC(client, rpc, signal)));
+  if (signal.aborted || !section.isConnected || client !== shellAuth.privateClient) return;
+  const rows = section.querySelectorAll('tbody tr');
+  const solved = results.map(({ value }, i) => {
+    const values = [value?.solved, value?.current_streak, value?.best_streak].map(progressCount);
+    values.forEach((n, j) => { rows[i].cells[j + 1].textContent = n === null ? '–' : progressNumber.format(n); });
+    return values[0];
+  });
+  section.querySelector('[data-sudoku-total]').textContent = solved.includes(null)
+    ? 'Total unavailable' : progressNumber.format(solved[0] + solved[1]) + ' solved in total';
+}
+
 function loadProfileProgress(onlyGame) {
+  const sudoku = document.querySelector('.profile-sudoku');
   const section = document.getElementById('profile-progress');
   if (!onlyGame) {
     progressRequest?.abort();
-    progressRequest = section ? new AbortController() : null;
+    progressRequest = section || sudoku ? new AbortController() : null;
   }
   const { user, privateClient } = shellAuth;
-  if (!section || !user || !privateClient || !progressRequest) return;
+  if (!user || !privateClient || !progressRequest) return;
+  if (sudoku && !onlyGame) void loadSudokuStats(sudoku, privateClient, progressRequest.signal);
+  if (!section) return;
   const { signal } = progressRequest;
   const playOffProgress = rpc => ['Perfect play-offs', async () => {
     const data = await progressRPC(privateClient, rpc, signal);
@@ -66,10 +83,6 @@ function loadProfileProgress(onlyGame) {
     'car-plates': ['Countries found', async () => {
       const data = await progressRPC(privateClient, 'disco_plates_stats', signal);
       return { count: progressCount(data.completed), current: progressCount(data.current_streak), streak: progressCount(data.best_streak) };
-    }],
-    sudoku: ['Puzzles solved', async () => {
-      const data = await progressRPC(privateClient, 'disco_sudoku_stats', signal);
-      return { count: progressCount(data.solved), current: progressCount(data.current_streak), streak: progressCount(data.best_streak) };
     }],
     'basketball-play-offs': playOffProgress('bpo_my_progress'),
     'hockey-play-offs': playOffProgress('hpo_my_progress'),

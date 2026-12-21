@@ -101,7 +101,7 @@ async function readOnlyShellFetch(input, init = {}) {
   const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
     .includes(url.pathname);
   const readRPC = [
-    '/rest/v1/rpc/disco_profile_activity', '/rest/v1/rpc/disco_sudoku_stats',
+    '/rest/v1/rpc/disco_profile_activity', '/rest/v1/rpc/disco_sudoku_stats', '/rest/v1/rpc/disco_sudoku_hard_stats',
     '/rest/v1/rpc/disco_public_player_card',
     '/rest/v1/rpc/vocab_get_leaderboard',
     '/rest/v1/rpc/bpo_my_progress', '/rest/v1/rpc/bpo_get_leaderboard',

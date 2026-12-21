@@ -79,7 +79,10 @@ function paintSudokuWeekly(root, snapshot, loading = false) {
   const target = root.querySelector('[data-sudoku-weekly-status]');
   if (!target) return;
   const labels = { play: 'Play', continue: 'Continue', solved: 'Solved', unavailable: 'Puzzle unavailable' };
-  target.textContent = labels[snapshot?.weekly?.sudoku?.status] || (loading ? 'Loading…' : 'Open game');
+  const normal = labels[snapshot?.weekly?.sudoku?.status];
+  const hard = labels[snapshot?.weekly?.['sudoku-hard']?.status];
+  target.textContent = hard && normal ? `Sudoku: ${normal} · Hard: ${hard}`
+    : normal || (loading ? 'Loading…' : 'Open game');
 }
 
 function home() {
@@ -192,7 +195,7 @@ const homeDiscoveryCopy = {
   'team-colors': '124 teams. Four leagues. One scarf.',
   elements: 'Can you complete the periodic table?',
   'mlb-ballparks': 'Name the ballpark from its dimensions.',
-  sudoku: 'A new grid every Monday.',
+  sudoku: 'Two new grids every Monday.',
   mumla: 'Five letters. Six tries. Swedish words.',
   'mumla-eng': 'Five letters. Six tries. English words.'
 };
