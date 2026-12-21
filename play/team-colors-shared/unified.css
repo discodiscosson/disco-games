@@ -383,3 +383,12 @@
 .team-unified .disco-answer:focus {
   outline: none;
 }
+
+/* Match the Football Stadiums result-sheet entrance. */
+@media (prefers-reduced-motion: no-preference) {
+  #team-result[open] { animation: team-sheet-in .2s ease-out; }
+  @keyframes team-sheet-in {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+}
