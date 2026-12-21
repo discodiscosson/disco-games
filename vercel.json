@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "add-killer-sudoku": false,
       "fix-sudoku-header-controls": false,
       "add-sudoku-hard": false,
       "capitals-ticket-redesign": false,
