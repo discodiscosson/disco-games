@@ -40,7 +40,7 @@ body {
 .sudoku-game .game-header .button { border-radius: 999px; padding-inline: 12px; }
 .sudoku-game .button.primary { background: var(--sudoku-lime); color: #17131f; border-color: #17131f; }
 .sudoku-game .button:disabled { background: var(--sudoku-paper); color: var(--theme-muted, #62586a); opacity: .8; cursor: default; }
-.sudoku-game .button[aria-pressed="true"] { background: var(--sudoku-purple); color: #17131f; }
+.sudoku-game #notes[aria-pressed="true"] { background: var(--sudoku-purple); color: #17131f; }
 .sudoku-board {
   background: var(--sudoku-ink);
   border: 2px solid var(--sudoku-ink);

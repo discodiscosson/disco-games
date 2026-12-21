@@ -28,6 +28,7 @@ async function test(browser, engine, width, theme) {
   const rows = new Map();
   let requests = 0;
   let points = 0;
+  let nextWeek = false;
   await context.addInitScript(theme=>{
     localStorage.setItem('disco-games-theme',theme);
     window.turnstile={render(widget,options){queueMicrotask(()=>options.callback('fixture-captcha'));return 1;}, remove(){}};
@@ -44,13 +45,13 @@ async function test(browser, engine, width, theme) {
 
       const rpc=url.pathname.split('/').at(-1);
       const hard=rpc.startsWith('disco_sudoku_hard_');
-      const key=hard?auth+':hard':auth;
+      const key=(hard?auth+':hard':auth)+(nextWeek?':next':'');
       const row=rows.get(key);
       requests++;
       if (rpc==='disco_sudoku_state'||rpc==='disco_sudoku_hard_state') {
         assert.equal(route.request().method(),'GET');
-        return route.fulfill({json:{week,givens,board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
-          status:row?.solved ? 'solved' : row ? 'continue' : 'play',reset_at:'2026-12-28T00:00:00Z',server_now:'2026-12-22T00:00:00Z'}});
+        return route.fulfill({json:{week:nextWeek?'2026-12-28':week,givens,board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
+          status:row?.solved ? 'solved' : row ? 'continue' : 'play',reset_at:nextWeek?'2027-01-04T00:00:00Z':'2026-12-28T00:00:00Z',server_now:nextWeek?'2026-12-28T00:00:00Z':'2026-12-22T00:00:00Z'}});
       }
       assert.equal(rpc,hard?'disco_sudoku_hard_write':'disco_sudoku_write');
       const body=route.request().postDataJSON();
@@ -228,6 +229,18 @@ async function test(browser, engine, width, theme) {
   await setAccount({...guest,user:users.get(guest.user.id)});
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.getByText('Solved!',{exact:true}).waitFor();
+  assert.equal(points,2);
+  await toggle(true);
+  nextWeek=true;
+  await page.evaluate(()=>{
+    const now=Date.now();
+    Date.now=()=>now+7*86400000;
+    window.dispatchEvent(new Event('focus'));
+  });
+  await page.getByText('Week of Dec 28',{exact:true}).waitFor();
+  assert.equal(await board.getAttribute('data-solved'),null);
+  await toggle(false);
+  assert.match(await cell(2).getAttribute('aria-label'), /Empty/);
   assert.equal(points,2);
   assert.deepEqual(exceptions,[]);
   await context.close();
