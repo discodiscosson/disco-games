@@ -125,7 +125,9 @@ async function run(browser, width, height, theme, guest) {
   await ready();
   assert.equal(await el('#team-leagues button').count(), 4);
   assert.equal(await el('link[rel=icon][type="image/svg+xml"]').count(), 1);
-  assert.equal(await el('#team-overall').innerText(), 'All leagues · ' + last.overall_completed + ' / 124');
+  assert.equal(await el('#team-overall').count(), 0);
+  assert.equal(await el('#metrics').innerText(), 'NFL · ' + last.completed + ' / 32');
+  assert.equal(await el('#team-progress').evaluate(n => n.value), last.completed);
   assert.equal(await el('.team-color-chip').count(), last.colors.length);
   const box = await el('#keys').boundingBox();
   assert.ok(

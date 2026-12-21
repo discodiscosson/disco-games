@@ -58,10 +58,6 @@ async function test(browser, engine, width, theme) {
     const user={id:'fixture',is_anonymous:false};
     window.calendarFixture=data;
     Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
-      if (name==='tc_my_progress') return {abortSignal:async()=>({data:{
-        completed:{NBA:15,NFL:6,NHL:20,MLB:20}[args.p_league],overall_completed:61,
-        best_streak:args.p_league==='NHL'?12:5
-      }})};
       if (name==='disco_sudoku_stats') throw new Error('Profile must not request individual Sudoku stats');
       if (name==='disco_home_snapshot') return {data:{games:games.map(game=>({game:game.id,tried:true,score:1}))},error:null};
       if (name==='disco_profile_activity') {
@@ -70,13 +66,10 @@ async function test(browser, engine, width, theme) {
       }
       return {data:{me:{user_id:user.id,score:1033}},error:null};
     }}});
-    loadProfileProgress();
     return loadProfileActivity();
   },payload);
-  await page.locator('[data-progress="team-colors"] progress[value="61"][max="124"]').waitFor();
-  assert.match(await page.locator('[data-progress="team-colors"]').innerText(),/12$/);
-  assert.equal(await page.locator('#profile-progress [data-progress]:not([data-progress="team-colors"])').count(),0);
-  assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),1);
+  assert.equal(await page.locator('#profile-progress,[data-progress="team-colors"]').count(),0);
+  assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),0);
   assert.equal(await page.locator('[data-metric="points"]').innerText(),'1,033');
   assert.equal(await page.locator('[data-metric="games"]').innerText(),String(await page.evaluate(()=>games.length)));
   assert.equal(await page.locator('[data-metric="games"]').getAttribute('aria-label'),null);

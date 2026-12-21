@@ -3,7 +3,7 @@ import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
-import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=career108';
+import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=career108b';
 
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
@@ -36,7 +36,7 @@ let pool;
 let current;
 let active = false;
 let stagedResult = false;
-let resultDelay = 500;
+const resultDelay = 500;
 let advanceTimer;
 let revision = 0;
 let streak = 0;
@@ -52,15 +52,18 @@ const keyboard = createDiscoKeyboard(keyboardRoot, {
   suggestionMount: byId('career-suggestions'),
   submitOnSuggestion: !readOnly,
   onSubmit: submit,
-  onSkip() {
-    if (readOnly) { if (pool) startNext(); return; }
-    if (!active) return;
-    if (live) { void submitLive(''); return; }
-    streak = 0;
-    pool.retry(current);
-    startNext();
-  }
+  onSkip: skipRound
 });
+
+function skipRound() {
+  if (!active) return;
+  if (readOnly) { void startNext(); return; }
+  if (live) { void submitLive(''); return; }
+  streak = 0;
+  pool.retry(current);
+  void startNext();
+}
+
 const answerField = keyboardRoot.querySelector('.disco-answer');
 const resultText = document.createElement('span');
 resultText.className = 'disco-answer-result';
@@ -71,14 +74,11 @@ skip.type = 'button';
 skip.id = 'career-skip';
 skip.textContent = 'Skip';
 skip.disabled = true;
-skip.addEventListener('click', () => {
-  if (!active || readOnly) return;
-  if (live) void submitLive('');
-  else { streak = 0; pool.retry(current); startNext(); }
-});
+skip.addEventListener('click', skipRound);
+answerField.tabIndex = -1;
 answerField.append(skip);
 byId('career-next').addEventListener('click', () => sheet.close());
-sheet.addEventListener('cancel', event => { event.preventDefault(); sheet.close(); });
+sheet.addEventListener('cancel', event => { event.preventDefault(); });
 sheet.addEventListener('close', () => { if (stagedResult) void startNext(); });
 
 function renderProgress() {
@@ -97,7 +97,6 @@ function stopInput() {
   keyboard.setEnabled(false);
   clearTimeout(advanceTimer);
   stagedResult = false;
-  resultDelay = 500;
 }
 
 function renderCareer(player) {
@@ -122,7 +121,7 @@ function renderCareer(player) {
     return tr;
   }));
   byId('career-total').textContent = `${apps} (${goals})`;
-  byId('career-summary').textContent = player ? `${apps} apps (${goals})` : '';
+  byId('career-summary').textContent = player ? `${apps} apps · ${goals} goals` : '';
   stage.scrollTop = 0;
   updateMoreIndicator();
 }
@@ -149,7 +148,6 @@ async function startNext() {
   }
   if (run !== revision || (live && !progress?.isCurrent())) { checkSession(); return; }
   if (live && next) {
-    byId('open-filters').disabled = true;
     try {
       const stats = await progress.start(next.id);
       if (run === revision && progress?.isCurrent()) { streak = stats.current_streak; bestStreak = stats.longest_streak; }
@@ -158,7 +156,6 @@ async function startNext() {
       return;
     }
     if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
-    byId('open-filters').disabled = false;
   }
   byId('open-filters').disabled = false;
   current = next;
@@ -172,6 +169,7 @@ async function startNext() {
   active = true;
   skip.disabled = readOnly;
   keyboard.setEnabled(true);
+  answerField.focus({ preventScroll: true });
 }
 
 function queueNext() {
@@ -196,6 +194,7 @@ function finishRound(status, message, retry = false, correctName = '', guess = '
     byId('career-result-guess').textContent = 'Your guess: ' + guess;
     sheet.dataset.result = status;
     sheet.showModal();
+    sheet.scrollTop = 0;
   } else queueNext();
 }
 
@@ -265,6 +264,7 @@ async function submitLive(guess) {
 
 function checkSession() {
   if (!progress || progress.isCurrent()) return;
+  streak = bestStreak = 0;
   ++revision;
   if (live) {
     stopInput();
@@ -291,8 +291,8 @@ function rebuildPool() {
     choose: (ids, previous) => progress.deck(ids, previous),
     isEligible: item => !completed.has(item.id)
   }) : createRoundPool(eligible, { shuffle: real });
-  streak = 0;
-  startNext();
+  if (!live) streak = 0;
+  void startNext();
 }
 
 function buildFilters() {
@@ -386,6 +386,10 @@ byId('apply-filters').addEventListener('click', () => {
   filters.close();
   rebuildPool();
 });
+// The native close event is queued. Restore focus before the next Enter can reopen Settings.
+new MutationObserver(() => {
+  if (!filters.open && active) answerField.focus({ preventScroll: true });
+}).observe(filters, { attributes: true, attributeFilter: ['open'] });
 filters.addEventListener('close', queueNext);
 
 stage.addEventListener('scroll', updateMoreIndicator, { passive: true });
