@@ -77,7 +77,6 @@ function metrics(data) {
   try {
     sessionStorage.setItem('team-colors.league', league);
   } catch {}
-  $('team-overall').textContent = 'All leagues · ' + data.overall_completed + ' / 124';
   $('metrics').textContent = `${league} · ${data.completed} / ${data.total}`;
   $('team-progress').max = data.total;
   $('team-progress').value = data.completed;
