@@ -12,6 +12,6 @@ export function createKitsApi(){let raw,session,verified,armed;async function rp
  async createGuest(token){if(!token||stored())throw Error('Guest unavailable');const data=await request('/auth/v1/signup',{body:{gotrue_meta_security:{captcha_token:token}}});if(!data?.user?.is_anonymous)throw Error('Expected anonymous account');save(data,null);},
  names:()=>rpc('catalog'),
  progress:()=>rpc('my_progress'),
- async start(league,club){armed=null;const data=await rpc('filtered_round',{p_league:league,p_club:club});if(data?.done===true)return data;if(typeof data?.round_id!=='string'||!Array.isArray(data.kits)||!data.kits.length||data.kits.length>3||!data.kits.every(x=>x&&['home','away','third'].includes(x.kind)&&typeof x.src==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(x.src))||new Set(data.kits.map(x=>x.kind)).size!==data.kits.length)throw Error('Invalid round');armed=data.round_id;return data;},
+ async start(league){armed=null;const data=await rpc('filtered_round',{p_league:league,p_club:null});if(data?.done===true)return data;if(typeof data?.round_id!=='string'||!Array.isArray(data.kits)||!data.kits.length||data.kits.length>3||!data.kits.every(x=>x&&['home','away','third'].includes(x.kind)&&typeof x.src==='string'&&/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(x.src))||new Set(data.kits.map(x=>x.kind)).size!==data.kits.length)throw Error('Invalid round');armed=data.round_id;return data;},
  async guess(id,guess){if(armed!==id)throw Error('Round inactive');armed=null;return rpc('submit_result',{p_round_id:id,p_guess:guess});}
 };}

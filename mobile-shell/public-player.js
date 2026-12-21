@@ -127,7 +127,7 @@ function renderPublicPlayer(panel, data, registered) {
         const showBest = game.best > 0 && !game.id.endsWith('-play-offs');
         return `<li class="${game.category}">
           <span class="public-player-game-dot" aria-hidden="true"></span>
-          <strong>${escapeRankingText(game.name)}${game.id === 'team-colors' ? teamMeter(game.points) : ''}</strong>
+          <strong>${escapeRankingText(game.name)}</strong>
           <span class="public-player-best">${showBest ? 'Best run ' + rankingScores.format(game.best) : ''}</span>
           <span class="public-player-points" aria-label="${game.points} points">${rankingScores.format(game.points)}</span>
           <span class="public-player-rank"${medal} aria-label="${game.rank ? 'Global rank ' + game.rank : 'Global rank unavailable'}">${game.rank ? '#' + rankingScores.format(game.rank) : '—'}</span>

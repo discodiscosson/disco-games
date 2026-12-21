@@ -1,7 +1,7 @@
 import { wrongAnswer, shouldShowAnswers } from '../shared/quiz-settings.js?v=5';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
-import { createKitsApi } from './live-api.js?v=kits2';
+import { createKitsApi } from './live-api.js?v=kits-leagues1';
 const $ = (id) => document.getElementById(id);
 const live = location.origin === 'https://www.disco.games';
 const api = live ? createKitsApi() : (await import('./preview.js?v=1')).preview;
@@ -17,8 +17,7 @@ const normal = (s) =>
 let names = [],
   current = null,
   busy = false,
-  league = null,
-  club = null;
+  league = null;
 const labels = { home: 'Home', away: 'Away', third: 'Third' };
 function suggest(value) {
   const q = normal(value);
@@ -129,12 +128,12 @@ async function prepareKit(k) {
 async function begin() {
   lock(true);
   try {
-    const data = await api.start(league, club);
+    const data = await api.start(league);
     metrics(data);
     if (data.done) {
       gate(
-        !live ? 'Preview complete!' : club || league ? 'Selection complete!' : 'All clubs found!',
-        club || league ? 'Choose another filter in Settings.' : '',
+        !live ? 'Preview complete!' : league ? 'Selection complete!' : 'All clubs found!',
+        league ? 'Choose another filter in Settings.' : '',
         { retry: false, profile: false },
       );
       return;
@@ -214,11 +213,6 @@ async function finish(value) {
   }
 }
 const filters = $('filters');
-function clubs(selected) {
-  const items = names.filter((n) => !selected || n.league === selected);
-  $('clubs').replaceChildren(new Option('All clubs', ''), ...items.map((n) => new Option(n.label, n.label)));
-  if (items.some((n) => n.label === club)) $('clubs').value = club;
-}
 $('open-filters').onclick = () => {
   const list = $('leagues');
   list.querySelectorAll('label').forEach((n) => n.remove());
@@ -229,21 +223,16 @@ $('open-filters').onclick = () => {
     radio.name = 'league';
     radio.value = name;
     radio.checked = name === (league || '');
-    radio.onchange = () => clubs(name);
     label.append(radio, name || 'All leagues');
     list.append(label);
   }
-  clubs(league);
   filters.showModal();
 };
 $('reset-filters').onclick = () => {
   $('leagues').querySelector('input').checked = true;
-  clubs(null);
-  $('clubs').value = '';
 };
 $('apply-filters').onclick = () => {
   league = $('leagues').querySelector('input:checked').value || null;
-  club = $('clubs').value || null;
   filters.close();
   if (names.length) void begin();
 };

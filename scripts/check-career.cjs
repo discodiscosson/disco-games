@@ -119,14 +119,12 @@ async function run(browser, width, height, theme) {
     await ready();
     await stable();
   };
-  const filter = async (club) => {
+  const filter = async () => {
     await settings();
     await el('#quiz-filter-disclosure summary').click();
     await el('#reset-filters').click();
-    if (club) {
-      await el('.career-league-toggle').filter({ hasText: 'Serie A' }).click();
-      await el('[data-club][value="Atalanta"]').check();
-    } else await el('[data-league]').nth(2).check();
+    assert.equal(await el('[data-club]').count(), 0);
+    await el('[data-league][value="seriea"]').check();
     await el('#apply-filters').click();
     await ready();
     await stable();
@@ -249,17 +247,13 @@ async function run(browser, width, height, theme) {
   await stable();
   await pick(7);
   await next();
-  await filter(true);
-  {
-    assert.equal(await el('#career-rows tr').count(), 20);
-    if (db) assert.match(await el('.career-loan').innerText(), /loan/);
-  }
+  await filter();
   await settings();
   await el('#quiz-filter-disclosure summary').click();
   await el('#reset-filters').click();
   await el('#cancel-settings').click();
-  assert.equal(await el('[data-club][value="Atalanta"]').isChecked(), true);
-  await filter(false);
+  assert.equal(await el('[data-league][value="seriea"]').isChecked(), true);
+  await filter();
   assert.ok(
     await el('#career-rows tr:last-child')
       .innerText()

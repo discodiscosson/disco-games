@@ -211,7 +211,7 @@ async function test(browser, width, height, theme) {
     await click('summary');
     await click('[value="Premier League"]');
     await shot('filters');
-    await el('#clubs').selectOption('Chelsea');
+    assert.equal(await el('#clubs').count(), 0);
     await click('#apply-filters');
     await ready();
     await page.keyboard.type('chel');

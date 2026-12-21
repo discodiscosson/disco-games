@@ -156,7 +156,7 @@
 
 .game.career-game .game-header > :is(.back,#open-filters) { width: 38px; height: 38px; padding: 0; border-radius: 50%; }
 .game.career-game .game-header > .disco-guest-google { order: 0; flex: 0 1 auto; margin: 0; }
-.game.career-game .game-header > .game-leaderboard { order: 0; margin-left: auto; }
+.game.career-game .game-header > #open-filters { order: 0; margin-left: auto; }
 .game.career-game .game-header { flex-wrap: nowrap; gap: 4px; }
 .game.career-game .disco-answer { border: 2px solid var(--ink); }
 .career-game .disco-answer:focus { outline: none; }
