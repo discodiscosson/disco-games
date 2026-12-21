@@ -167,7 +167,7 @@ async function test(browser, engine, width, theme) {
       const game = catalog.find(game=>game.id===card.id);
       assert.equal(card.href,game.url);
       assert.equal(card.art,game.art);
-      assert.ok(!['flag','mumla','mumla-eng','sudoku'].includes(card.id));
+      assert.ok(!['flag','mumla','mumla-eng','sudoku','killer-sudoku'].includes(card.id));
       assert.notEqual(game.category,'geography');
     }
     const layout = await empty.locator('a').evaluateAll(items => items.every(card => {
@@ -218,7 +218,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await discoverIds(),secondDiscover);
 
   const gameCount = await page.evaluate(() => games.length);
-  assert.equal(gameCount,25);
+  assert.equal(gameCount,26);
   assert.ok(await page.evaluate(()=>{
     const game = games.find(g=>g.id==='team-colors');
     const [row] = teamRows(Object.entries({nba:15,nfl:6,nhl:20,mlb:20})
@@ -241,7 +241,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
   await search.fill('');
   assert.equal(await home.locator('.home-categories a').count(),7);
-  await home.locator('a[href="#games/logic"]').getByText('1').waitFor();
+  await home.locator('a[href="#games/logic"]').getByText('2').waitFor();
   assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'4');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);

@@ -8,10 +8,14 @@ const root = path.resolve(__dirname, '..');
 const screens = process.env.DISCO_SUDOKU_SCREENSHOTS;
 const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml' };
 // Synthetic example, unrelated to the provisioned schedule.
-const givens = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
-const answer = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
-const hardGivens = '800000000003600000070090200050007000000045700000100030001000068008500010090000400';
-const hardAnswer = '812753649943682175675491283154237896369845721287169534521974368438526917796318452';
+const killer=process.argv.includes('--killer');
+const examples=killer?require('./killer-examples.json'):null;
+const slug=killer?'killer-sudoku':'sudoku';
+const rpcName=killer?'disco_killer':'disco_sudoku';
+const givens = killer?'0'.repeat(81): '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
+const answer = killer?examples[0].solution: '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
+const hardGivens = killer?givens: '800000000003600000070090200050007000000045700000100030001000068008500010090000400';
+const hardAnswer = killer?examples[1].solution: '812753649943682175675491283154237896369845721287169534521974368438526917796318452';
 const hardDraft = hardGivens.slice(0,2)+'6'+hardGivens.slice(3);
 const week = '2026-12-21';
 const cookie = 'sb-hnsldcynysirhrwahaif-auth-token.0';
@@ -47,16 +51,16 @@ async function test(browser, engine, width, theme) {
       }
 
       const rpc=url.pathname.split('/').at(-1);
-      const hard=rpc.startsWith('disco_sudoku_hard_');
+      const hard=rpc.startsWith(rpcName+'_hard_');
       const key=(hard?auth+':hard':auth)+(nextWeek?':next':'');
       const row=rows.get(key);
       requests++;
-      if (rpc==='disco_sudoku_state'||rpc==='disco_sudoku_hard_state') {
+      if (rpc===rpcName+'_state'||rpc===rpcName+'_hard_state') {
         assert.equal(route.request().method(),'GET');
-        return route.fulfill({json:{week:nextWeek?'2026-12-28':week,givens:hard?hardGivens:givens,board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
+        return route.fulfill({json:{week:nextWeek?'2026-12-28':week,...(killer?{cages:examples[Number(hard)].cages}:{givens:hard?hardGivens:givens}),board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
           status:row?.solved ? 'solved' : row ? 'continue' : 'play',reset_at:nextWeek?'2027-01-04T00:00:00Z':'2026-12-28T00:00:00Z',server_now:nextWeek?'2026-12-28T00:00:00Z':'2026-12-22T00:00:00Z'}});
       }
-      assert.equal(rpc,hard?'disco_sudoku_hard_write':'disco_sudoku_write');
+      assert.equal(rpc,hard?rpcName+'_hard_write':rpcName+'_write');
       const body=route.request().postDataJSON();
       assert.equal(body.p_week,week);
       if (row?.solved) return route.fulfill({json:{status:'solved',revision:row.revision}});
@@ -69,28 +73,34 @@ async function test(browser, engine, width, theme) {
       return route.fulfill({json:{status:solved?'solved':body.p_submit?'incorrect':'saved',revision:updated.revision}});
     }
     if (url.origin!==origin) return route.abort();
-    const file=path.join(root,url.pathname==='/play/sudoku'?'/play/sudoku/index.html':url.pathname);
+    const file=path.join(root,url.pathname==='/play/'+slug?'/play/'+slug+'/index.html':url.pathname);
     try { return await route.fulfill({path:file,contentType:mime[path.extname(file)]||'text/html'}); }
     catch (error) { if (error.code!=='ENOENT') throw error; return route.fulfill({status:404}); }
   });
   const page=await context.newPage();
   const exceptions=[];
   page.on('pageerror',error=>exceptions.push(error.message));
-  const board=page.getByRole('grid',{name:'Sudoku board'});
+  const board=page.getByRole('grid',{name:killer?'Killer Sudoku board':'Sudoku board'});
   const cell=i=>board.locator('button').nth(i);
   const digit=n=>page.locator('#digits').getByRole('button',{name:String(n),exact:true});
   const submit=page.getByRole('button',{name:'Submit'});
-  await page.goto(origin+'/play/sudoku');
+  await page.goto(origin+'/play/'+slug);
   await board.waitFor();
   assert.equal(await board.getByRole('row').count(),9);
   assert.equal(await board.getByRole('gridcell').count(),81);
   assert.equal(await submit.isDisabled(),true);
+  if(killer){
+    assert.equal(await board.locator('[data-sum]').count(),examples[0].cages.length);
+    assert.equal(await board.locator('[data-given]').count(),0);
+    assert.equal(await board.locator('[data-edges]').count(),81);
+    assert.equal(await board.locator('[data-edges]').allTextContents().then(x=>x.join('')),'');
+  }
   const back=page.getByRole('link',{name:'Games',exact:true});
   const leaderboard=page.getByRole('link',{name:'Leaderboard',exact:true});
   const settings=page.getByRole('button',{name:'Settings',exact:true});
   assert.equal(await back.getAttribute('href'),'/#games');
   assert.equal(await back.innerText(),'');
-  assert.equal(await leaderboard.getAttribute('href'),'/#rankings/sudoku');
+  assert.equal(await leaderboard.getAttribute('href'),'/#rankings/'+slug);
   const boxes=await Promise.all([back,page.locator('#flip'),leaderboard,settings].map(el=>el.boundingBox()));
   assert.ok(boxes.every(box=>box && Math.abs(box.y-boxes[0].y)<1 && box.x>=0 && box.x+box.width<=width+1));
   assert.ok(Math.abs(boxes[0].width-boxes[0].height)<1 && Math.abs(boxes[3].width-boxes[3].height)<1);
@@ -111,7 +121,16 @@ async function test(browser, engine, width, theme) {
   await modal.getByRole('button',{name:'Apply'}).click();
   assert.equal(await page.locator('html').getAttribute('data-theme'),theme);
   await cell(0).click();
-  assert.equal(await digit(1).isDisabled(),true);
+  assert.equal(await digit(1).isDisabled(),!killer);
+  if (killer && width===320) {
+    const notesButton=page.getByRole('button',{name:'Notes',exact:true});
+    await notesButton.click();
+    for(let i=1;i<=9;i++) await digit(i).click();
+    assert.equal(await cell(0).locator('.sudoku-mini').textContent(),'123456789');
+    if(screens && engine==='chromium') await page.screenshot({path:path.join(screens,'notes-320-'+theme+'.png')});
+    for(let i=1;i<=9;i++) await page.getByRole('button',{name:'Undo',exact:true}).click();
+    await notesButton.click();
+  }
   await cell(2).click();
   await page.getByRole('button',{name:'Notes',exact:true}).click();
   await digit(2).click();
@@ -148,6 +167,10 @@ async function test(browser, engine, width, theme) {
     await board.waitFor();
   };
   await toggle(true);
+  if(killer){
+    assert.equal(await board.locator('[data-sum]').count(),examples[1].cages.length);
+    assert.equal(await page.locator('h1').innerText(),'Killer Sudoku Hard');
+  }
   await settings.click();
   await modal.waitFor();
   await page.keyboard.press('Escape');
@@ -175,17 +198,17 @@ async function test(browser, engine, width, theme) {
   // The actual OAuth callback is exercised by the shell suite.
   // Simulate a successful Google return and verify draft handling at the game.
   const googleReturn = async () => {
-    await page.evaluate(() => sessionStorage.setItem('disco-sudoku-google-return', String(Date.now())));
+    await page.evaluate(slug => sessionStorage.setItem('disco-'+slug+'-google-return', String(Date.now())),slug);
     await setAccount(registered);
     await page.reload();
     await board.waitFor();
   };
-  assert.equal(await page.locator('#profile').getAttribute('href'), '/?sudoku-sign-in=1#profile');
+  assert.equal(await page.locator('#profile').getAttribute('href'), '/?'+slug+'-sign-in=1#profile');
   await googleReturn();
   assert.match(await cell(2).getAttribute('aria-label'), /Notes 2$/);
   for (let i=0;i<60 && !rows.get(registered.user.id);i++) await new Promise(resolve=>setTimeout(resolve,25));
   assert.equal(rows.get(registered.user.id).notes[2], 2);
-  assert.equal(await page.evaluate(()=>sessionStorage.getItem('disco-sudoku-google-return')), null);
+  assert.equal(await page.evaluate(slug=>sessionStorage.getItem('disco-'+slug+'-google-return'),slug), null);
   await toggle(true);
   assert.match(await cell(2).getAttribute('aria-label'), /: 6$/);
   for (let i=0;i<60 && !rows.get(registered.user.id+':hard');i++) await new Promise(resolve=>setTimeout(resolve,25));
@@ -200,7 +223,7 @@ async function test(browser, engine, width, theme) {
   await page.getByText('Your saved account board is shown.',{exact:false}).waitFor();
   assert.match(await cell(2).getAttribute('aria-label'), /: 7$/);
   assert.strictEqual(rows.get(registered.user.id),existing);
-  assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('disco-sudoku-v1:local:2026-12-21')).notes[2]),2);
+  assert.equal(await page.evaluate(slug=>JSON.parse(localStorage.getItem('disco-'+slug+'-v1:local:2026-12-21')).notes[2],slug),2);
 
   await context.clearCookies({name:cookie});
   await page.reload();
@@ -210,11 +233,11 @@ async function test(browser, engine, width, theme) {
   await page.getByRole('button',{name:'Play as guest',exact:true}).click();
   await page.getByRole('button',{name:'Play as guest',exact:true}).waitFor({state:'hidden'});
   await board.waitFor();
-  await page.waitForFunction(()=>localStorage.getItem('disco-sudoku-hard-v1:guest-fixture:2026-12-21')!==null);
+  await page.waitForFunction(slug=>localStorage.getItem('disco-'+slug+'-hard-v1:guest-fixture:2026-12-21')!==null,slug);
   await toggle(false);
   assert.equal(rows.get(guest.user.id+':hard').board,hardDraft);
   assert.match(await cell(2).getAttribute('aria-label'), /Notes 2$/);
-  await page.waitForFunction(()=>localStorage.getItem('disco-sudoku-v1:guest-fixture:2026-12-21')!==null);
+  await page.waitForFunction(slug=>localStorage.getItem('disco-'+slug+'-v1:guest-fixture:2026-12-21')!==null,slug);
   for (let i=0;i<60 && !rows.get(guest.user.id);i++) await new Promise(resolve=>setTimeout(resolve,25));
   assert.equal(rows.get(guest.user.id).notes[2],2);
   const fill=async (values,grid=givens)=>page.evaluate(({givens,values})=>{
@@ -225,7 +248,7 @@ async function test(browser, engine, width, theme) {
       digits[Number(values[i])-1].click();
     }
   },{givens:grid,values});
-  const wrong=answer.slice(0,2)+'5'+answer.slice(3);
+  const wrong=killer?hardAnswer:answer.slice(0,2)+'5'+answer.slice(3);
   await fill(wrong);
   await submit.click();
   await page.getByText('Keep going',{exact:true}).waitFor();
@@ -235,7 +258,7 @@ async function test(browser, engine, width, theme) {
   await submit.click();
   await page.getByText('Solved!',{exact:true}).waitFor();
   assert.equal(await board.getAttribute('data-solved'),'');
-  assert.match(await page.locator('#feedback').innerText(),/\+1 point.*New Sudoku on Monday/s);
+  assert.match(await page.locator('#feedback').innerText(),new RegExp("New "+(killer?"Killer ":"")+"Sudoku on Monday"));
   assert.equal(await submit.isDisabled(),true);
   assert.equal(points,1);
   await page.reload();
@@ -247,7 +270,7 @@ async function test(browser, engine, width, theme) {
 
   await toggle(true);
   assert.match(await cell(2).getAttribute('aria-label'), /: 6$/);
-  await fill(hardAnswer.slice(0,2)+'5'+hardAnswer.slice(3),hardGivens);
+  await fill(killer?answer:hardAnswer.slice(0,2)+'5'+hardAnswer.slice(3),hardGivens);
   await submit.click();
   await page.getByText('Keep going',{exact:true}).waitFor();
   assert.equal(points,1);
@@ -266,6 +289,12 @@ async function test(browser, engine, width, theme) {
   await cell(2).getByText('7',{exact:true}).waitFor();
   assert.match(await cell(2).getAttribute('aria-label'),/: 7$/);
   assert.equal(await board.getAttribute('data-solved'),null);
+  const saved=rows.get(registered.user.id);
+  rows.set(registered.user.id,{...saved,board:saved.board.slice(0,2)+'8'+saved.board.slice(3),revision:saved.revision+1});
+  await cell(2).click();
+  await digit(9).click();
+  await page.locator('#use-saved').click();
+  await cell(2).getByText('8',{exact:true}).waitFor();
   users.set(guest.user.id,{...guest.user,is_anonymous:false});
   await setAccount({...guest,user:users.get(guest.user.id)});
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));

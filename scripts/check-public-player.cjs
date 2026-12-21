@@ -9,9 +9,9 @@ const api = 'https://hnsldcynysirhrwahaif.supabase.co';
 const opaque = '1'.repeat(32);
 const gameIds = ['basketball-play-offs','hockey-play-offs','football-play-offs','football-stadiums','football-kits',
   'artist','movie','what','va','mumla','mumla-eng','career','flag','capitals','airport','war','elections','f1',
-  'countries','us-states','nhl-team-colors','nba-team-colors','nfl-team-colors','mlb-team-colors','elements','mlb-ballparks','sudoku','car-plates'];
+  'countries','us-states','nhl-team-colors','nba-team-colors','nfl-team-colors','mlb-team-colors','elements','mlb-ballparks','sudoku','car-plates','killer-sudoku'];
 const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
-const scores = gameIds.map((game_id, i) => ({game_id, completed: game_id.endsWith('-team-colors') ? 6 : game_id === 'sudoku' ? 3 : game_id === 'car-plates' ? 4 : (i+1)*2, best_streak: 7, rank: i%4+1}));
+const scores = gameIds.map((game_id, i) => ({game_id, completed: game_id.endsWith('-team-colors') ? 6 : game_id === 'killer-sudoku' ? 2 : game_id === 'sudoku' ? 3 : game_id === 'car-plates' ? 4 : (i+1)*2, best_streak: 7, rank: i%4+1}));
 const summaryGames = ({flag: 147, countries: 52, capitals: 33, 'us-states': 27, 'football-kits': 51,
   'football-stadiums': 44, elements: 33, what: 19, va: 14, mumla: 24, movie: 11});
 const rankedGames = new Set(['capitals','countries','football-stadiums','what','va',
@@ -76,7 +76,7 @@ async function contrast(locator) {
 async function test(page, width, theme, snapshots, requests, setMode) {
   await page.goto(origin+'/#player/'+opaque);
   await page.getByRole('heading', {name:'River Quinn',exact:true}).waitFor();
-  assert.equal(await page.locator('.public-player-games li').count(),25);
+  assert.equal(await page.locator('.public-player-games li').count(),26);
   assert.equal(await page.locator('.public-player-games progress[value="24"][max="124"]').count(),1);
   assert.equal(await page.evaluate(()=>{
     const games = Object.entries(teamLimits).map(([l,completed])=>({game_id:l.toLowerCase()+'-team-colors', completed}));
@@ -162,7 +162,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     const panel = document.querySelector('#public-player');
     const empty = full.games.map(row=>({...row,completed:0,best_streak:null,rank:null}));
     const partial = comparePublicPlayer(publicPlayerGames(empty), [{game_id:'flag',completed:0}]);
-    if (partial.unknown !== 24 || partial.tied !== 0 || partial.you !== 0 || partial.player !== 0) {
+    if (partial.unknown !== 25 || partial.tied !== 0 || partial.you !== 0 || partial.player !== 0) {
       throw new Error('Missing scores were treated as zeroes');
     }
     const tie = empty.map(row=>({...row,completed:['flag','career'].includes(row.game_id)?10:0}));
