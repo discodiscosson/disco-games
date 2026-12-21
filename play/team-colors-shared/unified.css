@@ -61,7 +61,7 @@
 }
 .team-progress {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: 5px 8px;
 }
@@ -100,11 +100,6 @@
 #team-progress::-moz-progress-bar {
   background: var(--theme-ink, #17131f);
   border-radius: 999px;
-}
-#team-overall {
-  font-size: 0.75rem;
-  color: var(--theme-muted, #504954);
-  font-weight: 650;
 }
 .game.team-unified .quiz-card {
   border: 2px solid var(--theme-ink, #17131f);
@@ -348,8 +343,7 @@
     font-size: 0.65rem;
     padding: 4px;
   }
-  .team-unified #metrics,
-  #team-overall {
+  .team-unified #metrics {
     font-size: 0.7rem;
   }
 }

@@ -49,7 +49,7 @@ function profilePage(graphic) {
         </div>
         ${canEdit ? profileNameForm() : ''}
       </section>
-      ${registered && !loading ? profileActivityMarkup() + progressMarkup(graphic, ['team-colors']) : ''}
+      ${registered && !loading ? profileActivityMarkup() : ''}
     </div>`;
 }
 
