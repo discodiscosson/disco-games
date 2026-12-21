@@ -12,17 +12,19 @@
   <link rel="stylesheet" href="/theme.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
-  <link rel="stylesheet" href="/play/sudoku/game.css?v=hard1">
-  <script type="module" src="/play/sudoku/game.js?v=hard1"></script>
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
+  <link rel="stylesheet" href="/play/sudoku/game.css?v=header2">
+  <script type="module" src="/play/sudoku/game.js?v=header2"></script>
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
 </head>
 <body>
   <main class="game sudoku-game">
     <nav class="game-header" aria-label="Game menu">
-      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+      <a class="button back" href="/#games" aria-label="Games"><span class="back-chevron" aria-hidden="true"></span></a>
       <button class="button" type="button" id="flip" aria-label="Sudoku Hard" aria-pressed="false" disabled><span>Sudoku</span><span>Sudoku Hard</span></button>
       <a class="button game-leaderboard" href="/#rankings/sudoku">Leaderboard</a>
+      <button class="button quiz-settings-button" type="button" id="open-settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="sudoku-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     </nav>
     <div class="sudoku-heading"><h1>Sudoku</h1><p class="metrics" id="week"></p></div>
     <section id="play" hidden aria-label="Sudoku puzzle">
@@ -44,6 +46,13 @@
       <button type="button" class="button" id="keep-board" hidden>Keep this board</button>
     </div>
   </main>
+  <dialog class="quiz-settings-dialog" id="sudoku-settings" aria-labelledby="settings-title">
+    <header><h2 id="settings-title">Settings</h2></header>
+    <div class="quiz-settings-content">
+      <label class="quiz-setting-row"><span><strong>Dark mode</strong><small>Use the dark appearance across Disco Games.</small></span><input id="settings-dark-mode" class="quiz-switch" type="checkbox" role="switch"></label>
+    </div>
+    <footer><button type="button" id="cancel-settings">Cancel</button><button type="button" id="close-settings">Apply</button></footer>
+  </dialog>
   <dialog id="guest-check" aria-labelledby="guest-title">
     <h2 id="guest-title">Verify guest play</h2>
     <div id="guest-widget"></div>
