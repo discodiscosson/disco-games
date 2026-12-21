@@ -107,7 +107,7 @@ def main():
     assert len(set(puzzles)) == args.weeks
     print(f'BEGIN;\nLOCK TABLE {schema}.puzzles IN SHARE ROW EXCLUSIVE MODE;')
     print(f"""WITH start_day AS (
- SELECT greatest({schema}.week_of(statement_timestamp()),max(week)+7) AS week FROM {schema}.puzzles
+ SELECT greatest(sudoku_private.week_of(statement_timestamp()),max(week)+7) AS week FROM {schema}.puzzles
 ), bank(offset_week,givens) AS (VALUES""")
     print(',\n'.join(f" ({offset},'{board}')" for offset, board in enumerate(puzzles)))
     print(f') INSERT INTO {schema}.puzzles(week,givens)\nSELECT start_day.week + offset_week*7,givens FROM start_day,bank;\nCOMMIT;')
