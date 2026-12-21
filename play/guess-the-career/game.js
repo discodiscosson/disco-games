@@ -1,5 +1,5 @@
 import { shouldShowAnswers } from '../shared/quiz-settings.js?v=3';
-import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
@@ -48,6 +48,7 @@ const keyboard = createDiscoKeyboard(keyboardRoot, {
   suggest: value => suggestions(value),
   placeholder: 'Type a player’s name',
   suggestionLimit: 3,
+  scrollAllSuggestions: true,
   hideEmptySuggestions: true,
   suggestionMount: byId('career-suggestions'),
   submitOnSuggestion: !readOnly,
