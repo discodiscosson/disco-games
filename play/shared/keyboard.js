@@ -1,7 +1,7 @@
 'use strict';
 
 // The game supplies suggestions and receives the submitted text.
-function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, suggestionLimit = 2, hideEmptySuggestions = false, suggestionMount, placeholder = 'Type your answer' }) {
+function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSuggestion = false, suggestionLimit = 2, scrollAllSuggestions = false, hideEmptySuggestions = false, suggestionMount, placeholder = 'Type your answer' }) {
   const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
   container.classList.add('disco-keyboard');
   container.innerHTML = `
@@ -49,6 +49,18 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
     enter.disabled = !enabled || (!value.trim() && !onSkip);
     backspace.disabled = !enabled || !value;
 
+    if (scrollAllSuggestions) {
+      while (suggestions.length < matches.length) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.suggestion = String(suggestions.length);
+        suggestions.push(button);
+        suggestionList.append(button);
+      }
+      while (suggestions.length > Math.max(suggestionLimit, matches.length)) {
+        suggestions.pop().remove();
+      }
+    }
     suggestionList.hidden = hideEmptySuggestions && !matches.length;
     suggestions.forEach((option, index) => {
       const match = matches[index];
@@ -63,8 +75,10 @@ function createDiscoKeyboard(container, { suggest, onSubmit, onSkip, submitOnSug
   function update(next) {
     value = next;
     selected = -1;
-    matches = enabled && value.trim() ? suggest(value).slice(0, suggestionLimit) : [];
+    matches = enabled && value.trim() ? suggest(value) : [];
+    if (!scrollAllSuggestions) matches = matches.slice(0, suggestionLimit);
     render();
+    if (scrollAllSuggestions) suggestionList.scrollTop = 0;
   }
 
   function choose(index) {
