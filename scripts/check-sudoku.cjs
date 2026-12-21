@@ -10,6 +10,9 @@ const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml
 // Synthetic example, unrelated to the provisioned schedule.
 const givens = '530070000600195000098000060800060003400803001700020006060000280000419005000080079';
 const answer = '534678912672195348198342567859761423426853791713924856961537284287419635345286179';
+const hardGivens = '800000000003600000070090200050007000000045700000100030001000068008500010090000400';
+const hardAnswer = '812753649943682175675491283154237896369845721287169534521974368438526917796318452';
+const hardDraft = hardGivens.slice(0,2)+'6'+hardGivens.slice(3);
 const week = '2026-12-21';
 const cookie = 'sb-hnsldcynysirhrwahaif-auth-token.0';
 const account = (id, guest) => ({
@@ -50,7 +53,7 @@ async function test(browser, engine, width, theme) {
       requests++;
       if (rpc==='disco_sudoku_state'||rpc==='disco_sudoku_hard_state') {
         assert.equal(route.request().method(),'GET');
-        return route.fulfill({json:{week:nextWeek?'2026-12-28':week,givens,board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
+        return route.fulfill({json:{week:nextWeek?'2026-12-28':week,givens:hard?hardGivens:givens,board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
           status:row?.solved ? 'solved' : row ? 'continue' : 'play',reset_at:nextWeek?'2027-01-04T00:00:00Z':'2026-12-28T00:00:00Z',server_now:nextWeek?'2026-12-28T00:00:00Z':'2026-12-22T00:00:00Z'}});
       }
       assert.equal(rpc,hard?'disco_sudoku_hard_write':'disco_sudoku_write');
@@ -58,7 +61,7 @@ async function test(browser, engine, width, theme) {
       assert.equal(body.p_week,week);
       if (row?.solved) return route.fulfill({json:{status:'solved',revision:row.revision}});
       if ((row?.revision ?? 0)!==body.p_revision) return route.fulfill({json:{status:'conflict',...row}});
-      const solved=body.p_submit && body.p_board===answer;
+      const solved=body.p_submit && body.p_board===(hard?hardAnswer:answer);
       const updated={board:body.p_board,notes:body.p_notes,revision:body.p_revision+1,solved};
       rows.set(key,updated);
       if (hard && !body.p_submit) await new Promise(resolve=>setTimeout(resolve,300));
@@ -156,6 +159,8 @@ async function test(browser, engine, width, theme) {
   await toggle(true);
   assert.match(await cell(2).getAttribute('aria-label'), /: 6$/);
   for (let i=0;i<60 && !rows.get(registered.user.id+':hard');i++) await new Promise(resolve=>setTimeout(resolve,25));
+  assert.equal(rows.get(registered.user.id+':hard').board,hardDraft);
+  await cell(2).click();
   await page.keyboard.press('9');
   await toggle(false);
   assert.equal(rows.get(registered.user.id+':hard').board[2],'9');
@@ -170,20 +175,26 @@ async function test(browser, engine, width, theme) {
   await context.clearCookies({name:cookie});
   await page.reload();
   await board.waitFor();
+  // Exercise the opposite direction with Hard active at guest verification.
+  await toggle(true);
   await page.getByRole('button',{name:'Play as guest',exact:true}).click();
   await page.getByRole('button',{name:'Play as guest',exact:true}).waitFor({state:'hidden'});
   await board.waitFor();
+  await page.waitForFunction(()=>localStorage.getItem('disco-sudoku-hard-v1:guest-fixture:2026-12-21')!==null);
+  await toggle(false);
+  assert.equal(rows.get(guest.user.id+':hard').board,hardDraft);
+  assert.match(await cell(2).getAttribute('aria-label'), /Notes 2$/);
   await page.waitForFunction(()=>localStorage.getItem('disco-sudoku-v1:guest-fixture:2026-12-21')!==null);
   for (let i=0;i<60 && !rows.get(guest.user.id);i++) await new Promise(resolve=>setTimeout(resolve,25));
   assert.equal(rows.get(guest.user.id).notes[2],2);
-  const fill=async values=>page.evaluate(({givens,values})=>{
+  const fill=async (values,grid=givens)=>page.evaluate(({givens,values})=>{
     const cells=[...document.querySelectorAll('.sudoku-cell')];
     const digits=[...document.querySelectorAll('#digits button')];
     for (let i=0;i<81;i++) if (givens[i]==='0') {
       cells[i].click();
       digits[Number(values[i])-1].click();
     }
-  },{givens,values});
+  },{givens:grid,values});
   const wrong=answer.slice(0,2)+'5'+answer.slice(3);
   await fill(wrong);
   await submit.click();
@@ -206,11 +217,11 @@ async function test(browser, engine, width, theme) {
 
   await toggle(true);
   assert.match(await cell(2).getAttribute('aria-label'), /: 6$/);
-  await fill(wrong);
+  await fill(hardAnswer.slice(0,2)+'5'+hardAnswer.slice(3),hardGivens);
   await submit.click();
   await page.getByText('Keep going',{exact:true}).waitFor();
   assert.equal(points,1);
-  await fill(answer);
+  await fill(hardAnswer,hardGivens);
   await submit.click();
   await page.getByText('Solved!',{exact:true}).waitFor();
   assert.equal(await board.getAttribute('data-solved'),'');

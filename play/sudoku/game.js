@@ -252,18 +252,22 @@ async function load(adoptLocal = false) {
       const transfer = 'transfer:' + cacheKey(game);
       try {
         if (adoptUnsigned) {
-          const other = { ...game, hard: !hard };
-          const draft = readCache({ ...other, user: null });
-          if (draft?.dirty) sessionStorage.setItem('transfer:' + cacheKey(other), JSON.stringify(draft));
+          // Only the active board's givens are known. Validate the other draft
+          // when its own weekly state loads, and only if it hasn't changed.
+          const other = { week: game.week, hard: !game.hard };
+          const raw = localStorage.getItem(cacheKey(other));
+          const key = 'transfer:' + cacheKey({ ...other, user });
+          if (raw) sessionStorage.setItem(key, raw);
+          else sessionStorage.removeItem(key);
         } else {
           const pending = sessionStorage.getItem(transfer);
-          adoptUnsigned = Boolean(pending && pending === JSON.stringify(readCache({ ...game, user: null })));
+          adoptUnsigned = Boolean(pending && pending === localStorage.getItem(cacheKey({ ...game, user: null })));
         }
         sessionStorage.removeItem(transfer);
       } catch { /* Keep local drafts if storage is unavailable. */ }
     }
-    const unsignedDraft = adoptUnsigned && !snapshot.revision && !draft?.dirty
-      ? readCache({ ...game, user: null }) : null;
+    const local = adoptUnsigned ? readCache({ ...game, user: null }) : null;
+    const unsignedDraft = local?.dirty && !snapshot.revision && !draft?.dirty ? local : null;
     const restored = unsignedDraft ?? draft;
     if (!game.solved && restored && (restored.dirty || !user)) {
       if (user && restored.revision !== game.revision) {

@@ -33,6 +33,6 @@ Of the original 104 grids, 100 reduced completely and the largest residual was 3
 
 ### Local tests
 
-Run scripts/check-sudoku.cjs with Node and Playwright, optionally passing webkit. The synthetic fixture deliberately uses the same example grid in both modes to catch key collisions. It covers switching during an in-flight write, returning from sign-in, guest isolation, keyboard input, both submissions and Monday rollover. No scheduled puzzle appears in these images.
+Run scripts/check-sudoku.cjs with Node and Playwright, optionally passing webkit. The fixture uses different grids for Normal and Hard. It verifies both drafts after a Google return in Normal and guest verification in Hard. It covers switching during an in-flight write, returning from sign-in, guest isolation, keyboard input, both submissions and Monday rollover. No scheduled puzzle appears in these images.
 
 [Mobile](images/hard-390-light.png) · [Solved](images/hard-solved-390-dark.png) · [Desktop](images/hard-1280-dark.png)
