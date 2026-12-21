@@ -161,8 +161,9 @@
 .game.career-game .disco-answer { border: 2px solid var(--ink); }
 .career-game .disco-answer:focus { outline: none; }
 
-.career-game .career-table .career-latest td { font-weight: 750; background: #e6f99b; color: #17131f; }
-.career-game .career-table .career-latest td:first-child { box-shadow: inset 4px 0 #709000; }
+.career-game .career-table .career-latest td { font-weight: 750; }
+.career-game .career-table tfoot :is(th,td) { background: #e6f99b; color: #17131f; font-weight: 750; }
+.career-game .career-table tfoot th:first-child { box-shadow: inset 4px 0 #709000; }
 .game.career-game .career-table .career-loan td:nth-child(2) { padding-left: 12px; font-style: italic; }
 #career-streak { border: 2px solid #17131f; white-space: nowrap; font-size: .75rem; font-weight: 850; border-radius: 999px; background: #ffb56c; color: #17131f; padding: 4px 8px; }
 #career-streak:empty { visibility: hidden; }
