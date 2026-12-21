@@ -5,8 +5,7 @@ const guestPlayableGames = new Set([
   'sudoku', 'car-plates',
   'basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'football-stadiums', 'football-kits',
   'artist', 'movie', 'what', 'va', 'mumla', 'mumla-eng', 'career', 'flag', 'capitals', 'airport',
-  'war', 'elections', 'f1', 'countries', 'us-states', 'nhl-team-colors', 'nba-team-colors',
-  'nfl-team-colors', 'mlb-team-colors', 'elements', 'mlb-ballparks'
+  'war', 'elections', 'f1', 'countries', 'us-states', 'team-colors', 'elements', 'mlb-ballparks'
 ]);
 let guestHomeState;
 

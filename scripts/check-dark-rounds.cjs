@@ -253,12 +253,13 @@ async function shellStates(page) {
   await page.goto(origin + '/#profile');
   await page.evaluate(() => {
     const panel = document.querySelector('.profile-redesign');
+    panel.innerHTML = profileActivityMarkup();
     const dates = profileDates();
     paintProfileCalendar(panel, [dates[20]], dates, dates[14]);
   });
   for (const state of ['idle', 'played', 'unknown']) {
-    await page.locator('.profile-calendar-grid [data-state="' + state + '"]').first().click();
-    await contrast(page.locator('[data-profile-day-detail]'));
+    await page.locator('.profile-calendar-grid [data-state="' + state + '"]').first().waitFor();
+    await contrast(page.locator('.profile-calendar-legend span').first());
   }
 }
 

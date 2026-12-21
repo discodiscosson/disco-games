@@ -19,8 +19,10 @@ for (const [, id, dir] of catalog) {
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
-  const compactStadium = ['football-stadiums','capitals'].includes(id);
-  const validCompact = compactStadium && header?.includes('id="flip"') && header?.includes(id === 'capitals' ? 'id="open-settings"' : 'id="open-filters"') && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"');
+  const compact = id === 'team-colors' ? page.includes('id="team-leagues"') :
+    ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
+  const validCompact = compact && header?.includes(id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
+    && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"');
   if (!validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header))) {
     throw Error('Unexpected game header control order: ' + path);

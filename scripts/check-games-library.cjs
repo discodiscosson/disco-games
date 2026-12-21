@@ -55,6 +55,7 @@ async function test(browser, engine, width, theme) {
         const now=Date.now();
         const completed={game:'us-states',score:50,tried:true,history_complete:true};
         const progress=[
+          ...Object.entries({nba:15,nfl:6,nhl:20,mlb:20}).map(([l,score])=>({game:l+'-team-colors',score,tried:true,history_complete:true})),
           {game:'football-play-offs',score:5,total:145,tried:true,history_complete:true},
           {game:'football-stadiums',score:0,tried:true,history_complete:true},
           {game:'basketball-play-offs',score:0,tried:false,history_complete:true},
@@ -72,7 +73,7 @@ async function test(browser, engine, width, theme) {
             return {data:{status:'ok',me:mode==='returning'?{score:args.p_game==='mumla'?12:8}:null}};
           }
           if (name==='gw_my_progress') return {data:{total:180,completed:28}};
-          if (name==='disco_profile_activity') return {data:{games_tried:mode==='returning' ? 8 : null}};
+          if (name==='disco_profile_activity') return {data:{games_tried:mode==='returning' ? 12 : null}};
           if (name!=='disco_home_snapshot') throw new Error('Unexpected game or account request');
           const noAttempts={available:true,attempts:0,done:false,won:false,next_available:true};
           return {data:{server_now:new Date(now).toISOString(),
@@ -134,7 +135,7 @@ async function test(browser, engine, width, theme) {
     }), 'Horizontal strip must remain scrollable without a visible scrollbar');
   };
   await assertHiddenScrollbar('.library-categories');
-  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 28');
+  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 25');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.locator('.dock .dock-icon-active:visible').count(),1);
@@ -149,13 +150,13 @@ async function test(browser, engine, width, theme) {
   assert.equal(await sort.getByText('Progress',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
   await shot('signed-out');
-  await library.getByRole('button',{name:'Show 6 more sport games'}).click();
-  assert.equal(await library.locator('#library-grid-sport a').count(),12);
+  await library.getByRole('button',{name:'Show 3 more sport games'}).click();
+  assert.equal(await library.locator('#library-grid-sport a').count(),9);
   await library.getByRole('button',{name:'Show fewer sport games'}).click();
   assert.equal(await library.locator('#library-grid-sport a').count(),6);
 
   await sort.selectOption('alphabetical');
-  assert.equal(await results.locator('[data-library-game]').count(),28);
+  assert.equal(await results.locator('[data-library-game]').count(),25);
   const catalogue=await page.evaluate(()=>games.map(game=>({id:game.id,url:game.url,art:game.art,name:game.name})));
   const rendered=await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>({
     id:row.dataset.libraryGame,url:row.getAttribute('href'),art:row.querySelector('use').getAttribute('href').split('#').at(-1),
@@ -171,8 +172,11 @@ async function test(browser, engine, width, theme) {
   await sort.selectOption('default');
   await search.fill('EL');
   assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['elements','elections']);
-  await search.fill('NHL');
-  await card('nhl-team-colors').waitFor();
+  for (const league of ['NBA','NFL','MLB','NHL']) {
+    await search.fill(league);
+    await card('team-colors').waitFor();
+    assert.equal(await card('team-colors').count(),1);
+  }
   assert.equal(await dailyBox.isVisible(),false);
   await library.locator('[data-library-category="geography"]').click();
   await library.getByRole('heading',{name:'No games match'}).waitFor();
@@ -257,7 +261,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await card('us-states').getByText('Complete',{exact:true}).count(),1);
   assert.equal(await card('football-stadiums').getByText('Played',{exact:true}).count(),1);
   assert.equal(await card('hockey-play-offs').locator('.library-badge').count(),0);
-  assert.match(await library.locator('[data-library-untried]').innerText(),/20 you haven't tried/);
+  assert.match(await library.locator('[data-library-untried]').innerText(),/16 you haven't tried/);
   await shot('registered');
   if (screens && engine==='chromium' && width===390 && theme==='light') {
     await library.locator('.library-category-row[href="#games/logic"]').scrollIntoViewIfNeeded();
@@ -271,6 +275,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await dailyBox.isVisible(),true);
   await sort.selectOption('progress');
   assert.equal(await results.locator('[data-library-game]').first().getAttribute('data-library-game'),'us-states');
+  await card('team-colors').getByText('61 / 124 teams').waitFor();
   await card('va').getByText('3 / 417 words').waitFor();
   await card('va').getByText('Match uncommon Swedish words to their meanings.').waitFor();
   await sort.selectOption('default');

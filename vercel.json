@@ -77,6 +77,46 @@
       "source": "/play/football-play-offs/index",
       "destination": "/play/football-play-offs",
       "permanent": false
+    },
+    {
+      "source": "/play/nba-team-colors",
+      "destination": "/play/team-colors?league=nba",
+      "permanent": true
+    },
+    {
+      "source": "/play/nba-team-colors/index",
+      "destination": "/play/team-colors?league=nba",
+      "permanent": true
+    },
+    {
+      "source": "/play/nfl-team-colors",
+      "destination": "/play/team-colors?league=nfl",
+      "permanent": true
+    },
+    {
+      "source": "/play/nfl-team-colors/index",
+      "destination": "/play/team-colors?league=nfl",
+      "permanent": true
+    },
+    {
+      "source": "/play/nhl-team-colors",
+      "destination": "/play/team-colors?league=nhl",
+      "permanent": true
+    },
+    {
+      "source": "/play/nhl-team-colors/index",
+      "destination": "/play/team-colors?league=nhl",
+      "permanent": true
+    },
+    {
+      "source": "/play/mlb-team-colors",
+      "destination": "/play/team-colors?league=mlb",
+      "permanent": true
+    },
+    {
+      "source": "/play/mlb-team-colors/index",
+      "destination": "/play/team-colors?league=mlb",
+      "permanent": true
     }
   ],
   "rewrites": [
