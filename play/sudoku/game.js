@@ -15,6 +15,19 @@ let loading = false;
 let writing = false;
 let submitting = false;
 let timer;
+let hard = false;
+let switchPending = false;
+const modeKey = 'disco-sudoku-mode';
+try {
+  if (performance.getEntriesByType('navigation')[0]?.type === 'reload' ||
+      sessionStorage.getItem('disco-sudoku-google-return')) {
+    hard = sessionStorage.getItem(modeKey) === 'hard';
+  }
+} catch { /* Start in normal mode. */ }
+
+function endpoint(action, isHard = hard) {
+  return 'disco_sudoku_' + (isHard ? 'hard_' : '') + action;
+}
 
 for (let row = 0; row < 9; row++) {
   const group = document.createElement('div');
@@ -52,7 +65,7 @@ function message(text) {
 }
 
 function cacheKey(game) {
-  return `disco-sudoku-v1:${game.user?.id ?? 'local'}:${game.week}`;
+  return `disco-sudoku${game.hard ? '-hard' : ''}-v1:${game.user?.id ?? 'local'}:${game.week}`;
 }
 
 function readCache(game) {
@@ -90,7 +103,8 @@ function select(index) {
 }
 
 function updateControls() {
-  const closed = !state || state.solved || Boolean(state.conflict) || loading || submitting;
+  byId('flip').disabled = loading || submitting || switchPending;
+  const closed = switchPending || !state || state.solved || Boolean(state.conflict) || loading || submitting;
   const locked = closed || state.givens[selected] !== '0';
   for (const button of digits) button.disabled = locked;
   byId('notes').disabled = closed;
@@ -148,7 +162,7 @@ function change() {
 }
 
 function edit(digit) {
-  if (!state || state.solved || state.conflict || submitting || state.givens[selected] !== '0') return;
+  if (!state || state.solved || state.conflict || submitting || switchPending || state.givens[selected] !== '0') return;
   const value = state.board[selected];
   const notes = state.notes[selected];
   const next = digit && notesMode ? '0' : String(digit);
@@ -161,7 +175,7 @@ function edit(digit) {
 }
 
 function undo() {
-  if (!state || state.solved || state.conflict || submitting) return;
+  if (!state || state.solved || state.conflict || submitting || switchPending) return;
   const move = state.undo.pop();
   if (!move) return;
   selected = move.index;
@@ -209,12 +223,17 @@ async function load(adoptLocal = false) {
   byId('play').hidden = true;
   byId('retry').hidden = true;
   updateControls();
-  message('Loading Sudoku…');
+  const title = hard ? 'Sudoku Hard' : 'Sudoku';
+  byId('flip').setAttribute('aria-pressed', String(hard));
+  document.querySelector('h1').textContent = title;
+  byId('week').textContent = '';
+  try { sessionStorage.setItem(modeKey, hard ? 'hard' : 'normal'); } catch { /* Optional. */ }
+  message('Loading ' + title + '…');
   const rpc = createDiscoRpcClient();
   client = rpc;
   try {
     const user = await rpc.account();
-    const snapshot = user ? await rpc.rpc('disco_sudoku_state') : await rpc.publicRpc('disco_sudoku_state');
+    const snapshot = user ? await rpc.rpc(endpoint('state')) : await rpc.publicRpc(endpoint('state'));
     if (!rpc.matchesSession()) throw Error('Account changed');
     if (snapshot?.status === 'unavailable') {
       message('This week’s Sudoku is not available.');
@@ -222,12 +241,27 @@ async function load(adoptLocal = false) {
     }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(snapshot?.week) || !/^[0-9]{81}$/.test(snapshot.givens) ||
         (snapshot.board !== null && !validBoard(snapshot.board, snapshot.givens))) throw Error('Puzzle unavailable');
-    const game = { user, week: snapshot.week, givens: snapshot.givens, edits: 0, conflict: null,
+    const game = { hard, user, week: snapshot.week, givens: snapshot.givens, edits: 0, conflict: null,
       reset: Date.parse(snapshot.reset_at), offset: Date.parse(snapshot.server_now) - Date.now() };
     acceptServer(game, snapshot);
     const draft = readCache(game);
     const googleReturn = takeGoogleReturn(user);
-    const adoptUnsigned = (adoptLocal && user?.is_anonymous) || googleReturn;
+    // Carry both unsigned drafts through one verified login, scoped to this UID and week.
+    let adoptUnsigned = (adoptLocal && user?.is_anonymous) || googleReturn;
+    if (user) {
+      const transfer = 'transfer:' + cacheKey(game);
+      try {
+        if (adoptUnsigned) {
+          const other = { ...game, hard: !hard };
+          const draft = readCache({ ...other, user: null });
+          if (draft?.dirty) sessionStorage.setItem('transfer:' + cacheKey(other), JSON.stringify(draft));
+        } else {
+          const pending = sessionStorage.getItem(transfer);
+          adoptUnsigned = Boolean(pending && pending === JSON.stringify(readCache({ ...game, user: null })));
+        }
+        sessionStorage.removeItem(transfer);
+      } catch { /* Keep local drafts if storage is unavailable. */ }
+    }
     const unsignedDraft = adoptUnsigned && !snapshot.revision && !draft?.dirty
       ? readCache({ ...game, user: null }) : null;
     const restored = unsignedDraft ?? draft;
@@ -284,7 +318,7 @@ async function save(submit) {
   byId('retry').hidden = true;
   let again = false;
   try {
-    const data = await rpc.rpc('disco_sudoku_write', {
+    const data = await rpc.rpc(endpoint('write', game.hard), {
       p_week: game.week, p_board: game.board.join(''), p_notes: [...game.notes],
       p_revision: game.revision, p_submit: submit
     });
@@ -320,9 +354,25 @@ async function save(submit) {
   } finally {
     writing = false;
     submitting = false;
-    if (again) scheduleSave();
+    if (switchPending) void switchMode();
+    else if (again) scheduleSave();
     updateControls();
   }
+}
+
+async function switchMode() {
+  if (loading || submitting) return;
+  // Drain a pending save before replacing the game and its revision.
+  switchPending = true;
+  updateControls();
+  if (writing) return;
+  if (state?.user && state.dirty && !state.conflict && byId('retry').hidden) {
+    await save(false);
+    return;
+  }
+  switchPending = false;
+  hard = !hard;
+  await load();
 }
 
 function resolveConflict(keepLocal) {
@@ -362,6 +412,7 @@ function recheck(event) {
   else if (event && state.dirty && !writing) scheduleSave();
 }
 
+byId('flip').addEventListener('click', switchMode);
 byId('notes').addEventListener('click', () => { notesMode = !notesMode; updateControls(); });
 byId('undo').addEventListener('click', undo);
 byId('erase').addEventListener('click', () => edit(0));

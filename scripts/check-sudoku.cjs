@@ -41,22 +41,26 @@ async function test(browser, engine, width, theme) {
         assert.equal(route.request().postDataJSON().gotrue_meta_security.captcha_token,'fixture-captcha');
         return route.fulfill({json:guest});
       }
-      const row=rows.get(auth);
+
       const rpc=url.pathname.split('/').at(-1);
+      const hard=rpc.startsWith('disco_sudoku_hard_');
+      const key=hard?auth+':hard':auth;
+      const row=rows.get(key);
       requests++;
-      if (rpc==='disco_sudoku_state') {
+      if (rpc==='disco_sudoku_state'||rpc==='disco_sudoku_hard_state') {
         assert.equal(route.request().method(),'GET');
         return route.fulfill({json:{week,givens,board:row?.board ?? null,notes:row?.notes ?? null,revision:row?.revision ?? 0,
           status:row?.solved ? 'solved' : row ? 'continue' : 'play',reset_at:'2026-12-28T00:00:00Z',server_now:'2026-12-22T00:00:00Z'}});
       }
-      assert.equal(rpc,'disco_sudoku_write');
+      assert.equal(rpc,hard?'disco_sudoku_hard_write':'disco_sudoku_write');
       const body=route.request().postDataJSON();
       assert.equal(body.p_week,week);
       if (row?.solved) return route.fulfill({json:{status:'solved',revision:row.revision}});
       if ((row?.revision ?? 0)!==body.p_revision) return route.fulfill({json:{status:'conflict',...row}});
       const solved=body.p_submit && body.p_board===answer;
       const updated={board:body.p_board,notes:body.p_notes,revision:body.p_revision+1,solved};
-      rows.set(auth,updated);
+      rows.set(key,updated);
+      if (hard && !body.p_submit) await new Promise(resolve=>setTimeout(resolve,300));
       if (solved) points++;
       return route.fulfill({json:{status:solved?'solved':body.p_submit?'incorrect':'saved',revision:updated.revision}});
     }
@@ -109,6 +113,27 @@ async function test(browser, engine, width, theme) {
     await page.screenshot({path:path.join(screens,`sudoku-${width}-${theme}.png`)});
   }
 
+  const toggle=async hard=>{
+    await page.locator('#flip').click();
+    await page.locator('#flip[aria-pressed="'+hard+'"]:enabled').waitFor();
+    await board.waitFor();
+  };
+  await toggle(true);
+  assert.match(await cell(2).getAttribute('aria-label'), /Empty/);
+  await cell(2).click();
+  await page.keyboard.press('8');
+  await page.reload();
+  await board.waitFor();
+  assert.equal(await page.locator('#flip').getAttribute('aria-pressed'),'true');
+  assert.match(await cell(2).getAttribute('aria-label'), /: 8$/);
+  await page.locator('#undo').click();
+  assert.match(await cell(2).getAttribute('aria-label'), /Empty/);
+  await page.keyboard.press('6');
+  if (screens && engine==='chromium' && (width===390 || width===1280)) {
+    await page.screenshot({path:path.join(screens,`hard-${width}-${theme}.png`)});
+  }
+  await toggle(false);
+  assert.match(await cell(2).getAttribute('aria-label'), /Notes 2$/);
   const setAccount=async session=>{
     await context.clearCookies({name:cookie});
     await context.addCookies([{name:cookie,value:encodeURIComponent(JSON.stringify(session)),domain:'.disco.games',path:'/',secure:true}]);
@@ -127,6 +152,12 @@ async function test(browser, engine, width, theme) {
   for (let i=0;i<60 && !rows.get(registered.user.id);i++) await new Promise(resolve=>setTimeout(resolve,25));
   assert.equal(rows.get(registered.user.id).notes[2], 2);
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('disco-sudoku-google-return')), null);
+  await toggle(true);
+  assert.match(await cell(2).getAttribute('aria-label'), /: 6$/);
+  for (let i=0;i<60 && !rows.get(registered.user.id+':hard');i++) await new Promise(resolve=>setTimeout(resolve,25));
+  await page.keyboard.press('9');
+  await toggle(false);
+  assert.equal(rows.get(registered.user.id+':hard').board[2],'9');
   const existing = {board:givens.slice(0,2)+'7'+givens.slice(3),notes:Array(81).fill(0),revision:8,solved:false};
   rows.set(registered.user.id,existing);
   await googleReturn();
@@ -172,6 +203,22 @@ async function test(browser, engine, width, theme) {
     await page.screenshot({path:path.join(screens,'sudoku-solved-390-dark.png')});
   }
 
+  await toggle(true);
+  assert.match(await cell(2).getAttribute('aria-label'), /: 6$/);
+  await fill(wrong);
+  await submit.click();
+  await page.getByText('Keep going',{exact:true}).waitFor();
+  assert.equal(points,1);
+  await fill(answer);
+  await submit.click();
+  await page.getByText('Solved!',{exact:true}).waitFor();
+  assert.equal(await board.getAttribute('data-solved'),'');
+  assert.equal(points,2);
+  if (screens && engine==='chromium' && width===390 && theme==='dark') {
+    await page.screenshot({path:path.join(screens,'hard-solved-390-dark.png')});
+  }
+  await toggle(false);
+  await page.getByText('Solved!',{exact:true}).waitFor();
   await setAccount(registered);
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await cell(2).getByText('7',{exact:true}).waitFor();
@@ -181,7 +228,7 @@ async function test(browser, engine, width, theme) {
   await setAccount({...guest,user:users.get(guest.user.id)});
   await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
   await page.getByText('Solved!',{exact:true}).waitFor();
-  assert.equal(points,1);
+  assert.equal(points,2);
   assert.deepEqual(exceptions,[]);
   await context.close();
   console.log(engine,width,theme,'PASS');
