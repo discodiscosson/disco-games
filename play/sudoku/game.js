@@ -416,6 +416,16 @@ function recheck(event) {
   else if (event && state.dirty && !writing) scheduleSave();
 }
 
+const settingsDialog = byId('sudoku-settings');
+byId('open-settings').addEventListener('click', () => {
+  byId('settings-dark-mode').checked = document.documentElement.dataset.theme === 'dark';
+  settingsDialog.showModal();
+});
+byId('cancel-settings').addEventListener('click', () => settingsDialog.close());
+byId('close-settings').addEventListener('click', () => {
+  window.setDiscoTheme(byId('settings-dark-mode').checked ? 'dark' : 'light');
+  settingsDialog.close();
+});
 byId('flip').addEventListener('click', switchMode);
 byId('notes').addEventListener('click', () => { notesMode = !notesMode; updateControls(); });
 byId('undo').addEventListener('click', undo);
@@ -427,7 +437,7 @@ byId('cancel-guest').addEventListener('click', () => byId('guest-check').close()
 byId('use-saved').addEventListener('click', () => resolveConflict(false));
 byId('keep-board').addEventListener('click', () => resolveConflict(true));
 document.addEventListener('keydown', event => {
-  if (!state || byId('guest-check').open || event.altKey || event.target.matches('input, textarea, select')) return;
+  if (!state || byId('guest-check').open || settingsDialog.open || event.altKey || event.target.matches('input, textarea, select')) return;
   const key = event.key;
   const direction = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -9, ArrowDown: 9 }[key];
   if (direction) {
