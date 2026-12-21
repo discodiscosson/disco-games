@@ -20,3 +20,19 @@ Synthetic example puzzle.
 - [Mobile · light](images/sudoku-390-light.png)
 - [Mobile · solved in dark mode](images/sudoku-solved-390-dark.png)
 - [Desktop · dark](images/sudoku-1280-dark.png)
+
+## Sudoku Hard (#109)
+
+The segmented control shares one grid, input handlers and URL. Ordinary Sudoku remains the default. Hard uses separate weekly state and write RPCs, local drafts and revisions. The two modes contribute one point each to the same Sudoku leaderboard and Overall. Weekly streaks stay separate. Deploy only after the private backend package has been reviewed and installed.
+
+### Difficulty check
+
+Run the generator privately with --hard and a fresh private seed. Never commit generated SQL. The solver enumerates up to two completions and accepts only a single solution. A second pass repeatedly applies naked singles, hidden singles, locked candidates and naked pairs until no more candidates can be removed. The grade is the number of cells still ambiguous at that fixed point.
+
+Of the original 104 grids, 100 reduced completely and the largest residual was 38. The first 104 Hard grids all had 40–54 unresolved cells after the same pass. This measures the limits of these techniques, not individual solve time. A PostgreSQL trigger independently checked each grid before insertion.
+
+### Local tests
+
+Run scripts/check-sudoku.cjs with Node and Playwright, optionally passing webkit. The fixture uses different grids for Normal and Hard. It verifies both drafts after a Google return in Normal and guest verification in Hard. It covers switching during an in-flight write, returning from sign-in, guest isolation, keyboard input, both submissions and Monday rollover. No scheduled puzzle appears in these images.
+
+[Mobile](images/hard-390-light.png) · [Solved](images/hard-solved-390-dark.png) · [Desktop](images/hard-1280-dark.png)

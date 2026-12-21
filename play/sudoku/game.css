@@ -40,7 +40,7 @@ body {
 .sudoku-game .game-header .button { border-radius: 999px; padding-inline: 12px; }
 .sudoku-game .button.primary { background: var(--sudoku-lime); color: #17131f; border-color: #17131f; }
 .sudoku-game .button:disabled { background: var(--sudoku-paper); color: var(--theme-muted, #62586a); opacity: .8; cursor: default; }
-.sudoku-game .button[aria-pressed="true"] { background: var(--sudoku-purple); color: #17131f; }
+.sudoku-game #notes[aria-pressed="true"] { background: var(--sudoku-purple); color: #17131f; }
 .sudoku-board {
   background: var(--sudoku-ink);
   border: 2px solid var(--sudoku-ink);
@@ -91,3 +91,18 @@ body {
 #feedback strong { font-weight: 900; }
 #guest-check { background: var(--sudoku-cell); color: var(--sudoku-ink); border: 1px solid var(--sudoku-line); border-radius: 15px; max-width: calc(100vw - 12px); }
 #guest-check::backdrop { background: #17131f99; }
+
+/* Same segmented control as Football Stadiums, with room for Leaderboard. */
+.game.sudoku-game > .game-header > #flip {
+  flex: 1 1 0; min-width: 0; height: 44px; padding: 3px; gap: 3px;
+  align-items: stretch; white-space: normal; border-radius: 22px;
+  background: var(--theme-track, #e8e7e2); opacity: 1;
+}
+.sudoku-game #flip span {
+  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center;
+  font-size: clamp(.65rem, 2.4vw, .79rem); line-height: 1.15; padding: 0 3px;
+  text-align: center; border-radius: 999px;
+}
+#flip[aria-pressed="false"] span:first-child, #flip[aria-pressed="true"] span:last-child {
+  background: var(--theme-surface, white); color: var(--theme-ink, #17131f); font-weight: 850;
+}

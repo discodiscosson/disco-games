@@ -37,7 +37,41 @@ def solve(board, limit=2, rng=None):
     return solutions
 
 
-def generate(rng):
+UNITS = [[9*r+c for c in range(9)] for r in range(9)] + [
+    [9*r+c for r in range(9)] for c in range(9)
+] + [[base+9*r+c for r in range(3) for c in range(3)]
+     for base in (0, 3, 6, 27, 30, 33, 54, 57, 60)]
+
+
+def residual(board):
+    """Count cells still ambiguous after exhausting four logical techniques."""
+    masks = [{n} if n else DIGITS.copy() for n in board]
+    while True:
+        before = sum(map(len, masks))
+        for i, mask in enumerate(masks):
+            if len(mask) == 1:
+                for j in PEERS[i]:
+                    masks[j] -= mask
+        for unit in UNITS:
+            for digit in DIGITS:
+                places = [i for i in unit if digit in masks[i]]
+                if len(places) == 1:
+                    masks[places[0]] = {digit}
+                elif 2 <= len(places) <= 3:
+                    # Locked candidates in a row/column and box intersection.
+                    for j in set.intersection(*(PEERS[i] for i in places)):
+                        masks[j].discard(digit)
+            for i in unit:
+                pair = masks[i]
+                if len(pair) == 2 and sum(masks[j] == pair for j in unit) == 2:
+                    for j in unit:
+                        if masks[j] != pair:
+                            masks[j] -= pair
+        if sum(map(len, masks)) == before:
+            return sum(len(mask) > 1 for mask in masks)
+
+
+def generate(rng, hard=False):
     board = solve([0] * 81, limit=1, rng=rng)[0]
     cells = list(range(81))
     rng.shuffle(cells)
@@ -48,7 +82,7 @@ def generate(rng):
             board[i] = digit
         else:
             clues -= 1
-        if clues == 34:
+        if clues == (26 if hard else 34):
             break
     assert len(solve(board)) == 1
     return ''.join(map(str, board))
@@ -58,18 +92,25 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--seed', type=int, required=True)
     parser.add_argument('--weeks', type=int, default=104)
+    parser.add_argument('--hard', action='store_true')
     args = parser.parse_args()
     if not 1 <= args.weeks <= 260:
         parser.error('weeks must be between 1 and 260')
     rng = random.Random(args.seed)
-    puzzles = [generate(rng) for _ in range(args.weeks)]
+    puzzles = []
+    schema = 'sudoku_hard_private' if args.hard else 'sudoku_private'
+    while len(puzzles) < args.weeks:
+        puzzle = generate(rng, args.hard)
+        # Original bank peaks at 38 ambiguous cells after logical reduction.
+        if not args.hard or residual(list(map(int, puzzle))) >= 40:
+            puzzles.append(puzzle)
     assert len(set(puzzles)) == args.weeks
-    print('BEGIN;\nLOCK TABLE sudoku_private.puzzles IN SHARE ROW EXCLUSIVE MODE;')
-    print("""WITH start_day AS (
- SELECT greatest(sudoku_private.week_of(statement_timestamp()),max(week)+7) AS week FROM sudoku_private.puzzles
+    print(f'BEGIN;\nLOCK TABLE {schema}.puzzles IN SHARE ROW EXCLUSIVE MODE;')
+    print(f"""WITH start_day AS (
+ SELECT greatest(sudoku_private.week_of(statement_timestamp()),max(week)+7) AS week FROM {schema}.puzzles
 ), bank(offset_week,givens) AS (VALUES""")
     print(',\n'.join(f" ({offset},'{board}')" for offset, board in enumerate(puzzles)))
-    print(') INSERT INTO sudoku_private.puzzles(week,givens)\nSELECT start_day.week + offset_week*7,givens FROM start_day,bank;\nCOMMIT;')
+    print(f') INSERT INTO {schema}.puzzles(week,givens)\nSELECT start_day.week + offset_week*7,givens FROM start_day,bank;\nCOMMIT;')
 
 
 if __name__ == '__main__':

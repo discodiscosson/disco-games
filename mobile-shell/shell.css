@@ -1352,3 +1352,13 @@ h2 { font-size: 27px; }
 .boards .boards-periods.team-filter { grid-template-columns:repeat(5,minmax(0,1fr)); margin-block:12px; }
 .boards .team-filter button { padding-inline:2px; }
 .profile-redesign #profile-progress .profile-stats { display:block; max-height:none; }
+
+.profile-sudoku {
+  border: 1px solid var(--line); border-radius: clamp(20px, 5vw, 32px);
+  background: var(--theme-surface, white); padding: clamp(13px, 4vw, 26px);
+}
+.profile-sudoku p { color: var(--muted); margin: 4px 0 12px; }
+.profile-sudoku table { width: 100%; border-collapse: collapse; font-size: clamp(.74rem, 3vw, 1rem); }
+.profile-sudoku :is(th,td) { text-align: center; padding: 6px 3px; }
+.profile-sudoku th:first-child { text-align: left; }
+.profile-sudoku tbody tr { border-top: 1px solid var(--line); }

@@ -50,6 +50,13 @@ function profilePage(graphic) {
         ${canEdit ? profileNameForm() : ''}
       </section>
       ${registered && !loading ? profileActivityMarkup() : ''}
+      ${user && !loading ? `<section class="profile-sudoku" aria-label="Weekly Sudoku">
+        <h2>Sudoku</h2>
+        <p data-sudoku-total>Loading…</p>
+        <table><thead><tr><th>Mode</th><th>Solved</th><th>Weekly streak</th><th>Best streak</th></tr></thead>
+          <tbody><tr><th scope="row">Sudoku</th><td>–</td><td>–</td><td>–</td></tr>
+          <tr><th scope="row">Sudoku Hard</th><td>–</td><td>–</td><td>–</td></tr></tbody>
+        </table></section>` : ''}
     </div>`;
 }
 

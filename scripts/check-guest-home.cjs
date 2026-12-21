@@ -100,7 +100,7 @@ async function test(browser, engine, width, theme) {
                 mumla:{available:true,attempts:3,done:true,won:true},
                 'mumla-eng':{available:true,attempts:2,done:false,won:false}
               },asserted_account:account?.id,
-              weekly:{sudoku:{week:crossing?'2026-12-21':'2026-12-28',status:crossing?'solved':'play'}},
+              weekly:{'sudoku-hard':{status:crossing?'continue':'play'},sudoku:{week:crossing?'2026-12-21':'2026-12-28',status:crossing?'solved':'play'}},
               server_now:crossing?'2026-12-27T23:59:59.600Z':'2026-12-28T00:00:00Z'
             }};
             }
@@ -185,8 +185,8 @@ async function test(browser, engine, width, theme) {
     window.guestFixture.rollover=1;
     readGuestHome(guestHomeState);
   });
-  await weeklySudoku.getByText('Solved',{exact:true}).waitFor();
-  await weeklySudoku.getByText('Play',{exact:true}).waitFor();
+  await weeklySudoku.getByText('Sudoku: Solved · Hard: Continue',{exact:true}).waitFor();
+  await weeklySudoku.getByText('Sudoku: Play · Hard: Play',{exact:true}).waitFor();
   await app.getByRole('button',{name:"Today's Mumla"}).click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'guest-home-mumla');
   await app.getByRole('link',{name:'See all'}).click();
