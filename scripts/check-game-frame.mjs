@@ -21,12 +21,12 @@ for (const [, id, dir] of catalog) {
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
   const kits = id === 'football-kits';
-  const compact = kits ? header?.includes('id="stadium-progress"') :
+  const career = id === 'career';
+  const compact = career ? page.includes('id="career-progress"') : kits ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const validCompact = compact && header?.includes(kits || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
-    && !link?.length && (kits ? /<dialog id="filters"[\s\S]*href="\/#rankings\/football-kits">Leaderboard<\/a>[\s\S]*href="\/credits">Credits<\/a>/.test(page)
-      : !page.includes('href="/#rankings/'+id+'"')) && page.includes('data-hide-answers-setting="true"');
+  const validCompact = compact && header?.includes(kits || career || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
+    && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"') && (!(kits || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   if (!validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header))) {
     throw Error('Unexpected game header control order: ' + path);
