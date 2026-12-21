@@ -1,9 +1,9 @@
-import { revealedAnswer } from '../shared/quiz-settings.js?v=3';
+import { shouldShowAnswers } from '../shared/quiz-settings.js?v=3';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
-import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=simplefilters1';
+import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=career108';
 
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
@@ -40,12 +40,14 @@ let resultDelay = 500;
 let advanceTimer;
 let revision = 0;
 let streak = 0;
+let bestStreak = 0;
+const sheet = byId('career-result');
 
 const keyboardRoot = byId('answer-keyboard');
 const keyboard = createDiscoKeyboard(keyboardRoot, {
   suggest: value => suggestions(value),
   placeholder: 'Type a player’s name',
-  suggestionLimit: 30,
+  suggestionLimit: 3,
   hideEmptySuggestions: true,
   suggestionMount: byId('career-suggestions'),
   submitOnSuggestion: !readOnly,
@@ -53,6 +55,7 @@ const keyboard = createDiscoKeyboard(keyboardRoot, {
   onSkip() {
     if (readOnly) { if (pool) startNext(); return; }
     if (!active) return;
+    if (live) { void submitLive(''); return; }
     streak = 0;
     pool.retry(current);
     startNext();
@@ -63,9 +66,26 @@ const resultText = document.createElement('span');
 resultText.className = 'disco-answer-result';
 resultText.setAttribute('role', 'status');
 answerField.append(resultText);
+const skip = document.createElement('button');
+skip.type = 'button';
+skip.id = 'career-skip';
+skip.textContent = 'Skip';
+skip.disabled = true;
+skip.addEventListener('click', () => {
+  if (!active || readOnly) return;
+  if (live) void submitLive('');
+  else { streak = 0; pool.retry(current); startNext(); }
+});
+answerField.append(skip);
+byId('career-next').addEventListener('click', () => sheet.close());
+sheet.addEventListener('cancel', event => { event.preventDefault(); sheet.close(); });
+sheet.addEventListener('close', () => { if (stagedResult) void startNext(); });
 
 function renderProgress() {
-  const count = `${completed.size} / ${players.length} players found`;
+  byId('career-progress').max = Math.max(1, players.length);
+  byId('career-progress').value = completed.size;
+  byId('career-streak').textContent = streak ? `🔥 ${streak}` : '';
+  const count = `${completed.size} / ${players.length}`;
   byId('metrics').textContent = real && (readOnly || !progress)
     ? progress ? count : progressError ? 'Could not verify your session' : 'Open Profile to see progress'
     : count;
@@ -73,6 +93,7 @@ function renderProgress() {
 
 function stopInput() {
   active = false;
+  skip.disabled = true;
   keyboard.setEnabled(false);
   clearTimeout(advanceTimer);
   stagedResult = false;
@@ -84,11 +105,16 @@ function renderCareer(player) {
   byId('empty-careers').hidden = Boolean(player);
   let apps = 0;
   let goals = 0;
-  rows.replaceChildren(...(player?.rows ?? []).map(row => {
+  const careerRows = player?.rows ?? [];
+  rows.replaceChildren(...careerRows.map((row, index) => {
     apps += Number.parseInt(row.apps, 10) || 0;
     goals += Number.parseInt(row.goals, 10) || 0;
     const tr = document.createElement('tr');
-    for (const value of [row.years, row.team, `${row.apps} (${row.goals})`]) {
+    const loan = /^\s*[→↳]/u.test(row.team) || /\(loan\)/i.test(row.team);
+    const team = loan ? '↳ ' + row.team.replace(/^\s*[→↳]\s*/u, '').replace(/\s*\(loan\)/ig, '').trim() + ' (loan)' : row.team;
+    if (loan) tr.classList.add('career-loan');
+    if (index === careerRows.length - 1) tr.classList.add('career-latest');
+    for (const value of [row.years, team, `${row.apps} (${row.goals})`]) {
       const td = document.createElement('td');
       td.textContent = value;
       tr.append(td);
@@ -96,13 +122,13 @@ function renderCareer(player) {
     return tr;
   }));
   byId('career-total').textContent = `${apps} (${goals})`;
+  byId('career-summary').textContent = player ? `${apps} apps (${goals})` : '';
   stage.scrollTop = 0;
   updateMoreIndicator();
 }
 
 function updateMoreIndicator() {
-  const lastClub = rows.lastElementChild;
-  more.hidden = !lastClub || lastClub.getBoundingClientRect().bottom <= stage.getBoundingClientRect().bottom + 1;
+  more.hidden = stage.scrollHeight - stage.scrollTop - stage.clientHeight <= 2;
 }
 
 async function startNext() {
@@ -125,7 +151,8 @@ async function startNext() {
   if (live && next) {
     byId('open-filters').disabled = true;
     try {
-      await progress.start(next.id);
+      const stats = await progress.start(next.id);
+      if (run === revision && progress?.isCurrent()) { streak = stats.current_streak; bestStreak = stats.longest_streak; }
     } catch {
       if (run === revision) recoverRound();
       return;
@@ -143,31 +170,33 @@ async function startNext() {
   renderProgress();
   if (!current) return;
   active = true;
+  skip.disabled = readOnly;
   keyboard.setEnabled(true);
 }
 
 function queueNext() {
-  if (!stagedResult || filters.open) return;
+  if (!stagedResult || filters.open || sheet.open) return;
   clearTimeout(advanceTimer);
   advanceTimer = setTimeout(startNext, resultDelay);
 }
 
-function finishRound(status, message, retry = false, correctName = '') {
+function finishRound(status, message, retry = false, correctName = '', guess = '') {
   stopInput();
-  if (retry) {
-    streak = 0;
-    pool.retry(current);
-  }
+  if (retry) { streak = 0; pool.retry(current); }
   answerField.dataset.result = status;
   resultText.textContent = message;
-  if (revealedAnswer(status, correctName)) {
-    resultText.textContent = correctName.trim();
-    resultText.setAttribute('aria-label', 'Incorrect. Correct answer: ' + correctName.trim());
-    resultDelay = 1400;
-  }
   renderProgress();
   stagedResult = true;
-  queueNext();
+  if (correctName && (status === 'correct' || shouldShowAnswers())) {
+    byId('career-result-title').textContent = status === 'correct' ? 'Correct!' : 'Not quite';
+    byId('career-result-streak').textContent = status === 'correct' ? streak + ' in a row · Best ' + bestStreak : 'Streak reset · Best ' + bestStreak;
+    byId('career-result-name').textContent = correctName;
+    byId('career-result-facts').textContent = (current?.rows?.at(-1)?.team ?? '') + ' · ' + byId('career-summary').textContent;
+    byId('career-result-guess').hidden = status === 'correct';
+    byId('career-result-guess').textContent = 'Your guess: ' + guess;
+    sheet.dataset.result = status;
+    sheet.showModal();
+  } else queueNext();
 }
 
 function submit(guess) {
@@ -176,8 +205,9 @@ function submit(guess) {
   if (normaliseAnswer(guess) === normaliseAnswer(current.name)) {
     completed.add(current.id);
     streak++;
-    finishRound('correct', 'Correct');
-  } else finishRound('wrong', 'Incorrect', true, current.name);
+    bestStreak = Math.max(bestStreak, streak);
+    finishRound('correct', 'Correct', false, current.name, guess);
+  } else finishRound('wrong', 'Incorrect', true, current.name, guess);
 }
 
 function recoverRound() {
@@ -194,7 +224,13 @@ async function submitLive(guess) {
     const result = await progress.submit(target.id, guess);
     if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
     if (Number.isInteger(result.streak)) streak = result.streak;
+    if (Number.isInteger(result.longest_streak)) bestStreak = result.longest_streak;
     switch (result.status) {
+      case 'skipped':
+        streak = 0;
+        pool.retry(target);
+        void startNext();
+        break;
       case 'correct':
       case 'already_completed':
         if (result.status === 'correct') {
@@ -204,10 +240,10 @@ async function submitLive(guess) {
         if (!(await progress.verify(target.id))) throw new Error('Progress not confirmed');
         if (run !== revision || !progress?.isCurrent()) { checkSession(); return; }
         completed.add(target.id);
-        finishRound('correct', result.status === 'already_completed' ? 'Already found' : 'Correct');
+        finishRound('correct', result.status === 'already_completed' ? 'Already found' : 'Correct', false, result.display_name, guess);
         break;
       case 'wrong':
-        finishRound('wrong', 'Incorrect', true, result.correct_name ?? result.display_name);
+        finishRound('wrong', 'Incorrect', true, result.correct_name ?? result.display_name, guess);
         break;
       case 'timeout':
       case 'no_active_round':
@@ -232,6 +268,7 @@ function checkSession() {
   ++revision;
   if (live) {
     stopInput();
+    if (sheet.open) sheet.close();
     keyboard.reset();
     answerField.removeAttribute('data-result');
     resultText.textContent = '';
@@ -358,6 +395,7 @@ tableResize.observe(byId('career-table'));
 
 function showEntry() {
   byId('career-table').hidden = true;
+  byId('career-summary').textContent = '';
   byId('empty-careers').hidden = true;
   entry.hidden = false;
   guestButton.hidden = hasSession();
