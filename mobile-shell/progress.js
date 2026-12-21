@@ -48,7 +48,8 @@ function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-off
 }
 
 async function loadSudokuStats(section, client, signal) {
-  const results = await Promise.allSettled(['disco_sudoku_stats', 'disco_sudoku_hard_stats'].map(
+  const source = section.dataset.source === 'killer' ? 'disco_killer' : 'disco_sudoku';
+  const results = await Promise.allSettled([source + '_stats', source + '_hard_stats'].map(
     rpc => progressRPC(client, rpc, signal)));
   if (signal.aborted || !section.isConnected || client !== shellAuth.privateClient) return;
   const rows = section.querySelectorAll('tbody tr');
@@ -62,15 +63,15 @@ async function loadSudokuStats(section, client, signal) {
 }
 
 function loadProfileProgress(onlyGame) {
-  const sudoku = document.querySelector('.profile-sudoku');
+  const puzzles = document.querySelectorAll('.profile-sudoku');
   const section = document.getElementById('profile-progress');
   if (!onlyGame) {
     progressRequest?.abort();
-    progressRequest = section || sudoku ? new AbortController() : null;
+    progressRequest = section || puzzles.length ? new AbortController() : null;
   }
   const { user, privateClient } = shellAuth;
   if (!user || !privateClient || !progressRequest) return;
-  if (sudoku && !onlyGame) void loadSudokuStats(sudoku, privateClient, progressRequest.signal);
+  if (!onlyGame) for (const puzzle of puzzles) void loadSudokuStats(puzzle, privateClient, progressRequest.signal);
   if (!section) return;
   const { signal } = progressRequest;
   const playOffProgress = rpc => ['Perfect play-offs', async () => {

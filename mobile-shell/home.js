@@ -72,17 +72,25 @@ function homeWeekly() {
       <span class="home-continue-info"><strong>Sudoku</strong><span class="home-meta" data-sudoku-weekly-status>Loading…</span></span>
       <span class="home-play-icon">${graphic('play', 'icon')}</span>
     </a>
+    <a class="home-continue-card home-logic" href="/play/killer-sudoku">
+      <span class="home-continue-icon">${graphic('killer-sudoku', 'sticker')}</span>
+      <span class="home-continue-info"><strong>Killer Sudoku</strong><span class="home-meta" data-killer-sudoku-weekly-status>Loading…</span></span>
+      <span class="home-play-icon">${graphic('play', 'icon')}</span>
+    </a>
   </section>`;
 }
 
 function paintSudokuWeekly(root, snapshot, loading = false) {
-  const target = root.querySelector('[data-sudoku-weekly-status]');
-  if (!target) return;
   const labels = { play: 'Play', continue: 'Continue', solved: 'Solved', unavailable: 'Puzzle unavailable' };
-  const normal = labels[snapshot?.weekly?.sudoku?.status];
-  const hard = labels[snapshot?.weekly?.['sudoku-hard']?.status];
-  target.textContent = hard && normal ? `Sudoku: ${normal} · Hard: ${hard}`
-    : normal || (loading ? 'Loading…' : 'Open game');
+  for (const id of ['sudoku', 'killer-sudoku']) {
+    const target = root.querySelector(`[data-${id}-weekly-status]`);
+    if (!target) continue;
+    const normal = labels[snapshot?.weekly?.[id]?.status];
+    const hard = labels[snapshot?.weekly?.[id + '-hard']?.status];
+    const label = id === 'sudoku' ? 'Sudoku' : 'Normal';
+    target.textContent = hard && normal ? `${label}: ${normal} · Hard: ${hard}`
+      : normal || (loading ? 'Loading…' : 'Open game');
+  }
 }
 
 function home() {
@@ -286,7 +294,7 @@ function renderHomeGames(state) {
   const { root, snapshot } = state;
   const rows = new Map(teamRows(snapshot?.games || [], 'game').map(row => [row.game, row]));
   const featured = root.querySelector('[data-featured-game]')?.dataset.featuredGame;
-  const choices = games.filter(game => !homeDailyGames.includes(game.id) && game.id !== 'sudoku');
+  const choices = games.filter(game => !homeDailyGames.includes(game.id) && !['sudoku','killer-sudoku'].includes(game.id));
   const eligible = new Map(choices.map(game => [game.id, game]));
   const recent = [...rows.values()].filter(row => {
     const total = progressCount(row.total) ?? fixedCompletionTotals[row.game];
