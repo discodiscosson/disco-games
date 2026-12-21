@@ -79,10 +79,7 @@ const games = [
   { id: 'f1', name: 'F1 Tracks', category: 'sport', tags: ['motorsport'], art: 'f1', description: 'Identify Formula 1 circuits from their track layouts.', url: '/play/f1-tracks' },
   { id: 'countries', name: 'Countries', category: 'geography', tags: ['maps', 'countries'], art: 'countries', description: 'Identify 197 countries from the highlighted areas on a map.', url: '/play/countries' },
   { id: 'us-states', name: 'US States', category: 'geography', tags: ['maps'], art: 'us-states', description: 'Identify the 50 US states from their location on a map.', url: '/play/us-states' },
-  { id: 'nhl-team-colors', name: 'NHL Team Colors', category: 'sport', tags: ['ice-hockey'], art: 'nhl-team-colors', description: 'Identify NHL teams from their colors.', url: '/play/nhl-team-colors' },
-  { id: 'nba-team-colors', name: 'NBA Team Colors', category: 'sport', tags: ['basketball'], art: 'nba-team-colors', description: 'Identify NBA teams from their colors.', url: '/play/nba-team-colors' },
-  { id: 'nfl-team-colors', name: 'NFL Team Colors', category: 'sport', tags: ['american-football'], art: 'nfl-team-colors', description: 'Identify NFL teams from their colors.', url: '/play/nfl-team-colors' },
-  { id: 'mlb-team-colors', name: 'MLB Team Colors', category: 'sport', tags: ['baseball'], art: 'mlb-team-colors', description: 'Identify MLB teams from their colors.', url: '/play/mlb-team-colors' },
+  { id: 'team-colors', name: 'Team Colors', category: 'sport', tags: ['basketball', 'american-football', 'ice-hockey', 'baseball'], art: 'team-colors', description: 'Identify 124 NBA, NFL, NHL and MLB teams from their colors.', url: '/play/team-colors' },
   { id: 'elements', name: 'Elements', category: 'science', tags: ['chemistry'], art: 'elements', description: 'Identify chemical elements and complete your periodic table.', url: '/play/elements' },
   { id: 'mlb-ballparks', name: 'MLB Ballparks', category: 'sport', tags: ['baseball'], art: 'mlb-ballparks', description: 'Identify MLB ballparks from their field dimensions.', url: '/play/mlb-ballparks' }
 ];
@@ -118,4 +115,38 @@ function gameSearchRank(game, words) {
   if (title.startsWith(query)) return 1;
   if (ranks.every(rank => rank === 0)) return 2;
   return 3 + Math.max(...ranks);
+}
+
+// Server snapshots retain the original game keys for history and scoring.
+const teamLimits = { NBA: 30, NFL: 32, NHL: 32, MLB: 30 };
+const teamKeys = Object.keys(teamLimits).map(key => key.toLowerCase() + '-team-colors');
+
+function extraTeamGames(rows) {
+  return Math.max(0, rows.filter(r => teamKeys.includes(r?.game) && (r.tried || r.score > 0)).length - 1);
+}
+
+function teamRows(rows, key = 'game_id') {
+  const score = key === 'game' ? 'score' : 'completed';
+  const parts = rows.filter(r => teamKeys.includes(r?.[key]));
+  if (!parts.length) return rows;
+  const unified = rows.find(r => r?.[key] === 'team-colors');
+  const valid = teamKeys.every((id, i) => {
+    const matches = parts.filter(r => r[key] === id);
+    const n = matches[0]?.[score];
+    return matches.length === 1 && Number.isSafeInteger(n) && n >= 0 && n <= Object.values(teamLimits)[i];
+  });
+  const result = rows.filter(r => !teamKeys.includes(r?.[key]));
+  if (!unified) result.splice(rows.indexOf(parts[0]), 0, {
+    [key]: 'team-colors', total: 124,
+    [score]: valid ? parts.reduce((sum, r) => sum + r[score], 0) : null,
+    best_streak: Math.max(...parts.map(r => Number.isSafeInteger(r.best_streak) ? r.best_streak : 0)),
+    tried: parts.some(r => r.tried || r[score] > 0),
+    history_complete: valid && parts.every(r => r.history_complete)
+  });
+  return result;
+}
+
+function teamMeter(n) {
+  return `<span class="team-meter">${n} / 124${n === 124 ? ' · Completed' : ''}
+    <progress max="124" value="${n}" aria-label="Teams identified"></progress></span>`;
 }

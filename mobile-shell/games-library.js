@@ -117,8 +117,8 @@ function renderLibrary(state) {
   const category = route.category;
   const entries = games.map(game => ({ game, data: libraryGameData(game, state) }));
   const untried = root.querySelector('[data-library-untried]');
-  untried.textContent = Number.isSafeInteger(state.gamesTried) && state.gamesTried >= 0 && state.gamesTried <= games.length
-    ? ` · ${games.length - state.gamesTried} you haven't tried` : '';
+  untried.textContent = Number.isSafeInteger(state.gamesTried) && state.gamesTried >= 0 && state.gamesTried <= games.length + (state.teamDuplicates || 0)
+    ? ` · ${games.length - state.gamesTried + (state.teamDuplicates || 0)} you haven't tried` : '';
   const sort = root.querySelector('[data-library-sort]');
   const progress = entries.some(({ data }) => data.ratio !== null);
   const option = sort.querySelector('[value="progress"]');
@@ -217,7 +217,8 @@ function readLibrary(state, refreshDailyOnly = false) {
     const time = Date.parse(data?.server_now);
     state.offset = Number.isFinite(time) ? time - Date.now() : 0;
     const rows = user && Array.isArray(data?.games) ? data.games : [];
-    state.progress = new Map(rows.map(row => [row.game, row]));
+    state.teamDuplicates = extraTeamGames(rows);
+    state.progress = new Map(teamRows(rows, 'game').map(row => [row.game, row]));
     state.mumlaCounts = new Map();
     renderLibrary(state);
     void libraryMumlaCounts(client, user, rows, signal).then(counts => {
@@ -227,7 +228,7 @@ function readLibrary(state, refreshDailyOnly = false) {
     });
     void homeWarTotal(client, user, rows, signal).then(updated => {
       if (!current() || updated === rows) return;
-      state.progress = new Map(updated.map(row => [row.game, row]));
+      state.progress = new Map(teamRows(updated, 'game').map(row => [row.game, row]));
       renderLibrary(state);
     });
   });
@@ -246,6 +247,7 @@ function updateLibraryAccount() {
   libraryState.progress = new Map();
   libraryState.mumlaCounts = new Map();
   libraryState.gamesTried = null;
+  libraryState.teamDuplicates = 0;
   libraryState.daily = null;
   libraryState.loading = true;
   renderLibrary(libraryState);

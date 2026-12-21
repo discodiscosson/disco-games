@@ -1346,3 +1346,9 @@ h2 { font-size: 27px; }
 
 .home-weekly { display: grid; gap: 8px; }
 .guest-home .home-weekly .home-continue-card { --home-surface: var(--theme-surface, #fff); --home-dark: #17131f; }
+
+.team-meter { display:block; font-size:.78rem; white-space:normal; }
+.team-meter progress { display:block; width:100%; height:8px; accent-color:currentColor; }
+.boards .boards-periods.team-filter { grid-template-columns:repeat(5,minmax(0,1fr)); margin-block:12px; }
+.boards .team-filter button { padding-inline:2px; }
+.profile-redesign #profile-progress .profile-stats { display:block; max-height:none; }

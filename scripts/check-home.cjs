@@ -218,7 +218,15 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await discoverIds(),secondDiscover);
 
   const gameCount = await page.evaluate(() => games.length);
-  assert.equal(gameCount,28);
+  assert.equal(gameCount,25);
+  assert.ok(await page.evaluate(()=>{
+    const game = games.find(g=>g.id==='team-colors');
+    const [row] = teamRows(Object.entries({nba:15,nfl:6,nhl:20,mlb:20})
+      .map(([l,score])=>({game:l+'-team-colors',score,tried:true})), 'game');
+    const discoveryRows = new Map([[game.id,row]]);
+    return homeProgressCard(game,row).includes('61 / 124 teams') &&
+      homeDiscoveryCard(game,{discoveryRows}).includes('61 / 124 teams');
+  }));
   assert.equal(await page.evaluate(count => guestHomeMarkup().includes(count+' free quiz games.'), gameCount),true);
   const search = home.getByRole('searchbox',{name:'All '+gameCount+' games'});
   await search.fill('EL');

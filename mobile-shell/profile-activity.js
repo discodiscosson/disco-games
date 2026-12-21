@@ -97,13 +97,15 @@ function profileConfirmedStreak(data, dates) {
 
 function profileGamesPlayed(data, snapshot, catalogue = games) {
   const ids = new Set(catalogue.map(game => game.id));
-  const rows = new Map((Array.isArray(snapshot?.games) ? snapshot.games : [])
+  const rows = new Map(teamRows(snapshot?.games || [], 'game')
     .filter(row => row && ids.has(row.game)).map(row => [row.game, row]));
   const played = [...rows.values()].filter(row => row.tried === true || progressCount(row.score) > 0 || row.active_run === true).length;
   const known = [...rows.values()].filter(row => row.tried === true || progressCount(row.score) > 0 || row.active_run === true ||
     (row.history_complete === true && row.tried === false && row.score === 0)).length;
-  const exact = progressCount(data?.games_tried);
-  const confirmed = progressCount(data?.confirmed_games_tried);
+  const duplicates = extraTeamGames(snapshot?.games || []);
+  const adjusted = n => progressCount(n) === null ? null : progressCount(n - duplicates);
+  const exact = adjusted(data?.games_tried);
+  const confirmed = adjusted(data?.confirmed_games_tried);
   const counts = [exact, confirmed, rows.size ? played : null].filter(n => n !== null && n <= ids.size);
   if (!counts.length) return null;
   const count = Math.max(...counts);

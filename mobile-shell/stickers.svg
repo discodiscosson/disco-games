@@ -231,6 +231,15 @@
       <path d="M16 73l2.5 6.5 6.5 2.5-6.5 2.5L16 91l-2.5-6.5L7 82l6.5-2.5z" fill="#ffe54e" stroke-width="2"/>
     </g>
   </symbol>
+  <symbol id="team-colors" viewBox="0 0 100 100">
+    <g transform="rotate(-18 50 50)" stroke="#17131f" stroke-linecap="round" stroke-width="4">
+      <path d="M5 36h90M5 45h90M5 54h90M5 63h90"/>
+      <rect x="12" y="30" width="76" height="40" rx="6" fill="#7465ff"/>
+      <path d="M27 32v36m46-36v36" stroke="#d7fa54" stroke-width="10"/>
+      <path d="M38 32v36m24-36v36" stroke="white"/>
+      <path d="m50 41 3 6 6 1-5 5 1 6-5-3-5 3 1-6-5-5 6-1z" fill="#ffb56c" stroke-width="2"/>
+    </g>
+  </symbol>
   <symbol id="nhl-team-colors" viewBox="0 0 100 100">
     <g stroke="#17131f" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round">
       <rect x="12" y="17" width="34" height="48" rx="6" fill="#ff9ed2" transform="rotate(-17 29 41)"/>

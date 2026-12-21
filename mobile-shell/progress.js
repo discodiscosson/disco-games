@@ -34,7 +34,7 @@ async function careerStreak(client, userId, signal) {
   return progressCount(data?.longest_streak);
 }
 
-function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'nhl-team-colors', 'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums']) {
+function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums']) {
   return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
     <h2 id="progress-title">Game stats</h2>
     <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${ids.filter(id => games.some(game => game.id === id)).map(id => {
@@ -115,26 +115,14 @@ function loadProfileProgress(onlyGame) {
       if (count === null || streak === null) throw new Error('Progress unavailable');
       return { count, streak };
     }],
-    'nhl-team-colors': ['Teams identified', async () => {
-      const data = await progressRPC(privateClient, 'tc_my_progress', signal, { p_league: 'NHL' });
-      const count = progressCount(data.completed);
-      const streak = progressCount(data.best_streak);
-      if (count === null || streak === null) throw new Error('Progress unavailable');
-      return { count, streak };
-    }],
-    'nba-team-colors': ['Teams identified', async () => {
-      const data = await progressRPC(privateClient, 'tc_my_progress', signal, { p_league: 'NBA' });
-      const count = progressCount(data.completed);
-      const streak = progressCount(data.best_streak);
-      if (count === null || streak === null) throw new Error('Progress unavailable');
-      return { count, streak };
-    }],
-    'nfl-team-colors': ['Teams identified', async () => {
-      const data = await progressRPC(privateClient, 'tc_my_progress', signal, { p_league: 'NFL' });
-      const count = progressCount(data.completed);
-      const streak = progressCount(data.best_streak);
-      if (count === null || streak === null) throw new Error('Progress unavailable');
-      return { count, streak };
+    'team-colors': ['Teams identified', async () => {
+      const leagues = await Promise.all(Object.keys(teamLimits).map(p_league =>
+        progressRPC(privateClient, 'tc_my_progress', signal, { p_league })));
+      if (leagues.some(row => progressCount(row.completed) === null || progressCount(row.best_streak) === null))
+        throw new Error('Progress unavailable');
+      const count = leagues.reduce((sum, row) => sum + row.completed, 0);
+      if (leagues.some(row => row.overall_completed !== count)) throw new Error('Progress changed');
+      return { count, streak: Math.max(...leagues.map(row => row.best_streak)) };
     }],
     'mlb-ballparks': ['Ballparks identified', async () => {
       const data = await progressRPC(privateClient, 'bp_my_progress', signal);
@@ -145,13 +133,6 @@ function loadProfileProgress(onlyGame) {
     }],
     elements: ['Elements identified', async () => {
       const data = await progressRPC(privateClient, 'el_my_progress', signal);
-      const count = progressCount(data.completed);
-      const streak = progressCount(data.best_streak);
-      if (count === null || streak === null) throw new Error('Progress unavailable');
-      return { count, streak };
-    }],
-    'mlb-team-colors': ['Teams identified', async () => {
-      const data = await progressRPC(privateClient, 'tc_my_progress', signal, { p_league: 'MLB' });
       const count = progressCount(data.completed);
       const streak = progressCount(data.best_streak);
       if (count === null || streak === null) throw new Error('Progress unavailable');
@@ -217,7 +198,7 @@ function loadProfileProgress(onlyGame) {
       const total = count.status === 'fulfilled' ? count.value?.count ?? count.value : null;
       const best = readStreak ? streak.value : count.value?.streak;
       card.innerHTML = `<dl>
-        ${total == null ? '' : `<div><dt>${label}</dt><dd>${progressNumber.format(total)}</dd></div>`}
+        ${total == null ? '' : `<div><dt>${label}</dt><dd>${card.dataset.progress === 'team-colors' ? teamMeter(total) : progressNumber.format(total)}</dd></div>`}
         ${count.status === 'fulfilled' && count.value?.played != null
           ? `<div><dt>Editions played</dt><dd>${progressNumber.format(count.value.played)}</dd></div>` : ''}
         ${count.value?.current == null ? '' : `<div><dt>Weekly streak</dt><dd>${progressNumber.format(count.value.current)}</dd></div>`}

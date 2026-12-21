@@ -189,10 +189,7 @@ const homeDiscoveryCopy = {
   f1: 'Recognize the circuit from its shape.',
   countries: '197 shapes. How many can you place?',
   'us-states': 'Can you place all 50 states?',
-  'nhl-team-colors': '32 teams, just their colors.',
-  'nba-team-colors': '30 teams, just their colors.',
-  'nfl-team-colors': '32 teams, just their colors.',
-  'mlb-team-colors': '30 teams, just their colors.',
+  'team-colors': '124 teams. Four leagues. One scarf.',
   elements: 'Can you complete the periodic table?',
   'mlb-ballparks': 'Name the ballpark from its dimensions.',
   sudoku: 'A new grid every Monday.',
@@ -284,7 +281,7 @@ function homePaint(element, markup) {
 
 function renderHomeGames(state) {
   const { root, snapshot } = state;
-  const rows = new Map((snapshot?.games || []).map(row => [row.game, row]));
+  const rows = new Map(teamRows(snapshot?.games || [], 'game').map(row => [row.game, row]));
   const featured = root.querySelector('[data-featured-game]')?.dataset.featuredGame;
   const choices = games.filter(game => !homeDailyGames.includes(game.id) && game.id !== 'sudoku');
   const eligible = new Map(choices.map(game => [game.id, game]));

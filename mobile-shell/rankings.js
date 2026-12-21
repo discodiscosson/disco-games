@@ -24,10 +24,7 @@ const leaderboardSources = {
   'mumla-eng': { rpc: 'mumla_eng_get_leaderboard', filters: {}, unit: 'words' },
   f1: { rpc: 'f1_get_leaderboard', filters: {}, unit: 'tracks' },
   'us-states': { rpc: 'us_state_get_leaderboard', filters: {}, unit: 'states' },
-  'nhl-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NHL' }, unit: 'teams' },
-  'nba-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NBA' }, unit: 'teams' },
-  'nfl-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'NFL' }, unit: 'teams' },
-  'mlb-team-colors': { rpc: 'tc_get_leaderboard', filters: { p_league: 'MLB' }, unit: 'teams' },
+  'team-colors': { rpc: 'disco_leaderboard_page', unit: 'teams' },
   elements: { rpc: 'el_get_leaderboard', filters: {}, unit: 'elements' },
   'mlb-ballparks': { rpc: 'bp_get_leaderboard', filters: {}, unit: 'ballparks' }
 };
@@ -41,7 +38,7 @@ const fixedCompletionTotals = Object.freeze({
   'football-stadiums': 202,
   countries: 197,
   'football-kits': 200, artist: 293, movie: 249, airport: 294, elections: 60, f1: 51, 'us-states': 50,
-  'nhl-team-colors': 32, 'nba-team-colors': 30, 'nfl-team-colors': 32,
+  'team-colors': 124, 'nhl-team-colors': 32, 'nba-team-colors': 30, 'nfl-team-colors': 32,
   'mlb-team-colors': 30, elements: 118, 'mlb-ballparks': 30
 });
 const dynamicCompletionGames = ['career', 'flag', 'war'];
@@ -55,9 +52,7 @@ const completionGameNames = Object.freeze({
   countries: 'Countries',
   'football-kits': 'Football Kits', artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flag Quiz', airport: 'Guess the Airport',
   war: 'Guess the War', elections: 'US Elections', f1: 'F1 Tracks',
-  'us-states': 'US States', 'nhl-team-colors': 'NHL Team Colors',
-  'nba-team-colors': 'NBA Team Colors', 'nfl-team-colors': 'NFL Team Colors',
-  'mlb-team-colors': 'MLB Team Colors', elements: 'Elements', 'mlb-ballparks': 'MLB Ballparks'
+  'us-states': 'US States', 'team-colors': 'Team Colors', elements: 'Elements', 'mlb-ballparks': 'MLB Ballparks'
 });
 function isCompletedGame(gameId, score, totals) {
   return Object.hasOwn(totals, gameId) && Number.isSafeInteger(totals[gameId])
@@ -165,7 +160,7 @@ function rankingOverallAward(entry) {
 }
 
 function rankingIdentity(entry, gameId) {
-  const completed = isCompletedGame(gameId, entry.scoreValue, knownCompletionTotals());
+  const completed = (!gameId.endsWith('team-colors') || boardView?.period === 'all') && isCompletedGame(gameId, entry.scoreValue, knownCompletionTotals());
   const award = completed || dynamicCompletionGames.includes(gameId)
     ? `<span class="ranking-award ranking-completed" data-completion-score="${entry.scoreValue}" ${completed ? '' : 'hidden'}><span aria-hidden="true">⭐</span> Completed</span>`
     : '';
@@ -174,7 +169,7 @@ function rankingIdentity(entry, gameId) {
 
 function completedAwardGames(data, totals) {
   if (!Array.isArray(data?.games)) return [];
-  const completed = new Set(data.games.filter(game => game && Object.hasOwn(completionGameNames, game.game_id)
+  const completed = new Set(teamRows(data.games).filter(game => game && Object.hasOwn(completionGameNames, game.game_id)
     && isCompletedGame(game.game_id, game.completed, totals)).map(game => game.game_id));
   return Object.keys(completionGameNames).filter(id => completed.has(id));
 }
@@ -214,7 +209,7 @@ async function loadRankingAwards(results, signal, gameId, totalsPromise) {
         if (!response.ok) return;
         const data = await response.json();
         if (signal.aborted || data?.profile_id !== id || !Array.isArray(data.games)) return;
-        profile = { score, games: data.games.filter(game => game && Object.hasOwn(completionGameNames, game.game_id)
+        profile = { score, games: teamRows(data.games).filter(game => game && Object.hasOwn(completionGameNames, game.game_id)
           && Number.isSafeInteger(game.completed) && game.completed >= 0)
           .map(({ game_id, completed }) => ({ game_id, completed })) };
         writeAwardCache('profile:' + id, profile);
@@ -243,14 +238,17 @@ function isPublicRankingsPreview() {
 const boardPeriods = { week: 'This week', month: 'Month', all: 'All time' };
 const boardSessionGames = new Set([
   'what', 'va', 'mumla', 'mumla-eng', 'war', 'mlb-ballparks', 'elements', 'us-states',
-  'countries', 'football-stadiums', 'f1', 'elections', 'nhl-team-colors',
-  'nba-team-colors', 'nfl-team-colors', 'mlb-team-colors'
+  'countries', 'football-stadiums', 'f1', 'elections', 'team-colors'
 ]);
 const boardLimit = 10;
 const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
 
 function boardAvatar(entry) {
   return `<span class="boards-avatar" aria-hidden="true">${escapeRankingText(entry.initials)}</span>`;
+}
+
+function boardUnit(id) {
+  return leaderboardSources[id.endsWith('team-colors') ? 'team-colors' : id].unit;
 }
 
 function boardScore(entry, unit) {
@@ -272,9 +270,9 @@ function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
     const entry = leaders[index];
     const individual = gameId !== 'overall';
     const own = individual && entry.profileId && entry.profileId === mine?.profileId;
-    const sourceUnit = leaderboardSources[gameId].unit;
+    const sourceUnit = boardUnit(gameId);
     const unit = sourceUnit === 'play-off points' ? 'points' : sourceUnit;
-    const name = individual && Object.hasOwn(completionGameNames, gameId)
+    const name = individual && (gameId.endsWith('team-colors') || Object.hasOwn(completionGameNames, gameId))
       ? rankingIdentity(entry, gameId) : rankingName(entry);
     return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
       <div class="boards-podium-name">${name}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
@@ -295,9 +293,9 @@ function boardListEntries(entries, podium) {
 function boardRow(entry, { gameId, mine, leader, showAwards }) {
   const own = entry.profileId && entry.profileId === mine?.profileId;
   const individual = gameId !== 'overall';
-  const unit = leaderboardSources[gameId].unit;
+  const unit = boardUnit(gameId);
   const ratio = leader ? Math.min(1, entry.scoreValue / leader.scoreValue) : 0;
-  const completion = individual && Object.hasOwn(completionGameNames, gameId)
+  const completion = individual && (gameId.endsWith('team-colors') || Object.hasOwn(completionGameNames, gameId))
     ? rankingIdentity(entry, gameId) : `<strong class="ranking-name">${rankingName(entry)}</strong>`;
   return `<li value="${entry.pos}" class="boards-row${own ? ' boards-own' : ''}">
     <span class="boards-position${individual && entry.pos <= 3 ? ' boards-medal-' + entry.pos : ''}" aria-label="Place ${entry.pos}">#${entry.pos}</span>
@@ -329,7 +327,7 @@ function boardStats(data, gameId) {
   const leader = rankingEntry(data.leader);
   const stats = document.querySelector('.boards-hero-stats');
   if (!stats) return;
-  const unit = leaderboardSources[gameId].unit === 'play-off points' ? 'points' : leaderboardSources[gameId].unit;
+  const unit = boardUnit(gameId) === 'play-off points' ? 'points' : boardUnit(gameId);
   const gap = mine && leader ? leader.scoreValue - mine.scoreValue : null;
   stats.innerHTML = [
     [mine?.score, `Your score · ${unit}`],
@@ -358,7 +356,7 @@ function boardPickerPoints(rows, catalogue) {
   if (!Array.isArray(rows)) return null;
   const ids = new Set(catalogue.filter(game => game.id !== 'overall').map(game => game.id));
   const points = new Map();
-  for (const row of rows) {
+  for (const row of teamRows(rows)) {
     if (!ids.has(row?.game_id)) continue;
     if (points.has(row.game_id) || !Number.isSafeInteger(row.completed) || row.completed < 0) return null;
     points.set(row.game_id, row.completed);
@@ -396,7 +394,12 @@ function rankingsPage(games, graphic) {
         <div class="boards-hero-title"><h1>${escapeRankingText(game.name)}</h1>${graphic(game.art, 'sticker')}</div>
         <div class="boards-hero-stats"></div>
         <a class="boards-play" href="${game.url}">Play ${escapeRankingText(game.name)}</a>
-      </section>`}
+      </section>
+      ${game.id === 'team-colors' ? `<div class="boards-periods team-filter" role="group" aria-label="League">
+        ${['All', ...Object.keys(teamLimits)].map(key => `<button type="button" data-team-league="${key}" aria-pressed="${key === 'All'}">${key}</button>`).join('')}
+      </div><div class="boards-periods" role="group" aria-label="Period">
+        ${Object.entries(boardPeriods).map(([key,label]) => `<button type="button" data-board-period="${key}" aria-pressed="${key === 'all'}">${label}</button>`).join('')}
+      </div>` : ''}`}
     <div id="ranking-results" aria-busy="true"><p class="boards-status" role="status">Loading leaderboard…</p></div>
   </div>`;
 }
@@ -499,7 +502,7 @@ async function fetchBoard() {
   rankingRequest?.abort();
   const state = boardView;
   const { results, period } = state;
-  const gameId = rankingGame;
+  const gameId = rankingGame === 'team-colors' && state.league ? state.league + '-team-colors' : rankingGame;
   const overall = gameId === 'overall';
   const user = shellAuth.user;
   const publicPreview = isPublicRankingsPreview();
@@ -511,7 +514,7 @@ async function fetchBoard() {
     results.innerHTML = '<p class="boards-status" role="status">Live leaderboards are disabled in this preview.</p>';
     return;
   }
-  if (boardSessionGames.has(gameId) && !user) {
+  if (boardSessionGames.has(rankingGame) && !user) {
     results.innerHTML = '<p class="boards-status"><a class="inline-link" href="#profile">Sign in</a> to view this leaderboard.</p>';
     boardStats({}, gameId);
     return;
@@ -535,6 +538,7 @@ async function fetchBoard() {
     }
     if (signal.aborted) return;
     if (data?.status === 'unavailable') {
+      if (!overall) boardStats({}, gameId);
       results.innerHTML = '<p class="boards-status" role="status">This period is unavailable because complete point history does not cover it yet.</p>';
       return;
     }
@@ -575,10 +579,15 @@ document.addEventListener('click', event => {
     void fetchBoard();
     return;
   }
-  if (button.dataset.boardPeriod) {
+  if (button.dataset.teamLeague) {
+    boardView.league = button.dataset.teamLeague === 'All' ? '' : button.dataset.teamLeague.toLowerCase();
+    button.parentElement.querySelector('[aria-pressed=true]').setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
+    document.querySelector('.boards-play').href = '/play/team-colors' + (boardView.league ? '?league=' + boardView.league : '');
+  } else if (button.dataset.boardPeriod) {
     if (boardView.period === button.dataset.boardPeriod) return;
     boardView.period = button.dataset.boardPeriod;
-    document.querySelector('.boards-periods [aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+    button.parentElement.querySelector('[aria-pressed=true]').setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
   } else return;
   void fetchBoard();
