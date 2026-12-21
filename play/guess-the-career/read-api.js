@@ -176,7 +176,10 @@ export async function readProgress({ play = false } = {}) {
       started = null;
       await playRpc('start_round', { p_player_id: id });
       if (!isCurrent()) throw new Error('Career session changed');
+      const stats = await read('/rest/v1/profiles', { ...scope, select: 'current_streak,longest_streak' }, token);
+      if (!isCurrent() || stats.length !== 1) throw new Error('Career stats unavailable');
       started = id;
+      return { current_streak: Number(stats[0].current_streak) || 0, longest_streak: Number(stats[0].longest_streak) || 0 };
     },
     submit(id, guess) {
       if (started !== id || typeof guess !== 'string') throw new Error('Round is no longer active or guess is invalid');

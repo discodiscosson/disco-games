@@ -13,8 +13,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1">
   <link rel="stylesheet" href="/play/flag-quiz/game.css?v=theme1">
-  <link rel="stylesheet" href="/play/guess-the-career/game.css?v=compact1">
-  <script type="module" src="/play/guess-the-career/game.js?v=cancelsettings1"></script>
+  <link rel="stylesheet" href="/play/guess-the-career/game.css?v=career108b">
+  <script type="module" src="/play/guess-the-career/game.js?v=career108b"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=theme1">
@@ -25,17 +25,33 @@
 <body>
   <main class="game career-game">
     <header class="game-header">
-      <a class="button back" href="/#games" aria-label="Back to Disco Games">
-        <span class="back-chevron" aria-hidden="true"></span>Games
+      <a class="button back" href="/#games" aria-label="Back to Disco Games" title="Games">
+        <span class="back-chevron" aria-hidden="true"></span>
       </a>
-      
-      
-    <a class="button career-leaderboard game-leaderboard" href="/#rankings/career">Leaderboard</a><button class="button quiz-settings-button" id="open-filters" type="button" aria-haspopup="dialog" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.5-2 .9-2.2-1.3-2.4 4.1 2.1 1.7v2.2l-2.1 1.7 2.4 4.1 2.2-1.3 2 .9.6 2.5h5l.6-2.5 2-.9 2.2 1.3 2.4-4.1-2.1-1.7v-2.2l2.1-1.7-2.4-4.1-2.2 1.3-2-.9-.6-2.5z"/></svg></button></header>
-    <div class="game-title"><h1>Guess the Career</h1></div>
-    <p class="metrics" id="metrics"></p>
+      <a class="button career-leaderboard game-leaderboard" href="/#rankings/career">Leaderboard</a>
+      <button class="button quiz-settings-button" id="open-filters" type="button" aria-haspopup="dialog" aria-label="Settings" title="Settings">
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M3 7h11m4 0h3M3 17h3m4 0h11" />
+            <circle cx="16" cy="7" r="2" />
+            <circle cx="8" cy="17" r="2" />
+          </svg>
+      </button>
+    </header>
+    <div class="game-title">
+      <h1>Guess the Career</h1>
+      <span id="career-streak" aria-live="polite"></span>
+    </div>
+    <div class="career-progress"><p class="metrics" id="metrics"></p><progress id="career-progress" max="1" value="0" aria-label="Players found"></progress></div>
     <section class="flag-card career-card quiz-card" aria-labelledby="question">
       <div class="flag-meta quiz-question">
-        <h2 id="question">Which player is this?</h2>
+        <h2 id="question">Which player is this?</h2><span id="career-summary"></span>
       </div>
       <div class="career-workspace">
         <div class="career-stage-frame">
@@ -61,9 +77,19 @@
     <div class="answer-area" id="answer-keyboard"></div>
   </main>
 
+  <dialog id="career-result" aria-labelledby="career-result-title">
+    <div class="career-result-inner">
+      <span class="career-handle" aria-hidden="true"></span>
+      <h2 id="career-result-title"></h2>
+      <p id="career-result-streak"></p>
+      <div class="career-result-card"><p>THE PLAYER IS</p><strong id="career-result-name"></strong><p id="career-result-facts"></p></div>
+      <p id="career-result-guess" hidden></p>
+      <button class="button primary" id="career-next" autofocus type="button">Next player →</button>
+    </div>
+  </dialog>
   <dialog id="filters" aria-labelledby="filters-title">
     <header class="filter-header"><h2 id="filters-title">Settings</h2></header>
-    <div class="filter-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label><details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary><div class="quiz-filter-body">
+    <div class="filter-content"><label class="quiz-setting-row"><span><strong>Hide answers</strong><small>Skip the result card after a wrong guess.</small></span><input id="quiz-show-answers" data-hide-answers-setting="true" class="quiz-switch" type="checkbox" role="switch"></label><details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary><div class="quiz-filter-body">
       <p class="metrics" id="filter-note"></p>
       <div id="filter-groups"></div></div></details>
     </div>

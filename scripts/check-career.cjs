@@ -1,0 +1,271 @@
+// The preview uses the existing Career fixtures. Intercept every request, including authentication.
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const root = path.resolve(__dirname, '..');
+const engine = process.argv[2] || 'chromium';
+const live = Boolean(process.env.DISCO_CAREER_FIXTURE);
+const site = live ? 'https://www.disco.games' : 'https://preview.invalid';
+
+async function run(browser, width, height, theme) {
+  const { players, leagues } = await import('../play/guess-the-career/fixtures.js');
+  const db = live ? require(process.env.DISCO_CAREER_FIXTURE)(players) : null;
+  const context = await browser.newContext({
+    viewport: { width, height },
+    isMobile: width < 600,
+    hasTouch: width < 600,
+    reducedMotion: theme === 'light' ? 'no-preference' : 'reduce',
+  });
+  await context.addInitScript(
+    ({ theme, user }) => {
+      localStorage.setItem('disco-games-theme', theme);
+      if (user)
+        localStorage.setItem(
+          'sb-hnsldcynysirhrwahaif-auth-token',
+          JSON.stringify({
+            access_token: 'fixture',
+            expires_at: Date.now() / 1000 + 3600,
+            user,
+          }),
+        );
+    },
+    { theme, user: db && { id: db.id, is_anonymous: width === 320 } },
+  );
+  const failures = [];
+  await context.route('**/*', async (route) => {
+    const req = route.request(),
+      url = new URL(req.url());
+    if (url.origin === site) {
+      const file = url.pathname === '/play/guess-the-career' ? url.pathname + '/index.html' : url.pathname;
+      return route.fulfill({ path: path.join(root, file) });
+    }
+    if (!db) return route.abort();
+    const endpoint = url.pathname.split('/').pop();
+    switch (endpoint) {
+      case 'user':
+        return route.fulfill({ json: { id: db.id, is_anonymous: width === 320 } });
+      case 'players':
+        return route.fulfill({
+          json: Number(url.searchParams.get('offset'))
+            ? []
+            : players.map((p, i) => ({
+                id: String(i),
+                club_id: p.club,
+                club_name: p.club,
+                league_id: ['epl', 'laliga', 'seriea', 'bundesliga', 'ligue1', 'allsvenskan'][
+                  leagues.findIndex(([, clubs]) => clubs.includes(p.club))
+                ],
+                rows: p.rows.map((r, j) => [r.years, j === 1 ? '→ ' + r.team : r.team, r.apps, r.goals]),
+              })),
+        });
+      case 'all_player_names':
+        return route.fulfill({ json: players.map((p) => p.name) });
+      case 'profiles':
+        return route.fulfill({ json: [db.stats()] });
+      case 'completed_players':
+        return route.fulfill({ json: db.completed(url.searchParams) });
+      case 'start_round':
+        db.start(req.postDataJSON());
+        return route.fulfill({ status: 204 });
+      case 'submit_guess':
+        return route.fulfill({ json: db.submit(req.postDataJSON()) });
+      case 'quiz_deck_next':
+        return route.fulfill({ json: db.deck(req.postDataJSON()) });
+      default:
+        failures.push(endpoint);
+        return route.abort();
+    }
+  });
+  const page = await context.newPage();
+  page.setDefaultTimeout(4500);
+  page.on('pageerror', (err) => failures.push(err.message));
+  const el = (sel) => page.locator(sel),
+    press = (k) => page.keyboard.press(k);
+  const ready = () => el('#career-skip:enabled').waitFor();
+  const shot = async (label) => {
+    if (process.env.DISCO_CAREER_SHOTS)
+      await page.screenshot({
+        path: path.join(process.env.DISCO_CAREER_SHOTS, engine + '-' + width + '-' + label + '.png'),
+      });
+  };
+  await page.goto(site + '/play/guess-the-career');
+  await ready();
+  const measure = () =>
+    page.evaluate(() => {
+      const rect = (sel) => document.querySelector(sel).getBoundingClientRect();
+      return [
+        rect('.career-card').height,
+        rect('.disco-answer').top,
+        rect('.disco-keys').top,
+        rect('.disco-keys').bottom,
+      ];
+    });
+  const expected = await measure();
+  const stable = async () => {
+    assert.deepEqual(await measure(), expected);
+    assert.ok(
+      expected[3] <= height + 1 &&
+        (await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth && window.scrollY === 0,
+        )),
+    );
+  };
+  const settings = async () => {
+    await el('#open-filters').click();
+    await el('#filters[open]').waitFor();
+  };
+  const next = async () => {
+    await el('#career-next').click();
+    await ready();
+    await stable();
+  };
+  const filter = async (club) => {
+    await settings();
+    await el('#quiz-filter-disclosure summary').click();
+    await el('#reset-filters').click();
+    if (club) {
+      await el('.career-league-toggle').filter({ hasText: 'Serie A' }).click();
+      await el('[data-club][value="Atalanta"]').check();
+    } else await el('[data-league]').nth(2).check();
+    await el('#apply-filters').click();
+    await ready();
+    await stable();
+  };
+  const pick = async (index) => {
+    const name = players[db ? db.current() : index].name;
+    const search = name
+      .split(' ')
+      .pop()
+      .normalize('NFD')
+      .replace(/\p{M}/gu, '')
+      .replace('ø', 'o')
+      .slice(0, 1);
+    await page.keyboard.type(search);
+    if (!(await el('#career-suggestions').getByText(name, { exact: true }).count())) {
+      await press('Backspace');
+      await page.keyboard.type(name.split(' ')[1].slice(0, 2).normalize('NFD').replace(/\p{M}/gu, ''));
+    }
+    await el('#career-suggestions').getByText(name, { exact: true }).click();
+    await el('#career-result[open]').waitFor();
+    assert.equal(await el('#career-result-name').innerText(), name);
+    assert.equal(await el('#career-result-title').innerText(), 'Correct!');
+  };
+  await stable();
+  await shot('start');
+  await page.keyboard.type('alex');
+  assert.equal(await el('#career-suggestions button:visible').count(), 3);
+  await stable();
+  await shot('suggestions');
+  await el('[data-key="Backspace"]').click();
+  await stable();
+  for (let i = 0; i < 3; i++) await press('Backspace');
+  await pick(0);
+  assert.match(await el('#career-streak').textContent(), /1$/);
+  assert.equal(await el('#career-progress').evaluate((n) => n.value), 1);
+  assert.equal(
+    await el('#career-result').evaluate((n) => getComputedStyle(n).animationName),
+    theme === 'light' ? 'career-sheet-in' : 'none',
+  );
+  await press('Escape');
+  assert.ok(await el('#career-result').isVisible());
+  await next();
+  await pick(1);
+  assert.match(await el('#career-streak').textContent(), /2$/);
+  await next();
+  await page.keyboard.type('xyz');
+  await press('Enter');
+  await el('#career-result[open]').waitFor();
+  assert.equal(await el('#career-result-title').innerText(), 'Not quite');
+  assert.match(await el('#career-result-guess').innerText(), /xyz/i);
+  assert.equal(await el('#career-streak').textContent(), '');
+  await page.waitForTimeout(540);
+  assert.ok(await el('#career-result').isVisible());
+  await shot('wrong');
+  await next();
+  await pick(3);
+  await next();
+  if (!db) {
+    assert.equal(await el('#career-rows tr').count(), 20);
+    assert.equal(await el('#career-rows tr:last-child.career-latest').count(), 1);
+    assert.ok(
+      await el('#career-stage').evaluate((n) => {
+        n.scrollTop = n.scrollHeight;
+        return n.scrollTop > 0;
+      }),
+    );
+    await stable();
+    await shot('long');
+  }
+  await el('#career-skip').click();
+  await ready();
+  await stable();
+  assert.equal(await el('#career-streak').textContent(), '');
+  assert.equal(await el('#career-stage').evaluate((n) => n.scrollTop), 0);
+  assert.equal(await el('#career-progress').evaluate((n) => n.value), 3);
+  await press('Enter');
+  await ready();
+  await stable();
+  if (db) assert.equal(db.skips(), 2);
+  await settings();
+  assert.equal(await el('#quiz-show-answers').isChecked(), false);
+  await el('#quiz-show-answers').check();
+  await el('#apply-filters').click();
+  await page.keyboard.type('xyz');
+  await press('Enter');
+  await el('.disco-answer[data-result=wrong]').waitFor();
+  const since = Date.now();
+  assert.equal(await el('#career-result').isVisible(), false);
+  await ready();
+  assert.ok(Date.now() - since >= 380);
+  await stable();
+  await pick(7);
+  await next();
+  await filter(true);
+  {
+    assert.equal(await el('#career-rows tr').count(), 20);
+    if (db) assert.match(await el('.career-loan').innerText(), /loan/);
+  }
+  await settings();
+  await el('#quiz-filter-disclosure summary').click();
+  await el('#reset-filters').click();
+  await el('#cancel-settings').click();
+  assert.equal(await el('[data-club][value="Atalanta"]').isChecked(), true);
+  await filter(false);
+  assert.ok(
+    await el('#career-rows tr:last-child')
+      .innerText()
+      .then((s) => /Atalanta|Bologna/.test(s)),
+  );
+  await settings();
+  await el('#quiz-filter-disclosure summary').click();
+  await el('#reset-filters').click();
+  await el('#apply-filters').click();
+  await ready();
+  await page.reload();
+  await ready();
+  await stable();
+  await settings();
+  assert.equal(await el('#quiz-show-answers').isChecked(), true);
+  assert.deepEqual(failures, []);
+  console.log(engine, width, theme, live ? 'RPC' : 'preview', 'PASS', expected);
+  await context.close();
+}
+(async () => {
+  const browser = await playwright[engine].launch(
+    process.env.DISCO_BROWSER_PATH ? { executablePath: process.env.DISCO_BROWSER_PATH } : {},
+  );
+  try {
+    for (const args of [
+      [390, 844, 'light'],
+      [320, 568, 'dark'],
+      [1280, 920, 'dark'],
+      [1024, 768, 'light'],
+    ])
+      await run(browser, ...args);
+  } finally {
+    await browser.close();
+  }
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});
