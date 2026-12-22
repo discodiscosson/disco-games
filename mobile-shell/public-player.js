@@ -30,6 +30,24 @@ function publicPlayerMix(categories) {
   }) : [];
 }
 
+function categoryMixMarkup(scores, titleId) {
+  const mix = publicPlayerMix(publicPlayerCategories(scores));
+  const completeMix = scores.every(game => game.points !== null);
+  return mix.length ? `<section class="public-player-categories" aria-labelledby="${titleId}">
+      <h2 id="${titleId}">Category mix</h2>
+      <p class="public-player-mix-help">Share of ${completeMix ? 'total' : 'known'} points by category.</p>
+      <div class="public-player-mix-bar" aria-hidden="true">${mix.map(category =>
+        `<span class="${category.id}" data-mix-share="${category.share}"></span>`).join('')}</div>
+      <ul class="public-player-mix-legend">${mix.map(category => `<li class="${category.id}">
+        <span class="public-player-mix-swatch" aria-hidden="true"></span><strong>${escapeRankingText(category.name)} ${escapeRankingText(category.percent)}</strong>
+      </li>`).join('')}</ul>
+    </section>` : '';
+}
+function sizeCategoryMix(panel) {
+  panel.querySelectorAll('[data-mix-share]').forEach(segment => {
+    segment.style.flexGrow = segment.dataset.mixShare;
+  });
+}
 function publicPlayerPage(profileId) {
   return `<a class="public-player-back back" href="#rankings"><span aria-hidden="true">‹</span> Leaderboards</a>
     <div id="public-player" class="public-player" data-profile-id="${profileId}">
@@ -66,9 +84,6 @@ function renderPublicPlayer(panel, data) {
   const country = profileCountries.includes(code) ? escapeRankingText(profileCountryNames.of(code)) : '';
   const scores = publicPlayerGames(data.games);
   const scored = scores.filter(game => game.points > 0).sort((a, b) => b.points - a.points);
-  const strongest = publicPlayerCategories(scores);
-  const mix = publicPlayerMix(strongest);
-  const completeMix = scores.every(game => game.points !== null);
   const overall = publicPlayerCount(data.overall_rank) || null;
   const since = data.best_day_complete_from;
   const sinceDate = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(since)
@@ -94,15 +109,7 @@ function renderPublicPlayer(panel, data) {
       <p class="public-player-stat-help" id="public-player-best-day-help">${bestDayHelp}</p>
     </section>
     ${profileCalendarMarkup('public-player-calendar-title', '<p class="ranking-note public-player-calendar-note" hidden>Activity history is unavailable.</p>')}
-    ${mix.length ? `<section class="public-player-categories" aria-labelledby="public-player-category-title">
-      <h2 id="public-player-category-title">Category mix</h2>
-      <p class="public-player-mix-help">Share of ${completeMix ? 'total' : 'known'} points by category.</p>
-      <div class="public-player-mix-bar" aria-hidden="true">${mix.map(category =>
-        `<span class="${category.id}" data-mix-share="${category.share}"></span>`).join('')}</div>
-      <ul class="public-player-mix-legend">${mix.map(category => `<li class="${category.id}">
-        <span class="public-player-mix-swatch" aria-hidden="true"></span><strong>${escapeRankingText(category.name)} ${escapeRankingText(category.percent)}</strong>
-      </li>`).join('')}</ul>
-    </section>` : ''}
+    ${categoryMixMarkup(scores, "public-player-category-title")}
     <section class="public-player-games" aria-labelledby="public-player-game-title">
       <h2 id="public-player-game-title">Game by game</h2>
       ${scored.length ? `<ul id="public-player-game-list">${scored.map((game, index) => {
@@ -117,9 +124,7 @@ function renderPublicPlayer(panel, data) {
         </li>`;
       }).join('')}</ul>${scored.length > 10 ? `<button type="button" class="profile-button public-player-show-games" data-public-player-expand aria-controls="public-player-game-list" aria-expanded="false" data-game-count="${scored.length}">Show all ${scored.length} games</button>` : ''}` : '<p class="ranking-note">No scored games to display.</p>'}
     </section>`;
-  panel.querySelectorAll('[data-mix-share]').forEach(segment => {
-    segment.style.flexGrow = segment.dataset.mixShare;
-  });
+  sizeCategoryMix(panel);
   paintPublicPlayerActivity(panel, data.activity);
   document.title = 'Disco Games · ' + rawName;
 }

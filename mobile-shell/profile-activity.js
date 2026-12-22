@@ -16,7 +16,8 @@ function profileActivityMarkup() {
     ${[['week', 'This week'], ['points', 'All-time pts'], ['streak', 'Day streak'], ['games', 'Games played']]
       .map(([key, label]) => `<div class="profile-summary-card"><dt>${label}</dt><dd data-metric="${key}" aria-label="Unavailable">—</dd></div>`).join('')}
   </dl>
-  ${profileCalendarMarkup()}`;
+  ${profileCalendarMarkup()}
+  <div data-own-category-mix hidden></div>`;
 }
 
 function profileCalendarMarkup(titleId = 'profile-calendar-title', note = '') {
@@ -123,6 +124,8 @@ async function loadProfileActivity() {
   const { user, privateClient } = shellAuth;
   if (!user || user.is_anonymous || !privateClient || shellAuth.loading) return;
   const current = () => panel.isConnected && shellAuth.user?.id === user.id;
+  const mixHost = panel.querySelector('[data-own-category-mix]');
+  if (mixHost) { mixHost.hidden = true; mixHost.replaceChildren(); }
   function set(key, number, prefix = '', minimum = 0, explanation = '') {
     if (!current() || !Number.isSafeInteger(number) || number < minimum) return;
     const cell = panel.querySelector(`[data-metric="${key}"]`);
@@ -150,7 +153,18 @@ async function loadProfileActivity() {
   void (async () => {
     try {
       const { data, error } = await privateClient.rpc('disco_home_snapshot', {}, { get: true });
-      if (!error && current()) { snapshot = data; updatePlayed(); }
+      if (!error && current()) {
+        snapshot = data;
+        updatePlayed();
+        if (mixHost && Array.isArray(data?.games)) {
+          const scores = publicPlayerGames(teamRows(data.games, 'game').map(row => ({
+            game_id: row.game, completed: row.score
+          })));
+          mixHost.innerHTML = categoryMixMarkup(scores, 'own-profile-category-title');
+          sizeCategoryMix(mixHost);
+          mixHost.hidden = !mixHost.firstElementChild;
+        }
+      }
     } catch { /* The activity aggregate still supplies confirmed counts. */ }
   })();
   if (!user.is_anonymous) void (async () => {
