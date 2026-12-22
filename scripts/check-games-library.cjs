@@ -102,8 +102,8 @@ async function test(browser, engine, width, theme) {
   const sort=library.getByRole('combobox',{name:'Sort games'});
   const dailyBox=library.locator('[aria-labelledby=library-daily-title]');
   const weeklyBox=library.locator('.library-weekly-box');
-  const sw=dailyBox.locator('.library-daily-link').first();
-  const en=dailyBox.locator('.library-daily-link').nth(1);
+  const sw=dailyBox.locator('a[href="/play/mumla"]');
+  const en=dailyBox.locator('a[href="/play/mumla-eng"]');
   const card=id=>results.locator(`[data-library-game="${id}"]`);
   const selectAccount=mode=>page.evaluate(mode=>window.libraryFixture.select(mode),mode);
   const shot=async label=>{
@@ -143,6 +143,7 @@ async function test(browser, engine, width, theme) {
   {
     const carousel = dailyBox.locator('.daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
+    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/mumla','/play/mumla-eng']);
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
