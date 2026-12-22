@@ -51,7 +51,7 @@ const completionGameNames = Object.freeze({
   capitals: 'Capitals',
   'football-stadiums': 'Football Stadiums',
   countries: 'Countries',
-  'football-kits': 'Football Kits', artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flags', airport: 'Guess the Airport',
+  'football-kits': 'Football Kits', artist: 'Guess the Artist', movie: 'Guess the Movie', career: 'Guess the Career', flag: 'Flags', airport: 'Airports',
   war: 'Guess the War', elections: 'US Elections', f1: 'F1 Tracks',
   'us-states': 'US States', 'team-colors': 'Team Colors', elements: 'Elements', 'mlb-ballparks': 'MLB Ballparks'
 });

@@ -236,7 +236,7 @@ async function test(browser, engine, width, theme) {
   await search.fill('zzzz');
   await home.getByText('No games match your search.').waitFor();
   await search.fill('geography');
-  await home.locator('[data-home-search-results]').getByRole('link',{name:/Guess the Airport/}).waitFor();
+  await home.locator('[data-home-search-results]').getByRole('link',{name:/Airports/}).waitFor();
   await search.fill('cast');
   assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
   await search.fill('');
