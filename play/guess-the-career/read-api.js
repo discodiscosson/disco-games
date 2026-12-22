@@ -45,7 +45,7 @@ function writeStored(value) {
 }
 
 async function request(path, query, token, body, prefer) {
-  if ((!productionPlay && (!secureOrigin || location.hostname !== previewHost)) || location.pathname !== '/play/guess-the-career') {
+  if ((!productionPlay && (!secureOrigin || location.hostname !== previewHost)) || location.pathname !== '/play/careers') {
     throw new Error('Career is unavailable on this origin');
   }
   if (body !== undefined && (productionPlay ? new URLSearchParams(location.search).get('mode') === 'read' : new URLSearchParams(location.search).get('mode') !== 'play')) {
