@@ -161,12 +161,12 @@ if (!countryCard || countryCard.includes('suggestion-mount') || countryCard.incl
 if (read('play/countries/game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
 // All filter panels start collapsed, without removing their existing controls.
 for (const dir of ['countries','flag-quiz','football-stadiums','football-kits','guess-the-airport','guess-the-career']) {
-  const page = read('play/'+(dir === 'guess-the-airport' ? 'airports' : dir)+'/index.html');
+  const page = read('play/'+(({ 'guess-the-airport': 'airports', 'flag-quiz': 'flags', 'guess-the-career': 'careers' })[dir] ?? dir)+'/index.html');
   if (!page.includes('<details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary>') ||
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
     throw Error('Missing collapsed filter section: '+dir);
   }
-  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'guess-the-airport' ? 'airportsurl1' : ['football-stadiums','football-kits'].includes(dir) ? '5' : '3'))) throw Error('Stale settings module: '+dir);
+  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'guess-the-airport' ? 'airportsurl1' : ['flag-quiz','guess-the-career'].includes(dir) ? 'shorturls1' : ['football-stadiums','football-kits'].includes(dir) ? '5' : '3'))) throw Error('Stale settings module: '+dir);
 }
 console.log('Verified collapsed filter panels.');
 
@@ -250,3 +250,14 @@ for (const name of ['game.js','live-game.js']) {
   if (!source.includes('scrollAllSuggestions: true') || !source.includes('suggestionLimit: 3')) throw Error('Airport suggestion scrolling missing');
 }
 if (!read('play/guess-the-airport/game.css').includes('max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important')) throw Error('Unbounded Airport suggestions');
+
+// Short game routes preserve the original game asset and preference keys.
+for (const [legacy, slug, api] of [['flag-quiz','flags','api.js'],['guess-the-career','careers','read-api.js']]) {
+  for (const source of ['/play/'+legacy,'/play/'+legacy+'/index','/'+legacy]) {
+    const destination = source.startsWith('/play/') ? '/play/'+slug : '/'+slug;
+    if (!airportRoutes.some(r => r.source === source && r.destination === destination && r.permanent)) throw Error('Missing permanent game redirect: '+source);
+  }
+  if (!read('play/'+legacy+'/'+api).includes("location.pathname !== '/play/"+slug+"'")) throw Error('Incorrect API route guard: '+slug);
+  store.set('disco.quiz.showAnswers.'+legacy,'true');
+  if (settingsFor('/play/'+slug).wrongAnswer(wrong) !== 'Example') throw Error('Lost saved reveal setting: '+slug);
+}
