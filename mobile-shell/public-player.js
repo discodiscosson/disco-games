@@ -22,6 +22,14 @@ function publicPlayerCategories(scores) {
     .filter(category => category.points > 0).sort((a, b) => b.points - a.points);
 }
 
+function publicPlayerMix(categories) {
+  const total = categories.reduce((sum, category) => sum + category.points, 0);
+  return total > 0 ? categories.map(category => {
+    const share = category.points / total * 100;
+    return { ...category, share, percent: share < 1 ? '<1%' : Math.round(share) + '%' };
+  }) : [];
+}
+
 function publicPlayerPage(profileId) {
   return `<a class="public-player-back back" href="#rankings"><span aria-hidden="true">‹</span> Leaderboards</a>
     <div id="public-player" class="public-player" data-profile-id="${profileId}">
@@ -59,7 +67,8 @@ function renderPublicPlayer(panel, data) {
   const scores = publicPlayerGames(data.games);
   const scored = scores.filter(game => game.points > 0).sort((a, b) => b.points - a.points);
   const strongest = publicPlayerCategories(scores);
-  const leader = strongest[0];
+  const mix = publicPlayerMix(strongest);
+  const completeMix = scores.every(game => game.points !== null);
   const overall = publicPlayerCount(data.overall_rank) || null;
   const since = data.best_day_complete_from;
   const sinceDate = typeof since === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(since)
@@ -85,11 +94,13 @@ function renderPublicPlayer(panel, data) {
       <p class="public-player-stat-help" id="public-player-best-day-help">${bestDayHelp}</p>
     </section>
     ${profileCalendarMarkup('public-player-calendar-title', '<p class="ranking-note public-player-calendar-note" hidden>Activity history is unavailable.</p>')}
-    ${strongest.length ? `<section class="public-player-categories" aria-labelledby="public-player-category-title">
-      <h2 id="public-player-category-title">Strongest categories</h2>
-      <ul>${strongest.map(category => `<li class="${category.id}">
-        <div><strong>${escapeRankingText(category.name)}</strong><span>${rankingScores.format(category.points)} pts</span></div>
-        <meter min="0" max="${leader.points}" value="${category.points}" aria-label="${escapeRankingText(category.name)} points relative to strongest category"></meter>
+    ${mix.length ? `<section class="public-player-categories" aria-labelledby="public-player-category-title">
+      <h2 id="public-player-category-title">Category mix</h2>
+      <p class="public-player-mix-help">Share of ${completeMix ? 'total' : 'known'} points by category.</p>
+      <div class="public-player-mix-bar" aria-hidden="true">${mix.map(category =>
+        `<span class="${category.id}" data-mix-share="${category.share}"></span>`).join('')}</div>
+      <ul class="public-player-mix-legend">${mix.map(category => `<li class="${category.id}">
+        <span class="public-player-mix-swatch" aria-hidden="true"></span><strong>${escapeRankingText(category.name)} ${escapeRankingText(category.percent)}</strong>
       </li>`).join('')}</ul>
     </section>` : ''}
     <section class="public-player-games" aria-labelledby="public-player-game-title">
@@ -106,6 +117,9 @@ function renderPublicPlayer(panel, data) {
         </li>`;
       }).join('')}</ul>${scored.length > 10 ? `<button type="button" class="profile-button public-player-show-games" data-public-player-expand aria-controls="public-player-game-list" aria-expanded="false" data-game-count="${scored.length}">Show all ${scored.length} games</button>` : ''}` : '<p class="ranking-note">No scored games to display.</p>'}
     </section>`;
+  panel.querySelectorAll('[data-mix-share]').forEach(segment => {
+    segment.style.flexGrow = segment.dataset.mixShare;
+  });
   paintPublicPlayerActivity(panel, data.activity);
   document.title = 'Disco Games · ' + rawName;
 }
