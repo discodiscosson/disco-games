@@ -439,4 +439,5 @@
       <path d="m23 29-3 6m6-6h4v6h-4m9-6h4v6h-4m9-6v6" fill="none" stroke="#17131f" stroke-linecap="round" stroke-width="2.4"/>
     </g>
   </symbol>
+<symbol id="cities" viewBox="0 0 64 64"><path d="M5 55V31h17v24M22 55V12h20v43M42 55V25h17v30" fill="#d7fa54" stroke="#17131f" stroke-width="3" stroke-linejoin="round"/><path d="M29 20h6m-6 10h6m-6 10h6M10 39h6m-6 8h6m31-14h7m-7 9h7M5 55h54" stroke="#17131f" stroke-width="3" stroke-linecap="round"/></symbol>
 </svg>

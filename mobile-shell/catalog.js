@@ -29,6 +29,7 @@ const categories = [
       { id: 'car-plates', name: 'Car Plates' },
       { id: 'countries', name: 'Countries' },
       { id: 'capitals', name: 'Capitals' },
+      { id: 'cities', name: 'Cities' },
       { id: 'maps', name: 'Maps' },
       { id: 'aviation', name: 'Aviation' },
       { id: 'world-regions', name: 'World regions', inMore: true }
@@ -57,6 +58,7 @@ categories.push({ id: 'entertainment', name: 'Entertainment', art: 'movie', desc
 
 // Confirmed titles and destinations come from the repository's root index.html.
 const games = [
+  { id: 'cities', name: 'Cities', category: 'geography', tags: ['cities'], art: 'cities', description: 'Identify the country from its city name and population.', url: '/play/cities' },
   { id: 'car-plates', name: 'Car Plates', category: 'geography', tags: ['car-plates'], art: 'car-plates', description: 'Identify countries from their license plates.', url: '/play/car-plates' },
   { id: 'killer-sudoku', name: 'Killer Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'killer-sudoku', description: 'Fill the grid using the sums in each cage.', url: '/play/killer-sudoku' },
   { id: 'sudoku', name: 'Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'sudoku', description: 'Solve a new classic 9 × 9 puzzle each Monday.', url: '/play/sudoku' },

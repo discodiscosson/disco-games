@@ -197,6 +197,7 @@ const homeDiscoveryCopy = {
   'basketball-play-offs': 'Pick the winners. Relive the play-offs.',
   'hockey-play-offs': 'Who made it through the play-offs?',
   'football-play-offs': 'Predict the winners of historic knockouts.',
+  cities: 'Name the country from its city and population.',
   'football-stadiums': 'Name the club from its stadium.',
   'football-kits': 'Recognize clubs from their iconic kits.',
   artist: 'Spot the artist from their albums.',
