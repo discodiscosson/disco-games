@@ -1,6 +1,7 @@
 // The same RPC signatures and global scope as the existing homepage.
 const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
+  cities: { rpc: 'disco_leaderboard_page', filters: { p_game: 'cities' }, unit: 'cities' },
   'car-plates': { rpc: 'disco_leaderboard_page', filters: { p_game: 'car-plates' }, unit: 'countries' },
   'killer-sudoku': { rpc: 'disco_leaderboard_page', filters: { p_game: 'killer-sudoku' }, unit: 'puzzles' },
   sudoku: { rpc: 'disco_leaderboard_page', filters: { p_game: 'sudoku' }, unit: 'puzzles' },
@@ -31,6 +32,7 @@ const leaderboardSources = {
 };
 // A completion award requires every item in the game's global catalog.
 const fixedCompletionTotals = Object.freeze({
+  cities: 1000,
   'car-plates': 146,
   'basketball-play-offs': 99,
   'hockey-play-offs': 199,
@@ -44,6 +46,7 @@ const fixedCompletionTotals = Object.freeze({
 });
 const dynamicCompletionGames = ['career', 'flag', 'war'];
 const completionGameNames = Object.freeze({
+  cities: 'Cities',
   'car-plates': 'Car Plates',
   'basketball-play-offs': 'Basketball Play-offs',
   'hockey-play-offs': 'Hockey Play-offs',

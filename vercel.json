@@ -69,7 +69,8 @@
       "football-stadiums": false,
       "mumla-language-parity": false,
       "vocabulary-streaks": false,
-      "vocabulary-games": false
+      "vocabulary-games": false,
+      "add-cities": false
     }
   },
   "cleanUrls": true,

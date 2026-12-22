@@ -20,7 +20,7 @@ for (const [, id, dir] of catalog) {
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
-  const kitLayout = ['football-kits','mlb-ballparks','f1'].includes(id);
+  const kitLayout = ['football-kits','mlb-ballparks','f1','cities'].includes(id);
   const career = id === 'career';
   const airport = id === 'airport';
   const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
@@ -85,7 +85,7 @@ const scripts = [
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
-  'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','car-plates/game.js'
+  'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','car-plates/game.js','cities/game.js'
 ];
 for (const script of scripts) {
   const result = spawnSync(process.execPath, ['--input-type=module','--check'], {input:read('play/' + script),encoding:'utf8'});
@@ -103,7 +103,7 @@ for (const dir of customKeys) {
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['flag-quiz/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['flag-quiz/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js','cities/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});

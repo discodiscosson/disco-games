@@ -1,0 +1,13 @@
+/* Reuse the Football Stadiums ticket and Football Kits compact title row. */
+.game.cities-game { gap: clamp(6px, 1.3dvh, 12px); }
+.game.cities-game .stadium-summary { gap: 5px; }
+.game.cities-game .stadium-summary h1 { font-size: clamp(1.02rem, 5.4vw, 1.52rem); font-weight: 950; }
+.game.cities-game .stadium-summary #metrics { font-variant-numeric: tabular-nums; }
+.game.cities-game #stadium-streak { padding: 4px 8px; }
+.game.cities-game #stadium-streak[hidden], .game.cities-game [hidden] { display: none !important; }
+.game.cities-game #suggestion-mount .disco-suggestions:not([hidden]) { grid-auto-rows: var(--frame-suggestion-row) !important; max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important; box-sizing: border-box; touch-action: pan-y; }
+.game.cities-game .disco-answer { border: 2px solid var(--ink); }
+@media (max-width: 360px) {
+  .game.cities-game .stadium-summary h1 { font-size: 1rem; }
+  .game.cities-game .stadium-summary #metrics { font-size: .68rem; }
+}

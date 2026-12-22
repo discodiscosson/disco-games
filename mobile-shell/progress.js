@@ -34,7 +34,7 @@ async function careerStreak(client, userId, signal) {
   return progressCount(data?.longest_streak);
 }
 
-function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums']) {
+function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums', 'cities']) {
   return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
     <h2 id="progress-title">Game stats</h2>
     <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${ids.filter(id => games.some(game => game.id === id)).map(id => {
@@ -81,6 +81,10 @@ function loadProfileProgress(onlyGame) {
     return { count, played, perfect };
   }];
   const gamesToLoad = {
+    cities: ['Cities found', async () => {
+      const data = await progressRPC(privateClient, 'disco_cities_stats', signal);
+      return { count: progressCount(data.completed), current: progressCount(data.current_streak), streak: progressCount(data.best_streak) };
+    }],
     'car-plates': ['Countries found', async () => {
       const data = await progressRPC(privateClient, 'disco_plates_stats', signal);
       return { count: progressCount(data.completed), current: progressCount(data.current_streak), streak: progressCount(data.best_streak) };
