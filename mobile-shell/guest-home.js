@@ -63,7 +63,7 @@ function guestHomeMarkup() {
         ${guestDailyLink('mumla', 'Swedish')}${guestDailyLink('mumla-eng', 'English')}
       </div>
     </section>
-    ${homeWeekly()}
+    ${weeklyBoxMarkup()}
     <section aria-labelledby="guest-home-categories-title">
       <h2 id="guest-home-categories-title">Pick a category</h2>
       <div class="guest-home-grid">${guestCategoryOrder.map(id => {
@@ -121,9 +121,10 @@ function readGuestHome(state) {
   const snapshotClient = state.user?.is_anonymous ? shellAuth.privateClient : authClient;
   void homeRead(snapshotClient, 'disco_home_snapshot', {}, signal).then(data => {
     if (!current()) return;
-    paintSudokuWeekly(state.root, data);
-    const week = Date.parse(data?.weekly?.sudoku?.week + 'T00:00:00Z');
     const observed = Date.parse(data?.server_now);
+    state.offset = Number.isFinite(observed) ? observed - Date.now() : 0;
+    paintWeeklyBox({ root: state.root, weekly: data?.weekly, user: state.user, offset: state.offset, loading: false });
+    const week = Date.parse(data?.weekly?.sudoku?.week + 'T00:00:00Z');
     const weekMs = 7 * 86400000;
     const delay = week + weekMs - observed;
     state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
@@ -142,6 +143,7 @@ function readGuestHome(state) {
 
 function mountGuestHome() {
   clearTimeout(guestHomeState?.weeklyTimer);
+  clearInterval(guestHomeState?.weeklyClock);
   guestHomeState?.request?.abort();
   guestHomeState = null;
   const root = document.querySelector('.guest-home');
@@ -151,7 +153,14 @@ function mountGuestHome() {
   if (!root) return;
   masthead.classList.add('home-masthead');
   masthead.insertAdjacentHTML('beforeend', '<button type="button" class="guest-home-sign-in guest-home-button" data-guest-home-google>Sign in</button>');
-  guestHomeState = { root, user: shellAuth.user };
+  guestHomeState = { root, user: shellAuth.user, offset: 0 };
+  const state = guestHomeState;
+  paintWeeklyBox({ ...state, loading: true });
+  state.weeklyClock = setInterval(() => {
+    if (guestHomeState === state && root.isConnected && !document.hidden) {
+      root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(Date.now() + state.offset);
+    }
+  }, 1000);
   updateGuestHomeControls();
   readGuestHome(guestHomeState);
 }
