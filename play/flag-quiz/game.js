@@ -1,5 +1,5 @@
 import { wrongAnswer } from '../shared/quiz-settings.js?v=shorturls1';
-import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=shorturls1';
@@ -50,7 +50,8 @@ const nameLists = new Map();
 const keyboardContainer = byId('answer-keyboard');
 const keyboard = createDiscoKeyboard(keyboardContainer, {
   submitOnSuggestion: true,
-  suggestionLimit: 30,
+  suggestionLimit: 3,
+  scrollAllSuggestions: true,
   hideEmptySuggestions: true,
   suggest: text => suggest(text),
   placeholder: 'Type a country or region',
