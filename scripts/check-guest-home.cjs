@@ -154,7 +154,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await app.locator('.guest-home-category').count(),7);
   assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/4 games/);
   assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/2 games/);
-  assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flag-quiz','/play/guess-the-movie','/play/football-kits']);
+  assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flags','/play/guess-the-movie','/play/football-kits']);
   assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng']);
   const randomTargets=await page.evaluate(()=>{
     const previous=Math.random;
@@ -275,7 +275,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
   await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
-  await page.route(origin+'/play/flag-quiz',route=>route.fulfill({contentType:'text/html',body:'<h1>Flags</h1>'}));
+  await page.route(origin+'/play/flags',route=>route.fulfill({contentType:'text/html',body:'<h1>Flags</h1>'}));
   await page.evaluate(()=>{
     const list=games.filter(game=>game.url && guestPlayableGames.has(game.id));
     const index=list.findIndex(game=>game.id==='flag');
@@ -283,7 +283,7 @@ async function test(browser, engine, width, theme) {
   });
   await app.getByRole('button',{name:'Play a random game'}).click();
   await page.getByRole('heading',{name:'Flags'}).waitFor();
-  assert.equal(new URL(page.url()).pathname,'/play/flag-quiz');
+  assert.equal(new URL(page.url()).pathname,'/play/flags');
   const slug=theme==='dark'?'killer-sudoku':'sudoku';
   await page.route(origin+'/play/'+slug,route=>route.fulfill({contentType:'text/html',body:'<h1>Sudoku</h1>'}));
   await page.goto(origin+'/?'+slug+'-sign-in=1#profile');
