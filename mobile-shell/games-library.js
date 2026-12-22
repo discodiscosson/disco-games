@@ -40,7 +40,7 @@ function libraryMarkup() {
       </div>
     </div>
     ${dailyBoxMarkup('library')}
-    ${libraryWeeklyMarkup()}
+    ${weeklyBoxMarkup()}
     <p class="library-announcement" role="status" data-library-announcement></p>
     <div class="library-results" data-library-results></div>
   </div>`;
@@ -80,49 +80,13 @@ function libraryGameCard(game, data) {
   </a>`;
 }
 
-const libraryWeeklyGames = ['sudoku', 'killer-sudoku'];
-function libraryWeeklyMarkup() {
-  return `<section class="library-daily-box library-weekly-box" aria-labelledby="library-weekly-title">
-    <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2><p data-library-weekly-clock></p></div><strong data-library-weekly-done></strong></div>
-    <div class="library-grid" data-library-weekly-cards></div>
-  </section>`;
-}
-function libraryWeeklyReset(now) {
-  const date = new Date(now);
-  return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + (8 - date.getUTCDay()) % 7 + (date.getUTCDay() === 1 ? 7 : 0));
-}
-function libraryWeeklyClock(now) {
-  const minutes = Math.ceil((libraryWeeklyReset(now) - now) / 60000);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor(minutes % 1440 / 60);
-  return 'New puzzles in ' + (days ? days + 'd ' + hours + 'h' : hours ? hours + 'h ' + minutes % 60 + ' min' : minutes + ' min');
-}
-function libraryWeekly(state) {
-  const root = state.root;
-  const now = Date.now() + state.offset;
-  root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(now);
-  const labels = { play: 'Play', continue: 'Continue', solved: 'Solved', unavailable: 'Unavailable' };
-  const modes = libraryWeeklyGames.flatMap(id => [id, id + '-hard']);
-  const status = id => state.weekly?.[id]?.status;
-  root.querySelector('[data-library-weekly-done]').textContent = state.user && modes.every(id => ['play','continue','solved'].includes(status(id)))
-    ? modes.filter(id => status(id) === 'solved').length + ' of 4 done' : '';
-  homePaint(root.querySelector('[data-library-weekly-cards]'), libraryWeeklyGames.map(id => {
-    const game = games.find(item => item.id === id);
-    const normal = labels[status(id)], hard = labels[status(id + '-hard')];
-    const complete = status(id) === 'solved' && status(id + '-hard') === 'solved';
-    const pending = state.loading && !normal && !hard;
-    const label = normal && hard ? 'Normal: ' + normal + ' · Hard: ' + hard : normal || (hard ? 'Hard: ' + hard : pending ? 'Loading…' : 'Open game');
-    return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${game.url}">
-      ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small>${label}</small></span></a>`;
-  }).join(''));
-}
 function libraryDaily(state) {
   const now = Date.now() + state.offset;
   const root = state.root;
   root.querySelector('[data-library-clock]').textContent = homeClockText(state.daily, now);
   root.querySelector('[data-library-done]').textContent = dailyBoxDone(state.daily, state.user);
   homePaint(root.querySelector('[data-library-day-cards]'), dailyBoxCards(state.daily, state.loading));
-  libraryWeekly(state);
+  paintWeeklyBox(state);
 }
 
 function librarySection(category, entries, state, collapse) {
