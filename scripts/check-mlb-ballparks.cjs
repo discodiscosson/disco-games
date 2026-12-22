@@ -13,7 +13,7 @@ function mockGame() {
   const stats=()=>({completed,total:30,current_streak,best_streak:Math.max(current_streak,4)});
   return { id:'tester', expected, rpc(name, args) {
     if(name==='bp_all_names_v2')return Array.from({length:60},(_,i)=>({label:'Sample '+i,search:'Sample'}));
-    if(name==='bp_start_round_v2')return {...stats(),round_id:String(++round),league:'AL',image,distances:[{x:28,y:92,ft:320},{x:125,y:14,ft:400,center:true},{x:222,y:92,ft:320}],center:400};
+    if(name==='bp_start_round_v2')return {...stats(),round_id:String(++round),league:'AL',opened:expected.opened,capacity_label:expected.capacity_label,image,distances:[{x:28,y:92,ft:320},{x:125,y:14,ft:400,center:true},{x:222,y:92,ft:320}],center:400};
     if(name==='bp_hint')return String(expected[args.p_hint]);
     assert.equal(name,'bp_submit_guess_v2');
     assert.equal(args.p_round_id,String(round));
@@ -122,6 +122,8 @@ async function test(browser, width, height, theme) {
   await shot('play');
   assert.equal(await el('#city').count(),0);
   assert.equal(await el('#opened').textContent(),'Opened '+db.expected.opened);
+    assert.equal(await el('#capacity').textContent(),'Capacity '+db.expected.capacity_label);
+    assert.ok(await el('#capacity').isVisible());
   assert.deepEqual(await layout(),initial);
   await key('a');
   const list=el('#suggestion-mount .disco-suggestions');
@@ -162,6 +164,8 @@ async function test(browser, width, height, theme) {
     await ready();
     assert.equal(await el('#city').count(),0);
     assert.equal(await el('#opened').textContent(),'Opened '+db.expected.opened);
+    assert.equal(await el('#capacity').textContent(),'Capacity '+db.expected.capacity_label);
+    assert.ok(await el('#capacity').isVisible());
     assert.deepEqual(await layout(),initial);
   }
   for(const skip of [()=>click('.stadium-skip'),()=>key('Enter')]){
