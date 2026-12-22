@@ -104,8 +104,6 @@ async function begin() {
     await diagram.decode();
     $('hints').replaceChildren(
       chip(data.is_current ? 'Current F1' : 'Historical'),
-      chip((data.metres / 1000).toFixed(3) + ' km'),
-      chip(data.corners + ' corners'),
       chip('First GP ' + data.first_gp),
     );
     $('park').hidden = false;
@@ -144,6 +142,8 @@ function result(data, value) {
   $('facts').replaceChildren(
     chip(data.country),
     ...Array.from($('hints').children, el => el.cloneNode(true)),
+    chip((data.metres / 1000).toFixed(3) + ' km'),
+    chip(data.corners + ' corners'),
     chip('F1 at this venue · ' + data.years),
   );
   return new Promise((resolve) => {
