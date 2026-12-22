@@ -59,7 +59,7 @@ function guestHomeMarkup() {
         <div><p class="home-label">Daily · new puzzles every day</p><h2 id="guest-home-daily-title">Mumla &amp; Queens</h2>
           <p>Guess a five-letter word or place seven disco balls.</p></div>
       </div>
-      ${dailyCarouselMarkup('guest-home-grid', '', guestDailyLink('mumla', 'Swedish') + guestDailyLink('mumla-eng', 'English') + guestDailyLink('queens-star-battle', 'Queens Star Battle'))}
+      ${dailyCarouselMarkup('guest-home-grid', '', homeDailyGames.map(id => guestDailyLink(id, ({mumla:'Swedish','mumla-eng':'English','queens-star-battle':'Queens Star Battle'})[id])).join(''))}
     </section>
     ${weeklyBoxMarkup()}
     <section aria-labelledby="guest-home-categories-title">
