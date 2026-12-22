@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "mlb-ballparks-redesign": false,
       "unify-weekly-daily-puzzle-frame": false,
       "remove-sudoku-header-leaderboards": false,
       "add-killer-sudoku": false,
