@@ -70,7 +70,7 @@ export function createFlagApi({ live = false } = {}) {
   }
 
   async function request(path, params, token, body) {
-    if ((!productionPlay && (!secureOrigin || location.hostname !== previewHost)) || location.pathname !== '/play/flag-quiz') {
+    if ((!productionPlay && (!secureOrigin || location.hostname !== previewHost)) || location.pathname !== '/play/flags') {
       throw new Error('Flag Quiz is unavailable on this origin');
     }
     const url = new URL(path, SUPABASE_URL);

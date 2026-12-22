@@ -1,8 +1,8 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=shorturls1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
-import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=deck1';
+import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=shorturls1';
 import { guestChallenge } from './turnstile.js';
 
 const query = new URLSearchParams(location.search);
@@ -406,9 +406,9 @@ byId('mode-label').textContent = live ? 'Preview' : readOnly ? 'Read-only data' 
 const footer = byId('mode-links');
 footer.replaceChildren();
 for (const [href, label] of productionPlay ? [] : usesRealData
-  ? [['/play/flag-quiz', 'Back to simulated play'], ['/mobile-shell#profile', 'Preview Profile']]
-  : [['/play/flag-quiz?mode=play', 'Play in Preview'], ['/play/flag-quiz?mode=read', 'Real catalog & my progress'],
-     [registered ? '/play/flag-quiz' : '/play/flag-quiz?account=registered', registered ? 'Try guest mode' : 'Try registered mode']]) {
+  ? [['/play/flags', 'Back to simulated play'], ['/mobile-shell#profile', 'Preview Profile']]
+  : [['/play/flags?mode=play', 'Play in Preview'], ['/play/flags?mode=read', 'Real catalog & my progress'],
+     [registered ? '/play/flags' : '/play/flags?account=registered', registered ? 'Try guest mode' : 'Try registered mode']]) {
   const link = document.createElement('a');
   link.href = href;
   link.textContent = label;

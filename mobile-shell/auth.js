@@ -290,6 +290,8 @@ function createGuestSwitchClient() {
 
 function allowedGuestReturn(path) {
   if (typeof path !== 'string') return null;
+  if (path === '/play/flag-quiz') path = '/play/flags';
+  if (path === '/play/guess-the-career') path = '/play/careers';
   if (path === '/play/guess-the-airport') path = '/play/airports';
   if (games.some(game => game.url === path)) return path;
   // Shell destinations are same-origin, hash-only routes. Never accept arbitrary URLs.

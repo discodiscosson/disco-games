@@ -76,6 +76,36 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/play/guess-the-career",
+      "destination": "/play/careers",
+      "permanent": true
+    },
+    {
+      "source": "/play/guess-the-career/index",
+      "destination": "/play/careers",
+      "permanent": true
+    },
+    {
+      "source": "/guess-the-career",
+      "destination": "/careers",
+      "permanent": true
+    },
+    {
+      "source": "/play/flag-quiz",
+      "destination": "/play/flags",
+      "permanent": true
+    },
+    {
+      "source": "/play/flag-quiz/index",
+      "destination": "/play/flags",
+      "permanent": true
+    },
+    {
+      "source": "/flag-quiz",
+      "destination": "/flags",
+      "permanent": true
+    },
+    {
       "source": "/play/guess-the-airport",
       "destination": "/play/airports",
       "permanent": true

@@ -36,7 +36,7 @@ async function run(browser, width, height, theme) {
     const req = route.request(),
       url = new URL(req.url());
     if (url.origin === site) {
-      const file = url.pathname === '/play/guess-the-career' ? url.pathname + '/index.html' : url.pathname;
+      const file = url.pathname === '/play/careers' ? url.pathname + '/index.html' : url.pathname;
       return route.fulfill({ path: path.join(root, file) });
     }
     if (!db) return route.abort();
@@ -88,7 +88,7 @@ async function run(browser, width, height, theme) {
         path: path.join(process.env.DISCO_CAREER_SHOTS, engine + '-' + width + '-' + label + '.png'),
       });
   };
-  await page.goto(site + '/play/guess-the-career');
+  await page.goto(site + '/play/careers');
   await ready();
   const measure = () =>
     page.evaluate(() => {

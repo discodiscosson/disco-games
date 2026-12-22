@@ -1,6 +1,6 @@
 // Per-game preference. Only a submitted, wrong answer may reveal the server's facit.
 const inverted = Boolean(document.querySelector?.('[data-hide-answers-setting="true"]'));
-const key = (inverted ? 'disco.quiz.hideAnswers.' : 'disco.quiz.showAnswers.') + (location.pathname === '/play/airports' ? 'guess-the-airport' : location.pathname.replace(/\/$/, '').split('/').pop());
+const key = (inverted ? 'disco.quiz.hideAnswers.' : 'disco.quiz.showAnswers.') + (({ '/play/airports': 'guess-the-airport', '/play/flags': 'flag-quiz', '/play/careers': 'guess-the-career' })[location.pathname] ?? location.pathname.replace(/\/$/, '').split('/').pop());
 let showAnswers = inverted || Boolean(document.querySelector?.('[data-show-answers-default="true"]'));
 try { const stored = localStorage.getItem(key); if (stored != null) showAnswers = inverted ? stored !== 'true' : stored === 'true'; } catch {}
 export function revealedAnswer(status, ...names) {

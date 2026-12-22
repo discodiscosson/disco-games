@@ -141,7 +141,7 @@ async function playoffs(page) {
 }
 
 async function flagQuiz(page) {
-  await page.goto(origin + '/play/flag-quiz');
+  await page.goto(origin + '/play/flags');
   const enter = page.locator('.disco-enter');
   const result = page.locator('.disco-answer-result');
   const enterGuess = async () => {
@@ -193,7 +193,7 @@ async function mumla(page) {
 }
 
 async function gameFixtures(page) {
-  const games = ['flag-quiz', 'guess-the-airport', 'guess-the-career', 'capitals', 'football-stadiums', 'what', 'va'];
+  const games = ['flags', 'airports', 'careers', 'capitals', 'football-stadiums', 'what', 'va'];
   for (const game of games) {
     await page.goto(origin + '/play/' + game);
     const markup = game === 'what' || game === 'va'
