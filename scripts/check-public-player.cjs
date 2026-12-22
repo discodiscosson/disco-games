@@ -145,8 +145,14 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await page.locator('.public-player-avatar').innerText(),'RQ');
   assert.equal(await page.locator('.public-player-country').innerText(),'Sweden');
   assert.equal(await page.getByText('Games scored',{exact:true}).count(),1);
-  const meters = await page.locator('meter').evaluateAll(elements => elements.map(el => [el.value,el.max]));
-  assert.ok(meters.every(([value,max],i)=>max===meters[0][0] && (i===0 || meters[i-1][0]>=value)));
+  assert.equal(await page.locator('.public-player-categories meter').count(),0);
+  const segments = await page.locator('.public-player-mix-bar span').evaluateAll(elements =>
+    elements.map(el => ({share:Number(el.dataset.mixShare), width:el.getBoundingClientRect().width, grow:Number(getComputedStyle(el).flexGrow)})));
+  assert.equal(segments.length,5);
+  assert.ok(Math.abs(segments.reduce((sum,s)=>sum+s.share,0)-100)<1e-8);
+  assert.ok(segments.every((s,i)=>Math.abs(s.grow-s.share)<0.001 && s.width>0 && (!i||segments[i-1].share>=s.share)));
+  assert.deepEqual(await page.locator('.public-player-mix-legend strong').allTextContents(),
+    ["Geography 57%","Sport 21%","Words 13%","Science 7%","Entertainment 2%"]);
   for (const selector of ['.public-player-card h1','#public-player-game-title',
     '.public-player-categories li strong','.public-player-rank']) {
     const element = page.locator(selector).first();
@@ -186,6 +192,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     renderPublicPlayer(panel,{...full,games:empty,overall_rank:null,viewer:{state:'ready',games:empty}},true);
   }, full);
   assert.equal(await page.getByText('No scored games to display.',{exact:true}).count(),1);
+  assert.equal(await page.locator('.public-player-mix-bar').count(),0);
   assert.equal(await page.locator('[data-public-player-expand]').count(),0);
 
   await page.evaluate(()=>{shellAuth.user=null;shellAuth.privateClient=null;});
