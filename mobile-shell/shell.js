@@ -1,10 +1,10 @@
 const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
 // Add future releases to this ordered list. Cards inherit their category colour.
-const featuredGames = ['flag', 'what', 'va', 'football-stadiums', 'countries', 'football-kits', 'movie', 'elements', 'war', 'us-states', 'elections']
+const featuredGames = ['cities', 'flag', 'what', 'va', 'football-stadiums', 'countries', 'football-kits', 'movie', 'elements', 'war', 'us-states', 'elections']
   .map(id => games.find(game => game.id === id)).filter(Boolean);
 // Update the spotlight here when a game launches.
-const homeFeaturedGame = { id: 'flag' };
+const homeFeaturedGame = { id: 'cities' };
 
 function graphic(id, className) {
   return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=cities1#${id}"></use></svg>`;
