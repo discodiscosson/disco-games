@@ -4,7 +4,7 @@ import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 import { createBallparkApi } from './live-api.js?v=parks3';
 const $ = (id) => document.getElementById(id);
 const preview = location.hostname.endsWith('.vercel.app') || location.hostname === 'localhost';
-const api = preview ? (await import('./preview.js?v=1')).preview : createBallparkApi();
+const api = preview ? (await import('./preview.js?v=2')).preview : createBallparkApi();
 if (preview) $('question').textContent = 'Preview · Which park?';
 const normal = (s) =>
   String(s ?? '')
@@ -105,10 +105,19 @@ async function begin() {
     }));
     $('league').textContent = data.league;
     $('opened').textContent = 'Opened —';
-    try {
-      const year = await api.hint(data.round_id, 'opened');
-      if (/^\d{4}$/.test(year)) $('opened').textContent = 'Opened ' + year;
-    } catch { /* The round remains playable if the optional fact is unavailable. */ }
+    $('capacity').hidden = true;
+    if (Number.isInteger(data.opened) && data.opened >= 1900 && data.opened <= 2100) {
+      $('opened').textContent = 'Opened ' + data.opened;
+    } else {
+      try {
+        const year = await api.hint(data.round_id, 'opened');
+        if (/^\d{4}$/.test(year)) $('opened').textContent = 'Opened ' + year;
+      } catch { /* Older RPC responses remain playable. */ }
+    }
+    if (typeof data.capacity_label === 'string' && /^[0-9][0-9,]*$/.test(data.capacity_label)) {
+      $('capacity').textContent = 'Capacity ' + data.capacity_label;
+      $('capacity').hidden = false;
+    }
     $('park').hidden = false;
     $('gate').hidden = true;
     current = data.round_id;
