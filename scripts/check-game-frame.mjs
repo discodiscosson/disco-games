@@ -28,6 +28,7 @@ for (const [, id, dir] of catalog) {
   const validCompact = compact && header?.includes(kits || career || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"') && (!(kits || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   const validGridPuzzle = gridPuzzle && header && !link?.length && !page.includes('href="/#rankings/' + id + '"') &&
+    page.includes('/play/shared/puzzle-frame.css?v=') && page.includes('class="puzzle-heading"') &&
     /<a\b[^>]*\bback\b[^>]*>[\s\S]*?<\/a>\s*<button\b[^>]*id="flip"[^>]*>[\s\S]*?<\/button>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/.test(header);
   if ((gridPuzzle && !validGridPuzzle) || (!gridPuzzle && !validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header)))) {
@@ -59,9 +60,12 @@ for (const [, id, dir] of catalog) {
 for (const dir of ['mumla', 'mumla-eng']) {
   const page = read('play/' + dir + '/index.html');
   const header = page.match(/<nav\b[^>]*class="game-header"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '';
-  const rank = header.indexOf('href="/#rankings/' + dir + '"');
-  const language = header.indexOf('class="button mumla-language-link"');
-  if (rank < 0 || language < rank || !header.includes('>Leaderboard</a>') ||
+  const other = dir === 'mumla' ? 'mumla-eng' : 'mumla';
+  const compact = /<a\b[^>]*\bback\b[^>]*href="\/#games"[^>]*><span\b[^>]*\bback-chevron\b[^>]*><\/span><\/a>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/nav>$/.test(header);
+  const settings = page.match(/<dialog\b[^>]*id="mumla-settings"[^>]*>[\s\S]*?<\/dialog>/)?.[0] || '';
+  if (!compact || /Leaderboard|mumla-language-link|id="flip"/.test(header) ||
+      !settings.includes('href="/play/' + other + '"') || !settings.includes('id="settings-dark-mode"') ||
+      !page.includes('/play/shared/puzzle-frame.css?v=') || !page.includes('class="puzzle-heading"') ||
       !page.includes('/play/mumla/game.css?v=') || page.includes('/play/shared/game-frame.css')) {
     throw Error('Mumla layout mismatch: ' + dir);
   }
