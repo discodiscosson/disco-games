@@ -548,7 +548,7 @@ h2 { font-size: 27px; }
 }
 .public-player-summary div { display: flex; flex-direction: column-reverse; justify-content: end; }
 .public-player-stat-help { font-size: .75rem; line-height: 1.35; }
-.public-player h2 { font-size: 1.375rem; letter-spacing: -.03em; overflow-wrap: anywhere; }
+.public-player h2, .profile-redesign .public-player-categories h2 { font-size: 1.375rem; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .public-player-categories, .public-player-games ul {
   padding: 16px;
   border: 1px solid var(--line);
