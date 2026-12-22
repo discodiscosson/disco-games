@@ -1,9 +1,11 @@
 import { wrongAnswer, shouldShowAnswers } from '../shared/quiz-settings.js?v=5';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
-import { createBallparkApi } from './live-api.js?v=parks2';
+import { createBallparkApi } from './live-api.js?v=parks3';
 const $ = (id) => document.getElementById(id);
-const api = createBallparkApi();
+const preview = location.hostname.endsWith('.vercel.app') || location.hostname === 'localhost';
+const api = preview ? (await import('./preview.js?v=1')).preview : createBallparkApi();
+if (preview) $('question').textContent = 'Preview · Which park?';
 const normal = (s) =>
   String(s ?? '')
     .normalize('NFD')
@@ -82,6 +84,7 @@ for (const [key, label] of Object.entries(hints)) {
   const button = $(key);
   button.onclick = async () => {
     if (!current || busy || button.disabled) return;
+    field.focus({ preventScroll: true });
     const round = current;
     button.disabled = true;
     try {
@@ -214,7 +217,9 @@ async function connect() {
       }
     }
     const data = await api.names();
-    if (!Array.isArray(data) || !data.length) throw Error('Ballpark catalog unavailable');
+    if (!Array.isArray(data) || data.length !== total * 2 ||
+        !data.every(n => typeof n.label === 'string' && typeof n.search === 'string'))
+      throw Error('Ballpark catalog unavailable');
     names = data
       .map((n) => ({ ...n, search: [n.label, n.search].map(normal) }))
       .sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' }));

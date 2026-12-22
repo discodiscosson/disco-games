@@ -10,13 +10,13 @@ export function createBallparkApi(){let raw,session,verified,armed;async functio
  needsRefresh:()=>session?.expires_at<=Date.now()/1000+40,
  async account(){verified=armed=null;raw=stored();if(!raw)return null;session=JSON.parse(raw);if(!session?.access_token||!session.user?.id)throw Error('Invalid session');if(session.expires_at<=Date.now()/1000+40){const renewed=await request('/auth/v1/token?grant_type=refresh_token',{body:{refresh_token:session.refresh_token}});if(renewed.user?.id!==session.user.id)throw Error('Account changed');save(renewed,raw);raw=stored();session=JSON.parse(raw);}const user=await request('/auth/v1/user',{token:session.access_token});if(user?.id!==session.user.id||stored()!==raw)throw Error('Account changed');verified=user;return user;},
  async createGuest(token){if(!token||stored())throw Error('Guest unavailable');const data=await request('/auth/v1/signup',{body:{gotrue_meta_security:{captcha_token:token}}});if(!data?.user?.is_anonymous)throw Error('Expected anonymous account');save(data,null);},
- names:()=>rpc('all_names'),
+ names:()=>rpc('all_names_v2'),
  async hint(id,key){
    if(armed!==id)throw Error('Round inactive');
    const value=await rpc('hint',{p_round_id:id,p_hint:key});
    if(typeof value!=='string'||!value)throw Error('Invalid hint');
    return value;
  },
- async start(){armed=null;const data=await rpc('start_round');if(data?.done===true)return data;if(typeof data?.round_id!=='string'||typeof data.image!=='string'||!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/.test(data.image))throw Error('Invalid round');armed=data.round_id;return data;},
- async guess(id,guess){if(armed!==id)throw Error('Round inactive');armed=null;return rpc('submit_guess',{p_round_id:id,p_guess:guess});}
+ async start(){armed=null;const data=await rpc('start_round_v2');if(data?.done===true)return data;if(typeof data?.round_id!=='string'||typeof data.image!=='string'||!/^data:image\/svg\+xml;base64,[A-Za-z0-9+/=]+$/.test(data.image))throw Error('Invalid round');armed=data.round_id;return data;},
+ async guess(id,guess){if(armed!==id)throw Error('Round inactive');armed=null;return rpc('submit_guess_v2',{p_round_id:id,p_guess:guess});}
 };}

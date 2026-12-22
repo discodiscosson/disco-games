@@ -82,7 +82,7 @@ const scripts = [
   'flag-quiz/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
-  'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mumla/game.js','mumla-eng/game.js',
+  'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
   'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','car-plates/game.js'
 ];

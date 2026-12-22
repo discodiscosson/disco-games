@@ -12,10 +12,10 @@ function mockGame() {
   let completed=2, current_streak=2, round=0;
   const stats=()=>({completed,total:30,current_streak,best_streak:Math.max(current_streak,4)});
   return { id:'tester', expected, rpc(name, args) {
-    if(name==='bp_all_names')return Array.from({length:60},(_,i)=>({label:'Sample '+i,search:'Sample'}));
-    if(name==='bp_start_round')return {...stats(),round_id:String(++round),league:'AL',image,distances:[{x:28,y:92,ft:320},{x:125,y:14,ft:400,center:true},{x:222,y:92,ft:320}],center:400};
+    if(name==='bp_all_names_v2')return Array.from({length:60},(_,i)=>({label:'Sample '+i,search:'Sample'}));
+    if(name==='bp_start_round_v2')return {...stats(),round_id:String(++round),league:'AL',image,distances:[{x:28,y:92,ft:320},{x:125,y:14,ft:400,center:true},{x:222,y:92,ft:320}],center:400};
     if(name==='bp_hint')return String(expected[args.p_hint]);
-    assert.equal(name,'bp_submit_guess');
+    assert.equal(name,'bp_submit_guess_v2');
     assert.equal(args.p_round_id,String(round));
     const correct=[expected.label,expected.team].some(n=>n.toLowerCase()===args.p_guess?.toLowerCase());
     if(correct){ completed++; current_streak++; } else current_streak=0;
@@ -66,11 +66,11 @@ async function test(browser, width, height, theme) {
       if (url.pathname === '/auth/v1/user') return r.fulfill({ json: { id: db.id, is_anonymous: theme === 'dark' } });
       const name = url.pathname.split('/').pop();
       const json = db.rpc(name, r.request().postDataJSON());
-      if (name === 'bp_submit_guess') {
+      if (name === 'bp_submit_guess_v2') {
         writes.push(json);
         await new Promise((resolve) => setTimeout(resolve, 150));
       }
-      if (name === 'bp_start_round') rounds++;
+      if (name === 'bp_start_round_v2') rounds++;
       return r.fulfill({ json });
     }
     if (url.origin !== site) return r.abort();
@@ -123,6 +123,7 @@ async function test(browser, width, height, theme) {
   await click('#city');
   await click('#opened');
   await page.waitForSelector('#city.revealed + #opened.revealed');
+  assert.ok(await el('.disco-answer').evaluate(n => document.activeElement === n));
   assert.equal(await el('#city').textContent(),db.expected.city);
   assert.equal(await el('#opened').textContent(),String(db.expected.opened));
   assert.deepEqual(await layout(),initial);
