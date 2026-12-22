@@ -160,23 +160,23 @@ if (!countryCard || countryCard.includes('suggestion-mount') || countryCard.incl
 if (read('play/countries/game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
 // All filter panels start collapsed, without removing their existing controls.
 for (const dir of ['countries','flag-quiz','football-stadiums','football-kits','guess-the-airport','guess-the-career']) {
-  const page = read('play/'+dir+'/index.html');
+  const page = read('play/'+(dir === 'guess-the-airport' ? 'airports' : dir)+'/index.html');
   if (!page.includes('<details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary>') ||
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
     throw Error('Missing collapsed filter section: '+dir);
   }
-  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (['football-stadiums','football-kits'].includes(dir) ? '5' : '3'))) throw Error('Stale settings module: '+dir);
+  if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'guess-the-airport' ? 'airportsurl1' : ['football-stadiums','football-kits'].includes(dir) ? '5' : '3'))) throw Error('Stale settings module: '+dir);
 }
 console.log('Verified collapsed filter panels.');
 
 // Airport settings must not duplicate progress or the standalone leaderboard.
-const airportPage = read('play/guess-the-airport/index.html');
+const airportPage = read('play/airports/index.html');
 const airportCard = airportPage.match(/<section class="flag-card career-card quiz-card"[^>]*>[\s\S]*?<\/section>/)?.[0];
 if (!airportCard || airportCard.includes('airport-suggestions') ||
     !/<\/section>\s*<div id="airport-suggestions"><\/div>\s*<\/div>\s*<div class="answer-area" id="answer-keyboard">/.test(airportPage)) {
   throw Error('Airport suggestions must be outside the runway card and above the answer');
 }
-const airportSettings = read('play/guess-the-airport/index.html').match(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+const airportSettings = read('play/airports/index.html').match(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
 if (!airportSettings || /progress-details|airport-leaderboard|airport-rank-/.test(airportSettings)) throw Error('Unexpected extra Airport settings sections');
 for (const name of ['game.js','live-game.js','read-preview.js']) {
   if (/progress-details|airport-rank-|airport-leaderboard|renderLeaderboard/.test(read('play/guess-the-airport/'+name))) throw Error('Stale Airport settings handler: '+name);
@@ -236,3 +236,10 @@ modalOpen=true; vocabKey('Enter'); modalOpen=false; vocabKey('Enter',{ctrlKey:tr
 vocabKey('Enter',{target:{closest:()=>({})}}); currentRound=null; vocabKey('Enter');
 if(submitted.length!==3) throw Error('Vocabulary shortcut bypassed input guards');
 console.log('Verified vocabulary Enter skip and keyboard guards.');
+
+// Airport URL migration: physical assets stay in the legacy directory.
+const airportRoutes = JSON.parse(read('vercel.json')).redirects;
+for (const source of ['/play/guess-the-airport','/play/guess-the-airport/index']) {
+  if (!airportRoutes.some(r => r.source === source && r.destination === '/play/airports' && r.permanent)) throw Error('Missing airport redirect: '+source);
+}
+if (!read('play/guess-the-airport/game.js').includes("location.pathname === '/play/airports'") || !read('play/guess-the-airport/live-api.js').includes("location.pathname !== '/play/airports'")) throw Error('Airport route guard mismatch');

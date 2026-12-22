@@ -1,9 +1,9 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
+import { wrongAnswer } from '../shared/quiz-settings.js?v=airportsurl1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
-import { createAirportApi } from './live-api.js?v=deck1';
+import { createAirportApi } from './live-api.js?v=airportsurl1';
 
 const normalize = text => normaliseAnswer(text).replace(/þ/g, 'th').replace(/ð/g, 'd').replace(/æ/g, 'ae');
 const words = text => text.split(/[\s\-()]+/).filter(Boolean);

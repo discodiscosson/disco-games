@@ -42,7 +42,7 @@ function persist(value) {
 }
 
 async function request(path, { token, body } = {}) {
-  if ((!production && !preview) || location.pathname !== '/play/guess-the-airport') {
+  if ((!production && !preview) || location.pathname !== '/play/airports') {
     throw new Error('Airport game origin required');
   }
 

@@ -76,6 +76,21 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/play/guess-the-airport",
+      "destination": "/play/airports",
+      "permanent": true
+    },
+    {
+      "source": "/play/guess-the-airport/index",
+      "destination": "/play/airports",
+      "permanent": true
+    },
+    {
+      "source": "/guess-the-airport",
+      "destination": "/airports",
+      "permanent": true
+    },
+    {
       "source": "/mumla",
       "destination": "https://www.disco.games/play/mumla",
       "permanent": false
