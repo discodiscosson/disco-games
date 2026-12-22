@@ -79,26 +79,6 @@ function fail() {
     'Check your connection and try again. Your saved progress stays on your account.',
   );
 }
-const hints = { city: '+ City', opened: '+ Opened' };
-for (const [key, label] of Object.entries(hints)) {
-  const button = $(key);
-  button.onclick = async () => {
-    if (!current || busy || button.disabled) return;
-    field.focus({ preventScroll: true });
-    const round = current;
-    button.disabled = true;
-    try {
-      const value = await api.hint(round, key);
-      if (round !== current || busy) return;
-      button.textContent = value;
-      button.classList.add('revealed');
-    } catch {
-      if (round !== current) return;
-      button.disabled = false;
-      button.textContent = label;
-    }
-  };
-}
 async function begin() {
   lock(true);
   current = null;
@@ -124,11 +104,11 @@ async function begin() {
       return label;
     }));
     $('league').textContent = data.league;
-    for (const [key, label] of Object.entries(hints)) {
-      $(key).classList.remove('revealed');
-      $(key).disabled = false;
-      $(key).textContent = label;
-    }
+    $('opened').textContent = 'Opened —';
+    try {
+      const year = await api.hint(data.round_id, 'opened');
+      if (/^\d{4}$/.test(year)) $('opened').textContent = 'Opened ' + year;
+    } catch { /* The round remains playable if the optional fact is unavailable. */ }
     $('park').hidden = false;
     $('gate').hidden = true;
     current = data.round_id;
