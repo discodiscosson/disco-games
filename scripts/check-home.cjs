@@ -150,7 +150,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('.home-featured').getAttribute('href'),'/play/flag-quiz');
   assert.equal(await home.locator('.home-featured').getAttribute('data-featured-game'),'flag');
   assert.equal(await home.locator('.home-featured.home-geography').count(),1);
-  assert.equal(await home.locator('.home-featured h2').innerText(),'Flag Quiz');
+  assert.equal(await home.locator('.home-featured h2').innerText(),'Flags');
   assert.equal(await home.getByText('Featured game',{exact:true}).count(),1);
   assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
   assert.equal(await empty.locator('a').count(),4);

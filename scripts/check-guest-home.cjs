@@ -275,14 +275,14 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
   await app.getByRole('heading',{name:'26 free quiz games.'}).waitFor();
-  await page.route(origin+'/play/flag-quiz',route=>route.fulfill({contentType:'text/html',body:'<h1>Flag Quiz</h1>'}));
+  await page.route(origin+'/play/flag-quiz',route=>route.fulfill({contentType:'text/html',body:'<h1>Flags</h1>'}));
   await page.evaluate(()=>{
     const list=games.filter(game=>game.url && guestPlayableGames.has(game.id));
     const index=list.findIndex(game=>game.id==='flag');
     Math.random=()=> (index+0.5)/list.length;
   });
   await app.getByRole('button',{name:'Play a random game'}).click();
-  await page.getByRole('heading',{name:'Flag Quiz'}).waitFor();
+  await page.getByRole('heading',{name:'Flags'}).waitFor();
   assert.equal(new URL(page.url()).pathname,'/play/flag-quiz');
   const slug=theme==='dark'?'killer-sudoku':'sudoku';
   await page.route(origin+'/play/'+slug,route=>route.fulfill({contentType:'text/html',body:'<h1>Sudoku</h1>'}));

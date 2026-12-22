@@ -198,7 +198,7 @@ async function test(browser, engine, width, theme) {
     assert.ok(Math.abs(after.scroll-before.scroll)<=1 && Math.abs(after.left-before.left)<=1,'Selecting a leaderboard must not move the picker');
   };
   await hub.getByRole('button',{name:'Daily'}).click();
-  await chooseWithoutJump('Flag Quiz');
+  await chooseWithoutJump('Flags');
   await ready();
   await checkHeader('day');
   assert.equal(await hub.locator('.ranking-completed').count(),0);
@@ -210,13 +210,13 @@ async function test(browser, engine, width, theme) {
   await chooseWithoutJump('Football Play-offs');
   await ready();
   await checkHeader('month');
-  await chooseWithoutJump('Flag Quiz');
+  await chooseWithoutJump('Flags');
   await hub.getByRole('button',{name:'All time'}).click();
   await ready();
   await checkHeader('all');
-  await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
+  await hub.getByRole('heading', { name: 'Flags' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
-  assert.equal(await hub.getByRole('link', { name: 'Play Flag Quiz' }).getAttribute('href'), '/play/flag-quiz');
+  assert.equal(await hub.getByRole('link', { name: 'Play Flags' }).getAttribute('href'), '/play/flag-quiz');
   assert.match(await hub.locator('.boards-hero-stats').innerText(), /Your score · flags.*#4.*Your rank/s);
   await hub.locator('.boards-podium').waitFor();
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2','1','3']);
@@ -287,7 +287,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await hub.locator('.boards-row').count(),7);
   if (screens && engine === 'chromium' && width > 320) await page.screenshot({ path: path.join(screens, `football-${width}-${theme}.png`) });
   await page.goBack();
-  await hub.getByRole('heading', { name: 'Flag Quiz' }).waitFor();
+  await hub.getByRole('heading', { name: 'Flags' }).waitFor();
   await hub.getByRole('link', { name: 'Overall', exact: true }).click();
   await page.locator('.boards[data-board="overall"] .boards-podium').waitFor();
   await hub.getByRole('button', { name: 'All time' }).waitFor();
