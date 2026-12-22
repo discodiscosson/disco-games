@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "unify-weekly-daily-puzzle-frame": false,
       "remove-sudoku-header-leaderboards": false,
       "add-killer-sudoku": false,
       "fix-sudoku-header-controls": false,

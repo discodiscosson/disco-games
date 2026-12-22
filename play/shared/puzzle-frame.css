@@ -1,0 +1,46 @@
+/* Common puzzle frame, based on Killer Sudoku. Loaded after game-local CSS. */
+.game.puzzle-game { width: min(100%, 476px); }
+/* Match the circular navigation controls used by the other games. */
+.game.puzzle-game > .game-header {
+  --puzzle-header-control: 44px;
+  display: grid;
+  grid-template-columns: var(--puzzle-header-control) minmax(0, 1fr) var(--puzzle-header-control);
+  gap: 6px;
+  align-items: center;
+}
+.game.puzzle-game > .game-header > :is(.back, #open-settings) {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: var(--puzzle-header-control); height: var(--puzzle-header-control);
+  min-width: var(--puzzle-header-control); min-height: var(--puzzle-header-control);
+  padding: 0; margin: 0 !important; border-radius: 50%; grid-row: 1;
+  background: var(--theme-surface, white); color: var(--theme-ink, #17131f);
+  border: 1px solid var(--theme-border, #e2ded7);
+}
+.game.puzzle-game > .game-header > .back { grid-column: 1; }
+.puzzle-game .back-chevron {
+  width: 7px; height: 7px; border-bottom: 2px solid currentColor;
+  border-left: 2px solid currentColor; transform: rotate(45deg);
+}
+.game.puzzle-game > .game-header > #flip {
+  grid-column: 2; grid-row: 1; width: 100%; height: var(--puzzle-header-control);
+  border-color: var(--theme-border, #e2ded7);
+}
+.game.puzzle-game > .game-header > #open-settings { grid-column: 3; }
+.game.puzzle-game > .game-header > .disco-guest-google { grid-column: 1 / -1; margin-inline-start: 0; }
+@media (max-width: 380px) {
+  .game.puzzle-game > .game-header { --puzzle-header-control: 36px; gap: 4px; }
+}
+
+.puzzle-game .puzzle-heading {
+  display: flex; justify-content: space-between; align-items: baseline;
+  gap: 8px; margin-block: 9px;
+}
+.puzzle-game .puzzle-heading h1 {
+  margin: 0; font-size: clamp(18px, 5.6vw, 29px);
+  font-weight: 950; letter-spacing: -.05em; line-height: 1.35;
+}
+.puzzle-game .puzzle-heading .metrics {
+  margin: 0; font-size: clamp(10px, 2.7vw, 12px); font-weight: 730;
+  text-align: right; color: var(--theme-ink, #17131f);
+  background: none; border-radius: 0; padding: 0;
+}
