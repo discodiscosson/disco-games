@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "queens-first-daily": false,
       "daily-single-row-carousel": false,
       "add-queens-star-battle": false,
       "mlb-ballparks-redesign": true,

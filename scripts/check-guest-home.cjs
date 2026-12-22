@@ -156,7 +156,7 @@ async function test(browser, engine, width, theme) {
   assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/4 games/);
   assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/3 games/);
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flags','/play/guess-the-movie','/play/football-kits']);
-  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng','/play/queens-star-battle']);
+  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/queens-star-battle','/play/mumla','/play/mumla-eng']);
 
   // Daily cards stay on one row, and both carousel controls move the strip.
   {
@@ -255,7 +255,7 @@ async function test(browser, engine, width, theme) {
   });
   await page.getByRole('heading',{name:/^Good (morning|afternoon|evening)$/}).waitFor();
   const personal=page.locator('.home-returning');
-  await personal.locator('.library-daily-link').first().getByText('Solved',{exact:true}).waitFor();
+  await personal.locator('[data-home-day-cards] a[href="/play/mumla"]').getByText('Solved',{exact:true}).waitFor();
   assert.equal(await app.count(),0);
   assert.equal(await personal.getByText('Solved in 3/6',{exact:true}).count(),0);
   await shot('registered');
@@ -289,7 +289,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(attempt.returnToGame,'/');
   assert.equal(await page.evaluate(()=>storedAccountId()),'guest-fixture');
   assert.equal(new URL(page.url()).hash,'');
-  await personal.locator('.library-daily-link').first().getByText('Solved',{exact:true}).waitFor();
+  await personal.locator('[data-home-day-cards] a[href="/play/mumla"]').getByText('Solved',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
   await app.getByRole('heading',{name:'28 free quiz games.'}).waitFor();
