@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "remove-sudoku-header-leaderboards": false,
       "add-killer-sudoku": false,
       "fix-sudoku-header-controls": false,
       "add-sudoku-hard": false,

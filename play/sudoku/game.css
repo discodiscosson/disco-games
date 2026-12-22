@@ -92,7 +92,7 @@ body {
 #guest-check { background: var(--sudoku-cell); color: var(--sudoku-ink); border: 1px solid var(--sudoku-line); border-radius: 15px; max-width: calc(100vw - 12px); }
 #guest-check::backdrop { background: #17131f99; }
 
-/* Same segmented control as Football Stadiums, with room for Leaderboard. */
+/* Same segmented control as Football Stadiums. */
 .game.sudoku-game > .game-header > #flip {
   flex: 1 1 0; min-width: 0; height: 44px; padding: 3px; gap: 3px;
   align-items: stretch; white-space: normal; border-radius: 22px;
@@ -111,7 +111,7 @@ body {
 .game.sudoku-game > .game-header {
   --sudoku-header-control: 44px;
   display: grid;
-  grid-template-columns: var(--sudoku-header-control) minmax(0, 1fr) auto var(--sudoku-header-control);
+  grid-template-columns: var(--sudoku-header-control) minmax(0, 1fr) var(--sudoku-header-control);
   gap: 6px;
   align-items: center;
 }
@@ -130,15 +130,9 @@ body {
   grid-column: 2; grid-row: 1; width: 100%; height: var(--sudoku-header-control);
   border-color: var(--theme-border, #e2ded7);
 }
-.game.sudoku-game > .game-header > .game-leaderboard {
-  grid-column: 3; grid-row: 1; margin: 0 !important;
-  min-height: var(--sudoku-header-control); padding-inline: 8px;
-  border-color: var(--theme-border, #e2ded7);
-}
-.game.sudoku-game > .game-header > #open-settings { grid-column: 4; }
+.game.sudoku-game > .game-header > #open-settings { grid-column: 3; }
 .game.sudoku-game > .game-header > .disco-guest-google { grid-column: 1 / -1; }
 @media (max-width: 380px) {
   .game.sudoku-game > .game-header { --sudoku-header-control: 36px; gap: 4px; }
-  .game.sudoku-game > .game-header > .game-leaderboard { font-size: .73rem; padding-inline: 6px; }
   .sudoku-game #flip span { padding-inline: 1px; }
 }
