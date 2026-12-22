@@ -210,3 +210,12 @@ html:has(#filters[open]), body:has(#filters[open]) { overflow: hidden; overscrol
   .game { --key-height: 44px; --keyboard-gap: 4px; }
   .game-header .button { min-height: 32px; }
 }
+
+/* Match Careers and Airports without changing the flag card or keyboard position. */
+.game.flag-game .disco-keyboard > .disco-suggestions:not([hidden]) {
+  max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important;
+  box-sizing: border-box;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
