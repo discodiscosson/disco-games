@@ -99,9 +99,10 @@ async function test(browser, engine, width, theme) {
   const results=library.locator('[data-library-results]');
   const search=library.getByRole('searchbox',{name:'Search games'});
   const sort=library.getByRole('combobox',{name:'Sort games'});
-  const dailyBox=library.locator('.library-daily-box');
-  const sw=library.locator('.library-daily-link').first();
-  const en=library.locator('.library-daily-link').last();
+  const dailyBox=library.locator('[aria-labelledby=library-daily-title]');
+  const weeklyBox=library.locator('.library-weekly-box');
+  const sw=dailyBox.locator('.library-daily-link').first();
+  const en=dailyBox.locator('.library-daily-link').last();
   const card=id=>results.locator(`[data-library-game="${id}"]`);
   const selectAccount=mode=>page.evaluate(mode=>window.libraryFixture.select(mode),mode);
   const shot=async label=>{
@@ -114,7 +115,8 @@ async function test(browser, engine, width, theme) {
     await page.setViewportSize(viewport);
   };
 
-  assert.equal(await library.getByText('Loading…',{exact:true}).count(),2);
+  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),2);
+  assert.equal(await weeklyBox.getByText('Loading…',{exact:true}).count(),2);
   assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
   assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),6);
