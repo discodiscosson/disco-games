@@ -56,21 +56,26 @@ export function resultNavigation(editions,currentId) {
   const remaining = others.filter(e=>e.best!==e.maximum);
   return {next,random:remaining.length?remaining:others};
 }
-// Only complete, internally consistent server assessments can color the bracket.
-// A wrong predicted participant can be absent from the actual matchup: do not infer
-// the actual winner from the other predicted team, or use an unfinished snapshot.
+// The audited football_playoffs.snapshot returns the same winner string used by
+// sport_choose/sport_revise to score a pick, and only returns it after completion.
+// Historical opponents are not necessarily the user's predicted opponents.
 export function assessments(data) {
-  if (!data?.finished || !Array.isArray(data.matches) || data.matches.length!==data.maximum ||
-      !Number.isInteger(data.points) || data.points<0 || data.points>data.maximum) return null;
-  const rows = data.matches.map(m=>{
-    const winner = [m.correct_winner,m.actual_winner,m.correct_team,m.winner].find(v=>typeof v==='string'&&v.trim()) ?? null;
-    const correct = [m.correct,m.is_correct,m.choice_correct].find(v=>typeof v==='boolean') ?? (winner && typeof m.choice==='string' ? m.choice===winner : null);
-    return {winner,correct};
-  });
-  // A perfect aggregate proves every pick was correct, even on older APIs.
-  if (data.points===data.maximum && rows.every(r=>r.correct!==false)) return rows.map(r=>({...r,correct:true}));
-  // A zero aggregate proves every pick was wrong, but not who actually advanced.
-  if (data.points===0 && rows.every(r=>r.correct!==true)) return rows.map(r=>({...r,correct:false}));
-  if (rows.some(r=>typeof r.correct!=='boolean') || rows.filter(r=>r.correct).length!==data.points) return null;
-  return rows;
+  if (data?.finished !== true || !Array.isArray(data.matches) ||
+      !Number.isInteger(data.maximum) || data.maximum < 1 ||
+      data.matches.length !== data.maximum || !Number.isInteger(data.points) ||
+      data.points < 0 || data.points > data.maximum) return null;
+  if (data.matches.some(m=>typeof m?.winner!=='string' || !m.winner.trim() ||
+      typeof m.choice!=='string' || !m.choice.trim())) return null;
+  const rows=data.matches.map(m=>({winner:m.winner,correct:m.choice===m.winner}));
+  return rows.filter(r=>r.correct).length===data.points ? rows : null;
+}
+// These are existing finished-snapshot fields, not fabricated match metadata.
+export function historicalDetails(data, index) {
+  if (data?.finished !== true) return null;
+  const m=data.matches?.[index];
+  if (!m) return null;
+  const text=value=>typeof value==='string'?value.trim():'';
+  const teams=Array.isArray(m.historical_teams)&&m.historical_teams.length===2 &&
+    m.historical_teams.every(t=>typeof t==='string'&&t.trim())?m.historical_teams.map(text):[];
+  return {teams,score:text(m.score),note:text(m.note)};
 }

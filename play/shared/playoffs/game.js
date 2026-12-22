@@ -1,7 +1,7 @@
 import { sport, tournamentStyle } from './sports.js?v=design2';
 import { createPlayoffApi } from './api.js?v=shared1';
 import { guestChallenge } from '../../flag-quiz/turnstile.js?v=guestfix2';
-import { countryFlag, nationalTournament, teamPalette, stageLabel, sortedEditions, editionStatus, resultNavigation, assessments } from './presentation.js?v=review1';
+import { countryFlag, nationalTournament, teamPalette, stageLabel, sortedEditions, editionStatus, resultNavigation, assessments, historicalDetails } from './presentation.js?v=review2';
 
 const byId = id => document.getElementById(id);
 const api = createPlayoffApi(sport);
@@ -230,7 +230,6 @@ function emblemFor(team, match, slot, data) {
   emblem.className='team-emblem';
   emblem.setAttribute('aria-hidden','true');
   if (nationalTournament(sport,tournamentFor(data))) {
-    // Use a dedicated flag for Northern Ireland in international sport.
     const flag=countryFlag(team);
     if (flag) { emblem.classList.add('country-emblem'); emblem.textContent=flag; return emblem; }
   }
@@ -406,11 +405,10 @@ function showResults(data) {
   byId('results-title').textContent=data.season+' · Complete';
   byId('result-hero').classList.toggle('perfect-result',perfect);
   byId('result-score').textContent=data.points+'/'+data.maximum;
-  byId('result-best').textContent=data.old_best==null?'Personal best · First try':
-    'Personal best: '+data.saved_best+'/'+data.maximum;
+  byId('result-best').textContent='Personal best: '+data.saved_best+'/'+data.maximum;
   byId('result-point-title').textContent=perfect?'Perfect ★':gap===1?'1 away':gap+' away';
   const alreadyPerfect=data.old_best===data.maximum;
-  byId('result-point-copy').textContent=perfect?(alreadyPerfect?'Point already earned.':'+1 point earned.'):
+  byId('result-point-copy').textContent=perfect?(data.increase===1?'+1 point earned.':alreadyPerfect?'Point already earned.':'Perfect edition complete.'):
     alreadyPerfect?'Point already earned.':'Perfect = 1 pt. No point yet.';
   const verdicts=assessments(data);
   const note=byId('result-legend');
@@ -453,12 +451,21 @@ function showResults(data) {
       const copy=element('div');
       const picked=element('strong',match.choice??'No pick');
       const line=element('p');line.append('You picked ',picked,'.');
-      if(verdict.winner) line.append(' ',element('strong',verdict.winner),' went through.');
-      copy.append(line,element('small',match.stage+' · Match '+(i+1)));
+      line.append(' ',element('strong',verdict.winner),' went through.');
+      copy.append(line);
+      const historical=historicalDetails(data,i);
+      if (historical?.teams.length || historical?.score) {
+        const fixture=[historical.teams.join(' – '),historical.score].filter(Boolean).join(' · ');
+        const detail=element('p',fixture); detail.className='historical-fixture'; copy.append(detail);
+      }
+      if (historical?.note) {
+        const note=element('p',historical.note);note.className='historical-note';copy.append(note);
+      }
+      copy.append(element('small',match.stage+' · Match '+(i+1)));
       row.append(mark,copy); mistakes.append(row);
     });
-  } else if(!perfect) {
-    const note=element('p','Match-by-match correctness is not available from the server yet. Your total score is verified.');
+  } else {
+    const note=element('p','Match-by-match details could not be verified. Your total score is saved.');
     note.className='result-note'; mistakes.append(note);
   }
   byId('again').textContent=perfect?'Play '+data.season+' again': 'Try '+data.season+' again · go for perfect';

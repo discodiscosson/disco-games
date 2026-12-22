@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 const source=readFileSync(new URL('../play/shared/playoffs/presentation.js',import.meta.url),'utf8');
-const {countryFlag,editionStatus,resultNavigation,assessments,teamPalette,stageLabel}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {countryFlag,editionStatus,resultNavigation,assessments,teamPalette,stageLabel,historicalDetails}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 assert.equal(countryFlag('Switzerland'),'🇨🇭');
 assert.equal(countryFlag('Poland'),'🇵🇱');
 assert.equal(countryFlag('Republic of Ireland'),'🇮🇪');
@@ -18,11 +18,20 @@ const editions=[{id:'a',tournament:'euro',season:'2020',best:15,maximum:15},{id:
 assert.equal(resultNavigation(editions,'b').next.id,'c');
 assert.deepEqual(resultNavigation(editions,'b').random.map(e=>e.id),['c']);
 assert.equal(resultNavigation(editions,'c').next,null);
-const matches=[{choice:'Switzerland',correct:false,actual_winner:'Poland'},{choice:'Portugal',correct:true,actual_winner:'Portugal'}];
-assert.deepEqual(assessments({finished:true,maximum:2,points:1,matches}),[{winner:'Poland',correct:false},{winner:'Portugal',correct:true}]);
-assert.equal(assessments({finished:false,maximum:2,points:1,matches}),null);
-assert.equal(assessments({finished:true,maximum:2,points:1,matches:[{choice:'Switzerland'},{choice:'Portugal'}]}),null);
-assert.equal(assessments({finished:true,maximum:2,points:2,matches}),null);
-assert.equal(assessments({finished:true,maximum:2,points:2,matches:[{},{}]}).filter(r=>r.correct).length,2);
-assert.equal(assessments({finished:true,maximum:2,points:0,matches:[{},{}]}).filter(r=>r.correct).length,0);
+// Mirrors the actual database snapshot: winner, historical_teams, score, legs, note.
+const matches=[
+  {choice:'Switzerland',winner:'Poland',historical_teams:['Switzerland','Poland'],score:'1–1 (5–4 pens)',note:'Penalty shootout'},
+  {choice:'Portugal',winner:'Portugal',historical_teams:['Croatia','Portugal'],score:'0–1'},
+  // A wrong feeder pick can make the historical winner absent from the predicted matchup.
+  {choice:'Switzerland',winner:'Portugal',teams:['Switzerland','Wales'],historical_teams:['Poland','Portugal'],score:'1–1'}
+];
+const finished={finished:true,maximum:3,points:1,matches};
+assert.deepEqual(assessments(finished),[{winner:'Poland',correct:false},{winner:'Portugal',correct:true},{winner:'Portugal',correct:false}]);
+assert.deepEqual(historicalDetails(finished,0),{teams:['Switzerland','Poland'],score:'1–1 (5–4 pens)',note:'Penalty shootout'});
+assert.equal(historicalDetails({...finished,finished:false},0),null);
+assert.equal(assessments({...finished,finished:false}),null);
+assert.equal(assessments({...finished,points:2}),null);
+assert.equal(assessments({finished:true,maximum:1,points:1,matches:[{choice:'a'}]}),null);
+assert.deepEqual(assessments({finished:true,maximum:1,points:1,matches:[{choice:'a',winner:'a'}]}),[{winner:'a',correct:true}]);
+assert.deepEqual(assessments({finished:true,maximum:1,points:0,matches:[{choice:'a',winner:'b'}]}),[{winner:'b',correct:false}]);
 console.log('Play-offs presentation helpers passed.');

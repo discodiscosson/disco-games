@@ -412,3 +412,8 @@
   .near-card { grid-template-columns:32px minmax(0,1fr) auto; gap:7px; padding:8px; }
   .near-count { width:30px;height:30px; }
 }
+
+.historical-fixture { margin-top:5px;font-weight:750;overflow-wrap:anywhere; }
+.historical-note { margin-top:4px;overflow-wrap:anywhere; }
+.result-pick .result-team-name { display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden; }
+.result-mistake > div { min-width:0; }
