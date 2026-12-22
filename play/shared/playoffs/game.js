@@ -1,6 +1,7 @@
 import { sport, tournamentStyle } from './sports.js?v=design2';
 import { createPlayoffApi } from './api.js?v=shared1';
 import { guestChallenge } from '../../flag-quiz/turnstile.js?v=guestfix2';
+import { countryFlag, nationalTournament, teamPalette, stageLabel, sortedEditions, editionStatus, resultNavigation, assessments } from './presentation.js?v=review1';
 
 const byId = id => document.getElementById(id);
 const api = createPlayoffApi(sport);
@@ -30,9 +31,11 @@ function element(tag, value) {
 function view(id) {
   for (const name of ['gate', 'menu', 'round', 'results']) byId(name).hidden = name !== id;
   const seasonMenu = id === 'menu' && Boolean(selected);
-  byId('back-tournaments').hidden = !(seasonMenu || id === 'results');
-  byId('back-games').hidden = seasonMenu || id === 'round';
-  byId('back-seasons').hidden = id !== 'round';
+  byId('back-tournaments').hidden = !seasonMenu;
+  byId('back-games').hidden = seasonMenu || id === 'round' || id === 'results';
+  byId('back-seasons').hidden = id !== 'round' && id !== 'results';
+  document.querySelector('.playoff').dataset.view = seasonMenu ? 'seasons' : id;
+  byId('guest-preview').hidden = id !== 'gate' || byId('guest').hidden;
 
 }
 
@@ -151,7 +154,7 @@ function showMenu(tournament) {
     heading.className = `season-hero accent-${color}`;
     const eyebrow = element('p', sport.title);
     eyebrow.className = 'eyebrow';
-    heading.append(eyebrow, element('h1', items[0].title), sticker(icon));
+    heading.append(eyebrow, element('h1', items[0].title));
     const summary = element('div');
     summary.className = 'season-summary';
     const count = perfectCount(items);
@@ -161,9 +164,24 @@ function showMenu(tournament) {
     random.disabled = !choices.length;
     summary.append(element('strong', `${count} / ${items.length} perfect`),
       meter(count, items.length, 'Perfect editions'), random);
-    intro.append(heading, summary, element('p', 'Choose a season and collect every star.'));
+    heading.append(summary);
+    intro.append(heading);
+    const near = sortedEditions(items).find(e=>editionStatus(e)==='near');
+    if (near) {
+      const fix = optionsButton('',()=>start(near.id));
+      fix.className='near-card';
+      const count = element('span','1'); count.className='near-count';
+      const copy=element('span');
+      copy.append(element('strong',near.season+' is one pick from perfect.'),element('small','Try the full edition for your next point.'));
+      fix.append(count,copy,element('b','Try →')); intro.append(fix);
+    }
+    const legend = element('div'); legend.className='season-legend';
+    for (const [kind,label] of [['perfect','★ Perfect'],['near','1 away'],['played','Played'],['unplayed','Not played'],['active','In progress']]) {
+      const item=element('span',label); item.className='legend-'+kind; legend.append(item);
+    }
+    intro.append(legend);
     const decades = new Map();
-    for (const edition of [...items].sort((a,b) => b.season.localeCompare(a.season, 'en', {numeric:true}))) {
+    for (const edition of sortedEditions(items)) {
       const decade = Math.floor(year(edition) / 10) * 10;
       if (!decades.has(decade)) decades.set(decade, []);
       decades.get(decade).push(edition);
@@ -177,9 +195,11 @@ function showMenu(tournament) {
         const full = e.best === e.maximum;
         const active = isActive(e);
         const tile = optionsButton('', () => start(e.id));
-        tile.className = 'season-tile ' + (full ? 'is-perfect' : active ? 'is-active' : e.best == null ? 'is-unplayed' : 'is-played');
-        const text = e.best != null ? `${e.best}/${e.maximum} correct`
-          : e.maximum === 1 ? 'Final only' : `${e.maximum} matchups`;
+        const status=editionStatus(e);
+        tile.className = 'season-tile is-' + status + (active ? ' has-active' : '');
+        const gap=e.maximum-e.best;
+        const text = e.best != null ? `${e.best}/${e.maximum} · ${full?'perfect':gap===1?'1 away':gap+' off'}`
+          : e.maximum === 1 ? 'Final only' : `${e.maximum} picks`;
         tile.append(element('strong', e.season + (full ? ' ★' : '')), element('small', text));
         if (active) tile.append(element('small', `${e.active_step}/${e.maximum} picks · ${full ? 'Continue replay' : 'Continue'}`));
         grid.append(tile);
@@ -187,14 +207,7 @@ function showMenu(tournament) {
       section.append(grid);
       options.append(section);
     }
-    const legend = element('div');
-    legend.className = 'season-legend';
-    for (const [kind,label] of [['unplayed','Not played'],['played','Played'],['active','In progress'],['perfect','Perfect']]) {
-      const item = element('span', label);
-      item.className = 'legend-' + kind;
-      legend.append(item);
-    }
-    options.append(legend);
+
   }
   view('menu');
   window.scrollTo({top:0, behavior:'instant'});
@@ -209,6 +222,43 @@ function scrollFeedCard(entry, behavior) {
   list.scrollTo({top: Math.max(0, top), behavior});
 }
 
+function tournamentFor(data) {
+  return catalog?.editions.find(e=>e.id===data.edition)?.tournament;
+}
+function emblemFor(team, match, slot, data) {
+  const emblem=element('span');
+  emblem.className='team-emblem';
+  emblem.setAttribute('aria-hidden','true');
+  if (nationalTournament(sport,tournamentFor(data))) {
+    // Use a dedicated flag for Northern Ireland in international sport.
+    const flag=countryFlag(team);
+    if (flag) { emblem.classList.add('country-emblem'); emblem.textContent=flag; return emblem; }
+  }
+  const colors=teamPalette(match,slot);
+  emblem.classList.add('club-emblem');
+  if (colors.length) emblem.style.background=colors.length===1 ? colors[0] : 'linear-gradient(90deg, '+colors[0]+' 50%, '+colors[1]+' 50%)';
+  else emblem.classList.add('neutral-emblem');
+  return emblem;
+}
+function paintStages(data) {
+  const stages=[];
+  for (const m of data.matches) {
+    const last=stages.at(-1);
+    if (last?.name===m.stage) last.count++;
+    else stages.push({name:m.stage,count:1});
+  }
+  let offset=0;
+  byId('stage-progress').replaceChildren(...stages.map(stage=>{
+    const cell=element('div');
+    cell.className='stage-segment'; cell.style.flexGrow=String(stage.count);
+    const completed=Math.max(0,Math.min(stage.count,data.step-offset));
+    const active=data.step>=offset&&data.step<offset+stage.count;
+    const bar=meter(completed,stage.count,stage.name+' picks');
+    cell.dataset.state=active?'current':completed===stage.count?'played':'upcoming';
+    const label=element('span',stageLabel(stage.name));
+    cell.append(bar,label); offset+=stage.count; return cell;
+  }));
+}
 function renderMatchFeed(data) {
   const fresh = feedRunId !== data.id || feedCards.length !== data.matches.length;
   const previousStep = fresh ? -1 : feedStep;
@@ -283,16 +333,15 @@ function renderMatchFeed(data) {
     card.dataset.state = current ? 'current' : played ? 'played' : 'upcoming';
     if (current) card.setAttribute('aria-current', 'step');
     else card.removeAttribute('aria-current');
-    label.textContent = current ? (editingStep === null ? 'Your turn' : 'Change your pick')
-      : editable ? 'Edit ›' : played ? '' : 'Upcoming';
+    const stageEntries=feedCards.filter(entry=>entry.stage===stage);
+    const number=stageEntries.indexOf(feedCards[index])+1;
+    label.textContent = current ? (editingStep === null ? 'Match '+number+' of '+stageEntries.length : 'Change your pick')
+      : editable ? 'Edit ›' : played ? '' : '';
     prompt.hidden = !current;
-    prompt.textContent = index === data.maximum - 1 ? 'Who won the tournament?' : 'Which team advanced?';
+    prompt.textContent = index === data.maximum - 1 ? 'Who won the tournament?' : 'Who went through?';
     buttons.forEach((button, slot) => {
       const team = match.teams[slot];
-      const initials = (team ?? '').split(/\s+/).slice(0,3).map(word => word[0] ?? '').join('').toUpperCase();
-      const emblem = element('span', initials);
-      emblem.className = 'team-initials';
-      emblem.setAttribute('aria-hidden', 'true');
+      const emblem = emblemFor(team,match,slot,data);
       const name = element('span', team ?? 'TBD');
       name.className = 'team-name';
       const arrow = element('span', '›');
@@ -312,18 +361,21 @@ function renderMatchFeed(data) {
   for (const stage of feedStages) {
     stage.column.dataset.state = stage === active.stage ? 'current'
       : stage.index < active.stage.index ? 'played' : 'upcoming';
+    stage.column.hidden = stage !== active.stage;
     stage.column.inert = stage !== active.stage;
   }
-  const behavior = fresh || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
+  const behavior = fresh || stageChanged || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
   if (moveFocus) teamButtons[0].focus({preventScroll: true});
-  // Advance down the current column. Only change horizontal position when
-  // the server advances to a different round.
-  scrollFeedCard(active, stageChanged ? 'instant' : behavior);
-  if (stageChanged) {
-    const left = matchFeed.scrollLeft + active.stage.column.getBoundingClientRect().left
-      - matchFeed.getBoundingClientRect().left;
-    matchFeed.scrollTo({left: Math.max(0, left), behavior});
+  // Only the active round is laid out. No horizontal scroll offset survives a stage change.
+  matchFeed.scrollLeft=0;
+  for (const heading of matchFeed.querySelectorAll('.feed-up-next')) heading.remove();
+  const upcoming=feedCards.slice(data.step+1).filter(entry=>entry.stage===active.stage);
+  if (upcoming.length) {
+    const heading=element('div'); heading.className='feed-up-next';
+    heading.append(element('strong','Up next'),element('span',upcoming.length+' '+(upcoming.length===1?'match':'matches')));
+    active.stage.list.insertBefore(heading,upcoming[0].card);
   }
+  scrollFeedCard(active, behavior);
 
   feedStep = data.step;
 }
@@ -338,38 +390,94 @@ const feedResize = new ResizeObserver(() => {
   if (!run || run.finished || byId('round').hidden) return;
   const active = feedCards[editingStep ?? run.step];
   if (!active) return;
-  const left = matchFeed.scrollLeft + active.stage.column.getBoundingClientRect().left
-    - matchFeed.getBoundingClientRect().left;
-  matchFeed.scrollTo({left: Math.max(0, left), behavior: 'instant'});
+  matchFeed.scrollLeft=0;
   scrollFeedCard(active, 'instant');
 });
 feedResize.observe(matchFeed);
+
+function showResults(data) {
+  const perfect=data.points===data.maximum;
+  const gap=data.maximum-data.points;
+  const edition=catalog?.editions.find(e=>e.id===data.edition);
+  if (edition && Number.isInteger(data.saved_best)) {
+    edition.best=data.saved_best; edition.active_step=null;
+    catalog.perfect=perfectCount(catalog.editions);
+  }
+  byId('results-title').textContent=data.season+' · Complete';
+  byId('result-hero').classList.toggle('perfect-result',perfect);
+  byId('result-score').textContent=data.points+'/'+data.maximum;
+  byId('result-best').textContent=data.old_best==null?'Personal best · First try':
+    'Personal best: '+data.saved_best+'/'+data.maximum;
+  byId('result-point-title').textContent=perfect?'Perfect ★':gap===1?'1 away':gap+' away';
+  const alreadyPerfect=data.old_best===data.maximum;
+  byId('result-point-copy').textContent=perfect?(alreadyPerfect?'Point already earned.':'+1 point earned.'):
+    alreadyPerfect?'Point already earned.':'Perfect = 1 pt. No point yet.';
+  const verdicts=assessments(data);
+  const note=byId('result-legend');
+  note.textContent=verdicts?'✓ right · × wrong':'Your selected winners';
+  const board=byId('result-bracket');
+  const cols=element('div'); cols.className='result-columns';
+  const positions=bracketPositions(data.matches);
+  const maxPosition=Math.max(...positions.values());
+  const stages=new Map();
+  data.matches.forEach((match,i)=>{
+    if(!stages.has(match.stage)){
+      const column=element('section'),body=element('div');
+      column.className='result-column'; body.className='result-column-body';
+      const label=element('h3',i===data.maximum-1?'Champion':stageLabel(match.stage));
+      column.append(label,body); cols.append(column); stages.set(match.stage,body);
+    }
+    const choice=match.choice;
+    const cell=element('div');
+    cell.className='result-pick';
+    const verdict=verdicts?.[i];
+    cell.dataset.verdict=verdict ? (verdict.correct?'right':'wrong') : 'unknown';
+    cell.style.top=(positions.get(i)*64)+'px';
+    cell.title=String(choice??'No pick');
+    cell.setAttribute('aria-label',(choice??'No pick')+(verdict?(verdict.correct?', correct':', incorrect'):''));
+    const name=element('span',choice??'—'); name.className='result-team-name';
+    const mark=element('b',verdict?(verdict.correct?'✓':'×'):''); mark.className='result-mark';
+    cell.append(emblemFor(choice,match,match.teams.indexOf(choice),data),name,mark);
+    stages.get(match.stage).append(cell);
+  });
+  for (const body of stages.values()) body.style.height=(maxPosition*64+62)+'px';
+  board.replaceChildren(cols);
+  const mistakes=byId('result-mistakes');
+  mistakes.replaceChildren();
+  if (verdicts) {
+    verdicts.forEach((verdict,i)=>{
+      if(verdict.correct) return;
+      const match=data.matches[i];
+      const row=element('div'); row.className='result-mistake';
+      const mark=element('span','×');mark.className='mistake-mark';mark.setAttribute('aria-hidden','true');
+      const copy=element('div');
+      const picked=element('strong',match.choice??'No pick');
+      const line=element('p');line.append('You picked ',picked,'.');
+      if(verdict.winner) line.append(' ',element('strong',verdict.winner),' went through.');
+      copy.append(line,element('small',match.stage+' · Match '+(i+1)));
+      row.append(mark,copy); mistakes.append(row);
+    });
+  } else if(!perfect) {
+    const note=element('p','Match-by-match correctness is not available from the server yet. Your total score is verified.');
+    note.className='result-note'; mistakes.append(note);
+  }
+  byId('again').textContent=perfect?'Play '+data.season+' again': 'Try '+data.season+' again · go for perfect';
+  const nav=resultNavigation(catalog?.editions??[],data.edition);
+  const next=byId('next-edition'),random=byId('random-edition');
+  next.hidden=!nav.next; next.disabled=!nav.next;
+  next.textContent=nav.next?'Next: '+nav.next.season+' →':'Next edition';
+  next.onclick=()=>{if(nav.next&&!busy) start(nav.next.id)};
+  random.hidden=!nav.random.length;random.disabled=!nav.random.length;
+  random.onclick=()=>{if(nav.random.length&&!busy) start(nav.random[Math.floor(Math.random()*nav.random.length)].id)};
+  view('results'); window.scrollTo({top:0,behavior:'instant'}); byId('results-title').focus({preventScroll:true});
+}
 
 function showRound(data) {
   if (!data || !Array.isArray(data.matches) || data.matches.length !== data.maximum) throw new Error('Invalid run');
   run = data;
   editingStep = null;
   if (run.finished) {
-    byId('results-title').textContent = `${run.title} · ${run.season}`;
-    const perfect = run.points === run.maximum;
-    if (catalog) {
-      const newlyPerfect = run.saved_best === run.maximum && run.old_best !== run.maximum ? 1 : 0;
-      byId('metrics').textContent = `${Math.min(catalog.editions.length, catalog.perfect + newlyPerfect)} / ${catalog.editions.length} perfect editions completed`;
-    }
-    byId('result-hero').classList.toggle('perfect-result', perfect);
-    byId('result-art').replaceChildren(sticker(perfect ? 'trophy' : sport.id));
-    byId('result-trophy').textContent = perfect ? 'Perfect play-off' : 'Tournament complete';
-    byId('result-score').textContent = `${run.points}/${run.maximum}`;
-    byId('result-percent').textContent = `${Math.round(100 * run.points / run.maximum)}% correct${perfect ? ' · ★' : ''}`;
-    byId('result-progress').max = run.maximum;
-    byId('result-progress').value = run.points;
-    const values = [
-      ['Previous personal best', run.old_best == null ? 'Not played' : `${run.old_best}/${run.maximum}`],
-      ['Personal best', `${run.saved_best}/${run.maximum}`]
-    ];
-    byId('result-stats').replaceChildren(...values.flatMap(([label, value]) => [element('dt', label), element('dd', value)]));
-    view('results');
-    byId('results-title').focus();
+    showResults(run);
     return;
   }
   const match = run.matches[run.step];
@@ -379,6 +487,7 @@ function showRound(data) {
   byId('pick-count').textContent = `${run.step}/${run.maximum} picks`;
   byId('progress').max = run.maximum;
   byId('progress').value = run.step;
+  paintStages(run);
   view('round');
   setRoundTab(false);
   renderMatchFeed(run);
@@ -431,8 +540,9 @@ function showTree() {
     card.setAttribute('aria-label', match.stage + ', match ' + (index + 1));
     if (index === snapshot.step) card.setAttribute('aria-current', 'step');
     const slots = match.teams.map(team => {
-      const line = element('p', team ?? 'TBD');
+      const line = element('p');
       line.className = 'bracket-slot';
+      line.append(emblemFor(team,match,match.teams.indexOf(team),snapshot),element('span',team??'TBD'));
       if (team && team === match.choice) {
         line.classList.add('picked');
         line.setAttribute('aria-label', team + ', selected');
@@ -497,6 +607,7 @@ function showConnectionError(action) {
   retryAction = action;
   byId('status').textContent = 'Could not connect. Try again to continue.';
   if (!run) view('gate');
+  byId('guest-preview').hidden = true;
   byId('retry').hidden = false;
   byId('gate').hidden = false;
   byId('guest').hidden = true;
@@ -544,6 +655,20 @@ async function connect() {
   view('gate');
   byId('status').textContent = 'Sign in or play as a guest to save your results.';
   byId('guest').hidden = false;
+  const preview=byId('guest-preview');
+  preview.replaceChildren(element('h2','Explore the tournaments'),...sport.groups.map(([label,ids])=>{
+    const section=element('section');section.className='guest-tournament-group';
+    section.append(element('h3',label));
+    const grid=element('div');grid.className='guest-tournament-grid';
+    for(const id of ids) {
+      const [color,icon]=tournamentStyle(id);
+      const tile=element('div');tile.className='guest-tournament-tile accent-'+color;
+      const title=({nba:'NBA',nhl:'NHL',shl:'SHL','world-juniors':'World Juniors'})[id]??id.split('-').map(x=>x[0].toUpperCase()+x.slice(1)).join(' ');
+      tile.append(sticker(icon),element('strong',title));grid.append(tile);
+    }
+    section.append(grid);return section;
+  }));
+  preview.hidden=false;
 }
 
 matchFeed.addEventListener('click', event => {
@@ -583,7 +708,8 @@ matchFeed.addEventListener('click', event => {
 byId('tree-tab').addEventListener('click', () => setRoundTab(true));
 byId('pick-tab').addEventListener('click', () => setRoundTab(false));
 byId('back-seasons').addEventListener('click', () => {
-  const edition = catalog.editions.find(e => e.id === run?.edition);
+  if(busy) return;
+  const edition = catalog?.editions.find(e => e.id === run?.edition);
   if (edition) void act(() => loadMenu(edition.tournament));
 });
 byId('back-tournaments').addEventListener('click', () => {

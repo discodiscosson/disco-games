@@ -26,8 +26,8 @@
   <meta name="twitter:image" content="https://www.disco.games/share/hockey-play-offs-v1.png">
   <meta name="twitter:image:alt" content="Hockey Play-offs — illustrated tournament bracket in Disco Games colors">
   <link rel="stylesheet" href="/play/flag-quiz/game.css?v=theme1">
-  <link rel="stylesheet" href="/play/shared/playoffs/game.css?v=theme1">
-  <script type="module" src="/play/shared/playoffs/game.js?v=gameframe1"></script>
+  <link rel="stylesheet" href="/play/shared/playoffs/game.css?v=review1">
+  <script type="module" src="/play/shared/playoffs/game.js?v=review1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
@@ -52,6 +52,7 @@
       <button class="button primary" id="guest" type="button" hidden>Play as guest</button>
       <button class="button" id="retry" type="button" hidden>Try again</button>
     </div>
+    <section id="guest-preview" hidden aria-label="Tournament preview"></section>
     <section id="menu" hidden aria-labelledby="menu-title">
       <div id="menu-intro"></div>
       <h2 id="menu-title" class="view-label"></h2>
@@ -62,7 +63,8 @@
       <div class="flow-summary">
         <div><h2 id="edition"></h2><p id="stage" aria-live="polite"></p></div>
         <strong id="pick-count"></strong>
-        <progress id="progress" aria-label="Tournament progress"></progress>
+        <progress id="progress" aria-label="Tournament progress" hidden></progress>
+        <div id="stage-progress" aria-label="Progress by round"></div>
       </div>
       <div class="playoff-tabs" role="group" aria-label="Round view">
         <button id="pick-tab" type="button" aria-pressed="true" aria-controls="match-feed">Pick</button>
@@ -77,15 +79,22 @@
     </section>
     <section id="results" class="playoff-card" aria-labelledby="results-title" hidden>
       <div class="result-hero" id="result-hero">
-        <div id="result-art"></div>
-        <p class="eyebrow" id="result-trophy"></p>
-        <h2 id="results-title" tabindex="-1">Tournament complete!</h2>
-        <strong id="result-score"></strong>
-        <p id="result-percent"></p>
-        <progress id="result-progress" aria-label="Correct answers"></progress>
+        <div class="result-total">
+          <h2 class="eyebrow" id="results-title" tabindex="-1">Tournament complete</h2>
+          <strong id="result-score"></strong><p id="result-best"></p>
+        </div>
+        <div class="result-point"><strong id="result-point-title"></strong><p id="result-point-copy"></p></div>
       </div>
-      <dl id="result-stats"></dl>
-      <button class="button primary" id="again" type="button">Play again</button>
+      <section class="result-bracket-card" aria-label="Your completed bracket">
+        <div class="tree-toolbar"><strong>Your bracket</strong><span id="result-legend"></span></div>
+        <div id="result-bracket" tabindex="0" role="region" aria-label="Your picks by round"></div>
+      </section>
+      <div id="result-mistakes"></div>
+      <div class="result-actions">
+        <button class="button primary" id="again" type="button">Try again</button>
+        <button class="button" id="next-edition" type="button">Next edition</button>
+        <button class="button" id="random-edition" type="button">⇄ Random</button>
+      </div>
     </section>
   </main>
   <dialog id="guest-check" aria-labelledby="guest-title">
