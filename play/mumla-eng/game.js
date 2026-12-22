@@ -2,6 +2,16 @@ import { api, guestControls, validateSession, playAsGuest } from './api.js?v=par
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
+const settingsDialog = byId('mumla-settings');
+byId('open-settings').addEventListener('click', () => {
+  byId('settings-dark-mode').checked = document.documentElement.dataset.theme === 'dark';
+  settingsDialog.showModal();
+});
+byId('cancel-settings').addEventListener('click', () => settingsDialog.close());
+byId('close-settings').addEventListener('click', () => {
+  window.setDiscoTheme(byId('settings-dark-mode').checked ? 'dark' : 'light');
+  settingsDialog.close();
+});
 const content = byId('panel-content');
 const feedback = byId('feedback');
 const board = byId('board');
@@ -105,7 +115,7 @@ function finishedMessage(play) {
 }
 
 async function press(key) {
-  if (busy || !play || play.done || panel.open) return;
+  if (busy || !play || play.done || panel.open || settingsDialog.open) return;
   let justWon = false;
   if (key === 'Backspace') guess = guess.slice(0,-1);
   else if (key === 'Enter') {
@@ -133,7 +143,7 @@ async function press(key) {
 }
 
 document.addEventListener('keydown', event => {
-  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || panel.open) return;
+  if (event.ctrlKey || event.metaKey || event.altKey || event.isComposing || panel.open || settingsDialog.open) return;
   if (event.key === 'Enter' && event.target.closest('button,a')) return;
   const key = event.key.length === 1 ? event.key.toLocaleUpperCase('en-US') : event.key;
   if (!keys.has(key)) return;
