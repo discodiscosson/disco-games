@@ -157,6 +157,23 @@ async function test(browser, engine, width, theme) {
   assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/3 games/);
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flags','/play/guess-the-movie','/play/football-kits']);
   assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng','/play/queens-star-battle']);
+
+  // Daily cards stay on one row, and both carousel controls move the strip.
+  {
+    const carousel = app.locator('.daily-carousel');
+    const track = carousel.locator('.daily-carousel-track');
+    assert.ok(await track.evaluate(el => {
+      const cards = [...el.children];
+      const firstTop = cards[0].getBoundingClientRect().top;
+      return cards.length === 3 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
+        && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
+        && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
+    }), 'Daily carousel must be one row with hidden scrollbar');
+    await carousel.getByRole('button', {name:'Next daily games'}).click();
+    await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft > 1);
+    await carousel.getByRole('button', {name:'Previous daily games'}).click();
+    await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft <= 1);
+  }
   const randomTargets=await page.evaluate(()=>{
     const previous=Math.random;
     try {

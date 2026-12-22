@@ -27,11 +27,32 @@ function homeDailyStatus(daily, loading = true, id) {
   return { known: known && typeof daily.done === 'boolean', complete, pending, label };
 }
 
+// Keep Daily cards in one horizontally scrollable row on Home, Games and guest Home.
+function dailyCarouselMarkup(trackClass, attributes, cards = '') {
+  const arrow = (direction, label, path) => `<button class="daily-carousel-arrow" type="button" data-daily-slide="${direction}" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
+  return `<div class="daily-carousel">${arrow(-1, 'Previous daily games', 'M15 5l-7 7 7 7')}<div class="${trackClass} daily-carousel-track" ${attributes}>${cards}</div>${arrow(1, 'Next daily games', 'M9 5l7 7-7 7')}</div>`;
+}
+
+document.addEventListener('click', event => {
+  const arrow = event.target.closest('[data-daily-slide]');
+  if (!arrow) return;
+  const track = arrow.closest('.daily-carousel').querySelector('.daily-carousel-track');
+  const first = track.firstElementChild;
+  if (!first) return;
+  const max = Math.max(0, track.scrollWidth - track.clientWidth);
+  const step = first.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
+  const next = Number(arrow.dataset.dailySlide) > 0;
+  const position = next
+    ? (track.scrollLeft >= max - 1 ? 0 : Math.min(max, track.scrollLeft + step))
+    : (track.scrollLeft <= 1 ? max : Math.max(0, track.scrollLeft - step));
+  track.scrollTo({ left: position, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+});
+
 // Home and Games share the exact same daily banner and visual status states.
 function dailyBoxMarkup(prefix) {
   return `<section class="library-daily-box" aria-labelledby="${prefix}-daily-title">
       <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2><p data-${prefix}-clock></p></div><strong data-${prefix}-done></strong></div>
-      <div class="library-grid" data-${prefix}-day-cards></div>
+      ${dailyCarouselMarkup('library-grid', `data-${prefix}-day-cards`)}
     </section>`;
 }
 
