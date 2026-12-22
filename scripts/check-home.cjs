@@ -102,8 +102,8 @@ async function test(browser, engine, width, theme) {
   });
 
   const home = page.locator('.home-returning');
-  const sw = home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link').first();
-  const en = home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link').nth(1);
+  const sw = home.locator('[data-home-day-cards] a[href="/play/mumla"]');
+  const en = home.locator('[data-home-day-cards] a[href="/play/mumla-eng"]');
   const set = fields => page.evaluate(fields => { Object.assign(window.homeFixture, fields); refreshHome(homeState); },fields);
   const empty = home.locator('[data-home-discover]');
   const checkWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -145,6 +145,7 @@ async function test(browser, engine, width, theme) {
   {
     const carousel = home.locator('.daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
+    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/mumla','/play/mumla-eng']);
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
