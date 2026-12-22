@@ -216,7 +216,7 @@ async function test(browser, engine, width, theme) {
   await checkHeader('all');
   await hub.getByRole('heading', { name: 'Flags' }).waitFor();
   await hub.getByText('28 players', { exact: true }).waitFor();
-  assert.equal(await hub.getByRole('link', { name: 'Play Flags' }).getAttribute('href'), '/play/flag-quiz');
+  assert.equal(await hub.getByRole('link', { name: 'Play Flags' }).getAttribute('href'), '/play/flags');
   assert.match(await hub.locator('.boards-hero-stats').innerText(), /Your score · flags.*#4.*Your rank/s);
   await hub.locator('.boards-podium').waitFor();
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2','1','3']);
