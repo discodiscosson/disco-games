@@ -111,7 +111,8 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await page.locator('.public-player-specialist').count(),0);
   const bestDay = page.locator('.public-player-summary dd[aria-describedby="public-player-best-day-help"]');
   assert.equal(await bestDay.innerText(),'47 pts');
-  assert.match(await page.locator('#public-player-best-day-help').innerText(),/Dec 19, 2026.*including today/);
+  assert.match(await page.locator('#public-player-best-day-help').textContent(),/Dec 19, 2026.*including today/);
+  assert.equal(await page.locator('#public-player-best-day-help').isVisible(),false);
   assert.deepEqual(requests,[{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:undefined}]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
 
@@ -167,7 +168,8 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     renderPublicPlayer(document.querySelector('#public-player'),{...full,best_day_points:0,best_day_complete_from:null},true);
   }, full);
   assert.equal(await bestDay.innerText(),'—');
-  assert.match(await page.locator('#public-player-best-day-help').innerText(),/unavailable/);
+  assert.match(await page.locator('#public-player-best-day-help').textContent(),/unavailable/);
+  assert.equal(await page.locator('#public-player-best-day-help').isVisible(),false);
 
   await page.evaluate(full => {
     const panel = document.querySelector('#public-player');
