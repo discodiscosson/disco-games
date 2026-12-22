@@ -120,12 +120,8 @@ async function test(browser, width, height, theme) {
     return rects.every((a,i)=>rects.slice(i+1).every(b=>a.right<=b.left || a.left>=b.right || a.bottom<=b.top || a.top>=b.bottom));
   }));
   await shot('play');
-  await click('#city');
-  await click('#opened');
-  await page.waitForSelector('#city.revealed + #opened.revealed');
-  assert.ok(await el('.disco-answer').evaluate(n => document.activeElement === n));
-  assert.equal(await el('#city').textContent(),db.expected.city);
-  assert.equal(await el('#opened').textContent(),String(db.expected.opened));
+  assert.equal(await el('#city').count(),0);
+  assert.equal(await el('#opened').textContent(),'Opened '+db.expected.opened);
   assert.deepEqual(await layout(),initial);
   await key('a');
   const list=el('#suggestion-mount .disco-suggestions');
@@ -164,7 +160,8 @@ async function test(browser, width, height, theme) {
     if(index!==1)await shot(kind);
     await click('#stadium-next');
     await ready();
-    assert.equal(await el('#city').textContent(),'+ City');
+    assert.equal(await el('#city').count(),0);
+    assert.equal(await el('#opened').textContent(),'Opened '+db.expected.opened);
     assert.deepEqual(await layout(),initial);
   }
   for(const skip of [()=>click('.stadium-skip'),()=>key('Enter')]){
