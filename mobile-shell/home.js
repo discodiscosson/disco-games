@@ -1,4 +1,4 @@
-const homeDailyGames = ['mumla', 'mumla-eng', 'queens-star-battle'];
+const homeDailyGames = ['queens-star-battle', 'mumla', 'mumla-eng'];
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
 let lastHomeDiscover = [];
@@ -408,7 +408,7 @@ function homeClockText(daily, now) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
   if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${['Swe','Eng','Queens'][i]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens'})[homeDailyGames[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {
