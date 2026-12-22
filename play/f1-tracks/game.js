@@ -1,29 +1,228 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
-import { createTrackApi } from './live-api.js';
-import { guestChallenge } from '../flag-quiz/turnstile.js';
-const api=createTrackApi(), $=id=>document.getElementById(id);
+import { wrongAnswer, shouldShowAnswers } from '../shared/quiz-settings.js?v=5';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
+import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
+import { createTrackApi } from './live-api.js?v=tracks2';
+const $ = (id) => document.getElementById(id);
+const preview = location.hostname.endsWith('.vercel.app') || location.hostname === 'localhost';
+const api = preview ? (await import('./preview.js?v=2')).preview : createTrackApi();
+if (preview) $('question').textContent = 'Preview · Which circuit?';
 const norm=x=>String(x).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
-const mode='all',totalTracks=51;
-let pool=[],current=null,accountId=null,active=false,value='',matches=[],selected=-1,advance=null,token=0,busy=false;
-const field=document.querySelector('.disco-answer'),suggestionList=document.createElement('div');suggestionList.className='disco-suggestions';suggestionList.setAttribute('role','group');suggestionList.setAttribute('aria-label','Answer suggestions');$('suggestions').append(suggestionList);
-function suggest(q){const prefix=norm(q);if(!prefix)return [];const words=prefix.split(' ');return pool.filter(x=>x.normalized.startsWith(prefix)||words.every(w=>x.terms.some(t=>t.startsWith(w)))).sort((a,b)=>a.label.localeCompare(b.label,'en'));}
-function metrics(data){if(!['current_streak','completed','total','best_streak'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0)||data.total!==totalTracks||data.completed>data.total)throw Error('Invalid progress');$('metrics').textContent=`${data.completed} / ${data.total} tracks found`;}
-function keyButton(label,key,cls=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.key=key;if(cls)b.className=cls;return b}
-function makeKeys(){const host=$('keys');host.replaceChildren();for(const row of ['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM']){const line=document.createElement('div');line.className='disco-key-row'+(row[0]==='1'?' disco-number-row':'');for(const c of row)line.append(keyButton(c,c));if(row==='ZXCVBNM')line.append(keyButton('⌫','Backspace','disco-action'));host.append(line)}const controls=document.createElement('div');controls.className='disco-key-row disco-controls';controls.append(keyButton('-','-'),keyButton("'","'"),keyButton('SPACE',' ','disco-space'),keyButton('ENTER','Enter','disco-enter'));host.append(controls);render();}
-function render(){const a=$('answer-value');a.textContent=value||'Circuit name…';a.classList.toggle('is-placeholder',!value);field.setAttribute('aria-label',value?'Your answer: '+value:'Your answer: empty');for(const b of $('keys').querySelectorAll('button'))b.disabled=!active||(b.dataset.key==='Backspace'&&!value);$('start').disabled=busy;$('guest').disabled=busy;suggestionList.hidden=!active||!matches.length;suggestionList.replaceChildren();if(active)matches.forEach((x,i)=>{const b=document.createElement('button');b.type='button';const name=document.createElement('span'),country=document.createElement('span');name.textContent=x.label;country.textContent=x.country;b.append(name,country);b.classList.toggle('is-selected',i===selected);b.onclick=()=>{value=x.label;finish(x.label)};suggestionList.append(b)});}
-function update(v){value=v;selected=-1;matches=active?suggest(v):[];render();suggestionList.scrollTop=0;}
-function stop(){active=false;clearTimeout(advance);advance=null;token++;}
-function gate(title,message,{guest=false,profile=false,retry=true}={}){stop();current=null;value='';matches=[];selected=-1;field.removeAttribute('data-result');$('verdict').textContent='';$('round-answer').textContent='';$('map').hidden=true;$('map').removeAttribute('src');$('intro').hidden=false;$('intro-title').textContent=title;$('intro-text').textContent=message;$('start').hidden=!retry;$('start').textContent='Try again';$('profile-link').hidden=!profile;$('guest').hidden=!guest;$('notice').textContent='';render();}
-function fail(){gate('Could not connect','Check your connection or sign in again.',{profile:true});}
-async function verifyAccount(){const user=await api.account();if(user?.id!==accountId)throw Error('Account changed');}
-async function loadPool(){const names=await api.names(mode);if(!Array.isArray(names)||names.length!==totalTracks)throw Error('Track data not ready');pool=names.map(x=>({...x,terms:norm(x.search).split(' '),normalized:norm(x.label)}));const p=await api.progress(mode);metrics(p);if(p.completed===p.total){gate('All tracks identified!','You have identified all 51 F1 tracks.',{retry:false});return false;}return true;}
-async function connect(){if(busy)return;busy=true;let launch=false;render();try{const user=await api.account();if(!user){accountId=null;$('metrics').textContent='';gate('51 tracks','Sign in or play as a guest.',{guest:true,profile:true,retry:false});return;}accountId=user.id;launch=await loadPool();}catch(e){fail();}finally{busy=false;render();}if(launch)void begin();}
-async function begin(){if(busy)return;stop();busy=true;const t=token;value='';matches=[];selected=-1;field.removeAttribute('data-result');$('verdict').textContent='';$('round-answer').textContent='';render();try{if(api.needsRefresh())await verifyAccount();const data=await api.start(mode);if(t!==token)return;metrics(data);if(data.done){gate('All tracks identified!','You have identified all 51 F1 tracks.',{retry:false});return;}current=data.round_id;$('intro').hidden=true;$('map').hidden=false;$('question').textContent='Which F1 track is this?';$('map').onload=()=>{if(t!==token)return;$('notice').textContent='';active=true;render()};$('map').onerror=()=>{if(t!==token)return;gate('Track could not load','Try again to reload the track.');};$('map').src=data.image;}catch(e){fail();}finally{busy=false;render();}}
-async function finish(guess,reason='guess'){if(!active||busy)return;stop();busy=true;const t=token;let next=false;matches=[];selected=-1;render();try{if(api.needsRefresh()){await verifyAccount();const resumed=await api.start(mode);if(resumed.round_id!==current)throw Error('Round changed');}const data=await api.guess(current,guess);if(t!==token)return;metrics(data);if(reason==='skip'||data.status==='skip'){value='';current=null;field.removeAttribute('data-result');$('verdict').textContent='';$('round-answer').textContent='';$('map').hidden=true;$('map').removeAttribute('src');next=true;}else{const correct=data.status==='correct';field.dataset.result=correct?'correct':'wrong';$('verdict').textContent=correct?'Correct':'Incorrect';const reveal=typeof guess==='string'&&guess.trim()?wrongAnswer(data):'';value=guess;if(reveal){$('verdict').textContent=reveal;}$('round-answer').textContent=correct?data.answer+' · '+data.country:'';render();advance=setTimeout(()=>{if(t===token)void begin()},correct?850:reveal?1400:500);}}catch(e){fail();}finally{busy=false;render();}if(next&&t===token)void begin();}
-function press(key){if(!active)return;if(key==='Backspace'){update(Array.from(value).slice(0,-1).join(''));return}if(key==='Enter'){if(selected>=0&&matches[selected]){const x=matches[selected];value=x.label;finish(x.label);return}const q=norm(value);if(!q){finish(null,'skip');return}finish(value.trim());return}update(value+key.toLowerCase());}
-$('keys').addEventListener('click',e=>{const b=e.target.closest('button[data-key]');if(!b)return;if(e.detail>0)b.blur();press(b.dataset.key)});
-document.addEventListener('keydown',e=>{if(!active||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,dialog')||e.target.isContentEditable)return;if((e.key==='Enter'||e.key===' ')&&e.target.closest('button,a,summary'))return;if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();selected=Math.max(0,Math.min(matches.length-1,selected+(e.key==='ArrowDown'?1:-1)));render();suggestionList.children[selected]?.scrollIntoView({block:'nearest'});return}if(e.key==='Escape'){matches=[];selected=-1;render();return}if(e.key==='Enter'||e.key==='Backspace'||/^[\p{L}\p{M}0-9 '\-’]$/u.test(e.key)){e.preventDefault();if(e.key==='Enter'&&e.repeat)return;press(e.key)}});
-$('start').onclick=()=>{$('start').blur();void connect();};
-$('cancel-guest').onclick=()=>$('guest-check').close();
-$('guest').onclick=async()=>{if(busy)return;busy=true;render();try{const captcha=await guestChallenge($('guest-check'),$('turnstile'));await api.createGuest(captcha);}catch(e){gate('Guest sign-in unavailable','Try again or sign in.',{guest:true,profile:true,retry:false});return;}finally{busy=false;render();}await connect();};
-makeKeys();void connect();
+const total = 51;
+let names = [], accountId, current = null, busy = false;
+
+function suggest(value) {
+  const prefix = norm(value);
+  if (!prefix) return [];
+  const words = prefix.split(' ');
+  return names.filter(n => n.normalized.startsWith(prefix) ||
+    words.every(w => n.terms.some(t => t.startsWith(w)))).map(n => n.display);
+}
+
+async function refresh() {
+  if (!api.needsRefresh?.()) return;
+  const user = await api.account();
+  if (user?.id !== accountId) throw Error('Account changed');
+  if (current && (await api.start()).round_id !== current) throw Error('Round changed');
+}
+
+function chip(text) {
+  const el = document.createElement('span');
+  el.className = 'revealed';
+  el.textContent = text;
+  return el;
+}
+const keyboard = createDiscoKeyboard($('keyboard'), {
+  suggest,
+  onSubmit: value => finish(names.find(n => n.display === value)?.label ?? value),
+  onSkip: () => finish(null),
+  submitOnSuggestion: true,
+  suggestionLimit: 3,
+  scrollAllSuggestions: true,
+  hideEmptySuggestions: true,
+  suggestionMount: $('suggestion-mount'),
+  placeholder: 'Circuit name…',
+});
+const field = $('keyboard').querySelector('.disco-answer');
+field.tabIndex = -1;
+const skip = document.createElement('button');
+skip.type = 'button';
+skip.className = 'stadium-skip';
+skip.textContent = 'Skip';
+skip.onclick = () => finish(null);
+field.append(skip);
+function lock(value) {
+  busy = value;
+  keyboard.setEnabled(!busy && !!current);
+  skip.disabled = busy || !current;
+  $('open-filters').disabled = busy;
+}
+function metrics(data) {
+  if (
+    !['current_streak', 'completed', 'best_streak'].every(
+      (k) => Number.isSafeInteger(data[k]) && data[k] >= 0,
+    ) ||
+    data.total !== total || data.completed > total ||
+    data.current_streak > data.best_streak
+  )
+    throw Error('Invalid progress');
+  $('metrics').textContent = data.completed + ' / ' + total + ' found';
+  $('stadium-progress').max = total;
+  $('stadium-progress').value = data.completed;
+  $('stadium-streak').hidden = false;
+  $('stadium-streak-text').textContent = data.current_streak + ' in a row';
+}
+function gate(title, message, { guest = false, retry = true, profile = true } = {}) {
+  current = null;
+  keyboard.reset();
+  $('park').hidden = true;
+  $('gate').hidden = false;
+  $('gate-title').textContent = title;
+  $('gate-text').textContent = message;
+  $('guest').hidden = !guest;
+  $('retry').hidden = !retry;
+  $('profile-link').hidden = !profile;
+}
+function fail() {
+  gate(
+    'Could not connect',
+    'Check your connection and try again. Your saved progress stays on your account.',
+  );
+}
+async function begin() {
+  lock(true);
+  current = null;
+  try {
+    await refresh();
+    const data = await api.start();
+    metrics(data);
+    if (data.done) {
+      gate('All circuits found!', '51 / 51 found', { retry: false, profile: false });
+      return;
+    }
+    const diagram = $('diagram');
+    diagram.src = data.image;
+    await diagram.decode();
+    $('hints').replaceChildren(
+      chip(data.is_current ? 'Current F1' : 'Historical'),
+      chip((data.metres / 1000).toFixed(3) + ' km'),
+      chip(data.corners + ' corners'),
+      chip('First GP ' + data.first_gp),
+    );
+    $('park').hidden = false;
+    $('gate').hidden = true;
+    current = data.round_id;
+    keyboard.reset();
+    field.focus({ preventScroll: true });
+  } catch {
+    fail();
+  } finally {
+    lock(false);
+  }
+}
+const sheet = $('stadium-result');
+sheet.addEventListener('cancel', (e) => e.preventDefault());
+$('stadium-next').onclick = () => sheet.close();
+function result(data, value) {
+  const correct = data.status !== 'wrong';
+  const answer = correct ? data.answer : wrongAnswer(data);
+  if (!answer) throw Error('Missing circuit');
+  sheet.dataset.result = correct ? 'correct' : 'wrong';
+  $('mark').textContent = correct ? '✓' : '×';
+  $('points').textContent = data.status === 'correct' ? '+1' : '+0';
+  $('stadium-result-title').textContent = correct ? 'Correct' : 'Incorrect';
+  $('stadium-result-streak').textContent =
+    (correct ? data.current_streak + ' in a row' : 'Streak reset') +
+    ' · ' +
+    data.completed +
+    ' / ' +
+    total +
+    ' found';
+  $('stadium-result-guess').hidden = correct;
+  $('stadium-result-guess').textContent = correct ? '' : 'You guessed ' + value;
+  $('stadium-result-answer').textContent = answer;
+  $('result-track').src = $('diagram').src;
+  $('facts').replaceChildren(
+    chip(data.country),
+    ...Array.from($('hints').children, el => el.cloneNode(true)),
+    chip('F1 at this venue · ' + data.years),
+  );
+  return new Promise((resolve) => {
+    sheet.addEventListener('close', resolve, { once: true });
+    sheet.showModal();
+    sheet.scrollTop = 0;
+  });
+}
+async function finish(value) {
+  if (busy || !current || filters.open) return;
+  lock(true);
+  try {
+    await refresh();
+    const data = await api.guess(current, value);
+    metrics(data);
+    if (!['correct', 'wrong', 'skip'].includes(data.status))
+      throw Error('Invalid result');
+    if (data.status === 'wrong' && !shouldShowAnswers()) {
+      $('feedback').textContent = 'Incorrect';
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      $('feedback').textContent = '';
+    } else if (data.status !== 'skip') await result(data, value);
+    await begin();
+  } catch {
+    fail();
+    lock(false);
+  }
+}
+const filters = $('filters');
+$('open-filters').onclick = () => filters.showModal();
+filters.addEventListener('close', () => {
+  if (current && !busy) field.focus({ preventScroll: true });
+});
+async function connect() {
+  if (busy) return;
+  lock(true);
+  try {
+    const user = await api.account();
+    if (!user) {
+      gate('F1 Tracks', 'Sign in or play as a guest.', { guest: true, retry: false });
+      return;
+    }
+    // The shared guest link polls for new cookies. Reserve its row before the first question.
+    if (user.is_anonymous) {
+      const link = document.querySelector('.game-header .disco-guest-google');
+      if (link) {
+        link.hidden = false;
+        link.parentElement.classList.add('has-guest-google');
+      }
+    }
+    accountId = user.id;
+    const data = await api.names();
+    if (!Array.isArray(data) || data.length !== total ||
+        !data.every(n => typeof n.label === 'string' && typeof n.search === 'string'))
+      throw Error('Track catalog unavailable');
+    names = data
+      .map((n) => ({ ...n, normalized: norm(n.label), terms: norm(n.search).split(" "), display: n.label + " · " + n.country }))
+      .sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' }));
+    await begin();
+  } catch {
+    fail();
+  } finally {
+    lock(false);
+  }
+}
+$('retry').addEventListener('click', connect);
+$('guest').addEventListener('click', async () => {
+  if (busy) return;
+  $('guest').disabled = true;
+  try {
+    const token = await guestChallenge($('guest-check'), $('guest-turnstile-widget'));
+    if (!token) return;
+    await api.createGuest(token);
+    await connect();
+  } catch {
+    fail();
+  } finally {
+    $('guest').disabled = false;
+  }
+});
+$('cancel-guest').addEventListener('click', () => $('guest-check').close());
+void connect();

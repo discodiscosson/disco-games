@@ -20,7 +20,7 @@ for (const [, id, dir] of catalog) {
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
-  const kitLayout = ['football-kits','mlb-ballparks'].includes(id);
+  const kitLayout = ['football-kits','mlb-ballparks','f1'].includes(id);
   const career = id === 'career';
   const compact = career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
@@ -78,7 +78,7 @@ for (const dir of ['mumla', 'mumla-eng']) {
 }
 if (!count || count !== catalog.length - 2) throw Error('Game frame coverage mismatch');
 const scripts = [
-  'capitals/game.js','countries/game.js','elements/game.js','f1-tracks/game.js',
+  'capitals/game.js','countries/game.js','elements/game.js','f1-tracks/game.js','f1-tracks/live-api.js','f1-tracks/preview.js',
   'flag-quiz/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
@@ -95,14 +95,14 @@ console.log('Verified shared game frame for ' + count + ' games and syntax for '
 // All typed-answer quiz keyboards have the same permanent number row.
 const sharedKeyboard = read('play/shared/keyboard.js');
 if (!sharedKeyboard.includes("Array.from('1234567890'") || !sharedKeyboard.includes('disco-key-row disco-number-row">') || /numberToggle|data-number-toggle|disco-number-row" hidden/.test(sharedKeyboard)) throw Error('Shared keyboard must show digits without a toggle');
-const customKeys = ['elements','f1-tracks','us-states','us-elections','team-colors-shared'];
+const customKeys = ['elements','us-states','us-elections','team-colors-shared'];
 for (const dir of customKeys) {
   const code = read('play/' + dir + '/game.js');
   if (!code.includes('1234567890') || !code.includes('disco-number-row')) throw Error('Missing number row: ' + dir);
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
