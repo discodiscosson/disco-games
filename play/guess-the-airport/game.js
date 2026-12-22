@@ -1,9 +1,9 @@
 import { revealedAnswer } from '../shared/quiz-settings.js?v=airportsurl1';
-import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { airports, continents } from './fixtures.js?layout=airport-read-v2';
-import { startReadPreview } from './read-preview.js?v=cleansettings1';
+import { startReadPreview } from './read-preview.js?v=airportframe1';
 
 const preview = location.protocol === 'https:' &&
   location.hostname === 'disco-games-git-disco-20-disco8.vercel.app' &&
@@ -14,7 +14,7 @@ const mode = new URLSearchParams(location.search).get('mode');
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=airportsurl1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=airportframe1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
@@ -43,7 +43,8 @@ function startSimulation() {
   const keyboard = createDiscoKeyboard(keyboardRoot, {
     placeholder: 'Airport, city or code…',
     suggestionMount: byId('airport-suggestions'),
-    suggestionLimit: 50,
+    suggestionLimit: 3,
+    scrollAllSuggestions: true,
     hideEmptySuggestions: true,
     submitOnSuggestion: true,
     suggest(text) {
@@ -122,6 +123,11 @@ function startSimulation() {
 
   function renderProgress() {
     byId('metrics').textContent = `${completed.size} / ${airports.length} airports found`;
+    byId('airport-progress').max = airports.length;
+    byId('airport-progress').value = completed.size;
+    const badge = byId('airport-streak');
+    badge.hidden = streak < 2;
+    badge.textContent = streak >= 2 ? '🔥 ' + streak : '';
     for (const [code, { count }] of inputs) {
       const group = airports.filter(airport => airport.continent === code);
       count.textContent = `${group.filter(airport => completed.has(airport.id)).length}/${group.length}`;
