@@ -181,13 +181,15 @@ async function test(browser, engine, width, theme) {
   }
   await shot('signed-out');
   const weeklySudoku = app.locator('.library-weekly-box a[href="/play/sudoku"] small');
+  const weeklyKiller = app.locator('.library-weekly-box a[href="/play/killer-sudoku"] small');
   await page.evaluate(()=>{
     window.guestFixture.rollover=1;
     readGuestHome(guestHomeState);
   });
-  await app.locator('.library-weekly-box a[href="/play/killer-sudoku"] small').getByText('Normal: Continue · Hard: Solved',{exact:true}).waitFor();
-  await weeklySudoku.getByText('Normal: Solved · Hard: Continue',{exact:true}).waitFor();
-  await weeklySudoku.getByText('Normal: Play · Hard: Play',{exact:true}).waitFor();
+  await weeklyKiller.getByText('Continue',{exact:true}).waitFor();
+  await weeklySudoku.getByText('Continue',{exact:true}).waitFor();
+  await page.waitForFunction(()=>window.guestFixture.rollover === 2);
+  assert.equal(await page.evaluate(()=>weeklyBoxStatus('solved','solved',false)),'Solved');
   await app.getByRole('button',{name:"Today's Mumla"}).click();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'guest-home-mumla');
   await app.getByRole('link',{name:'See all'}).click();
