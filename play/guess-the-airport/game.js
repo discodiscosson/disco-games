@@ -1,4 +1,4 @@
-import { revealedAnswer } from '../shared/quiz-settings.js?v=3';
+import { revealedAnswer } from '../shared/quiz-settings.js?v=airportsurl1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
 import { createRoundPool } from '../shared/rounds.js';
 import { normaliseAnswer } from '../shared/suggestions.js';
@@ -7,14 +7,14 @@ import { startReadPreview } from './read-preview.js?v=cleansettings1';
 
 const preview = location.protocol === 'https:' &&
   location.hostname === 'disco-games-git-disco-20-disco8.vercel.app' &&
-  location.pathname === '/play/guess-the-airport';
-const production = location.origin === 'https://www.disco.games' && location.pathname === '/play/guess-the-airport';
+  location.pathname === '/play/airports';
+const production = location.origin === 'https://www.disco.games' && location.pathname === '/play/airports';
 const mode = new URLSearchParams(location.search).get('mode');
 
 if (preview && mode === 'read') {
   startReadPreview();
 } else if (production || (preview && mode !== 'simulation')) {
-  import('./live-game.js?v=cancelsettings1').then(({ startLiveGame }) => startLiveGame());
+  import('./live-game.js?v=airportsurl1').then(({ startLiveGame }) => startLiveGame());
 } else {
   startSimulation();
 }
