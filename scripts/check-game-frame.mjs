@@ -103,7 +103,7 @@ for (const dir of customKeys) {
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['flag-quiz/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
@@ -261,3 +261,7 @@ for (const [legacy, slug, api] of [['flag-quiz','flags','api.js'],['guess-the-ca
   store.set('disco.quiz.showAnswers.'+legacy,'true');
   if (settingsFor('/play/'+slug).wrongAnswer(wrong) !== 'Example') throw Error('Lost saved reveal setting: '+slug);
 }
+
+const flagSuggestionsCode = read('play/flag-quiz/game.js');
+if (!flagSuggestionsCode.includes('suggestionLimit: 3') || !flagSuggestionsCode.includes('scrollAllSuggestions: true')) throw Error('Flags must expose all matches in a three-row list');
+if (!read('play/flag-quiz/game.css').includes('max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important')) throw Error('Unbounded Flags suggestions');
