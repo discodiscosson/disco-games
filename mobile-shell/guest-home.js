@@ -2,7 +2,7 @@ const guestQuickGames = ['flag', 'movie', 'football-kits'];
 const guestCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertainment', 'science', 'logic'];
 // Each listed game has an existing guest entry point, including shared Play-offs.
 const guestPlayableGames = new Set([
-  'sudoku', 'killer-sudoku', 'car-plates', 'cities',
+  'sudoku', 'killer-sudoku', 'queens-star-battle', 'car-plates', 'cities',
   'basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'football-stadiums', 'football-kits',
   'artist', 'movie', 'what', 'va', 'mumla', 'mumla-eng', 'career', 'flag', 'capitals', 'airport',
   'war', 'elections', 'f1', 'countries', 'us-states', 'team-colors', 'elements', 'mlb-ballparks'
@@ -56,11 +56,12 @@ function guestHomeMarkup() {
     <section class="guest-home-daily" id="guest-home-mumla" tabindex="-1" aria-labelledby="guest-home-daily-title">
       <div class="guest-home-daily-intro">
         <div class="guest-home-tiles" aria-hidden="true">${'<span></span>'.repeat(6)}</div>
-        <div><p class="home-label">Daily · new word every day</p><h2 id="guest-home-daily-title">Mumla</h2>
-          <p>Five letters, six tries. Swedish or English.</p></div>
+        <div><p class="home-label">Daily · new puzzles every day</p><h2 id="guest-home-daily-title">Mumla &amp; Queens</h2>
+          <p>Guess a five-letter word or place seven disco balls.</p></div>
       </div>
       <div class="guest-home-grid">
         ${guestDailyLink('mumla', 'Swedish')}${guestDailyLink('mumla-eng', 'English')}
+        ${guestDailyLink('queens-star-battle', 'Queens Star Battle')}
       </div>
     </section>
     ${weeklyBoxMarkup()}
@@ -126,14 +127,17 @@ function readGuestHome(state) {
     paintWeeklyBox({ root: state.root, weekly: data?.weekly, user: state.user, offset: state.offset, loading: false });
     const week = Date.parse(data?.weekly?.sudoku?.week + 'T00:00:00Z');
     const weekMs = 7 * 86400000;
-    const delay = week + weekMs - observed;
+    const reset = Date.parse(data?.daily?.['queens-star-battle']?.reset_at);
+    const delay = Math.min(week + weekMs, Number.isFinite(reset) ? reset : Infinity) - observed;
     state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
       delay > 0 && delay <= weekMs ? delay : 60000);
     if (!state.user?.is_anonymous) return;
     for (const label of state.root.querySelectorAll('[data-guest-daily-status]')) {
       const row = data?.daily?.[label.dataset.guestDailyStatus];
       const count = progressCount(row?.attempts);
-      const status = row?.available === true && count !== null && count <= 6
+      const status = label.dataset.guestDailyStatus === 'queens-star-battle'
+        ? homeDailyStatus(row, false, 'queens-star-battle').label
+        : row?.available === true && count !== null && count <= 6
         ? row.done === true ? row.won ? 'Solved' : 'Not solved today' : count > 0 ? 'Continue' : '' : '';
       label.hidden = !status;
       label.textContent = status;

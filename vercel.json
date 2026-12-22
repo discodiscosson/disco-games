@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "add-queens-star-battle": false,
       "mlb-ballparks-redesign": true,
       "f1-tracks-redesign": true,
       "unify-weekly-daily-puzzle-frame": false,

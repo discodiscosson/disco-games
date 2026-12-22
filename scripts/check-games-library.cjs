@@ -78,6 +78,7 @@ async function test(browser, engine, width, theme) {
           const noAttempts={available:true,attempts:0,done:false,won:false,next_available:true};
           return {data:{server_now:new Date(now).toISOString(),
             daily:{
+                'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
               mumla:{...(mode==='guest'||mode==='returning'?f.sw:noAttempts),reset_at:new Date(now+7200000).toISOString()},
               'mumla-eng':{...(mode==='guest'||mode==='returning'?f.en:noAttempts),reset_at:new Date(now+(f.separate?10800000:7200000)).toISOString()}
             },
@@ -102,7 +103,7 @@ async function test(browser, engine, width, theme) {
   const dailyBox=library.locator('[aria-labelledby=library-daily-title]');
   const weeklyBox=library.locator('.library-weekly-box');
   const sw=dailyBox.locator('.library-daily-link').first();
-  const en=dailyBox.locator('.library-daily-link').last();
+  const en=dailyBox.locator('.library-daily-link').nth(1);
   const card=id=>results.locator(`[data-library-game="${id}"]`);
   const selectAccount=mode=>page.evaluate(mode=>window.libraryFixture.select(mode),mode);
   const shot=async label=>{
@@ -115,11 +116,11 @@ async function test(browser, engine, width, theme) {
     await page.setViewportSize(viewport);
   };
 
-  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),2);
+  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),3);
   assert.equal(await weeklyBox.getByText('Loading…',{exact:true}).count(),2);
   assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
-  assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),6);
+  assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),7);
   assert.equal(await library.locator('.library-category-row').count(),5);
   assert.equal(await library.locator('.library-category-row[href="#games/logic"]').count(),1);
   assert.equal(await card('sudoku').count(),0);
@@ -137,7 +138,7 @@ async function test(browser, engine, width, theme) {
     }), 'Horizontal strip must remain scrollable without a visible scrollbar');
   };
   await assertHiddenScrollbar('.library-categories');
-  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 26');
+  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 28');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.locator('.dock .dock-icon-active:visible').count(),1);
@@ -158,7 +159,8 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.locator('#library-grid-sport a').count(),6);
 
   await sort.selectOption('alphabetical');
-  assert.equal(await results.locator('[data-library-game]').count(),26);
+  assert.equal(await library.locator('a[href="/play/queens-star-battle"]:visible').count(),1);
+  assert.equal(await results.locator('[data-library-game]').count(),28);
   const catalogue=await page.evaluate(()=>games.map(game=>({id:game.id,url:game.url,art:game.art,name:game.name})));
   const rendered=await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>({
     id:row.dataset.libraryGame,url:row.getAttribute('href'),art:row.querySelector('use').getAttribute('href').split('#').at(-1),
@@ -198,7 +200,7 @@ async function test(browser, engine, width, theme) {
   await search.fill('');
 
   await library.getByRole('button',{name:'Daily',exact:true}).click();
-  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['mumla','mumla-eng']);
+  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['queens-star-battle','mumla','mumla-eng']);
   assert.equal(await dailyBox.isVisible(),false);
   await library.getByRole('button',{name:'Daily',exact:true}).click();
   assert.equal(await dailyBox.isVisible(),true);
@@ -209,6 +211,7 @@ async function test(browser, engine, width, theme) {
   await dailyBox.waitFor({state:'hidden'});
   await card('sudoku').waitFor();
   assert.equal(await card('killer-sudoku').count(),1);
+  assert.equal(await card('queens-star-battle').count(),1);
   await page.goBack();
   await library.getByRole('heading',{name:'More categories'}).waitFor();
   assert.equal(await card('sudoku').count(),0);
@@ -232,7 +235,7 @@ async function test(browser, engine, width, theme) {
   await sw.getByText('Continue',{exact:true}).waitFor();
   await en.getByText('Solved',{exact:true}).waitFor();
   assert.match(await library.locator('[data-library-clock]').innerText(),/Swe in .* · Eng in/);
-  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 2 done');
+  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 3 done');
   await page.evaluate(()=>{
     const f=window.libraryFixture;
     f.sw={available:true,attempts:0,done:false,won:false,next_available:true};
@@ -265,7 +268,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await card('us-states').getByText('Complete',{exact:true}).count(),1);
   assert.equal(await card('football-stadiums').getByText('Played',{exact:true}).count(),1);
   assert.equal(await card('hockey-play-offs').locator('.library-badge').count(),0);
-  assert.match(await library.locator('[data-library-untried]').innerText(),/17 you haven't tried/);
+  assert.match(await library.locator('[data-library-untried]').innerText(),/19 you haven't tried/);
   await shot('registered');
   if (screens && engine==='chromium' && width===390 && theme==='light') {
     await library.locator('.library-category-row[href="#games/logic"]').scrollIntoViewIfNeeded();

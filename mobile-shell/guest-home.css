@@ -155,3 +155,5 @@ body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: 
 .guest-home-google { width: 100%; }
 .guest-home-google .icon { width: 17px; height: 17px; stroke: none; }
 .guest-home .profile-policy-links { margin-block: 0; }
+
+.guest-home-language[href="/play/queens-star-battle"] { grid-column:1 / -1; }

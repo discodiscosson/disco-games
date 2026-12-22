@@ -9,7 +9,7 @@ const api = 'https://hnsldcynysirhrwahaif.supabase.co';
 const opaque = '1'.repeat(32);
 const gameIds = ['basketball-play-offs','hockey-play-offs','football-play-offs','football-stadiums','football-kits',
   'artist','movie','what','va','mumla','mumla-eng','career','flag','capitals','airport','war','elections','f1',
-  'countries','us-states','nhl-team-colors','nba-team-colors','nfl-team-colors','mlb-team-colors','elements','mlb-ballparks','sudoku','car-plates','killer-sudoku'];
+  'countries','us-states','nhl-team-colors','nba-team-colors','nfl-team-colors','mlb-team-colors','elements','mlb-ballparks','sudoku','car-plates','killer-sudoku','cities','queens-star-battle'];
 const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png', '.ico':'image/x-icon' };
 const scores = gameIds.map((game_id, i) => ({game_id, completed: game_id.endsWith('-team-colors') ? 6 : game_id === 'killer-sudoku' ? 2 : game_id === 'sudoku' ? 3 : game_id === 'car-plates' ? 4 : (i+1)*2, best_streak: 7, rank: i%4+1}));
 const summaryGames = ({flag: 147, countries: 52, capitals: 33, 'us-states': 27, 'football-kits': 51,
@@ -79,12 +79,12 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   await page.getByRole('heading', {name:'River Quinn',exact:true}).waitFor();
   const rows = page.locator('.public-player-games li');
   const visibleRows = page.locator('.public-player-games li:visible');
-  assert.equal(await rows.count(),26);
+  assert.equal(await rows.count(),28);
   assert.equal(await visibleRows.count(),10);
   const expand = page.locator('[data-public-player-expand]');
   assert.equal(await expand.getAttribute('aria-expanded'),'false');
   await expand.click();
-  assert.equal(await visibleRows.count(),26);
+  assert.equal(await visibleRows.count(),28);
   assert.equal(await expand.getAttribute('aria-expanded'),'true');
   await expand.click();
   assert.equal(await visibleRows.count(),10);
@@ -103,7 +103,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     return combined.length===1 && combined[0].completed===124 &&
       completedAwardGames({games},knownCompletionTotals()).join(',')==='team-colors';
   }),true);
-  assert.equal(await page.locator('.public-player-games li').first().locator('strong').innerText(),'MLB Ballparks');
+  assert.equal(await page.locator('.public-player-games li').first().locator('strong').innerText(),'Queens Star Battle');
   assert.equal(await page.locator('.public-player-card h1').count(),1);
   assert.equal(await page.locator('.public-player-avatar').innerText(),'RQ');
   assert.equal(await page.getByText('Trophy shelf',{exact:true}).count(),0);

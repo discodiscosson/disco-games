@@ -212,3 +212,5 @@
 .library-weekly-box .library-daily-link { background: #eaddfb; }
 .library-weekly-box .library-daily-link:is(.is-done, .is-loading) { background: #f3eaff; }
 .library-weekly-box .library-daily-link span { min-width: 0; overflow-wrap: anywhere; }
+
+.library-daily-link[href="/play/queens-star-battle"] { grid-column:1 / -1; }

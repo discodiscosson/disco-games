@@ -103,7 +103,7 @@ async function test(browser, engine, width, theme) {
   const ready = () => results.locator('.boards-podium, .boards-list, .boards-status:not(:has-text("Loading leaderboard"))').first().waitFor();
   await hub.locator('.boards-podium').waitFor();
   await page.waitForFunction(()=>document.querySelector('.boards-picker [data-board-game]:nth-child(2)')?.dataset.boardGame==='countries');
-  assert.deepEqual((await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','car-plates']);
+  assert.deepEqual((await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','cities']);
   assert.ok(await widthFits());
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
   assert.equal(await hub.locator('.boards-own').count(), 1);
@@ -135,7 +135,7 @@ async function test(browser, engine, width, theme) {
   await assertTopTen();
   const assertPicker = async () => {
     assert.equal(await hub.locator('.boards-picker:visible').count(),1);
-    assert.equal(await hub.locator('.boards-picker a').count(),27);
+    assert.equal(await hub.locator('.boards-picker a').count(),29);
     assert.equal(await hub.locator('.boards-picker [data-board-game=killer-sudoku]').count(),1);
     assert.equal(await hub.locator('.boards-picker [aria-current="page"]').innerText(),'Overall');
     assert.equal(await hub.locator('.boards-scope,[data-board-country],[data-board-picker]').count(),0);
@@ -275,7 +275,7 @@ async function test(browser, engine, width, theme) {
   if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `flag-${width}-${theme}.png`) });
   await chooseWithoutJump('Football Play-offs');
   assert.equal(await page.evaluate(()=>window.boardFixture.pickerCalls),1);
-  assert.deepEqual((await picker.locator('[data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','car-plates']);
+  assert.deepEqual((await picker.locator('[data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','cities']);
   await hub.getByRole('heading', { name: 'Football Play-offs' }).waitFor();
   const beforeRefresh=await picker.evaluate(el=>el.scrollLeft);
   await state('normal');
@@ -312,7 +312,7 @@ async function test(browser, engine, width, theme) {
   await assertPicker();
   assert.equal(await hub.getByText('to see your personal rank.', { exact:false }).count(),0);
   assert.equal(await hub.locator('.boards-personal').count(),0);
-  assert.equal(await hub.locator('.boards-picker [data-board-game]').nth(1).getAttribute('data-board-game'),'car-plates');
+  assert.equal(await hub.locator('.boards-picker [data-board-game]').nth(1).getAttribute('data-board-game'),'cities');
   assert.equal(await page.evaluate(()=>window.boardFixture.calls.at(-1).p_country),undefined);
   await hub.getByRole('button', { name:'Daily' }).click();
   await hub.locator('.boards-podium').waitFor();

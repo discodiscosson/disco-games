@@ -490,8 +490,8 @@ async function completeGoogleReturn() {
     if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
     }
-    if (attempt.returnToSudoku === true || attempt.returnToKiller === true) {
-      const puzzle = attempt.returnToKiller === true ? 'killer-sudoku' : 'sudoku';
+    if (attempt.returnToQueens === true || attempt.returnToSudoku === true || attempt.returnToKiller === true) {
+      const puzzle = attempt.returnToQueens === true ? 'queens-star-battle' : attempt.returnToKiller === true ? 'killer-sudoku' : 'sudoku';
       try { sessionStorage.setItem('disco-' + puzzle + '-google-return', String(Date.now())); } catch { /* Continue without draft transfer. */ }
       location.replace('/play/' + puzzle);
       return true;
@@ -592,7 +592,7 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
       ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGuestReturn(returnPath) }
-        : { returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng', returnToHome: returnPath === '/' })
+        : { returnToQueens: returnPath === '/play/queens-star-battle', returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng', returnToHome: returnPath === '/' })
     }));
     if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);
     location.assign(destination);
