@@ -96,14 +96,13 @@ async function test(browser, engine, width, theme) {
     assert.equal(await board.locator('[data-edges]').allTextContents().then(x=>x.join('')),'');
   }
   const back=page.getByRole('link',{name:'Games',exact:true});
-  const leaderboard=page.getByRole('link',{name:'Leaderboard',exact:true});
   const settings=page.getByRole('button',{name:'Settings',exact:true});
   assert.equal(await back.getAttribute('href'),'/#games');
   assert.equal(await back.innerText(),'');
-  assert.equal(await leaderboard.getAttribute('href'),'/#rankings/'+slug);
-  const boxes=await Promise.all([back,page.locator('#flip'),leaderboard,settings].map(el=>el.boundingBox()));
+  assert.equal(await page.locator('.game-header .game-leaderboard').count(),0);
+  const boxes=await Promise.all([back,page.locator('#flip'),settings].map(el=>el.boundingBox()));
   assert.ok(boxes.every(box=>box && Math.abs(box.y-boxes[0].y)<1 && box.x>=0 && box.x+box.width<=width+1));
-  assert.ok(Math.abs(boxes[0].width-boxes[0].height)<1 && Math.abs(boxes[3].width-boxes[3].height)<1);
+  assert.ok(Math.abs(boxes[0].width-boxes[0].height)<1 && Math.abs(boxes[2].width-boxes[2].height)<1);
   const modal=page.getByRole('dialog',{name:'Settings'});
   await settings.click();
   await modal.waitFor();
