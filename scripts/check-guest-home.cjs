@@ -97,6 +97,7 @@ async function test(browser, engine, width, theme) {
               if (crossing) fixtures.rollover++;
               return {data:{
               games:[],daily:{
+                'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
                 mumla:{available:true,attempts:3,done:true,won:true},
                 'mumla-eng':{available:true,attempts:2,done:false,won:false}
               },asserted_account:account?.id,
@@ -155,7 +156,7 @@ async function test(browser, engine, width, theme) {
   assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/4 games/);
   assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/2 games/);
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flags','/play/guess-the-movie','/play/football-kits']);
-  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng']);
+  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/mumla','/play/mumla-eng','/play/queens-star-battle']);
   const randomTargets=await page.evaluate(()=>{
     const previous=Math.random;
     try {

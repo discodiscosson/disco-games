@@ -53,7 +53,7 @@ function libraryGameData(game, state) {
   const score = mumla ? (state.mumlaCounts?.get(game.id) ?? progressCount(row?.score)) : progressCount(row?.score);
   const total = mumla ? null : (progressCount(row?.total) ?? state.totals[game.id]);
   const tried = row?.tried === true || score > 0 || row?.active_run === true ||
-    (state.user && daily?.available === true && (daily.attempts > 0 || daily.done === true));
+    (state.user && daily?.available === true && (daily.started || daily.attempts > 0 || daily.done === true));
   const untried = row?.history_complete === true && row.tried === false && score === 0;
   const complete = tried && Object.hasOwn(completionGameNames, game.id) &&
     isCompletedGame(game.id, score, { [game.id]: total });
@@ -192,7 +192,7 @@ function paintLibraryRoute(state) {
 async function libraryMumlaCounts(client, user, rows, signal) {
   const counts = new Map();
   if (!client || !user) return counts;
-  await Promise.all(homeDailyGames.map(async game => {
+  await Promise.all(homeDailyGames.filter(id => id !== 'queens-star-battle').map(async game => {
     const row = rows.find(item => item.game === game);
     if (progressCount(row?.score) !== null) return;
     const board = await homeRead(client, 'disco_leaderboard_page',

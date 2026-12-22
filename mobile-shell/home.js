@@ -1,4 +1,4 @@
-const homeDailyGames = ['mumla', 'mumla-eng'];
+const homeDailyGames = ['mumla', 'mumla-eng', 'queens-star-battle'];
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
 let lastHomeDiscover = [];
@@ -8,7 +8,15 @@ try {
   if (Array.isArray(saved)) lastHomeDiscover = saved.filter(id => typeof id === 'string').slice(0, 4);
 } catch { /* Storage is optional. */ }
 
-function homeDailyStatus(daily, loading = true) {
+function homeDailyStatus(daily, loading = true, id) {
+  if (id === 'queens-star-battle') {
+    const pending = !daily && loading;
+    const known = daily?.available === true && typeof daily.done === 'boolean';
+    const complete = known && daily.done;
+    const label = pending ? 'Loading…' : daily?.available === false ? 'Puzzle unavailable' : !known ? 'Open game'
+      : complete ? 'Solved' : daily.started ? 'Continue' : daily.keep_streak ? 'Play · keep streak' : 'Play';
+    return {known,complete,pending,label};
+  }
   const count = progressCount(daily?.attempts);
   const known = daily?.available === true && count !== null && count <= 6;
   const complete = known && daily.done === true;
@@ -30,7 +38,7 @@ function dailyBoxMarkup(prefix) {
 function dailyBoxCards(daily, loading, keepStreak = false) {
   return homeDailyGames.map(id => {
     const game = games.find(item => item.id === id);
-    const status = homeDailyStatus(daily?.[id], loading);
+    const status = homeDailyStatus(daily?.[id], loading, id);
     const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
     return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
       ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
@@ -38,8 +46,8 @@ function dailyBoxCards(daily, loading, keepStreak = false) {
 }
 
 function dailyBoxDone(daily, user) {
-  return user && homeDailyGames.every(id => homeDailyStatus(daily?.[id], false).known)
-    ? `${homeDailyGames.filter(id => daily[id].done).length} of 2 done` : '';
+  return user && homeDailyGames.every(id => homeDailyStatus(daily?.[id], false, id).known)
+    ? `${homeDailyGames.filter(id => daily[id].done).length} of ${homeDailyGames.length} done` : '';
 }
 
 function homeDescription(game) {
@@ -350,8 +358,8 @@ function renderHomeSummary(state) {
   const daily = homeDailyGames.map(id => snapshot?.daily?.[id]);
   const remaining = daily.every(item => item?.available && typeof item.done === 'boolean')
     ? daily.filter(item => !item.done).length : null;
-  const summary = remaining === 2 ? ['Two daily games left.']
-    : remaining === 1 ? ['One daily game left.'] : remaining === 0 ? ['Both daily games are complete.'] : [];
+  const summary = remaining === 3 ? ['Three daily games left.'] : remaining === 2 ? ['Two daily games left.']
+    : remaining === 1 ? ['One daily game left.'] : remaining === 0 ? ['All daily games are complete.'] : [];
   const rank = week?.status === 'ok' ? rankingEntry(week.me) : null;
   const above = rankingEntry(week?.above);
   const rankLabel = root.querySelector('[data-home-week]');
@@ -378,8 +386,8 @@ function homeClockText(daily, now) {
     const minutes = Math.ceil((reset - now) / 60000);
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
-  if (available[0] && available[0] === available[1]) return `New words in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${i === 0 ? 'Swe' : 'Eng'} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
+  return available.map((stamp, i) => stamp ? `${['Swe','Eng','Queens'][i]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {

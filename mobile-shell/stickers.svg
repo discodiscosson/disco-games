@@ -440,4 +440,17 @@
     </g>
   </symbol>
 <symbol id="cities" viewBox="0 0 64 64"><path d="M5 55V31h17v24M22 55V12h20v43M42 55V25h17v30" fill="#d7fa54" stroke="#17131f" stroke-width="3" stroke-linejoin="round"/><path d="M29 20h6m-6 10h6m-6 10h6M10 39h6m-6 8h6m31-14h7m-7 9h7M5 55h54" stroke="#17131f" stroke-width="3" stroke-linecap="round"/></symbol>
+  <symbol id="queens-star-battle" viewBox="0 0 100 100">
+    <g transform="rotate(-9 50 50)" stroke="#17131f" stroke-width="4" stroke-linejoin="round">
+      <rect x="11" y="12" width="78" height="78" rx="15" fill="#d7fa54"/>
+      <path d="M11 49H50V12H74Q89 12 89 27V50H50V90H26Q11 90 11 75Z" fill="#ffb5ce"/>
+      <path d="M20 22L30 32M30 22L20 32M70 69L80 79M80 69L70 79" stroke-linecap="round"/>
+    </g><g transform="translate(15 14) scale(1.1)"> <circle cx="32" cy="33" r="28" fill="#17131f" stroke="white" stroke-width="3"/>
+ <circle cx="32" cy="33" r="24" fill="#9985fa"/>
+ <path fill="#fff" d="M13 18Q21 8 32 9V33H8Q9 23 13 18M32 33H45L43 46H32Z"/>
+ <path fill="#5edbeb" d="M32 9Q41 10 43 20L32 19ZM18 33H32V46L20 44ZM46 33H56L53 44L44 46Z"/>
+ <path fill="#ff70b8" d="M32 20L44 21L46 33H32ZM20 44L32 46V57Q25 57 20 44"/>
+ <path fill="none" stroke="#17131f" stroke-width="2.6" d="M32 8V58M7 33H57M11 19Q32 24 53 19M11 46Q32 41 53 46M30 8C14 14 14 52 30 58M34 8C50 14 50 52 34 58"/>
+ <path fill="white" stroke="#17131f" stroke-width="2" stroke-linejoin="round" d="M49 1L52 11L62 14L52 17L49 27L46 17L36 14L46 11Z"/>
+</g></symbol>
 </svg>
