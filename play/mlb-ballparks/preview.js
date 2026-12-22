@@ -21,7 +21,7 @@ export const preview = {
   start() {
     current = samples[0];
     return { ...progress(), done: !current, round_id: 'preview', league: 'NL', distances,
-      center: 400, image: 'data:image/svg+xml;base64,' + btoa(svg) };
+      center: 400, opened: current?.opened, capacity_label: current?.capacity_label, image: 'data:image/svg+xml;base64,' + btoa(svg) };
   },
   hint: (_, key) => String(current[key]),
   guess(_, value) {
