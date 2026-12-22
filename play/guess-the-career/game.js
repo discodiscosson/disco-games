@@ -1,9 +1,9 @@
-import { shouldShowAnswers } from '../shared/quiz-settings.js?v=3';
+import { shouldShowAnswers } from '../shared/quiz-settings.js?v=shorturls1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { createSuggestions, normaliseAnswer } from '../shared/suggestions.js';
 import { leagues as fixtureLeagues, players as fixturePlayers } from './fixtures.js';
-import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=career108b';
+import { createGuest, hasSession, productionPlay, readCatalog, readProgress } from './read-api.js?v=shorturls1';
 
 import { guestChallenge } from '../flag-quiz/turnstile.js';
 
