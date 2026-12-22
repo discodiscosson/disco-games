@@ -81,21 +81,26 @@ function libraryWeeklyClock(now) {
   const hours = Math.floor(minutes % 1440 / 60);
   return 'New puzzles in ' + (days ? days + 'd ' + hours + 'h' : hours ? hours + 'h ' + minutes % 60 + ' min' : minutes + ' min');
 }
+function weeklyBoxStatus(normal, hard, loading) {
+  if (normal === 'solved' && hard === 'solved') return 'Solved';
+  if ([normal, hard].some(value => ['play', 'continue', 'solved'].includes(value))) return 'Continue';
+  if (normal === 'unavailable' || hard === 'unavailable') return 'Unavailable';
+  return loading ? 'Loading…' : 'Open game';
+}
 function paintWeeklyBox(state) {
   const root = state.root;
   const now = Date.now() + (state.offset || 0);
   root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(now);
-  const labels = { play: 'Play', continue: 'Continue', solved: 'Solved', unavailable: 'Unavailable' };
   const modes = libraryWeeklyGames.flatMap(id => [id, id + '-hard']);
   const status = id => state.weekly?.[id]?.status;
   root.querySelector('[data-library-weekly-done]').textContent = state.user && modes.every(id => ['play','continue','solved'].includes(status(id)))
     ? modes.filter(id => status(id) === 'solved').length + ' of 4 done' : '';
   homePaint(root.querySelector('[data-library-weekly-cards]'), libraryWeeklyGames.map(id => {
     const game = games.find(item => item.id === id);
-    const normal = labels[status(id)], hard = labels[status(id + '-hard')];
+    const normal = status(id), hard = status(id + '-hard');
     const complete = status(id) === 'solved' && status(id + '-hard') === 'solved';
     const pending = state.loading && !normal && !hard;
-    const label = normal && hard ? 'Normal: ' + normal + ' · Hard: ' + hard : normal || (hard ? 'Hard: ' + hard : pending ? 'Loading…' : 'Open game');
+    const label = weeklyBoxStatus(normal, hard, state.loading);
     return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${game.url}">
       ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small>${label}</small></span></a>`;
   }).join(''));
