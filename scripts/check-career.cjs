@@ -90,6 +90,27 @@ async function run(browser, width, height, theme) {
   };
   await page.goto(site + '/play/careers');
   await ready();
+  const header = await page.evaluate(() => {
+    const rect = (selector) => document.querySelector(selector).getBoundingClientRect().toJSON();
+    return {
+      back: rect('.game-header .back'),
+      title: rect('.game-header h1'),
+      metrics: rect('.game-header #metrics'),
+      progress: rect('.game-header #career-progress'),
+      settings: rect('.game-header #open-filters'),
+    };
+  });
+  const controlSize = width <= 360 ? 38 : 44;
+  assert.equal(header.back.width, controlSize);
+  assert.equal(header.settings.width, controlSize);
+  assert.ok(Math.abs(header.back.top - header.settings.top) <= 1);
+  assert.ok(header.back.right <= header.title.left);
+  assert.ok(header.title.right <= header.metrics.left + 1);
+  assert.ok(header.metrics.right <= header.settings.left + 1);
+  assert.ok(header.progress.top >= header.title.bottom - 1);
+  assert.ok(Math.abs(header.progress.left - header.title.left) <= 1);
+  assert.ok(Math.abs(header.progress.right - header.metrics.right) <= 1);
+  assert.equal(header.progress.height, 7);
   const measure = () =>
     page.evaluate(() => {
       const rect = (sel) => document.querySelector(sel).getBoundingClientRect();
