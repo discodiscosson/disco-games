@@ -2,17 +2,10 @@
 .game.career-game {
   height: min(100dvh, 930px);
   min-height: 530px;
-  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   align-content: stretch;
-  gap: 7px;
+  gap: clamp(6px, 1.3dvh, 12px);
 }
-.game.career-game .game-title {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 34px;
-}
-.career-game .game-title h1 { font-size: clamp(1.25rem, 6vw, 1.75rem); }
 .game.career-game .career-card {
   grid-template-rows: auto minmax(0, 1fr);
   border: 2px solid var(--ink);
@@ -154,10 +147,51 @@
 .game.career-game .career-table :is(th,td) { padding: 2px 6px; line-height: 1.25; }
 .career-table .career-loan td:nth-child(2) { padding-left: 12px; font-size: .73rem; }
 
-.game.career-game .game-header > :is(.back,#open-filters) { width: 38px; height: 38px; padding: 0; border-radius: 50%; }
-.game.career-game .game-header > .disco-guest-google { order: 0; flex: 0 1 auto; margin: 0; }
-.game.career-game .game-header > #open-filters { order: 0; margin-left: auto; }
-.game.career-game .game-header { flex-wrap: nowrap; gap: 4px; }
+/* Match the Football Kits compact header; keep this layout scoped to Careers. */
+.game.career-game > .game-header {
+  --career-control-size: 44px;
+  display: grid;
+  grid-template-columns: var(--career-control-size) minmax(0, 1fr) var(--career-control-size);
+  gap: 8px;
+  align-items: center;
+}
+.game.career-game > .game-header > :is(.back, #open-filters) {
+  box-sizing: border-box;
+  width: var(--career-control-size);
+  height: var(--career-control-size);
+  min-width: var(--career-control-size);
+  min-height: var(--career-control-size);
+  max-width: var(--career-control-size);
+  max-height: var(--career-control-size);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  padding: 0;
+  margin: 0 !important;
+  justify-self: center;
+  justify-content: center;
+}
+.game.career-game > .game-header > .back { grid-area: 1 / 1; }
+.game.career-game > .game-header > #open-filters { grid-area: 1 / 3; }
+.game.career-game > .game-header > .disco-guest-google { grid-column: 1 / -1; }
+.career-header-summary {
+  grid-area: 1 / 2;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto);
+  align-items: center;
+  gap: 5px;
+}
+.game.career-game .career-header-summary .game-title { text-align: left; }
+.game.career-game .career-header-summary h1 {
+  font-size: clamp(1.02rem, 5.4vw, 1.52rem);
+  font-weight: 950;
+  line-height: 1.1;
+  letter-spacing: -.045em;
+}
+@media (max-width: 360px) {
+  .game.career-game > .game-header { --career-control-size: 38px; gap: 5px; }
+  .game.career-game .career-header-summary h1 { font-size: 1rem; }
+}
 .game.career-game .disco-answer { border: 2px solid var(--ink); }
 .career-game .disco-answer:focus { outline: none; }
 
@@ -166,13 +200,22 @@
 .career-game .career-table tfoot th:first-child { box-shadow: inset 4px 0 #709000; }
 .game.career-game .career-table .career-loan td:nth-child(2) { padding-left: 12px; font-style: italic; }
 #career-streak { border: 2px solid #17131f; white-space: nowrap; font-size: .75rem; font-weight: 850; border-radius: 999px; background: #ffb56c; color: #17131f; padding: 4px 8px; }
-#career-streak:empty { visibility: hidden; }
-.career-progress { display: grid; gap: 3px; }
-.game.career-game #metrics { margin: 0; font-size: .75rem; text-align: left; min-height: 1.35em; }
-#career-progress { appearance: none; width: 100%; height: 6px; border: 0; border-radius: 999px; overflow: hidden; background: var(--theme-track,#deded7); }
+#career-streak:empty { display: none; }
+.career-question-meta { display: flex; align-items: center; gap: 4px; flex: none; }
+.game.career-game .career-header-summary #metrics {
+  margin: 0;
+  text-align: right;
+  font-size: clamp(.7rem, 2.6vw, .9rem);
+  color: var(--theme-ink, #17131f);
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 360px) { .game.career-game .career-header-summary #metrics { font-size: .68rem; } }
+#career-progress { grid-column: 1 / -1; appearance: none; width: 100%; height: 7px; border: 0; border-radius: 10px; overflow: hidden; background: var(--theme-track,#deded7); }
 #career-progress::-webkit-progress-bar { background: var(--theme-track,#deded7); }
-#career-progress::-webkit-progress-value { background: var(--theme-ink,#17131f); }
-#career-progress::-moz-progress-bar { background: var(--theme-ink,#17131f); }
+#career-progress::-webkit-progress-value { background: var(--theme-ink,#17131f); border-radius: 10px; }
+#career-progress::-moz-progress-bar { background: var(--theme-ink,#17131f); border-radius: 10px; }
 #career-summary { font-size: .68rem; font-weight: 750; white-space: nowrap; }
 #career-skip { border: 0; background: transparent; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 #career-skip:disabled { opacity: 1; cursor: default; }
@@ -199,7 +242,6 @@
   .career-table thead th:last-child { width: 5.15rem; }
 }
 @media (max-height: 690px) {
-  .game.career-game { gap: 4px; }
   .career-game .disco-suggestions { grid-auto-rows: 30px; }
 }
 @media (prefers-reduced-motion: no-preference) {
