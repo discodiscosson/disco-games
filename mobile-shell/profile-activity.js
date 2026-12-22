@@ -16,8 +16,12 @@ function profileActivityMarkup() {
     ${[['week', 'This week'], ['points', 'All-time pts'], ['streak', 'Day streak'], ['games', 'Games played']]
       .map(([key, label]) => `<div class="profile-summary-card"><dt>${label}</dt><dd data-metric="${key}" aria-label="Unavailable">—</dd></div>`).join('')}
   </dl>
-  <section class="profile-calendar" aria-labelledby="profile-calendar-title">
-    <header><h2 id="profile-calendar-title">Last 4 weeks</h2></header>
+  ${profileCalendarMarkup()}`;
+}
+
+function profileCalendarMarkup(titleId = 'profile-calendar-title', note = '') {
+  return `<section class="profile-calendar" aria-labelledby="${titleId}">
+    <header><h2 id="${titleId}">Last 4 weeks</h2></header>${note}
     <ol class="profile-calendar-grid" aria-label="28 calendar days in UTC, oldest first"></ol>
     <div class="profile-calendar-legend"><span>No play</span><span>Played</span><span title="More than 10 points earned in one UTC day">Perfect day</span></div>
   </section>`;
