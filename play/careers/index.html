@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1">
   <link rel="stylesheet" href="/play/flag-quiz/game.css?v=theme1">
-  <link rel="stylesheet" href="/play/guess-the-career/game.css?v=career-leagues1">
+  <link rel="stylesheet" href="/play/guess-the-career/game.css?v=career-header1">
   <script type="module" src="/play/guess-the-career/game.js?v=shorturls1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
@@ -29,6 +29,11 @@
         <span class="back-chevron" aria-hidden="true"></span>
       </a>
 
+      <div class="career-header-summary">
+        <div class="game-title"><h1>Careers</h1></div>
+        <p class="metrics" id="metrics"></p>
+        <progress id="career-progress" max="1" value="0" aria-label="Players found"></progress>
+      </div>
       <button class="button quiz-settings-button" id="open-filters" type="button" aria-haspopup="dialog" aria-label="Settings" title="Settings">
         <svg
             viewBox="0 0 24 24"
@@ -44,14 +49,9 @@
           </svg>
       </button>
     </header>
-    <div class="game-title">
-      <h1>Careers</h1>
-      <span id="career-streak" aria-live="polite"></span>
-    </div>
-    <div class="career-progress"><p class="metrics" id="metrics"></p><progress id="career-progress" max="1" value="0" aria-label="Players found"></progress></div>
     <section class="flag-card career-card quiz-card" aria-labelledby="question">
       <div class="flag-meta quiz-question">
-        <h2 id="question">Which player is this?</h2><span id="career-summary"></span>
+        <h2 id="question">Which player is this?</h2><div class="career-question-meta"><span id="career-summary"></span><span id="career-streak" aria-live="polite"></span></div>
       </div>
       <div class="career-workspace">
         <div class="career-stage-frame">
