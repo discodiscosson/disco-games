@@ -1,5 +1,5 @@
 import { wrongAnswer } from '../shared/quiz-settings.js?v=airportsurl1';
-import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
 import { normaliseAnswer } from '../shared/suggestions.js';
 import { guestChallenge } from '../flag-quiz/turnstile.js';
@@ -37,7 +37,8 @@ export async function startLiveGame() {
   const keyboard = createDiscoKeyboard(keyboardRoot, {
     placeholder: 'Airport, city or code…',
     suggestionMount: byId('airport-suggestions'),
-    suggestionLimit: 50,
+    suggestionLimit: 3,
+    scrollAllSuggestions: true,
     hideEmptySuggestions: true,
     submitOnSuggestion: true,
     suggest(text) {
@@ -72,6 +73,11 @@ export async function startLiveGame() {
 
   function renderProgress() {
     byId('metrics').textContent = `${completed.size} / ${catalog.airports.length} airports found`;
+    byId('airport-progress').max = catalog.airports.length;
+    byId('airport-progress').value = completed.size;
+    const badge = byId('airport-streak');
+    badge.hidden = streak < 2;
+    badge.textContent = streak >= 2 ? '🔥 ' + streak : '';
     for (const [code, { count }] of inputs) {
       const group = catalog.airports.filter(airport => airport.continent === code);
       count.textContent = `${group.filter(airport => completed.has(airport.id)).length}/${group.length}`;

@@ -22,11 +22,12 @@ for (const [, id, dir] of catalog) {
     : String.raw`\s*</(header|nav)>$`));
   const kitLayout = ['football-kits','mlb-ballparks','f1'].includes(id);
   const career = id === 'career';
-  const compact = career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
+  const airport = id === 'airport';
+  const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const validCompact = compact && header?.includes(kitLayout || career || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
-    && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"') && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
+  const validCompact = compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
+    && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   const validGridPuzzle = gridPuzzle && header && !link?.length && !page.includes('href="/#rankings/' + id + '"') &&
     page.includes('/play/shared/puzzle-frame.css?v=') && page.includes('class="puzzle-heading"') &&
     /<a\b[^>]*\bback\b[^>]*>[\s\S]*?<\/a>\s*<button\b[^>]*id="flip"[^>]*>[\s\S]*?<\/button>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/.test(header);
@@ -102,7 +103,7 @@ for (const dir of customKeys) {
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
@@ -173,7 +174,7 @@ console.log('Verified collapsed filter panels.');
 const airportPage = read('play/airports/index.html');
 const airportCard = airportPage.match(/<section class="flag-card career-card quiz-card"[^>]*>[\s\S]*?<\/section>/)?.[0];
 if (!airportCard || airportCard.includes('airport-suggestions') ||
-    !/<\/section>\s*<div id="airport-suggestions"><\/div>\s*<\/div>\s*<div class="answer-area" id="answer-keyboard">/.test(airportPage)) {
+    !/<\/section>\s*<\/div>\s*<div class="airport-answer-anchor">\s*<div id="airport-suggestions"><\/div>\s*<div class="answer-area" id="answer-keyboard">/.test(airportPage)) {
   throw Error('Airport suggestions must be outside the runway card and above the answer');
 }
 const airportSettings = read('play/airports/index.html').match(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
@@ -243,3 +244,9 @@ for (const source of ['/play/guess-the-airport','/play/guess-the-airport/index']
   if (!airportRoutes.some(r => r.source === source && r.destination === '/play/airports' && r.permanent)) throw Error('Missing airport redirect: '+source);
 }
 if (!read('play/guess-the-airport/game.js').includes("location.pathname === '/play/airports'") || !read('play/guess-the-airport/live-api.js').includes("location.pathname !== '/play/airports'")) throw Error('Airport route guard mismatch');
+
+for (const name of ['game.js','live-game.js']) {
+  const source = read('play/guess-the-airport/'+name);
+  if (!source.includes('scrollAllSuggestions: true') || !source.includes('suggestionLimit: 3')) throw Error('Airport suggestion scrolling missing');
+}
+if (!read('play/guess-the-airport/game.css').includes('max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important')) throw Error('Unbounded Airport suggestions');
