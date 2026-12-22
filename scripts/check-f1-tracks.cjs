@@ -115,8 +115,7 @@ async function test(browser, width, height, theme) {
   const factsVisible = async () => {
     const item=db.expected;
     assert.deepEqual(await el('#hints span').allTextContents(), [
-      item.is_current?'Current F1':'Historical',(item.metres/1000).toFixed(3)+' km',
-      item.corners+' corners','First GP '+item.first_gp,
+      item.is_current?'Current F1':'Historical','First GP '+item.first_gp,
     ]);
     assert.equal(await el('#hints button, .game-header .game-leaderboard').count(),0);
   };
@@ -159,7 +158,7 @@ async function test(browser, width, height, theme) {
     assert.equal(await el('#stadium-result-answer').textContent(),item.label);
     assert.equal(await el('#result-track').getAttribute('src'),await el('#diagram').getAttribute('src'));
     const facts=await el('#facts').textContent();
-    for(const fact of [item.country,item.years,...await el('#hints span').allTextContents()])assert.ok(facts.includes(fact));
+    for(const fact of [item.country,item.years,(item.metres/1000).toFixed(3)+' km',item.corners+' corners',...await el('#hints span').allTextContents()])assert.ok(facts.includes(fact));
     assert.equal(await el('#stadium-progress').evaluate(n=>n.value),Math.min(3+index,4));
     assert.equal(await el('#stadium-streak-text').textContent(),(kind==='wrong'?0:3+index)+' in a row');
     if(kind==='wrong')assert.match(await el('#stadium-result-guess').textContent(),/Wrong/i);
