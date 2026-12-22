@@ -548,20 +548,6 @@ h2 { font-size: 27px; }
 }
 .public-player-summary div { display: flex; flex-direction: column-reverse; justify-content: end; }
 .public-player-stat-help { font-size: .75rem; line-height: 1.35; }
-.public-player-compare-link {
-  min-height: 44px;
-  margin-top: 4px;
-  padding: 0 20px;
-  border: 0;
-  border-radius: 999px;
-  background: #17131f;
-  color: white;
-  font: inherit;
-  font-size: .875rem;
-  font-weight: 900;
-  cursor: pointer;
-}
-.public-player-card .public-player-compare-link:focus-visible { outline-color: #17131f; }
 .public-player h2 { font-size: 1.375rem; letter-spacing: -.03em; overflow-wrap: anywhere; }
 .public-player-categories, .public-player-games ul {
   padding: 16px;
@@ -599,6 +585,9 @@ h2 { font-size: 27px; }
   padding-block: 11px;
   font-size: .875rem;
 }
+.public-player-games li[hidden] { display: none; }
+.public-player-show-games { display: block; width: 100%; margin-top: 10px; }
+.public-player-calendar-note[hidden] { display: none; }
 .public-player-games li + li { border-top: 1px solid var(--line); }
 .public-player-games strong { overflow-wrap: anywhere; }
 .public-player-game-dot { width: 12px; height: 12px; border: 1px solid #17131f; border-radius: 50%; background: var(--category, var(--purple)); }
@@ -618,22 +607,6 @@ h2 { font-size: 27px; }
 .public-player-rank[data-rank="1"] { background: #ffe54e; }
 .public-player-rank[data-rank="2"] { background: #dfe3e8; }
 .public-player-rank[data-rank="3"] { background: #ffc99b; }
-.public-player-comparison {
-  display: grid;
-  gap: 10px;
-  padding: 16px;
-  border: 2px solid var(--pink);
-  border-radius: 22px;
-  background: #ffe3f1;
-  color: #17131f;
-}
-:root[data-theme="dark"] .public-player-comparison { background: #472539; color: var(--theme-ink); }
-.public-player-comparison h2 { font-size: .75rem; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; }
-.public-player-comparison p { font-size: .82rem; }
-.public-player-comparison-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 8px; margin: 0; text-align: center; }
-.public-player-comparison-grid dl { display: flex; flex-direction: column-reverse; margin: 0; }
-.public-player-comparison-grid dt { font-size: .75rem; font-weight: 750; overflow-wrap: anywhere; }
-.public-player-comparison-grid dd { margin: 0; font-size: 1.875rem; font-weight: 950; line-height: 1; }
 
 
 /* Editing affects only the public display name, not the sign-in identity. */

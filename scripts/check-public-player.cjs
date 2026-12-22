@@ -24,6 +24,7 @@ function scenario(pair) {
   return {
     profile_id: opaque, username: 'River Quinn', country_code: 'SE', overall_rank: 2, mumla_swe_streak: 8, best_day_points: 47, best_day_complete_from: '2026-12-19',
     games: pair ? sample : scores,
+    activity: { today:'2026-12-22', known_from:'2026-12-19', active_dates:['2026-12-19','2026-12-22'], daily_points:{'2026-12-19':12,'2026-12-22':4} },
     viewer: pair ? { state:'ready', games:mine } : { state:'signed_out' }
   };
 }
@@ -76,8 +77,26 @@ async function contrast(locator) {
 async function test(page, width, theme, snapshots, requests, setMode) {
   await page.goto(origin+'/#player/'+opaque);
   await page.getByRole('heading', {name:'River Quinn',exact:true}).waitFor();
-  assert.equal(await page.locator('.public-player-games li').count(),26);
-  assert.equal(await page.locator('.public-player-games progress[value="24"][max="124"]').count(),1);
+  const rows = page.locator('.public-player-games li');
+  const visibleRows = page.locator('.public-player-games li:visible');
+  assert.equal(await rows.count(),26);
+  assert.equal(await visibleRows.count(),10);
+  const expand = page.locator('[data-public-player-expand]');
+  assert.equal(await expand.getAttribute('aria-expanded'),'false');
+  await expand.click();
+  assert.equal(await visibleRows.count(),26);
+  assert.equal(await expand.getAttribute('aria-expanded'),'true');
+  await expand.click();
+  assert.equal(await visibleRows.count(),10);
+  assert.equal(await expand.getAttribute('aria-expanded'),'false');
+  assert.equal(await page.locator('.profile-calendar-cell').count(),28);
+  assert.equal(await page.locator('.profile-calendar-cell[data-state="perfect"]').count(),1);
+  assert.equal(await page.locator('.profile-calendar-cell[data-state="played"]').count(),1);
+  assert.equal(await page.locator('.profile-calendar-cell[data-state="idle"]').count(),2);
+  assert.equal(await page.locator('.profile-calendar-cell[data-state="unknown"]').count(),24);
+  assert.equal(await page.locator('.profile-calendar-cell').last().textContent(),'4');
+  assert.equal(await page.locator('.profile-calendar + .public-player-categories').count(),1);
+  assert.equal(await page.locator('.public-player-comparison,[data-public-player-compare]').count(),0);
   assert.equal(await page.evaluate(()=>{
     const games = Object.entries(teamLimits).map(([l,completed])=>({game_id:l.toLowerCase()+'-team-colors', completed}));
     const combined = teamRows([...games, ...teamRows(games)]);
@@ -94,9 +113,6 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await bestDay.innerText(),'47 pts');
   assert.match(await page.locator('#public-player-best-day-help').innerText(),/Dec 19, 2026.*including today/);
   assert.deepEqual(requests,[{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:undefined}]);
-  await page.getByRole('button',{name:'Compare with me'}).click();
-  assert.equal(await page.locator(':focus').innerText(),'YOU VS RIVER QUINN');
-  assert.equal(await page.getByText('Sign in to compare your scores.',{exact:true}).count(),1);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
 
   const full = scenario(true);
@@ -105,13 +121,9 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     shellAuth.user = {id:'fixture',is_anonymous:true};
     renderPublicPlayer(panel,{...full,viewer:{state:'signed_out'}},false);
   }, full);
-  assert.equal(await page.getByText('Sign in to compare your scores.',{exact:true}).count(),1);
+  assert.equal(await page.locator('.public-player-comparison,[data-public-player-compare]').count(),0);
 
   await page.evaluate(full => {
-    const counts = comparePublicPlayer(publicPlayerGames(full.games), full.viewer.games);
-    if (counts.you !== 2 || counts.player !== 9 || counts.tied !== 1 || counts.closest?.gap !== 3 || counts.closest?.game.id !== 'flag') {
-      throw new Error(JSON.stringify(counts));
-    }
     shellAuth.user = {id:'fixture',is_anonymous:false};
     shellAuth.privateClient = { rpc(name, args) {
       if (name !== 'disco_public_player_card' || args.p_profile_id !== full.profile_id) throw new Error('Unexpected request');
@@ -127,15 +139,15 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   }, full);
   assert.deepEqual(requests.at(-1),{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:'Bearer fixture'});
   assert.equal(requests.length,2);
-  assert.equal(await page.getByText('3 flags apart.',{exact:false}).count(),1);
-  assert.equal(await page.getByText('1 tied game.',{exact:true}).count(),1);
+  assert.equal(await page.locator('.public-player-comparison,[data-public-player-compare]').count(),0);
+  assert.equal(await page.locator('.profile-calendar-cell').last().textContent(),'4');
   assert.equal(await page.getByText('Geography specialist',{exact:true}).count(),0);
   assert.equal(await page.locator('.public-player-avatar').innerText(),'RQ');
   assert.equal(await page.locator('.public-player-country').innerText(),'Sweden');
   assert.equal(await page.getByText('Games scored',{exact:true}).count(),1);
   const meters = await page.locator('meter').evaluateAll(elements => elements.map(el => [el.value,el.max]));
   assert.ok(meters.every(([value,max],i)=>max===meters[0][0] && (i===0 || meters[i-1][0]>=value)));
-  for (const selector of ['.public-player-card h1','.public-player-comparison h2','#public-player-game-title',
+  for (const selector of ['.public-player-card h1','#public-player-game-title',
     '.public-player-categories li strong','.public-player-rank']) {
     const element = page.locator(selector).first();
     if (await element.count()) assert.ok(await contrast(element)>=4.5,selector);
@@ -161,15 +173,12 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   await page.evaluate(full => {
     const panel = document.querySelector('#public-player');
     const empty = full.games.map(row=>({...row,completed:0,best_streak:null,rank:null}));
-    const partial = comparePublicPlayer(publicPlayerGames(empty), [{game_id:'flag',completed:0}]);
-    if (partial.unknown !== 25 || partial.tied !== 0 || partial.you !== 0 || partial.player !== 0) {
-      throw new Error('Missing scores were treated as zeroes');
-    }
     const tie = empty.map(row=>({...row,completed:['flag','career'].includes(row.game_id)?10:0}));
     renderPublicPlayer(panel,{...full,games:tie,viewer:{state:'ready',games:empty}},true);
   }, full);
   assert.equal(await page.locator('.public-player-specialist').count(),0);
   assert.equal(await page.locator('.public-player-games li').count(),2);
+  assert.equal(await page.locator('[data-public-player-expand]').count(),0);
   assert.equal(await page.getByText('2',{exact:true}).count()>0,true);
   await page.evaluate(full => {
     const panel = document.querySelector('#public-player');
@@ -177,7 +186,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     renderPublicPlayer(panel,{...full,games:empty,overall_rank:null,viewer:{state:'ready',games:empty}},true);
   }, full);
   assert.equal(await page.getByText('No scored games to display.',{exact:true}).count(),1);
-  assert.equal(await page.getByText('No scored games to compare yet.',{exact:true}).count(),1);
+  assert.equal(await page.locator('[data-public-player-expand]').count(),0);
 
   await page.evaluate(()=>{shellAuth.user=null;shellAuth.privateClient=null;});
   setMode('legacy');
@@ -185,6 +194,8 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await page.locator('.public-player-card h1').innerText(),'Legacy name');
   assert.equal(await page.getByText('≥1',{exact:true}).count(),1);
   assert.equal(await page.locator('.public-player-rank').innerText(),'—');
+  assert.equal(await page.locator('.profile-calendar-cell[data-state="unknown"]').count(),28);
+  assert.equal(await page.getByText('Activity history is unavailable.',{exact:true}).isVisible(),true);
   assert.equal(await bestDay.innerText(),'—');
   setMode('gone');
   await page.evaluate(()=>loadPublicPlayer());
