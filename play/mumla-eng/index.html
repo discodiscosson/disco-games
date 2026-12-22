@@ -19,21 +19,20 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1">
   <link rel="stylesheet" href="/play/flag-quiz/game.css?v=theme1">
-  <link rel="stylesheet" href="/play/mumla/game.css?v=theme1">
-  <script type="module" src="/play/mumla-eng/game.js?v=parity1"></script>
-  <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
+  <link rel="stylesheet" href="/play/mumla/game.css?v=puzzleframe1">
+  <link rel="stylesheet" href="/play/shared/puzzle-frame.css?v=1">
+  <script type="module" src="/play/mumla-eng/game.js?v=puzzleframe1"></script>
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
 </head>
 <body>
-  <main class="game mumla-game">
+  <main class="game mumla-game puzzle-game">
     <nav class="game-header" aria-label="Game menu">
-      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
-      <a class="button game-leaderboard" href="/#rankings/mumla-eng">Leaderboard</a>
-      <a class="button mumla-language-link" href="/play/mumla" aria-label="Switch to Mumla (Swe)" title="Switch to Mumla (Swe)"><svg viewBox="0 0 32 20" width="32" height="20" aria-hidden="true" focusable="false"><rect width="32" height="20" fill="#006AA7"/><path d="M10 0h4v20h-4zM0 8h32v4H0z" fill="#FECC02"/></svg></a>
+      <a class="button back" href="/#games" aria-label="Games"><span class="back-chevron" aria-hidden="true"></span></a>
+      <button class="button quiz-settings-button" type="button" id="open-settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="mumla-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     </nav>
-    <div class="game-title"><h1>Mumla (Eng)</h1></div>
-    <p class="metrics" id="round-description"></p>
+    <div class="puzzle-heading"><h1>Mumla (Eng)</h1><p class="metrics" id="round-description"></p></div>
     <div class="round">
       <div class="board-slot">
         <div id="board" class="board" role="group" aria-label="Six guesses"></div>
@@ -46,6 +45,14 @@
     </section>
   </main>
 
+  <dialog class="quiz-settings-dialog" id="mumla-settings" aria-labelledby="settings-title">
+    <header><h2 id="settings-title">Settings</h2></header>
+    <div class="quiz-settings-content">
+      <label class="quiz-setting-row"><span><strong>Dark mode</strong><small>Use the dark appearance across Disco Games.</small></span><input id="settings-dark-mode" class="quiz-switch" type="checkbox" role="switch"></label>
+      <a class="quiz-setting-row mumla-language-link" href="/play/mumla"><span><strong>Mumla (Swe)</strong><small>Play the Swedish version.</small></span><span aria-hidden="true">→</span></a>
+    </div>
+    <footer><button type="button" id="cancel-settings">Cancel</button><button type="button" id="close-settings">Apply</button></footer>
+  </dialog>
   <dialog id="welcome" aria-labelledby="welcome-title">
     <div class="welcome-tiles" aria-hidden="true">
       <span>M</span><span>U</span><span>M</span><span>L</span><span>A</span>
