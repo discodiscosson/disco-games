@@ -170,10 +170,7 @@ async function test(browser, engine, width, theme) {
         && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
     }), 'Daily carousel must be one row with hidden scrollbar');
     await carousel.getByRole('button', {name:'Next daily games'}).click();
-    await track.evaluate(el => new Promise(resolve => {
-      const done = () => el.scrollLeft > 1 ? resolve() : requestAnimationFrame(done);
-      done();
-    }));
+    await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft > 1);
     await carousel.getByRole('button', {name:'Previous daily games'}).click();
     await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft <= 1);
   }
