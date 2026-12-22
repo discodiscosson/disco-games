@@ -17,12 +17,8 @@ body {
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--theme-focus, #632f9c); outline-offset: 3px; }
 .sudoku-game {
-  width: min(100%, 476px);
   padding-block-end: max(12px, env(safe-area-inset-bottom));
 }
-.sudoku-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-block: 9px; }
-.sudoku-heading h1 { margin: 0; font-size: clamp(26px, 7vw, 37px); font-weight: 950; letter-spacing: -.05em; }
-#week { margin: 0; font-size: .73rem; font-weight: 730; text-align: right; }
 .sudoku-game .button, #guest-check .button {
   background: var(--sudoku-cell);
   color: inherit;
@@ -107,32 +103,6 @@ body {
   background: var(--theme-surface, white); color: var(--theme-ink, #17131f); font-weight: 850;
 }
 
-/* Match the circular navigation controls used by the other games. */
-.game.sudoku-game > .game-header {
-  --sudoku-header-control: 44px;
-  display: grid;
-  grid-template-columns: var(--sudoku-header-control) minmax(0, 1fr) var(--sudoku-header-control);
-  gap: 6px;
-  align-items: center;
-}
-.game.sudoku-game > .game-header > :is(.back, #open-settings) {
-  width: var(--sudoku-header-control); height: var(--sudoku-header-control);
-  min-width: var(--sudoku-header-control); min-height: var(--sudoku-header-control);
-  padding: 0; margin: 0 !important; border-radius: 50%; grid-row: 1;
-  border-color: var(--theme-border, #e2ded7);
-}
-.game.sudoku-game > .game-header > .back { grid-column: 1; }
-.sudoku-game .back-chevron {
-  width: 7px; height: 7px; border-bottom: 2px solid currentColor;
-  border-left: 2px solid currentColor; transform: rotate(45deg);
-}
-.game.sudoku-game > .game-header > #flip {
-  grid-column: 2; grid-row: 1; width: 100%; height: var(--sudoku-header-control);
-  border-color: var(--theme-border, #e2ded7);
-}
-.game.sudoku-game > .game-header > #open-settings { grid-column: 3; }
-.game.sudoku-game > .game-header > .disco-guest-google { grid-column: 1 / -1; }
 @media (max-width: 380px) {
-  .game.sudoku-game > .game-header { --sudoku-header-control: 36px; gap: 4px; }
   .sudoku-game #flip span { padding-inline: 1px; }
 }
