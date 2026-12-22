@@ -219,7 +219,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await discoverIds(),secondDiscover);
 
   const gameCount = await page.evaluate(() => games.length);
-  assert.equal(gameCount,26);
+  assert.equal(gameCount,28);
   assert.ok(await page.evaluate(()=>{
     const game = games.find(g=>g.id==='team-colors');
     const [row] = teamRows(Object.entries({nba:15,nfl:6,nhl:20,mlb:20})
@@ -242,7 +242,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
   await search.fill('');
   assert.equal(await home.locator('.home-categories a').count(),7);
-  await home.locator('a[href="#games/logic"]').getByText('2').waitFor();
+  await home.locator('a[href="#games/logic"]').getByText('3').waitFor();
   assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'4');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
@@ -322,8 +322,8 @@ async function test(browser, engine, width, theme) {
     window.homeFixture.selectAccount('returning');
   });
   await home.locator('.home-week').waitFor({state:'hidden'});
-  await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning .library-daily-link small')]
-    .filter(x=>x.textContent==='Open game').length===3);
+  await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning [data-home-day-cards] .library-daily-link small')]
+    .filter(x=>x.textContent==='Open game').length===homeDailyGames.length);
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);

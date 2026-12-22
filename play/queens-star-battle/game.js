@@ -236,7 +236,7 @@ byId('close-settings').addEventListener('click', () => {
 });
 for (const id of ['how','help-link']) byId(id).onclick = () => {
   byId('help').showModal();
-  byId('help').scrollTop = 0;
+  byId('help').querySelector('.quiz-settings-content').scrollTop = 0;
 };
 byId('close-help').onclick = () => byId('help').close();
 byId('clear').onclick = () => byId('confirm').showModal();

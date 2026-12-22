@@ -149,8 +149,8 @@ function renderLibrary(state) {
   }
   const browse = !category && state.sort === 'default' && !state.words.length && !state.notPlayed && !state.dailyOnly;
   const hasFilters = category || state.words.length || state.notPlayed || state.dailyOnly;
-  root.querySelector('.library-daily-box').hidden = Boolean(hasFilters);
-  root.querySelector('.library-weekly-box').hidden = Boolean(hasFilters);
+  root.querySelector('.library-daily-box').hidden = !browse;
+  root.querySelector('.library-weekly-box').hidden = !browse;
   const announcement = root.querySelector('[data-library-announcement]');
   announcement.textContent = !browse ? `${matches.length} ${matches.length === 1 ? 'game' : 'games'} found` : '';
   const results = !matches.length

@@ -23,3 +23,5 @@
 .queens-game #play { width:min(100%,max(280px,100dvh - 263px)); margin:auto }
 [data-theme=dark] .tiles { box-shadow:0 0 0 1px #ede9f7 }
 [data-theme=dark] .tiles > * { background-color:color-mix(in srgb,var(--tile) 78%,#302638) }
+#help[open] { display:flex; flex-direction:column; overflow:hidden }
+#help header, #help footer { flex:none; padding-block:9px }
