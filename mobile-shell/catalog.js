@@ -71,7 +71,7 @@ const games = [
   { id: 'va', name: 'Va?', category: 'words', tags: ['word-puzzles'], art: 'va', description: 'Hitta betydelsen av kluriga svenska ord.', url: '/play/va' },
   { id: 'mumla', name: 'Mumla (Swe)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-swe', description: 'Guess today’s Swedish word. Five letters, six tries.', url: '/play/mumla' },
   { id: 'mumla-eng', name: 'Mumla (Eng)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-eng', description: 'Guess today’s English word. Five letters, six tries.', url: '/play/mumla-eng' },
-  { id: 'career', name: 'Guess the Career', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/guess-the-career' },
+  { id: 'career', name: 'Careers', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/guess-the-career' },
   { id: 'flag', name: 'Flags', category: 'geography', tags: ['flags'], art: 'flag', description: 'Recognize flags from around the world.', url: '/play/flag-quiz' },
   { id: 'capitals', name: 'Capitals', category: 'geography', tags: ['capitals'], art: 'capitals', description: 'Match countries and their capitals in both directions.', url: '/play/capitals' },
   { id: 'airport', name: 'Airports', category: 'geography', tags: ['aviation'], art: 'airport', description: 'Identify the airport from its runway layout.', url: '/play/guess-the-airport' },
