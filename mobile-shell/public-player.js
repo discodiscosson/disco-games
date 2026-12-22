@@ -106,7 +106,7 @@ function renderPublicPlayer(panel, data) {
         ${metric('Games scored', gamesScored)}
         ${metric('Best day', bestDay === null ? null : rankingScores.format(bestDay) + ' pts', 'public-player-best-day-help')}
       </dl>
-      <p class="public-player-stat-help" id="public-player-best-day-help">${bestDayHelp}</p>
+      <p class="public-player-stat-help" id="public-player-best-day-help" hidden>${bestDayHelp}</p>
     </section>
     ${profileCalendarMarkup('public-player-calendar-title', '<p class="ranking-note public-player-calendar-note" hidden>Activity history is unavailable.</p>')}
     ${categoryMixMarkup(scores, "public-player-category-title")}
