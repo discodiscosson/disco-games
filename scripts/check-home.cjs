@@ -283,7 +283,7 @@ async function test(browser, engine, width, theme) {
     homeState.clockOffset = Date.parse('2026-12-28T00:00:00Z') - Date.now();
     homeTick(homeState);
   });
-  await home.locator('.library-weekly-box').getByText('Play',{exact:true}).waitFor();
+  await home.locator('.library-weekly-box').getByText('Continue',{exact:true}).waitFor();
 
   await page.evaluate(() => {
     window.homeFixture.board={status:'unavailable'};
