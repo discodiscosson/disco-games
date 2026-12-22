@@ -138,6 +138,26 @@ async function test(browser, engine, width, theme) {
     }), 'Horizontal strip must remain scrollable without a visible scrollbar');
   };
   await assertHiddenScrollbar('.library-categories');
+
+  // Daily cards stay on one row, and both carousel controls move the strip.
+  {
+    const carousel = dailyBox.locator('.daily-carousel');
+    const track = carousel.locator('.daily-carousel-track');
+    assert.ok(await track.evaluate(el => {
+      const cards = [...el.children];
+      const firstTop = cards[0].getBoundingClientRect().top;
+      return cards.length === 3 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
+        && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
+        && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
+    }), 'Daily carousel must be one row with hidden scrollbar');
+    await carousel.getByRole('button', {name:'Next daily games'}).click();
+    await track.evaluate(el => new Promise(resolve => {
+      const done = () => el.scrollLeft > 1 ? resolve() : requestAnimationFrame(done);
+      done();
+    }));
+    await carousel.getByRole('button', {name:'Previous daily games'}).click();
+    await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft <= 1);
+  }
   assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 28');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
