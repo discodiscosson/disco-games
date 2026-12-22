@@ -20,13 +20,13 @@ for (const [, id, dir] of catalog) {
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
     : String.raw`\s*</(header|nav)>$`));
-  const kits = id === 'football-kits';
+  const kitLayout = ['football-kits','mlb-ballparks'].includes(id);
   const career = id === 'career';
-  const compact = career ? page.includes('id="career-progress"') : kits ? header?.includes('id="stadium-progress"') :
+  const compact = career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const validCompact = compact && header?.includes(kits || career || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
-    && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"') && (!(kits || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
+  const validCompact = compact && header?.includes(kitLayout || career || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
+    && !link?.length && !page.includes('href="/#rankings/'+id+'"') && page.includes('data-hide-answers-setting="true"') && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   const validGridPuzzle = gridPuzzle && header && !link?.length && !page.includes('href="/#rankings/' + id + '"') &&
     page.includes('/play/shared/puzzle-frame.css?v=') && page.includes('class="puzzle-heading"') &&
     /<a\b[^>]*\bback\b[^>]*>[\s\S]*?<\/a>\s*<button\b[^>]*id="flip"[^>]*>[\s\S]*?<\/button>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/.test(header);
@@ -82,7 +82,7 @@ const scripts = [
   'flag-quiz/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
-  'guess-the-war/game.js','mlb-ballparks/game.js','mumla/game.js','mumla-eng/game.js',
+  'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
   'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','car-plates/game.js'
 ];
@@ -95,14 +95,14 @@ console.log('Verified shared game frame for ' + count + ' games and syntax for '
 // All typed-answer quiz keyboards have the same permanent number row.
 const sharedKeyboard = read('play/shared/keyboard.js');
 if (!sharedKeyboard.includes("Array.from('1234567890'") || !sharedKeyboard.includes('disco-key-row disco-number-row">') || /numberToggle|data-number-toggle|disco-number-row" hidden/.test(sharedKeyboard)) throw Error('Shared keyboard must show digits without a toggle');
-const customKeys = ['elements','f1-tracks','mlb-ballparks','us-states','us-elections','team-colors-shared'];
+const customKeys = ['elements','f1-tracks','us-states','us-elections','team-colors-shared'];
 for (const dir of customKeys) {
   const code = read('play/' + dir + '/game.js');
   if (!code.includes('1234567890') || !code.includes('disco-number-row')) throw Error('Missing number row: ' + dir);
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['guess-the-career/game.js','football-kits/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
