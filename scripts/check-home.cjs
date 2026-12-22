@@ -147,7 +147,7 @@ async function test(browser, engine, width, theme) {
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/New words in 2 h 01 min/);
   assert.equal(await home.locator('.home-featured').count(),1);
-  assert.equal(await home.locator('.home-featured').getAttribute('href'),'/play/flag-quiz');
+  assert.equal(await home.locator('.home-featured').getAttribute('href'),'/play/flags');
   assert.equal(await home.locator('.home-featured').getAttribute('data-featured-game'),'flag');
   assert.equal(await home.locator('.home-featured.home-geography').count(),1);
   assert.equal(await home.locator('.home-featured h2').innerText(),'Flags');
