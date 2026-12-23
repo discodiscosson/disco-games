@@ -1,0 +1,10 @@
+# Akari (Light Up)
+Daily 7×7 and 10×10, one point per completed mode. Uses the exact existing Queens Star Battle disco-ball asset, not a lamp or a newly invented ball. Yellow open cells are lit; dark walls block light; numbered walls count orthogonal neighboring balls. Optional X marks do not affect solutions. Tap or use B to place/remove a ball, X to mark an empty cell. Shared puzzle frame, Undo, Clear, Submit, illustrated rules and theme switch. Existing guest/OAuth flow and revisioned saves are retained.
+
+## Verification and release
+- Production Supabase: 365 unique puzzles in each mode, 2026-12-23 through 2027-12-22. All 730 checked by the exact search solver and independent PostgreSQL rule validator. Production seeds and solutions are private.
+- Actual SQL transaction tests: registered/guest saves, revision conflict, incorrect/correct solves, optional marks, repeated submit, daily rollover/DST, permissions, Home, rankings, Overall and profile activity. Test writes rolled back; post-install checks reported zero plays, points and attempts. Previous Overall/Hashi/Skyscrapers results unchanged in the test.
+- Regression guard: overall All time/Daily/Weekly/Monthly availability and the coverage date checked before/after; existing coverage 2026-12-19 preserved, Monthly remains unavailable for December's incomplete history, Daily works. Added Akari to the required registry subset without introducing an exact game-count gate.
+- 60 generated test puzzles and production bank verification passed. `check-akari-state.mjs` passed using the actual game source, simulated DOM and RPCs. Daily checkmark regression passed including incomplete dual-mode completion. Actual browser rendering, CAPTCHA/OAuth, two-connection concurrency and full-site regression remain unverified. Size labels are not calibrated by human difficulty tests.
+- `schema-template.sql` is documentation with placeholders, not a standalone migration. Private integration originals are preserved in `akari_private.originals`. Do not drop the production schema after release. Preserve player progress and awards.
+
