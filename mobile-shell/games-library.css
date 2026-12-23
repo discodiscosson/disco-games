@@ -113,7 +113,7 @@
   min-height: 55px;
   border: 1px solid var(--library-ink);
   border-radius: 13px;
-  background: var(--purple, #d6b6fa);
+  background: #f3cd46;
   color: var(--library-ink);
 }
 .library-daily-link:is(.is-done, .is-loading) { background: #fff4bf; color: var(--library-ink); }
@@ -230,6 +230,7 @@
   min-width: 0;
   overflow-x: auto;
   overscroll-behavior-inline: contain;
+  overflow-anchor: none;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
   -ms-overflow-style: none;
