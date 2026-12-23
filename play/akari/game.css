@@ -1,0 +1,25 @@
+.guide-bar{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px;font-size:.86rem}
+.akari-game #how{display:flex;align-items:center;gap:7px;background:#d6b6fa;color:#17131f;border:2px solid;border-radius:24px;padding:6px 12px;font-weight:850;cursor:pointer}
+.akari-board,.akari-example{--grid:7;display:grid;grid-template-columns:repeat(var(--grid),minmax(0,1fr));grid-template-rows:repeat(var(--grid),minmax(0,1fr));gap:1px;aspect-ratio:1;border:2px solid #17131f;border-radius:8px;background:#17131f;overflow:hidden;user-select:none;touch-action:manipulation}
+.akari-board[data-hard]{--grid:10}
+.akari-cell,.akari-wall{display:grid;place-items:center;min-width:0;min-height:0;border:0;padding:0;font:inherit;font-weight:850;font-size:clamp(.85rem,4vw,1.3rem)}
+.akari-cell{background:var(--sudoku-cell);color:var(--sudoku-ink);cursor:pointer}
+.akari-cell[data-lit]{background:#fff3a8;color:#17131f}
+.akari-cell[data-value="1"]{background:#fff3a8 url(/play/queens-star-battle/ball.svg) center/84% no-repeat}
+.akari-cell[data-value="2"]{font-size:clamp(.75rem,4vw,1.1rem);opacity:1}
+.akari-wall{background:#17131f;color:#fff;box-shadow:inset 0 0 0 1px #51475b}
+.akari-wall[data-matched]{color:#d7fa54}
+.akari-board [data-conflict]{box-shadow:inset 0 0 0 3px #d6245f}
+.akari-cell:focus-visible{outline:2px solid #632f9c;outline-offset:-3px;z-index:1}
+.akari-board[data-hard] .akari-wall{font-size:clamp(.75rem,3.8vw,1.1rem)}
+.akari-game #digits button{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.82rem}
+.akari-game #digits button[aria-pressed="true"]{background:#d6b6fa;color:#17131f;border-color:#17131f}
+.akari-game #play{width:min(100%,max(280px,100dvh - 315px));margin:auto}
+.akari-board[data-solved] .akari-cell{cursor:default}
+.akari-game #solved-status{display:flex;flex:1 1 100%;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:12px;padding:5px 8px;background:#237a4a;color:white;font-weight:850;text-align:center}
+.akari-help{display:block;font-size:.91rem;line-height:1.4;overflow:auto}
+.akari-example{--grid:3;width:min(150px,100%);margin:12px auto}
+.akari-example .akari-cell{cursor:default}
+#help[open]{display:flex;flex-direction:column;overflow:hidden}
+#help footer button,#sudoku-settings footer button{width:100%}
+#help header,#help footer{flex:none}
