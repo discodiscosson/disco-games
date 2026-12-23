@@ -98,6 +98,7 @@ async function test(browser, engine, width, theme) {
               return {data:{
               games:[],daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
+                'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
                 mumla:{available:true,attempts:3,done:true,won:true},
                 'mumla-eng':{available:true,attempts:2,done:false,won:false}
               },asserted_account:account?.id,

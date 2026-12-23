@@ -1329,7 +1329,7 @@ h2 { font-size: 27px; }
   background: var(--theme-surface, white); padding: clamp(13px, 4vw, 26px);
 }
 .profile-sudoku p { color: var(--muted); margin: 4px 0 12px; }
-.profile-sudoku table { width: 100%; border-collapse: collapse; font-size: clamp(.74rem, 3vw, 1rem); }
-.profile-sudoku :is(th,td) { text-align: center; padding: 6px 3px; }
-.profile-sudoku th:first-child { text-align: left; }
-.profile-sudoku tbody tr { border-top: 1px solid var(--line); }
+.profile-sudoku table , .queens-stats { width: 100%; border-collapse: collapse; font-size: clamp(.74rem, 3vw, 1rem); }
+.profile-sudoku :is(th,td) , .queens-stats :is(th,td) { text-align: center; padding: 6px 3px; }
+.profile-sudoku th:first-child , .queens-stats th:first-child { text-align: left; }
+.profile-sudoku tbody tr , .queens-stats tbody tr { border-top: 1px solid var(--line); }

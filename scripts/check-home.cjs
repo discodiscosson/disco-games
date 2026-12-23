@@ -79,6 +79,7 @@ async function test(browser, engine, width, theme) {
               weekly:{sudoku:{status:fixture.sudokuStatus ?? (account==='returning'?'continue':'play')}},
               daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:timer},
+                'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:timer},
                 mumla:{...daily[0],reset_at:timer},
                 'mumla-eng':{...daily[1],reset_at:fixture.separate ? new Date(now+10860000).toISOString() : timer}
               }
@@ -136,7 +137,19 @@ async function test(browser, engine, width, theme) {
     return name.left >= icon.right && status.left >= icon.right &&
       status.top >= name.bottom && status.right <= bounds.right && bounds.height < 100;
   }), 'Daily card uses the compact Games layout');
-  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 3 done');
+  assert.deepEqual(await page.evaluate(()=>{
+    const fresh={available:true,done:false,started:false,attempts:0};
+    const solved={...fresh,done:true};
+    const daily={mumla:solved,'mumla-eng':solved,'queens-star-battle':fresh,[queensHard]:fresh};
+    const label=()=>homeDailyStatus(queensDaily(daily),false,'queens-star-battle').label;
+    const checks=[label()];
+    daily[queensHard]={...fresh,started:true}; checks.push(label());
+    daily[queensHard]=solved; checks.push(label());
+    daily['queens-star-battle']=solved; checks.push(label(),dailyBoxDone(daily,true));
+    delete daily[queensHard]; checks.push(label(),dailyBoxDone(daily,true));
+    return checks;
+  }),['Play','Continue','Continue','Solved','4 of 4 done','Continue','']);
+  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 4 done');
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box)').evaluate(el=>getComputedStyle(el).backgroundColor),
     await home.evaluate(el=>{const sample=document.createElement('span');sample.style.backgroundColor='var(--yellow)';el.append(sample);const color=getComputedStyle(sample).backgroundColor;sample.remove();return color;}));
   assert.ok(await checkWidth());
@@ -161,7 +174,7 @@ async function test(browser, engine, width, theme) {
   await home.getByText('66 flags to match the leader').waitFor();
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
   assert.match(await home.locator('[data-home-week]').innerText(),/#4 of 38.*141 pts/);
-  assert.match(await home.locator('[data-home-intro]').innerText(),/Two daily games left.*17 pts behind Nora C/);
+  assert.match(await home.locator('[data-home-intro]').innerText(),/Three daily puzzles left.*17 pts behind Nora C/);
   assert.match(await home.locator('#home-greeting').innerText(),/^Good (morning|afternoon|evening)$/);
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/New puzzles in 2 h 01 min/);
