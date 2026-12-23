@@ -116,12 +116,13 @@ body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: 
   min-height: 48px;
   min-width: 0;
   padding: 5px;
-  background: #fff;
+  background: #f3cd46;
   color: var(--guest-ink);
   border: 1px solid var(--guest-ink);
   border-radius: 13px;
   font-size: .82rem;
 }
+.guest-home-language.is-done { background: #fff4bf; }
 .guest-home-language-art { width: 30px; height: 30px; flex: none; }
 .guest-home-language small:not([hidden]) { display: block; color: #504954; font-size: .68rem; }
 .guest-home-category {

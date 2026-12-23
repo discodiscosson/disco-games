@@ -138,6 +138,7 @@ function readGuestHome(state) {
         ? row.done === true ? row.won ? 'Solved' : 'Not solved today' : count > 0 ? 'Continue' : '' : '';
       label.hidden = !status;
       label.textContent = status;
+      label.closest('.guest-home-language').classList.toggle('is-done', status === 'Solved' || status === 'Not solved today');
     }
   });
 }
