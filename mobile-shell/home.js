@@ -43,12 +43,9 @@ function dailyGameStatus(daily, loading, id) {
 }
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
-let lastHomeDiscover = [];
-const homeDiscoverStorage = 'disco-home-discover-last';
-try {
-  const saved = JSON.parse(sessionStorage.getItem(homeDiscoverStorage) || '[]');
-  if (Array.isArray(saved)) lastHomeDiscover = saved.filter(id => typeof id === 'string').slice(0, 4);
-} catch { /* Storage is optional. */ }
+// Complete rotation per account on this browser, across reloads.
+const homeDiscoverStorage = 'disco-home-discover-rotation-v2:';
+const homeDiscoverMemory = new Map();
 
 function homeDailyStatus(daily, loading = true, id) {
   if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard || id === hashiHard || id === skyscrapersHard || id === akariHard) {
@@ -338,7 +335,7 @@ const homeDiscoveryCopy = {
   'basketball-play-offs': 'Pick the winners. Relive the play-offs.',
   'hockey-play-offs': 'Who made it through the play-offs?',
   'football-play-offs': 'Predict the winners of historic knockouts.',
-  cities: 'Name the country from its city and population.',
+  cities: 'Identify countries by city and population.',
   'football-stadiums': 'Name the club from its stadium.',
   'football-kits': 'Recognize clubs from their iconic kits.',
   artist: 'Spot the artist from their albums.',
@@ -358,9 +355,18 @@ const homeDiscoveryCopy = {
   elements: 'Can you complete the periodic table?',
   'mlb-ballparks': 'Name the ballpark from its dimensions.',
   sudoku: 'Two new grids every Monday.',
+  'car-plates': 'Identify countries from their license plates.',
+  'killer-sudoku': 'Solve Sudoku with cage sums.',
+  'queens-star-battle': 'Place disco balls without breaking the rules.',
+  tango: 'Balance stars and disco balls.',
+  zip: 'Connect the numbers in one continuous path.',
+  minesweeper: 'Reveal safe squares and avoid hidden mines.',
+  hashi: 'Connect every island with bridges.',
+  skyscrapers: 'Place buildings to match the visibility clues.',
+  akari: 'Light the board with disco balls.',
   nonogram: 'Reveal a new hidden picture every Monday.',
-  kakuro: 'Match the sums in a new Kakuro every Monday.',
-  discodoku: 'Solve arithmetic cages in a new Discodoku every Monday.',
+  kakuro: 'Match the sums. New puzzles every Monday.',
+  discodoku: 'Solve arithmetic cages. New puzzles every Monday.',
   battleships: 'Find the hidden fleet every Monday.',
   slitherlink: 'Draw a new closed loop every Monday.',
   mumla: 'Five letters. Six tries. Swedish and English words.'
@@ -425,21 +431,42 @@ async function readHomeDiscoveryRanks(state) {
   if (!signal.aborted && state === homeState && state.root.isConnected && shellAuth.user?.id === state.user.id) paintHomeDiscovery(state);
 }
 
-function pickHomeDiscovery(choices, exclude, untried, previous, random = Math.random) {
-  const shuffled = choices.filter(game => !exclude.has(game.id));
+function pickHomeDiscovery(choices, deprioritized, untried, rotation = {}, random = Math.random) {
+  const ids = new Set(choices.map(game => game.id));
+  const seen = new Set(Array.isArray(rotation.seen) ? rotation.seen.filter(id => ids.has(id)) : []);
+  const previous = new Set(Array.isArray(rotation.last) ? rotation.last.filter(id => ids.has(id)) : []);
+  const shuffled = [...choices];
   for (let i = shuffled.length - 1; i > 0; i--) {
     const j = Math.floor(random() * (i + 1));
     [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
   }
-  // Prefer unseen suggestions, then verified untried games. Never repeat a category.
-  shuffled.sort((a, b) => Number(previous.has(a.id)) - Number(previous.has(b.id)) ||
-    Number(untried.has(b.id)) - Number(untried.has(a.id)));
-  const seen = new Set();
-  return shuffled.filter(game => {
-    if (seen.has(game.category)) return false;
-    seen.add(game.category);
-    return true;
-  }).slice(0, 4);
+  const picks = [], picked = new Set(), categories = new Set();
+  while (picks.length < Math.min(4, choices.length)) {
+    if (seen.size === ids.size) seen.clear();
+    const available = shuffled.filter(game => !seen.has(game.id) && !picked.has(game.id));
+    if (!available.length) break;
+    // Category variety and untried games are preferences, never exclusions.
+    available.sort((a,b) => Number(previous.has(a.id)) - Number(previous.has(b.id)) ||
+      Number(categories.has(a.category)) - Number(categories.has(b.category)) ||
+      Number(deprioritized.has(a.id)) - Number(deprioritized.has(b.id)) ||
+      Number(untried.has(b.id)) - Number(untried.has(a.id)));
+    const game = available[0];
+    picks.push(game); picked.add(game.id); seen.add(game.id); categories.add(game.category);
+  }
+  return { picks, rotation: { seen: [...seen], last: picks.map(game => game.id) } };
+}
+function readHomeDiscoverRotation(user) {
+  const key = homeDiscoverStorage + (user?.id || 'unsigned');
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) || 'null');
+    if (saved && Array.isArray(saved.seen) && Array.isArray(saved.last)) return saved;
+  } catch { /* Storage is optional. */ }
+  return homeDiscoverMemory.get(key) || {};
+}
+function writeHomeDiscoverRotation(user, rotation) {
+  const key = homeDiscoverStorage + (user?.id || 'unsigned');
+  homeDiscoverMemory.set(key, rotation);
+  try { localStorage.setItem(key, JSON.stringify(rotation)); } catch { /* In-memory fallback. */ }
 }
 
 function homePaint(element, markup) {
@@ -467,25 +494,22 @@ function renderHomeGames(state) {
 
   // A visit or explicit Shuffle chooses cards. Background refreshes only update their data.
   state.discoveryRows = rows;
-  const featuredCategory = games.find(game => game.id === featured)?.category;
-  const pool = choices.filter(game => game.category !== featuredCategory);
-  const exclude = new Set([featured, ...homeDailyGames, ...(recent.length ? recent : starters).map(game => game.id)]);
+  const pool = games;
+  const deprioritized = new Set([featured, ...(recent.length ? recent : starters).map(game => game.id)]);
   const untried = new Set(pool.filter(game => {
     const row = rows.get(game.id);
     return row?.history_complete === true && row.tried === false && row.score === 0;
   }).map(game => game.id));
-  state.discoveryPool = {pool, exclude, untried};
+  state.discoveryPool = {pool, deprioritized, untried};
   if (!state.discovery && !state.dailyLoading) chooseHomeDiscovery(state);
   paintHomeDiscovery(state);
 }
 
 function chooseHomeDiscovery(state) {
-  const {pool, exclude, untried} = state.discoveryPool;
-  const previous = new Set(state.discovery?.picks.map(game => game.id) || lastHomeDiscover);
-  const picks = pickHomeDiscovery(pool, exclude, untried, previous);
+  const {pool, deprioritized, untried} = state.discoveryPool;
+  const {picks, rotation} = pickHomeDiscovery(pool, deprioritized, untried, readHomeDiscoverRotation(state.user));
   state.discovery = {picks};
-  lastHomeDiscover = picks.map(game => game.id);
-  try { sessionStorage.setItem(homeDiscoverStorage, JSON.stringify(lastHomeDiscover)); } catch {}
+  writeHomeDiscoverRotation(state.user, rotation);
 }
 
 function renderHomeSummary(state) {

@@ -214,13 +214,12 @@ async function test(browser, engine, width, theme) {
     })));
     const catalog = await page.evaluate(() => games);
     assert.equal(cards.length,4);
-    assert.equal(new Set(cards.map(card=>catalog.find(game=>game.id===card.id).category)).size,4);
+    assert.equal(new Set(cards.map(card=>card.id)).size,4);
     for (const card of cards) {
       const game = catalog.find(game=>game.id===card.id);
       assert.equal(card.href,game.url);
       assert.equal(card.art,game.art);
-      assert.ok(!['flag','mumla','mumla-eng','sudoku','killer-sudoku','nonogram'].includes(card.id));
-      assert.notEqual(game.category,'geography');
+      assert.ok(game, 'every Discover card belongs to the catalogue');
     }
     const layout = await empty.locator('a').evaluateAll(items => items.every(card => {
       const tile = card.querySelector('.home-discover-tile').getBoundingClientRect();
