@@ -1,0 +1,33 @@
+.game.puzzle-game.nonogram-game { width:min(100%,760px); }
+.guide-bar { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:10px; font-size:.86rem }
+.nonogram-game #how { display:flex; align-items:center; gap:7px; background:#d6b6fa; color:#17131f; border:2px solid; border-radius:24px; padding:6px 12px; font-weight:850; cursor:pointer }
+.nonogram-tools { display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px }
+.nonogram-tools .button { flex:1 1 auto; min-width:0; display:inline-flex; align-items:center; justify-content:center; gap:5px }
+.nonogram-tools .button[aria-pressed=true] { background:#d6b6fa; color:#17131f; border-color:#17131f }
+.nono-fill-icon { width:13px; height:13px; background:#17131f; border:1px solid #fff; border-radius:2px }
+.nonogram-scroll { max-width:100%; overflow:auto; max-height:62dvh; border:2px solid var(--sudoku-ink); border-radius:8px; background:var(--sudoku-cell); overscroll-behavior:contain; }
+.nonogram-board { --n:15; --cell:24px; display:grid; grid-template-columns:max-content repeat(var(--n),var(--cell)); width:max-content; min-width:100%; background:var(--sudoku-cell); justify-content:center; user-select:none; }
+.nonogram-board[data-hard] { --n:25; }
+.nonogram-scroll[data-fit] .nonogram-board { --cell:clamp(12px,calc((100vw - 120px)/15),24px); }
+.nonogram-scroll[data-fit] .nonogram-board[data-hard] { --cell:clamp(9px,calc((100vw - 115px)/25),24px); }
+.nono-corner,.nono-row-clue,.nono-column-clue { background:var(--theme-raised,#ede8f2); color:var(--sudoku-ink); font-size:clamp(9px,calc(var(--cell)*.52),13px); font-weight:800; line-height:1.15; display:flex; }
+.nono-corner { position:sticky; top:0; left:0; z-index:4; align-items:flex-end; justify-content:center; padding:3px; border-bottom:2px solid var(--sudoku-ink); border-right:2px solid var(--sudoku-ink); }
+.nono-column-clue { position:sticky; top:0; z-index:3; flex-direction:column; justify-content:flex-end; align-items:center; padding-block:4px; border-right:1px solid var(--sudoku-line); border-bottom:2px solid var(--sudoku-ink); }
+.nono-row-clue { position:sticky; left:0; z-index:2; justify-content:flex-end; align-items:center; gap:3px; padding-inline:4px; border-bottom:1px solid var(--sudoku-line); border-right:2px solid var(--sudoku-ink); white-space:nowrap; }
+.nonogram-cell { appearance:none; border:0; border-right:1px solid var(--sudoku-line); border-bottom:1px solid var(--sudoku-line); background:var(--sudoku-cell); color:var(--sudoku-ink); padding:0; width:var(--cell); height:var(--cell); display:grid; place-items:center; font:bold calc(var(--cell)*.8)/1 system-ui; border-radius:0; cursor:pointer; touch-action:manipulation; }
+.nonogram-cell[data-block-right] { border-right:2px solid var(--sudoku-ink); }
+.nonogram-cell[data-block-bottom] { border-bottom:2px solid var(--sudoku-ink); }
+.nonogram-cell[data-symbol="1"], .nono-example [data-symbol="1"] { background:#17131f; }
+[data-theme=dark] .nonogram-cell[data-symbol="1"] { background:#d6b6fa; }
+.nonogram-cell[data-symbol="0"]::after, .nono-example [data-symbol="0"]::after { content:'×'; color:var(--theme-muted,#62586a); }
+.nonogram-cell:focus-visible { outline:2px solid #7855ba; outline-offset:-2px; position:relative; z-index:1; }
+.nonogram-board[data-solved] .nonogram-cell { border-color:transparent; cursor:default; }
+.nonogram-board[data-solved] .nonogram-cell[data-symbol="0"]::after { content:none; }
+.nonogram-scroll:has(.nonogram-board[data-solved]) { border-color:#23834d; box-shadow:0 0 0 1px #23834d; }
+.nonogram-game #solved-status { display:flex; flex:1 1 100%; align-items:center; justify-content:center; gap:7px; min-height:36px; border-radius:12px; padding:5px 8px; background:#237a4a; color:white; font-weight:850; text-align:center; }
+.nonogram-help { display:block; font-size:.91rem; line-height:1.4; overflow:auto }
+.nono-example { display:grid; grid-template-columns:max-content repeat(5,1fr); gap:1px; align-items:center; background:var(--sudoku-ink); padding:1px; width:min(250px,100%); margin:9px auto; }
+.nono-example > strong,.nono-example > span { display:grid; place-items:center; background:var(--sudoku-cell); min-height:28px; padding:2px; }
+#help[open] { display:flex; flex-direction:column; overflow:hidden; }
+#help footer button,#sudoku-settings footer button { width:100%; }
+#help header,#help footer { flex:none; }
