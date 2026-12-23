@@ -74,7 +74,7 @@ async function test(browser, engine, width, theme) {
           }
           if (name==='gw_my_progress') return {data:{total:180,completed:28}};
           if (name==='disco_profile_activity') return {data:{games_tried:mode==='returning' ? 12 : null}};
-          if (name!=='disco_home_snapshot') throw new Error('Unexpected game or account request');
+          if (name!=='disco_mumla_snapshot') throw new Error('Unexpected game or account request');
           const noAttempts={available:true,attempts:0,done:false,won:false,next_available:true};
           return {data:{server_now:new Date(now).toISOString(),
             daily:{
@@ -85,7 +85,7 @@ async function test(browser, engine, width, theme) {
               mumla:{...(mode==='guest'||mode==='returning'?f.sw:noAttempts),reset_at:new Date(now+7200000).toISOString()},
               'mumla-eng':{...(mode==='guest'||mode==='returning'?f.en:noAttempts),reset_at:new Date(now+(f.separate?10800000:7200000)).toISOString()}
             },
-            games:mode==='returning'?progress:mode==='guest'?[{game:'flag',score:3,total:320,tried:true}]:[]
+            games:mode==='signed-out'?[]:[...(mode==='returning'?progress:mode==='guest'?[{game:'flag',score:3,total:320,tried:true}]:[]),{game:'mumla',score:mode==='returning'?12:0,tried:mode==='returning',counted_attempt:mode==='returning'},{game:'mumla-eng',score:mode==='returning'?8:0,tried:mode==='returning',counted_attempt:mode==='returning'}]
           }};
         }};
       }
@@ -106,7 +106,6 @@ async function test(browser, engine, width, theme) {
   const dailyBox=library.locator('[aria-labelledby=library-daily-title]');
   const weeklyBox=library.locator('.library-weekly-box');
   const sw=dailyBox.locator('a[href="/play/mumla"]');
-  const en=dailyBox.locator('a[href="/play/mumla-eng"]');
   const card=id=>results.locator(`[data-library-game="${id}"]`);
   const selectAccount=mode=>page.evaluate(mode=>window.libraryFixture.select(mode),mode);
   const shot=async label=>{
@@ -119,7 +118,7 @@ async function test(browser, engine, width, theme) {
     await page.setViewportSize(viewport);
   };
 
-  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),4);
+  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),3);
   assert.equal(await weeklyBox.getByText('Loading…',{exact:true}).count(),2);
   assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
@@ -146,21 +145,21 @@ async function test(browser, engine, width, theme) {
   {
     const carousel = dailyBox.locator('.daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
-    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng']);
+    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla']);
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
-      return cards.length === 4 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
+      return cards.length === 3 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
         && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
         && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
     }), 'Daily carousel must be one row with hidden scrollbar');
-    const original = ['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng'];
+    const original = ['/play/queens-star-battle','/play/tango','/play/mumla'];
     const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
     const previous = carousel.getByRole('button', {name:'Previous daily games'});
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.
     await previous.click();
-    assert.deepEqual(await order(), [original[3], ...original.slice(0, 3)]);
+    assert.deepEqual(await order(), [original.at(-1), ...original.slice(0,-1)]);
     await next.click();
     assert.deepEqual(await order(), original);
     for (let i=1; i<=original.length; i++) {
@@ -175,7 +174,7 @@ async function test(browser, engine, width, theme) {
     }
     assert.equal(await track.evaluate(el=>Math.abs(el.scrollLeft)<=1), true);
   }
-  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 29');
+  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 28');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.locator('.dock .dock-icon-active:visible').count(),1);
@@ -184,7 +183,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.locator('.dock [data-nav="games"]').evaluate(el=>getComputedStyle(el,'::after').content),'none');
   assert.equal(await library.getByText(/Coming soon|Diplomat Exam|Under 3 min|Popular/).count(),0);
   await page.evaluate(()=>window.libraryFixture.release());
-  await en.getByText('Play',{exact:true}).waitFor();
+  await sw.getByText('Play',{exact:true}).waitFor();
   assert.equal(await dailyBox.isVisible(),true);
   assert.equal(await library.locator('[data-library-done]').innerText(),'');
   assert.equal(await sort.getByText('Progress',{exact:true}).count(),0);
@@ -197,7 +196,7 @@ async function test(browser, engine, width, theme) {
 
   await sort.selectOption('alphabetical');
   assert.equal(await library.locator('a[href="/play/queens-star-battle"]:visible').count(),1);
-  assert.equal(await results.locator('[data-library-game]').count(),29);
+  assert.equal(await results.locator('[data-library-game]').count(),28);
   const catalogue=await page.evaluate(()=>games.map(game=>({id:game.id,url:game.url,art:game.art,name:game.name})));
   const rendered=await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>({
     id:row.dataset.libraryGame,url:row.getAttribute('href'),art:row.querySelector('use').getAttribute('href').split('#').at(-1),
@@ -237,12 +236,11 @@ async function test(browser, engine, width, theme) {
   await search.fill('');
 
   await library.getByRole('button',{name:'Daily',exact:true}).click();
-  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['queens-star-battle','tango','mumla','mumla-eng']);
+  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['queens-star-battle','tango','mumla']);
   assert.equal(await dailyBox.isVisible(),false);
   await library.getByRole('button',{name:'Daily',exact:true}).click();
   assert.equal(await dailyBox.isVisible(),true);
   assert.equal(await sw.getAttribute('href'),'/play/mumla');
-  assert.equal(await en.getAttribute('href'),'/play/mumla-eng');
   await library.locator('.library-category-row[href="#games/logic"]').click();
   await page.waitForURL('**/#games/logic');
   await dailyBox.waitFor({state:'hidden'});
@@ -271,7 +269,6 @@ async function test(browser, engine, width, theme) {
   await card('flag').getByText('3 / 320 flags').waitFor();
   assert.equal(await library.locator('[data-library-untried]').innerText(),'');
   await sw.getByText('Continue',{exact:true}).waitFor();
-  await en.getByText('Solved',{exact:true}).waitFor();
   assert.match(await library.locator('[data-library-clock]').innerText(),/Swe in .* · Eng in/);
   assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 6 done');
   await page.evaluate(()=>{
@@ -288,8 +285,7 @@ async function test(browser, engine, width, theme) {
     f.en={available:true,attempts:6,done:true,won:false,next_available:true};
     readLibrary(libraryState,true);
   });
-  await sw.getByText('Puzzle unavailable',{exact:true}).waitFor();
-  await en.getByText('Not solved today',{exact:true}).waitFor();
+  await sw.getByText('Open game',{exact:true}).waitFor();
   assert.equal(await library.locator('[data-library-done]').innerText(),'');
 
   await selectAccount('new');
@@ -325,10 +321,8 @@ async function test(browser, engine, width, theme) {
   await card('va').getByText('Match uncommon Swedish words to their meanings.').waitFor();
   await sort.selectOption('default');
   await library.locator('[data-library-category="words"]').click();
-  await card('mumla').getByText('12 words',{exact:true}).waitFor();
-  await card('mumla-eng').getByText('8 words',{exact:true}).waitFor();
+  await card('mumla').getByText('20 words',{exact:true}).waitFor();
   assert.equal(await card('mumla').locator('progress').count(),0);
-  assert.equal(await card('mumla-eng').locator('progress').count(),0);
   await library.locator('[data-library-category=""]').click();
 
   await page.evaluate(()=>{
