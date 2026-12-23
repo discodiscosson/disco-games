@@ -309,7 +309,12 @@ byId('flip').onclick = async () => {
   await load();
 };
 const settingsDialog = byId('sudoku-settings');
-byId('open-settings').addEventListener('click', () => settingsDialog.showModal());
+const themeSwitch = byId('settings-dark-mode');
+byId('open-settings').addEventListener('click', () => {
+  themeSwitch.checked = document.documentElement.dataset.theme === 'dark';
+  settingsDialog.showModal();
+});
+themeSwitch.addEventListener('change', () => window.setDiscoTheme(themeSwitch.checked ? 'dark' : 'light'));
 byId('cancel-settings').addEventListener('click', () => settingsDialog.close());
 byId('how').onclick = () => {
   byId('help').showModal();
