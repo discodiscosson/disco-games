@@ -1,0 +1,40 @@
+.guide-bar{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px;font-size:.86rem}
+.slitherlink-game #how{display:flex;align-items:center;gap:7px;background:#d6b6fa;color:#17131f;border:2px solid;border-radius:24px;padding:6px 12px;font-weight:850;cursor:pointer}
+.slitherlink-board{--dot:clamp(10px,3vw,16px);--edge:repeat(7,var(--dot) minmax(0,1fr)) var(--dot);display:grid;grid-template-columns:var(--edge);grid-template-rows:var(--edge);aspect-ratio:1;user-select:none;touch-action:none;gap:0;align-items:stretch}
+.slitherlink-board[data-hard]{--dot:clamp(9px,2.4vw,14px);--edge:repeat(10,var(--dot) minmax(0,1fr)) var(--dot)}
+.slitherlink-dot{position:relative;display:grid;place-items:center;z-index:1;pointer-events:none}
+.slitherlink-dot::after{content:'';width:5px;height:5px;border-radius:50%;background:var(--sudoku-ink)}
+.slitherlink-dot[data-active]::after{width:100%;height:100%;background:url(/play/queens-star-battle/ball.svg) center/100% no-repeat;border-radius:0}
+.slitherlink-dot[data-conflict]{background:#e5557c;border-radius:50%}
+.slitherlink-edge{position:relative;min-width:0;min-height:0;border:0;padding:0;background:transparent;cursor:pointer;touch-action:none;color:var(--sudoku-ink)}
+.slitherlink-edge::before{content:'';position:absolute;inset:0;display:block}
+.edge-horizontal::before{top:calc(50% - 1px);bottom:auto;height:2px;background:#b7b0be}
+.edge-vertical::before{left:calc(50% - 1px);right:auto;width:2px;background:#b7b0be}
+.slitherlink-edge[data-value="1"]::before{background:#ac87ef;box-shadow:0 0 0 1px #17131f;border-radius:3px}
+.edge-horizontal[data-value="1"]::before{top:calc(50% - 2px);height:4px;left:-3px;right:-3px}
+.edge-vertical[data-value="1"]::before{left:calc(50% - 2px);width:4px;top:-3px;bottom:-3px}
+.slitherlink-edge[data-value="2"]::after{content:'×';position:absolute;inset:0;display:grid;place-items:center;color:var(--sudoku-ink);font-size:clamp(.65rem,3vw,1.05rem);font-weight:850;line-height:1}
+.slitherlink-edge[data-value="2"]::before{opacity:.22}
+.slitherlink-edge[data-conflict]::before{background:#d6245f}
+.slitherlink-edge:focus-visible{outline:2px solid #9266cb;outline-offset:-1px;z-index:2}
+.slitherlink-clue{display:grid;place-items:center;min-width:0;min-height:0;margin:1px;border-radius:5px;background:var(--sudoku-cell);color:var(--sudoku-ink);font-weight:900;font-size:clamp(.7rem,3.8vw,1.2rem);pointer-events:none}
+.slitherlink-clue[data-clue="."]{background:transparent}
+.slitherlink-clue[data-clue="0"]{background:#e8e7e2;color:#17131f}
+.slitherlink-clue[data-clue="1"]{background:#d7fa54;color:#17131f}
+.slitherlink-clue[data-clue="2"]{background:#7bdcf6;color:#17131f}
+.slitherlink-clue[data-clue="3"]{background:#d6b6fa;color:#17131f}
+.slitherlink-clue[data-matched]{box-shadow:inset 0 0 0 2px #237a4a;color:#17643d}
+.slitherlink-clue[data-conflict]{box-shadow:inset 0 0 0 2px #d6245f;color:#a71642}
+.slitherlink-game #entry-tools{margin:10px 0}
+.slitherlink-game #entry-tools button[aria-pressed="true"]{background:#d6b6fa;color:#17131f}
+.slitherlink-game #play{width:min(100%,max(300px,100dvh - 300px));margin:auto}
+.slitherlink-game #solved-status{display:flex;flex:1 1 100%;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:12px;padding:5px 8px;background:#237a4a;color:white;font-weight:850;text-align:center}
+.slitherlink-help{display:block;font-size:.91rem;line-height:1.4;overflow:auto}
+.slitherlink-examples{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px auto;width:min(240px,100%)}
+.slitherlink-rule{display:grid;place-items:center;aspect-ratio:1;border:3px dotted #a6a0ad;border-radius:4px;font-weight:900;color:#17131f;background:#e8e7e2}
+.slitherlink-rule[data-sides="1"]{border-top:4px solid #ac87ef;background:#d7fa54}
+.slitherlink-rule[data-sides="2"]{border-top:4px solid #ac87ef;border-right:4px solid #ac87ef;background:#7bdcf6}
+.slitherlink-rule[data-sides="3"]{border-top:4px solid #ac87ef;border-right:4px solid #ac87ef;border-bottom:4px solid #ac87ef;background:#d6b6fa}
+#help[open]{display:flex;flex-direction:column;overflow:hidden}
+#help footer button,#sudoku-settings footer button{width:100%}
+#help header,#help footer{flex:none}
