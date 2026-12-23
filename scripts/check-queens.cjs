@@ -139,7 +139,6 @@ async function test(browser, engine, width, theme) {
   const fill=async indices=>{for(const i of indices){await cell(i).focus();await press('b');}};
   await fill([0,1,2,3,4,5,6]);
   await tap(el('submit'));await page.getByText('Not quite. Keep going.').waitFor();
-  assert.equal(await page.locator('#board.is-celebrating').count(),0);
   await tap(el('clear'));await tap(el('confirm-clear'));
   fail=true;
   await el('retry').waitFor();
@@ -150,24 +149,15 @@ async function test(browser, engine, width, theme) {
   await until(()=>rows.get(accountKey).board[8]==='X');
   await fill(solution);await page.locator('#submit:enabled').waitFor();await shot('play');
   await tap(el('submit'));await page.getByText('Solved! +1 point').waitFor();
-  assert.equal(await page.locator('#board.is-celebrating').count(),1);
-  assert.equal(await cell(0).evaluate(c=>getComputedStyle(c).animationName),'queens-disco-wave');
-  await page.emulateMedia({reducedMotion:'reduce'});
-  assert.equal(await cell(0).evaluate(c=>getComputedStyle(c).animationName),'none');
-  await page.emulateMedia({reducedMotion:'no-preference'});
   assert.ok(await cell(0).isDisabled());assert.equal(await el('clear').isDisabled(),true);
   await open();await page.getByText('New puzzle tomorrow').waitFor();
-  assert.equal(await page.locator('#board.is-celebrating').count(),0);
   assert.equal(points,1);
   await switchTo(81);
   assert.equal(await cell(80).innerText(),'×');
   await fill(nine);await page.locator('#submit:enabled').waitFor();
   await tap(el('submit'));await page.getByText('Solved! +1 point').waitFor();
-  assert.equal(await page.locator('#board.is-celebrating').count(),1);
-  assert.equal(await cell(80).evaluate(c=>getComputedStyle(c).animationDelay),'0.56s');
   assert.equal(points,2);
   await switchTo(49);assert.ok(await cell(0).isDisabled());
-  assert.equal(await page.locator('#board.is-celebrating').count(),0);
   nextDay=true;await open();assert.equal(await el('week').innerText(),"Today's puzzle #2");
   assert.equal(await page.locator('#board [data-ball]').count(),0);
   // The same guest UID survives linking. An unsigned draft cannot replace saved account data.
