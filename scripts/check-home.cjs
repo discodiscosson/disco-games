@@ -66,7 +66,7 @@ async function test(browser, engine, width, theme) {
         return { async abortSignal() {
           const now = Date.now();
           if (fixture.fail) return { error:'offline' };
-          if (name==='disco_home_snapshot') {
+          if (name==='disco_mumla_snapshot') {
             if (fixture.delay) await new Promise(resolve => fixture.resolves.push(resolve));
             const timer = new Date(now + 7260000).toISOString();
             const daily = account === 'returning' || account === 'guest' ? [fixture.sw,fixture.en] : [
@@ -106,7 +106,6 @@ async function test(browser, engine, width, theme) {
 
   const home = page.locator('.home-returning');
   const sw = home.locator('[data-home-day-cards] a[href="/play/mumla"]');
-  const en = home.locator('[data-home-day-cards] a[href="/play/mumla-eng"]');
   const set = fields => page.evaluate(fields => { Object.assign(window.homeFixture, fields); refreshHome(homeState); },fields);
   const empty = home.locator('[data-home-discover]');
   const checkWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -120,18 +119,17 @@ async function test(browser, engine, width, theme) {
     }
   };
   await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').first().waitFor();
-  assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),4);
+  assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),3);
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link').getByText('Open game',{exact:true}).count(),0);
-  assert.deepEqual(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link small').allTextContents(),['Loading…','Loading…','Loading…','Loading…']);
+  assert.deepEqual(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link small').allTextContents(),['Loading…','Loading…','Loading…']);
   await page.evaluate(() => {
     const f=window.homeFixture;
     f.delay=false;
     f.resolves.splice(0).forEach(resolve=>resolve());
   });
-  await sw.getByText('Play · keep streak', {exact:true}).waitFor();
-  await en.getByText('Solved', {exact:false}).waitFor();
+  await sw.getByText('Continue', {exact:true}).waitFor();
   await home.locator('.library-weekly-box').getByText('Continue',{exact:true}).waitFor();
-  assert.ok(await en.evaluate(card => {
+  assert.ok(await sw.evaluate(card => {
     const icon = card.querySelector('svg').getBoundingClientRect();
     const status = card.querySelector('small').getBoundingClientRect();
     const name = card.querySelector('strong').getBoundingClientRect();
@@ -160,21 +158,21 @@ async function test(browser, engine, width, theme) {
   {
     const carousel = home.locator('.daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
-    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng']);
+    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla']);
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
-      return cards.length === 4 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
+      return cards.length === 3 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
         && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
         && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
     }), 'Daily carousel must be one row with hidden scrollbar');
-    const original = ['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng'];
+    const original = ['/play/queens-star-battle','/play/tango','/play/mumla'];
     const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
     const previous = carousel.getByRole('button', {name:'Previous daily games'});
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.
     await previous.click();
-    assert.deepEqual(await order(), [original[3], ...original.slice(0, 3)]);
+    assert.deepEqual(await order(), [original.at(-1), ...original.slice(0,-1)]);
     await next.click();
     assert.deepEqual(await order(), original);
     for (let i=1; i<=original.length; i++) {
@@ -247,7 +245,7 @@ async function test(browser, engine, width, theme) {
   const shuffledDiscover = await discoverIds();
   assert.notDeepEqual([...shuffledDiscover].sort(), [...firstDiscover].sort());
   assert.ok(await checkWidth());
-  assert.ok(await page.evaluate(() => {const calls=window.homeFixture.readCalls;return calls.length>=4 && calls.length<=8 && calls.filter(call=>call.name==='disco_home_snapshot').length===1;}));
+  assert.ok(await page.evaluate(() => {const calls=window.homeFixture.readCalls;return calls.length>=4 && calls.length<=8 && calls.filter(call=>call.name==='disco_mumla_snapshot').length===1;}));
   await shot('returning');
 
   await home.getByRole('link',{name:/Your week/}).click();
@@ -268,7 +266,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await discoverIds(),secondDiscover);
 
   const gameCount = await page.evaluate(() => games.length);
-  assert.equal(gameCount,29);
+  assert.equal(gameCount,28);
   assert.ok(await page.evaluate(()=>{
     const game = games.find(g=>g.id==='team-colors');
     const [row] = teamRows(Object.entries({nba:15,nfl:6,nhl:20,mlb:20})
@@ -292,7 +290,7 @@ async function test(browser, engine, width, theme) {
   await search.fill('');
   assert.equal(await home.locator('.home-categories a').count(),7);
   await home.locator('a[href="#games/logic"]').getByText('4').waitFor();
-  assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'4');
+  assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'3');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.evaluate(() => homeGreeting(9,'DiscoPanda8D63B288BBB9')),'Good morning');
@@ -305,27 +303,23 @@ async function test(browser, engine, width, theme) {
     en:{available:true,next_available:true,attempts:6,done:true,won:false}
   });
   await sw.getByText('Continue',{exact:true}).waitFor();
-  await en.getByText('Not solved today',{exact:true}).waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/Swe in 2 h 01 min · Eng in 3 h 01 min/);
   await set({
     sw:{available:true,next_available:true,attempts:6,done:true,won:false},
     en:{available:true,next_available:true,attempts:2,done:false,won:false}
   });
-  await sw.getByText('Not solved today',{exact:true}).waitFor();
-  await en.getByText('Continue',{exact:true}).waitFor();
+  await sw.getByText('Continue',{exact:true}).waitFor();
   await set({
     sw:{available:true,next_available:true,attempts:3,done:true,won:true},
     en:{available:true,next_available:true,attempts:0,done:false,won:false,keep_streak:true}
   });
-  await sw.getByText('Solved',{exact:false}).waitFor();
-  await en.getByText('Play · keep streak',{exact:true}).waitFor();
+  await sw.getByText('Continue',{exact:true}).waitFor();
   await page.evaluate(() => {
     window.homeFixture.sw = {available:true,next_available:true,attempts:0,done:false,won:false};
     homeState.snapshot.daily.mumla.reset_at = new Date(Date.now() - 60000).toISOString();
     homeTick(homeState);
   });
-  await sw.getByText('Play',{exact:true}).waitFor();
-  await en.getByText('Play · keep streak',{exact:true}).waitFor();
+  await sw.getByText('Play · keep streak',{exact:true}).waitFor();
 
   await page.evaluate(() => {
     window.homeFixture.sudokuStatus = 'play';
@@ -358,7 +352,6 @@ async function test(browser, engine, width, theme) {
   });
   await home.getByText(/^Good (morning|afternoon|evening)$/).waitFor();
   await sw.getByText('Play',{exact:true}).waitFor();
-  await en.getByText('Play',{exact:true}).waitFor();
   assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
   await assertDiscover();
   assert.equal(await home.getByText('5 / 145 perfect play-offs').count(),0);

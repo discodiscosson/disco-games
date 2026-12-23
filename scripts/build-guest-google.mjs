@@ -13,7 +13,7 @@ const paths = ['index.html', 'mobile-shell/index.html', ...games.map(id =>
     : 'play/' + id + '/index.html')];
 const stylesheet = '/play/shared/guest-google.css?v=theme1';
 const tags = `<link rel="stylesheet" href="${stylesheet}">\n` +
-  '<script src="/play/shared/guest-google.js?v=2" defer></script>\n';
+  '<script src="/play/shared/guest-google.js?v=3" defer></script>\n';
 for (const path of paths) {
   let html = read(path);
   if (!/<(?:header|nav)[^>]*class="(?:game-header|top|masthead)(?:[ "\t])/i.test(html)) {
@@ -21,7 +21,7 @@ for (const path of paths) {
   }
   if (html.includes('/play/shared/guest-google.js')) {
     const updated = html
-      .replace(/\/play\/shared\/guest-google\.js\?v=\d+/g, '/play/shared/guest-google.js?v=2')
+      .replace(/\/play\/shared\/guest-google\.js\?v=\d+/g, '/play/shared/guest-google.js?v=3')
       .replace(/\/play\/shared\/guest-google\.css\?v=[\w-]+/g, stylesheet);
     if (updated !== html) writeFileSync(new URL(path, root), updated, 'utf8');
     continue;

@@ -7,7 +7,7 @@ const featuredGames = ['cities', 'flag', 'what', 'va', 'football-stadiums', 'cou
 const homeFeaturedGame = { id: 'cities' };
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=solidstar1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=mumlaone1#${id}"></use></svg>`;
 }
 
 function gameList(items, scrollable = false) {
@@ -62,6 +62,7 @@ function render() {
   if (location.origin === 'https://www.disco.games' && location.pathname === '/' && location.hash === '#home') {
     history.replaceState(null, '', '/' + location.search);
   }
+  if (location.hash === '#rankings/mumla-eng') history.replaceState(null,'','#rankings/mumla');
   const route = location.hash.slice(1);
   const [categoryId, filter] = route.split('/');
   const library = libraryRoute(route);

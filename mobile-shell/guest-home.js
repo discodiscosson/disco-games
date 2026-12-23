@@ -4,7 +4,7 @@ const guestCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertain
 const guestPlayableGames = new Set([
   'sudoku', 'killer-sudoku', 'queens-star-battle', 'tango', 'car-plates', 'cities',
   'basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'football-stadiums', 'football-kits',
-  'artist', 'movie', 'what', 'va', 'mumla', 'mumla-eng', 'career', 'flag', 'capitals', 'airport',
+  'artist', 'movie', 'what', 'va', 'mumla', 'career', 'flag', 'capitals', 'airport',
   'war', 'elections', 'f1', 'countries', 'us-states', 'team-colors', 'elements', 'mlb-ballparks'
 ]);
 let guestHomeState;
@@ -38,7 +38,7 @@ function guestDailyLink(id, language) {
 function guestHomeMarkup() {
   return `<div class="guest-home" data-home-kind="guest">
     <section class="guest-home-hero" aria-labelledby="guest-home-title">
-      <div class="guest-home-hero-art" aria-hidden="true"><span>${graphic('flag', 'sticker')}</span><span>${graphic('mumla-swe', 'sticker')}</span></div>
+      <div class="guest-home-hero-art" aria-hidden="true"><span>${graphic('flag', 'sticker')}</span><span>${graphic('mumla', 'sticker')}</span></div>
       <h1 id="guest-home-title">${games.length} free quiz games.</h1>
       <p>Sport, maps, words and history. Start in seconds, no account needed.</p>
       <div class="guest-home-actions">
@@ -59,7 +59,7 @@ function guestHomeMarkup() {
         <div><p class="home-label">Daily · new puzzles every day</p><h2 id="guest-home-daily-title">Daily puzzles</h2>
           <p>Guess a word, place disco balls or balance stars and disco balls.</p></div>
       </div>
-      ${dailyCarouselMarkup('guest-home-grid', '', homeDailyGames.map(id => guestDailyLink(id, ({mumla:'Swedish','mumla-eng':'English','queens-star-battle':'Queens Star Battle',tango:'Tango'})[id])).join(''))}
+      ${dailyCarouselMarkup('guest-home-grid', '', homeDailyGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango'})[id])).join(''))}
     </section>
     ${weeklyBoxMarkup()}
     <section aria-labelledby="guest-home-categories-title">
@@ -117,7 +117,7 @@ function readGuestHome(state) {
     if (current()) homePaint(weekly, guestHomeWeek(data));
   });
   const snapshotClient = state.user?.is_anonymous ? shellAuth.privateClient : authClient;
-  void homeRead(snapshotClient, 'disco_home_snapshot', {}, signal).then(data => {
+  void homeRead(snapshotClient, 'disco_mumla_snapshot', {}, signal).then(data => {
     if (!current()) return;
     const observed = Date.parse(data?.server_now);
     state.offset = Number.isFinite(observed) ? observed - Date.now() : 0;
@@ -130,12 +130,8 @@ function readGuestHome(state) {
       delay > 0 && delay <= weekMs ? delay : 60000);
     if (!state.user?.is_anonymous) return;
     for (const label of state.root.querySelectorAll('[data-guest-daily-status]')) {
-      const row = data?.daily?.[label.dataset.guestDailyStatus];
-      const count = progressCount(row?.attempts);
-      const status = dualDailyGames.includes(label.dataset.guestDailyStatus)
-        ? homeDailyStatus(dualDaily(data?.daily,label.dataset.guestDailyStatus), false, label.dataset.guestDailyStatus).label
-        : row?.available === true && count !== null && count <= 6
-        ? row.done === true ? row.won ? 'Solved' : 'Not solved today' : count > 0 ? 'Continue' : '' : '';
+      const game = dailyGameStatus(data?.daily,false,label.dataset.guestDailyStatus);
+      const status = game.label;
       label.hidden = !status;
       label.textContent = status;
       label.closest('.guest-home-language').classList.toggle('is-done', status === 'Solved' || status === 'Not solved today');

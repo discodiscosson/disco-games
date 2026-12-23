@@ -102,12 +102,14 @@ function profileConfirmedStreak(data, dates) {
 
 function profileGamesPlayed(data, snapshot, catalogue = games) {
   const ids = new Set(catalogue.map(game => game.id));
-  const rows = new Map(teamRows(snapshot?.games || [], 'game')
+  const duplicateMumla = mumlaAttemptDuplicates(snapshot?.games || []);
+  if (duplicateMumla === null) return null;
+  const rows = new Map(displayRows(snapshot?.games || [], 'game')
     .filter(row => row && ids.has(row.game)).map(row => [row.game, row]));
   const played = [...rows.values()].filter(row => row.tried === true || progressCount(row.score) > 0 || row.active_run === true).length;
   const known = [...rows.values()].filter(row => row.tried === true || progressCount(row.score) > 0 || row.active_run === true ||
     (row.history_complete === true && row.tried === false && row.score === 0)).length;
-  const duplicates = extraTeamGames(snapshot?.games || []);
+  const duplicates = extraTeamGames(snapshot?.games || []) + duplicateMumla;
   const adjusted = n => progressCount(n) === null ? null : progressCount(n - duplicates);
   const exact = adjusted(data?.games_tried);
   const confirmed = adjusted(data?.confirmed_games_tried);
@@ -152,12 +154,12 @@ async function loadProfileActivity() {
   // including new releases that may not be reflected in an older aggregate.
   void (async () => {
     try {
-      const { data, error } = await privateClient.rpc('disco_home_snapshot', {}, { get: true });
+      const { data, error } = await privateClient.rpc('disco_mumla_snapshot', {}, { get: true });
       if (!error && current()) {
         snapshot = data;
         updatePlayed();
         if (mixHost && Array.isArray(data?.games)) {
-          const scores = publicPlayerGames(teamRows(data.games, 'game').map(row => ({
+          const scores = publicPlayerGames(data.games.map(row => ({
             game_id: row.game, completed: row.score
           })));
           mixHost.innerHTML = categoryMixMarkup(scores, 'own-profile-category-title');

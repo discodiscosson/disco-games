@@ -48,10 +48,9 @@ function libraryMarkup() {
 
 function libraryGameData(game, state) {
   const row = state.progress.get(game.id);
-  const daily = dualDailyGames.includes(game.id) ? dualDaily(state.daily,game.id) : state.daily?.[game.id];
-  const mumla = ['mumla','mumla-eng'].includes(game.id);
+  const daily = game.id==='mumla' ? mumlaDaily(state.daily) : dualDailyGames.includes(game.id) ? dualDaily(state.daily,game.id) : state.daily?.[game.id];
   const dailyGame = homeDailyGames.includes(game.id);
-  const score = mumla ? (state.mumlaCounts?.get(game.id) ?? progressCount(row?.score)) : progressCount(row?.score);
+  const score = progressCount(row?.score);
   const total = dailyGame ? null : (progressCount(row?.total) ?? state.totals[game.id]);
   const tried = row?.tried === true || score > 0 || row?.active_run === true ||
     (state.user && daily?.available === true && (daily.started || daily.attempts > 0 || daily.done === true));
@@ -120,8 +119,8 @@ function renderLibrary(state) {
   const category = route.category;
   const entries = games.map(game => ({ game, data: libraryGameData(game, state) }));
   const untried = root.querySelector('[data-library-untried]');
-  untried.textContent = Number.isSafeInteger(state.gamesTried) && state.gamesTried >= 0 && state.gamesTried <= games.length + (state.teamDuplicates || 0)
-    ? ` · ${games.length - state.gamesTried + (state.teamDuplicates || 0)} you haven't tried` : '';
+  untried.textContent = Number.isSafeInteger(state.mumlaDuplicates) && Number.isSafeInteger(state.gamesTried) && state.gamesTried >= 0 && state.gamesTried <= games.length + ((state.teamDuplicates || 0)+state.mumlaDuplicates)
+    ? ` · ${games.length - state.gamesTried + ((state.teamDuplicates || 0)+state.mumlaDuplicates)} you haven't tried` : '';
   const sort = root.querySelector('[data-library-sort]');
   const progress = entries.some(({ data }) => data.ratio !== null);
   const option = sort.querySelector('[value="progress"]');
@@ -190,20 +189,6 @@ function paintLibraryRoute(state) {
   }
 }
 
-async function libraryMumlaCounts(client, user, rows, signal) {
-  const counts = new Map();
-  if (!client || !user) return counts;
-  await Promise.all(['mumla','mumla-eng'].map(async game => {
-    const row = rows.find(item => item.game === game);
-    if (progressCount(row?.score) !== null) return;
-    const board = await homeRead(client, 'disco_leaderboard_page',
-      { p_game: game, p_period: 'all', p_offset: 0, p_limit: 1 }, signal);
-    const score = progressCount(board?.me?.score);
-    if (!signal.aborted && board?.status === 'ok' && score !== null) counts.set(game, score);
-  }));
-  return counts;
-}
-
 function readLibrary(state, refreshDailyOnly = false) {
   state.request?.abort();
   state.request = new AbortController();
@@ -214,7 +199,7 @@ function readLibrary(state, refreshDailyOnly = false) {
   const { user, privateClient } = shellAuth;
   const client = shellAuth.enabled ? user ? privateClient : authClient : null;
   const current = () => libraryState === state && !signal.aborted && state.user === shellAuth.user;
-  void homeRead(client, 'disco_home_snapshot', {}, signal).then(data => {
+  void homeRead(client, 'disco_mumla_snapshot', {}, signal).then(data => {
     if (!current()) return;
     state.loading = false;
     state.daily = data?.daily || null;
@@ -224,17 +209,12 @@ function readLibrary(state, refreshDailyOnly = false) {
     state.weeklyReset = libraryWeeklyReset(Date.now() + state.offset);
     const rows = user && Array.isArray(data?.games) ? data.games : [];
     state.teamDuplicates = extraTeamGames(rows);
-    state.progress = new Map(teamRows(rows, 'game').map(row => [row.game, row]));
-    state.mumlaCounts = new Map();
+    state.mumlaDuplicates = mumlaAttemptDuplicates(rows);
+    state.progress = new Map(displayRows(rows, 'game').map(row => [row.game, row]));
     renderLibrary(state);
-    void libraryMumlaCounts(client, user, rows, signal).then(counts => {
-      if (!current() || !counts.size) return;
-      state.mumlaCounts = counts;
-      renderLibrary(state);
-    });
     void homeWarTotal(client, user, rows, signal).then(updated => {
       if (!current() || updated === rows) return;
-      state.progress = new Map(teamRows(updated, 'game').map(row => [row.game, row]));
+      state.progress = new Map(displayRows(updated, 'game').map(row => [row.game, row]));
       renderLibrary(state);
     });
   });
@@ -251,7 +231,7 @@ function updateLibraryAccount() {
   if (!libraryState) return;
   libraryState.user = shellAuth.user;
   libraryState.progress = new Map();
-  libraryState.mumlaCounts = new Map();
+  libraryState.mumlaDuplicates = null;
   libraryState.gamesTried = null;
   libraryState.teamDuplicates = 0;
   libraryState.daily = null;

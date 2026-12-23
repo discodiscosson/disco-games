@@ -6,7 +6,7 @@ const catalog = [...read('mobile-shell/catalog.js').matchAll(/id: '([^']+)'.*?ur
 const rankings = read('mobile-shell/rankings.js');
 let count = 0;
 for (const [, id, dir] of catalog) {
-  if (id === 'mumla' || id === 'mumla-eng') continue; // Both daily word puzzles use the Mumla layout.
+  if (id === 'mumla') continue; // Both daily word puzzles use the Mumla layout.
   const path = /^(football|hockey|basketball)-play-offs$/.test(dir)
     ? 'play/shared/playoffs/pages/' + dir.replace('-play-offs', '') + '.html'
     : 'play/' + dir + '/index.html';
@@ -62,11 +62,11 @@ for (const [, id, dir] of catalog) {
 for (const dir of ['mumla', 'mumla-eng']) {
   const page = read('play/' + dir + '/index.html');
   const header = page.match(/<nav\b[^>]*class="game-header"[^>]*>[\s\S]*?<\/nav>/)?.[0] || '';
-  const other = dir === 'mumla' ? 'mumla-eng' : 'mumla';
-  const compact = /<a\b[^>]*\bback\b[^>]*href="\/#games"[^>]*><span\b[^>]*\bback-chevron\b[^>]*><\/span><\/a>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/nav>$/.test(header);
+  const compact = /<a\b[^>]*\bback\b[^>]*href="\/#games"[^>]*><span\b[^>]*\bback-chevron\b[^>]*><\/span><\/a>\s*<button\b[^>]*id="flip"[^>]*><span>Swe<\/span><span>Eng<\/span><\/button>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/nav>$/.test(header);
   const settings = page.match(/<dialog\b[^>]*id="mumla-settings"[^>]*>[\s\S]*?<\/dialog>/)?.[0] || '';
-  if (!compact || /Leaderboard|mumla-language-link|id="flip"/.test(header) ||
-      !settings.includes('href="/play/' + other + '"') || !settings.includes('id="settings-dark-mode"') ||
+  if (!compact || /Leaderboard|mumla-language-link/.test(header) ||
+      settings.includes('mumla-language-link') || !settings.includes('id="settings-dark-mode"') ||
+      !page.includes('<h1>Mumla</h1>') || !page.includes('/play/mumla/mode.js?v=') ||
       !page.includes('/play/shared/puzzle-frame.css?v=') || !page.includes('class="puzzle-heading"') ||
       !page.includes('/play/mumla/game.css?v=') || page.includes('/play/shared/game-frame.css')) {
     throw Error('Mumla layout mismatch: ' + dir);
@@ -78,13 +78,13 @@ for (const dir of ['mumla', 'mumla-eng']) {
     throw Error('Mumla keyboard or daily label mismatch: ' + dir);
   }
 }
-if (!count || count !== catalog.length - 2) throw Error('Game frame coverage mismatch');
+if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
 const scripts = [
   'capitals/game.js','countries/game.js','elements/game.js','f1-tracks/game.js','f1-tracks/live-api.js','f1-tracks/preview.js',
   'flag-quiz/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
-  'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/game.js','mumla-eng/game.js',
+  'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/mode.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
   'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','queens-star-battle/game.js','tango/game.js','car-plates/game.js','cities/game.js'
 ];

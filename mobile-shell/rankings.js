@@ -24,8 +24,7 @@ const leaderboardSources = {
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
   war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' },
   elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' },
-  mumla: { rpc: 'mumla_get_leaderboard', filters: {}, unit: 'words' },
-  'mumla-eng': { rpc: 'mumla_eng_get_leaderboard', filters: {}, unit: 'words' },
+  mumla: { rpc: 'disco_mumla_board', filters: {}, unit: 'words' },
   f1: { rpc: 'f1_get_leaderboard', filters: {}, unit: 'tracks' },
   'us-states': { rpc: 'us_state_get_leaderboard', filters: {}, unit: 'states' },
   'team-colors': { rpc: 'disco_leaderboard_page', unit: 'teams' },
@@ -368,7 +367,7 @@ function boardPickerPoints(rows, catalogue) {
   if (!Array.isArray(rows)) return null;
   const ids = new Set(catalogue.filter(game => game.id !== 'overall').map(game => game.id));
   const points = new Map();
-  for (const row of teamRows(rows)) {
+  for (const row of displayRows(rows)) {
     if (!ids.has(row?.game_id)) continue;
     if (points.has(row.game_id) || !Number.isSafeInteger(row.completed) || row.completed < 0) return null;
     points.set(row.game_id, row.completed);
@@ -544,7 +543,9 @@ async function fetchBoard() {
     if (publicPreview) data = await readPublicPreviewLeaderboard(args, signal);
     else {
       if (!client) throw new Error('Ranking service unavailable');
-      const response = await client.rpc('disco_leaderboard_page', args, { get: true }).abortSignal(signal);
+      const rpc = gameId === 'mumla' ? 'disco_mumla_board' : 'disco_leaderboard_page';
+      const request = gameId === 'mumla' ? {p_period:period,p_offset:0,p_limit:boardLimit} : args;
+      const response = await client.rpc(rpc, request, { get: true }).abortSignal(signal);
       if (response.error) throw response.error;
       data = response.data;
     }
