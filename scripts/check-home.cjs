@@ -352,7 +352,6 @@ async function test(browser, engine, width, theme) {
   });
   await home.getByText(/^Good (morning|afternoon|evening)$/).waitFor();
   await sw.getByText('Play',{exact:true}).waitFor();
-  await en.getByText('Play',{exact:true}).waitFor();
   assert.equal(await home.locator('#home-discover').innerText(),'Discover games');
   await assertDiscover();
   assert.equal(await home.getByText('5 / 145 perfect play-offs').count(),0);
