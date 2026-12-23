@@ -73,8 +73,7 @@ const games = [
   { id: 'movie', name: 'Guess the Movie', category: 'entertainment', tags: ['movies'], art: 'movie', description: 'Guess the movie from its cast.', url: '/play/guess-the-movie' },
   { id: 'what', name: 'What?', category: 'words', tags: ['word-puzzles'], art: 'what', description: 'Match uncommon English words to their meanings.', url: '/play/what' },
   { id: 'va', name: 'Va?', category: 'words', tags: ['word-puzzles'], art: 'va', description: 'Hitta betydelsen av kluriga svenska ord.', url: '/play/va' },
-  { id: 'mumla', name: 'Mumla (Swe)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-swe', description: 'Guess today’s Swedish word. Five letters, six tries.', url: '/play/mumla' },
-  { id: 'mumla-eng', name: 'Mumla (Eng)', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla-eng', description: 'Guess today’s English word. Five letters, six tries.', url: '/play/mumla-eng' },
+  { id: 'mumla', name: 'Mumla', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla', description: 'Guess the daily Swedish and English words. Five letters, six tries each.', url: '/play/mumla' },
   { id: 'career', name: 'Careers', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/careers' },
   { id: 'flag', name: 'Flags', category: 'geography', tags: ['flags'], art: 'flag', description: 'Recognize flags from around the world.', url: '/play/flags' },
   { id: 'capitals', name: 'Capitals', category: 'geography', tags: ['capitals'], art: 'capitals', description: 'Match countries and their capitals in both directions.', url: '/play/capitals' },
@@ -103,8 +102,7 @@ function gameSearchRank(game, words) {
   const query = words.join(' ');
   const category = categories.find(item => item.id === game.category);
   const tags = category?.subcategories.filter(item => game.tags.includes(item.id)).map(item => item.name) || [];
-  const language = game.id === 'mumla' || game.id === 'va' ? 'Swedish svenska' :
-    game.id === 'mumla-eng' || game.id === 'what' ? 'English engelska' : '';
+  const language = game.id === 'mumla' ? 'Swedish svenska English engelska Swe Eng' : game.id === 'va' ? 'Swedish svenska' : game.id === 'what' ? 'English engelska' : '';
   const metadata = gameSearchTerms([category?.name, ...game.tags, ...tags, language].join(' '));
   const descriptions = gameSearchTerms([game.description, homeDescription(game)].join(' '));
   const prefix = (tokens, word) => tokens.some(token => token.startsWith(word));
@@ -149,6 +147,35 @@ function teamRows(rows, key = 'game_id') {
     history_complete: valid && parts.every(r => r.history_complete)
   });
   return result;
+}
+
+// Public catalogue consolidation only. Keep both backend IDs and sum only
+// verified per-language scores, never substitute a missing language with zero.
+const mumlaIds = ['mumla','mumla-eng'];
+function displayRows(rows, key = 'game_id') {
+  const combined = teamRows(rows, key);
+  const parts = combined.filter(row => mumlaIds.includes(row?.[key]));
+  if (!parts.length) return combined;
+  const score = key === 'game' ? 'score' : 'completed';
+  const complete = mumlaIds.every(id => parts.filter(row=>row[key]===id).length===1) &&
+    parts.every(row=>Number.isSafeInteger(row[score]) && row[score]>=0);
+  const total = complete ? parts.reduce((sum,row)=>sum+row[score],0) : null;
+  const best = parts.map(row=>row.best_streak).filter(n=>Number.isSafeInteger(n)&&n>=0);
+  const known = parts.length===2 && parts.every(row=>row.history_complete===true);
+  const tried = parts.some(row=>row.tried===true || row[score]>0 || row.active_run===true);
+  const result = combined.filter(row=>!mumlaIds.includes(row?.[key]));
+  result.splice(combined.indexOf(parts[0]),0,{
+    [key]:'mumla', [score]:Number.isSafeInteger(total)?total:null,
+    best_streak:best.length?Math.max(...best):null, rank:null,
+    total:null, tried:tried?true:known&&total===0?false:null,
+    history_complete:known, active_run:parts.some(row=>row.active_run===true)
+  });
+  return result;
+}
+function mumlaAttemptDuplicates(rows) {
+  const parts = mumlaIds.map(id=>rows.find(row=>row?.game===id));
+  if (!parts.every(row=>typeof row?.counted_attempt==='boolean')) return null;
+  return Number(parts.every(row=>row.counted_attempt));
 }
 
 function teamMeter(n) {
