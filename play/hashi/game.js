@@ -87,6 +87,7 @@ grid.addEventListener('pointerup',e=>{
  if(cell&&grid.contains(cell)){
   const to=Number(cell.dataset.index);
   if(from===to)choose(to);else {anchor=null;select(to);bridge(from,to);}
+  state.cells[to].focus({preventScroll:true});
  }
  if(state)paint();
 });
@@ -347,11 +348,12 @@ byId('how').onclick = () => {
   byId('help').querySelector('.quiz-settings-content').scrollTop = 0;
 };
 byId('close-help').onclick = () => byId('help').close();
-byId('clear').onclick = () => byId('confirm').showModal();
+byId('clear').onclick = () => { anchor=null;paint();byId('confirm').showModal(); };
 byId('cancel-clear').onclick = () => byId('confirm').close();
 byId('confirm-clear').onclick = () => { byId('confirm').close(); changed(empty()); };
 byId('undo').onclick = () => {
   if (!locked() && state.history.length) {
+    anchor=null;
     const previous = state.history.at(-1);
     state.history = state.history.slice(0,-1);
     changed(previous,true);
