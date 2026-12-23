@@ -209,7 +209,7 @@ function homeFooter() {
       <a class="inline-link" href="#contact">Contact</a></footer>`;
 }
 
-const libraryWeeklyGames = ['sudoku', 'killer-sudoku', 'nonogram'];
+const libraryWeeklyGames = ['sudoku', 'killer-sudoku', 'nonogram', 'kakuro'];
 function weeklyBoxMarkup() {
   return `<section class="library-daily-box library-weekly-box" aria-labelledby="library-weekly-title">
     <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2><p data-library-weekly-clock></p></div></div>
@@ -359,6 +359,7 @@ const homeDiscoveryCopy = {
   'mlb-ballparks': 'Name the ballpark from its dimensions.',
   sudoku: 'Two new grids every Monday.',
   nonogram: 'Reveal a new hidden picture every Monday.',
+  kakuro: 'Match the sums in a new Kakuro every Monday.',
   mumla: 'Five letters. Six tries. Swedish and English words.'
 };
 

@@ -12,6 +12,7 @@ const leaderboardSources = {
   'queens-star-battle': { rpc: 'disco_leaderboard_page', filters: { p_game: 'queens-star-battle' }, unit: 'puzzles' },
   'killer-sudoku': { rpc: 'disco_leaderboard_page', filters: { p_game: 'killer-sudoku' }, unit: 'puzzles' },
   nonogram: { rpc: 'disco_leaderboard_page', filters: { p_game: 'nonogram' }, unit: 'puzzles' },
+  kakuro: { rpc: 'disco_leaderboard_page', filters: { p_game: 'kakuro' }, unit: 'puzzles' },
   sudoku: { rpc: 'disco_leaderboard_page', filters: { p_game: 'sudoku' }, unit: 'puzzles' },
   what: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'what' }, unit: 'words' },
   va: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'va' }, unit: 'words' },

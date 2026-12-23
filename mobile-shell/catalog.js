@@ -61,6 +61,7 @@ const games = [
   { id: 'cities', name: 'Cities', category: 'geography', tags: ['cities'], art: 'cities', description: 'Identify the country from its city name and population.', url: '/play/cities' },
   { id: 'car-plates', name: 'Car Plates', category: 'geography', tags: ['car-plates'], art: 'car-plates', description: 'Identify countries from their license plates.', url: '/play/car-plates' },
   { id: 'nonogram', name: 'Nonogram', category: 'logic', tags: ['patterns', 'deduction'], art: 'nonogram', description: 'Reveal a hidden picture with row and column clues. Two new 15×15 and 25×25 puzzles every Monday.', url: '/play/nonogram' },
+  { id: 'kakuro', name: 'Kakuro', category: 'logic', tags: ['numbers', 'deduction'], art: 'kakuro', description: 'Fill digits to match across and down sums in weekly 7×7 and 10×10 puzzles.', url: '/play/kakuro' },
   { id: 'killer-sudoku', name: 'Killer Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'killer-sudoku', description: 'Fill the grid using the sums in each cage.', url: '/play/killer-sudoku' },
   { id: 'queens-star-battle', name: 'Queens Star Battle', category: 'logic', tags: ['daily', 'patterns', 'deduction'], art: 'queens-star-battle', description: 'Place disco balls on daily 7×7 and 9×9 grids.', url: '/play/queens-star-battle' },
   { id: 'hashi', name: 'Hashi', category: 'logic', tags: ['daily', 'numbers', 'deduction'], art: 'hashi', description: 'Connect numbered islands with bridges in daily 7×7 and 10×10 puzzles.', url: '/play/hashi' },
