@@ -72,7 +72,7 @@ function paintPublicPlayerActivity(panel, activity) {
     ? Date.parse(activity.known_from + 'T00:00:00Z') : NaN;
   const knownFrom = Number.isFinite(coverage) && coverage <= today &&
     new Date(coverage).toISOString().slice(0, 10) === activity.known_from ? activity.known_from : null;
-  paintProfileCalendar(section, activity.active_dates, dates, knownFrom, activity.daily_points);
+  paintProfileCalendar(section, activity.active_dates, dates, knownFrom, activity.daily_points, panel.dataset.profileId || '');
   section.querySelector('.public-player-calendar-note').hidden = true;
 }
 
