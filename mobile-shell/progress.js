@@ -48,7 +48,7 @@ function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-off
 }
 
 async function loadSudokuStats(section, client, signal) {
-  const source = section.dataset.source === 'killer' ? 'disco_killer' : 'disco_sudoku';
+  const source = section.dataset.source === 'queens' ? 'disco_queens' : section.dataset.source === 'killer' ? 'disco_killer' : 'disco_sudoku';
   const results = await Promise.allSettled([source + '_stats', source + '_hard_stats'].map(
     rpc => progressRPC(client, rpc, signal)));
   if (signal.aborted || !section.isConnected || client !== shellAuth.privateClient) return;
@@ -191,12 +191,6 @@ function loadProfileProgress(onlyGame) {
       if (count === null || streak === null) throw new Error('Progress unavailable');
       return { count, streak };
     }],
-    'queens-star-battle': ['Puzzles solved', async () => {
-      const data = await progressRPC(privateClient, 'disco_queens_stats', signal);
-      const values = [data.solved,data.current_streak,data.best_streak].map(progressCount);
-      if (values.includes(null)) throw Error('Progress unavailable');
-      return {count:values[0],current:values[1],streak:values[2]};
-    }],
     mumla: ['Words solved', async () => {
       const data = await progressRPC(privateClient, 'mumla_my_stats', signal);
       const count = progressCount(data.wins);
@@ -215,6 +209,15 @@ function loadProfileProgress(onlyGame) {
 
   for (const card of section.querySelectorAll('[data-progress]')) {
     if (onlyGame && card.dataset.progress !== onlyGame) continue;
+    if (card.dataset.progress === 'queens-star-battle') {
+      card.dataset.source = 'queens';
+      card.innerHTML = `<table class="queens-stats" aria-label="Queens Star Battle stats">
+        <thead><tr><th>Mode</th><th>Solved</th><th>Daily streak</th><th>Longest streak</th></tr></thead>
+        <tbody>${['Normal','Hard'].map(mode => '<tr><th scope="row">'+mode+'</th><td>–</td><td>–</td><td>–</td></tr>').join('')}</tbody>
+        </table><strong data-sudoku-total>Loading…</strong>`;
+      void loadSudokuStats(card, privateClient, signal);
+      continue;
+    }
     const [label, readCount, readStreak] = gamesToLoad[card.dataset.progress];
     card.textContent = 'Loading progress…';
     Promise.allSettled([readCount(), readStreak?.()]).then(([count, streak]) => {
@@ -225,7 +228,7 @@ function loadProfileProgress(onlyGame) {
         ${total == null ? '' : `<div><dt>${label}</dt><dd>${card.dataset.progress === 'team-colors' ? teamMeter(total) : progressNumber.format(total)}</dd></div>`}
         ${count.status === 'fulfilled' && count.value?.played != null
           ? `<div><dt>Editions played</dt><dd>${progressNumber.format(count.value.played)}</dd></div>` : ''}
-        ${count.value?.current == null ? '' : `<div><dt>${card.dataset.progress === 'queens-star-battle' ? 'Daily' : 'Weekly'} streak</dt><dd>${progressNumber.format(count.value.current)}</dd></div>`}
+        ${count.value?.current == null ? '' : `<div><dt>Weekly streak</dt><dd>${progressNumber.format(count.value.current)}</dd></div>`}
         ${best == null ? '' : `<div><dt>Longest streak</dt><dd>${progressNumber.format(best)}</dd></div>`}
       </dl>${count.status === 'rejected' || streak.status === 'rejected'
         ? '<p class="ranking-note">Some progress could not be loaded.</p><button class="profile-button" data-progress-retry type="button">Try again</button>' : ''}`;

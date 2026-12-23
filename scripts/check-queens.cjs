@@ -25,6 +25,7 @@ async function test(browser, engine, width, theme) {
   let users = new Map([[guest.user.id,guest.user],[registered.user.id,registered.user]]);
   const rows = new Map();
   let nextDay=false, fail=false, points=0;
+  const nine = [0,11,22,33,44,46,57,68,79];
   const solution = [0,9,18,27,29,38,47];
   // Hand-drawn UI fixture. Real uniqueness and rule checks run in the private suite.
   const regions = ['0001111','0011111','0022222','3333333','4433333','4445555','6666666'].join('');
@@ -44,18 +45,20 @@ async function test(browser, engine, width, theme) {
 
       const rpc=url.pathname.split('/').at(-1);
       const day=nextDay?'2027-01-02':'2027-01-01';
-      const key=auth+day;
-      const snapshot=()=>({available:true,number:nextDay?2:1,day,regions,
-        reset_at:nextDay?'2027-01-03T00:00Z':'2027-01-02T00:00Z',server_now:day+'T00:00Z',
+      const hard=rpc.includes('_hard_');
+      const key=auth+day+(hard?':hard':'');
+      const snapshot=()=>({available:true,number:nextDay?2:1,day,regions:hard?'012345678'.split('').map(v=>v.repeat(9)).join(''):regions,
+        reset_at:nextDay?'2027-01-03T23:00Z':'2027-01-02T23:00Z',server_now:day+'T23:00Z',
         board:null,history:[],revision:0,done:false,...rows.get(key)});
-      if (rpc==='disco_queens_state') return route.fulfill({json:snapshot()});
-      assert.equal(rpc,'disco_queens_write');
+      if (rpc===(hard?'disco_queens_hard_state':'disco_queens_state')) return route.fulfill({json:snapshot()});
+      assert.equal(rpc,hard?'disco_queens_hard_write':'disco_queens_write');
       assert.ok(users.has(auth));
       if (fail) {fail=false;return route.fulfill({status:503});}
       const b=route.request().postDataJSON();
       if(b.p_day!==day)return route.fulfill({json:{status:'expired'}});
       if(b.p_revision!==snapshot().revision)return route.fulfill({json:{...snapshot(),status:'conflict'}});
-      const done=b.p_submit && solution.every(i=>b.p_board[i]==='B');
+      assert.equal(b.p_board.length,hard?81:49);
+      const done=b.p_submit && (hard?nine:solution).every(i=>b.p_board[i]==='B');
       if(done)points++;
       rows.set(key,{board:b.p_board,history:b.p_history,revision:b.p_revision+1,done});
       return route.fulfill({json:{status:done?'won':b.p_submit?'invalid':'saved',revision:b.p_revision+1}});
@@ -98,6 +101,20 @@ async function test(browser, engine, width, theme) {
   assert.equal(await cell(2).innerText(),'×');
   await tap(el('clear'));await tap(el('confirm-clear'));
   await tap(cell(4));
+  async function switchTo(size){
+    await tap(el('flip'));
+    await page.waitForFunction(n=>document.querySelectorAll('#board button').length===n,size);
+  }
+  await switchTo(81);
+  assert.equal(await cell(4).innerText(),'');
+  await cell(71).focus();await press('ArrowDown');await press('x');
+  assert.equal(await cell(80).innerText(),'×');
+  await tap(cell(5));await tap(el('undo'));
+  await open();
+  assert.equal(await cell(80).innerText(),'×');
+  assert.equal(await cell(5).innerText(),'');
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await shot('hard');
   if(theme==='dark'){
     await tap(el('guest'));
   }else{
@@ -106,10 +123,11 @@ async function test(browser, engine, width, theme) {
     await open();
   }
   await el('guest').waitFor({state:'hidden'});
-  await cell(4).waitFor();
-  assert.equal(await cell(4).innerText(),'×');
   const accountKey=(theme==='dark'?guest:registered).user.id+'2027-01-01';
   async function until(fn){for(let i=0;i<100&&!fn();i++)await page.waitForTimeout(50);assert.ok(fn());}
+  await until(()=>rows.has(accountKey+':hard'));
+  await switchTo(49);
+  assert.equal(await cell(4).innerText(),'×');
   await until(()=>rows.has(accountKey));
   await open();assert.equal(await cell(4).innerText(),'×');
   await cell(4).focus();await press('Delete');
@@ -129,6 +147,12 @@ async function test(browser, engine, width, theme) {
   assert.ok(await cell(0).isDisabled());assert.equal(await el('clear').isDisabled(),true);
   await open();await page.getByText('New puzzle tomorrow').waitFor();
   assert.equal(points,1);
+  await switchTo(81);
+  assert.equal(await cell(80).innerText(),'×');
+  await fill(nine);await page.locator('#submit:enabled').waitFor();
+  await tap(el('submit'));await page.getByText('Solved! +1 point').waitFor();
+  assert.equal(points,2);
+  await switchTo(49);assert.ok(await cell(0).isDisabled());
   nextDay=true;await open();assert.equal(await el('week').innerText(),"Today's puzzle #2");
   assert.equal(await page.locator('#board [data-ball]').count(),0);
   // The same guest UID survives linking. An unsigned draft cannot replace saved account data.

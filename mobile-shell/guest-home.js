@@ -57,7 +57,7 @@ function guestHomeMarkup() {
       <div class="guest-home-daily-intro">
         <div class="guest-home-tiles" aria-hidden="true">${'<span></span>'.repeat(6)}</div>
         <div><p class="home-label">Daily · new puzzles every day</p><h2 id="guest-home-daily-title">Mumla &amp; Queens</h2>
-          <p>Guess a five-letter word or place seven disco balls.</p></div>
+          <p>Guess a five-letter word or place disco balls.</p></div>
       </div>
       ${dailyCarouselMarkup('guest-home-grid', '', homeDailyGames.map(id => guestDailyLink(id, ({mumla:'Swedish','mumla-eng':'English','queens-star-battle':'Queens Star Battle'})[id])).join(''))}
     </section>
@@ -124,7 +124,7 @@ function readGuestHome(state) {
     paintWeeklyBox({ root: state.root, weekly: data?.weekly, user: state.user, offset: state.offset, loading: false });
     const week = Date.parse(data?.weekly?.sudoku?.week + 'T00:00:00Z');
     const weekMs = 7 * 86400000;
-    const reset = Date.parse(data?.daily?.['queens-star-battle']?.reset_at);
+    const reset = Date.parse(data?.daily?.['queens-star-battle']?.reset_at ?? data?.daily?.[queensHard]?.reset_at);
     const delay = Math.min(week + weekMs, Number.isFinite(reset) ? reset : Infinity) - observed;
     state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
       delay > 0 && delay <= weekMs ? delay : 60000);
@@ -133,7 +133,7 @@ function readGuestHome(state) {
       const row = data?.daily?.[label.dataset.guestDailyStatus];
       const count = progressCount(row?.attempts);
       const status = label.dataset.guestDailyStatus === 'queens-star-battle'
-        ? homeDailyStatus(row, false, 'queens-star-battle').label
+        ? homeDailyStatus(queensDaily(data?.daily), false, 'queens-star-battle').label
         : row?.available === true && count !== null && count <= 6
         ? row.done === true ? row.won ? 'Solved' : 'Not solved today' : count > 0 ? 'Continue' : '' : '';
       label.hidden = !status;

@@ -48,7 +48,7 @@ function libraryMarkup() {
 
 function libraryGameData(game, state) {
   const row = state.progress.get(game.id);
-  const daily = state.daily?.[game.id];
+  const daily = game.id === 'queens-star-battle' ? queensDaily(state.daily) : state.daily?.[game.id];
   const mumla = homeDailyGames.includes(game.id);
   const score = mumla ? (state.mumlaCounts?.get(game.id) ?? progressCount(row?.score)) : progressCount(row?.score);
   const total = mumla ? null : (progressCount(row?.total) ?? state.totals[game.id]);
@@ -263,7 +263,7 @@ function updateLibraryAccount() {
 
 function libraryTick(state) {
   const now = Date.now() + state.offset;
-  const crossed = homeDailyGames.filter(id => Date.parse(state.daily?.[id]?.reset_at) <= now);
+  const crossed = dailyPuzzles.filter(id => Date.parse(state.daily?.[id]?.reset_at) <= now);
   const weekCrossed = state.weeklyReset != null && now >= state.weeklyReset;
   if (weekCrossed) { state.weekly = null; state.weeklyReset = null; }
   if (crossed.length || weekCrossed) {

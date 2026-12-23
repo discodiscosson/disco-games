@@ -1,4 +1,17 @@
 const homeDailyGames = ['queens-star-battle', 'mumla', 'mumla-eng'];
+const queensHard = 'queens-star-battle-hard';
+const dailyPuzzles = [...homeDailyGames, queensHard];
+
+function queensDaily(daily) {
+  const modes = [daily?.['queens-star-battle'], daily?.[queensHard]];
+  if (modes.every(m => !m)) return null;
+  const known = modes.every(m => m?.available === true && typeof m.done === 'boolean');
+  const started = modes.some(m => m?.started || m?.done);
+  return {
+    available: known || started || (modes.every(m => m?.available === false) ? false : undefined),
+    started, done: known && modes.every(m => m.done),
+  };
+}
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
 let lastHomeDiscover = [];
@@ -9,7 +22,7 @@ try {
 } catch { /* Storage is optional. */ }
 
 function homeDailyStatus(daily, loading = true, id) {
-  if (id === 'queens-star-battle') {
+  if (id === 'queens-star-battle' || id === queensHard) {
     const pending = !daily && loading;
     const known = daily?.available === true && typeof daily.done === 'boolean';
     const complete = known && daily.done;
@@ -59,7 +72,7 @@ function dailyBoxMarkup(prefix) {
 function dailyBoxCards(daily, loading, keepStreak = false) {
   return homeDailyGames.map(id => {
     const game = games.find(item => item.id === id);
-    const status = homeDailyStatus(daily?.[id], loading, id);
+    const status = homeDailyStatus(id === 'queens-star-battle' ? queensDaily(daily) : daily?.[id], loading, id);
     const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
     return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
       ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
@@ -67,8 +80,8 @@ function dailyBoxCards(daily, loading, keepStreak = false) {
 }
 
 function dailyBoxDone(daily, user) {
-  return user && homeDailyGames.every(id => homeDailyStatus(daily?.[id], false, id).known)
-    ? `${homeDailyGames.filter(id => daily[id].done).length} of ${homeDailyGames.length} done` : '';
+  return user && dailyPuzzles.every(id => homeDailyStatus(daily?.[id], false, id).known)
+    ? `${dailyPuzzles.filter(id => daily[id].done).length} of ${dailyPuzzles.length} done` : '';
 }
 
 function homeDescription(game) {
@@ -376,11 +389,11 @@ function renderHomeSummary(state) {
   const { root, snapshot, week, activity } = state;
   root.querySelector('#home-greeting').textContent = homeGreeting(new Date().getHours());
   homeHeader(root, activity?.day_streak);
-  const daily = homeDailyGames.map(id => snapshot?.daily?.[id]);
+  const daily = dailyPuzzles.map(id => snapshot?.daily?.[id]);
   const remaining = daily.every(item => item?.available && typeof item.done === 'boolean')
     ? daily.filter(item => !item.done).length : null;
-  const summary = remaining === 3 ? ['Three daily games left.'] : remaining === 2 ? ['Two daily games left.']
-    : remaining === 1 ? ['One daily game left.'] : remaining === 0 ? ['All daily games are complete.'] : [];
+  const summary = remaining === 4 ? ['Four daily puzzles left.'] : remaining === 3 ? ['Three daily puzzles left.'] : remaining === 2 ? ['Two daily puzzles left.']
+    : remaining === 1 ? ['One daily puzzle left.'] : remaining === 0 ? ['All daily puzzles are complete.'] : [];
   const rank = week?.status === 'ok' ? rankingEntry(week.me) : null;
   const above = rankingEntry(week?.above);
   const rankLabel = root.querySelector('[data-home-week]');
@@ -400,7 +413,7 @@ function renderHomeSummary(state) {
 }
 
 function homeClockText(daily, now) {
-  const clocks = homeDailyGames.map(id => daily?.[id]);
+  const clocks = homeDailyGames.map(id => daily?.[id] ?? (id === 'queens-star-battle' ? daily?.[queensHard] : null));
   const stamps = clocks.map(clock => Date.parse(clock?.reset_at));
   const available = clocks.map((clock, i) => clock?.next_available === true && stamps[i] > now ? stamps[i] : null);
   const format = reset => {
@@ -432,7 +445,7 @@ function homeTick(state, refresh = true) {
     state.dailyLoading = true;
     renderHomeDaily(state);
   }
-  const crossed = homeDailyGames.filter(id => Date.parse(daily?.[id]?.reset_at) <= now);
+  const crossed = dailyPuzzles.filter(id => Date.parse(daily?.[id]?.reset_at) <= now);
   const utcDay = new Date(now).toISOString().slice(0, 10);
   if (crossed.length) {
     state.dailyLoading = true;

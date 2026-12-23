@@ -79,6 +79,7 @@ async function test(browser, engine, width, theme) {
           return {data:{server_now:new Date(now).toISOString(),
             daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
+                'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
               mumla:{...(mode==='guest'||mode==='returning'?f.sw:noAttempts),reset_at:new Date(now+7200000).toISOString()},
               'mumla-eng':{...(mode==='guest'||mode==='returning'?f.en:noAttempts),reset_at:new Date(now+(f.separate?10800000:7200000)).toISOString()}
             },
@@ -253,7 +254,7 @@ async function test(browser, engine, width, theme) {
   await sw.getByText('Continue',{exact:true}).waitFor();
   await en.getByText('Solved',{exact:true}).waitFor();
   assert.match(await library.locator('[data-library-clock]').innerText(),/Swe in .* · Eng in/);
-  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 3 done');
+  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 4 done');
   await page.evaluate(()=>{
     const f=window.libraryFixture;
     f.sw={available:true,attempts:0,done:false,won:false,next_available:true};

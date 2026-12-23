@@ -3,14 +3,20 @@ import { guestChallenge } from '../flag-quiz/turnstile.js';
 
 const byId = id => document.getElementById(id);
 const message = text => { byId('feedback').textContent = text; };
-const colors = ['#d6b6fa','#ffb578','#92dcff','#ffaccf','#d7fa54','#ffe579','#77e4c6'];
-const empty = '.'.repeat(49);
+const colors = ['#d6b6fa','#ffb578','#92dcff','#ffaccf','#d7fa54','#ffe579','#77e4c6','#a2afff','#ff867c'];
+const modeKey = 'disco-queens-star-battle-mode';
+let hard = false;
+try { hard = sessionStorage.getItem(modeKey) === 'hard'; } catch { /* Optional. */ }
+const side = () => hard ? 9 : 7;
+const empty = () => '.'.repeat(side() ** 2);
+const endpoint = action => 'disco_queens_' + (hard ? 'hard_' : '') + action;
+
 const prefix = 'disco-queens-star-battle';
 let state, client, loading, writing, timer;
 let selected = 0;
 
 function tiles(root, regions, example) {
-  const size = example ? 4 : 7;
+  const size = example ? 4 : side();
   const cells = Array.from(regions, (region,i) => {
     const cell = document.createElement(example ? 'span' : 'button');
     cell.style.setProperty('--tile', colors[region]);
@@ -43,21 +49,22 @@ function locked() {
   return !state || state.done || state.conflict || state.submitting;
 }
 function paint() {
+  byId('flip').disabled = Boolean(loading || writing || state.conflict);
   const g = state;
   const count = g.board.split('B').length-1;
-  byId('count').textContent = count + ' / 7 balls';
+  byId('count').textContent = count + ' / ' + side() + ' balls';
   g.cells.forEach((cell,i) => {
     const value = g.board[i];
     cell.textContent = value === 'X' ? '×' : '';
     cell.toggleAttribute('data-ball',value === 'B');
-    cell.setAttribute('aria-label', 'Row '+(Math.floor(i/7)+1)+', column '+(i%7+1)+
+    cell.setAttribute('aria-label', 'Row '+(Math.floor(i/side())+1)+', column '+(i%side()+1)+
       ', region '+(Number(g.regions[i])+1)+', '+({X:'X',B:'disco ball','.':'empty'})[value]);
     cell.setAttribute('aria-disabled',String(Boolean(locked())));
     cell.tabIndex = i === selected ? 0 : -1;
   });
   byId('undo').disabled = locked() || !g.history.length;
-  byId('clear').disabled = locked() || g.board === empty;
-  byId('submit').disabled = locked() || writing || count !== 7;
+  byId('clear').disabled = locked() || g.board === empty();
+  byId('submit').disabled = locked() || writing || count !== side();
   byId('guest').hidden = byId('profile').hidden = Boolean(g.user);
   byId('keep-board').hidden = byId('use-saved').hidden = !g.conflict;
 }
@@ -75,11 +82,14 @@ function edit(value) {
   if (!locked()) changed(state.board.slice(0,selected)+value+state.board.slice(selected+1));
 }
 function key(g, id = g.user?.id) {
-  return [prefix,id || 'unsigned',g.day,g.regions].join(':');
+  return [g.hard ? prefix+'-hard' : prefix,id || 'unsigned',g.day,g.regions].join(':');
+}
+function validBoard(b) {
+  return typeof b === 'string' && b.length === side() ** 2 && !/[^.XB]/.test(b);
 }
 function valid(d) {
-  return typeof d?.board === 'string' && /^[.XB]{49}$/.test(d.board) &&
-    Array.isArray(d.history) && d.history.length <= 100 && d.history.every(b => typeof b === 'string' && /^[.XB]{49}$/.test(b));
+  return validBoard(d?.board) &&
+    Array.isArray(d.history) && d.history.length <= 100 && d.history.every(validBoard);
 }
 function cached(k) {
   try {
@@ -106,6 +116,19 @@ function googleReturn() {
     return age >= 0 && age < 900000;
   } catch { return false; }
 }
+function takeTransfer(user, day, adopt) {
+  const login = adopt || (!user.is_anonymous && googleReturn());
+  const pending = prefix + '-transfer';
+  try {
+    const other = JSON.stringify([user.id,day,!hard]);
+    if (login) sessionStorage.setItem(pending,other);
+    else if (sessionStorage.getItem(pending) === JSON.stringify([user.id,day,hard])) {
+      sessionStorage.removeItem(pending);
+      return true;
+    }
+  } catch { /* Active draft still works without session storage. */ }
+  return login;
+}
 function conflict(snapshot) {
   state.conflict = snapshot;
   message('Your saved board has changed. Choose which board to use.');
@@ -114,6 +137,9 @@ async function load(adopt = false) {
   if (loading || writing) return;
   clearTimeout(timer);
   loading = true;
+  byId('flip').disabled = true;
+  byId('flip').setAttribute('aria-pressed',String(hard));
+  byId('board').toggleAttribute('data-hard',hard);
   state = null;
   byId('board').replaceChildren();
   byId('week').textContent = byId('count').textContent = '';
@@ -122,7 +148,7 @@ async function load(adopt = false) {
   client = createDiscoRpcClient();
   try {
     const user = await client.account();
-    const rpc = 'disco_queens_state';
+    const rpc = endpoint('state');
     const data = await (user ? client.rpc(rpc) : client.publicRpc(rpc));
     if (!client.matchesSession()) throw Error();
     if (!data.available) {
@@ -131,13 +157,15 @@ async function load(adopt = false) {
       return;
     }
     const lifetime = Date.parse(data.reset_at)-Date.parse(data.server_now);
-    if (!/^[0-6]{49}$/.test(data.regions) || !/^\d{4}-\d{2}-\d{2}$/.test(data.day) ||
+    if (!(hard ? /^[0-8]{81}$/ : /^[0-6]{49}$/).test(data.regions) || !/^\d{4}-\d{2}-\d{2}$/.test(data.day) ||
         !(lifetime > 0) || !Number.isSafeInteger(data.revision) || (data.board !== null && !valid(data))) throw Error();
     selected = 0;
-    const g = state = {...data,user,board:data.board ?? empty,expires:Date.now()+lifetime,
+    const g = state = {...data,user,hard,board:data.board ?? empty(),expires:Date.now()+lifetime,
       cells:tiles(byId('board'),data.regions)};
     const local = cached(key(g));
-    const transfer = user && (adopt || googleReturn()) && !data.revision && !local;
+    // Carry only a verified login intent across modes. Read each draft using
+    // the actual day and regions returned by that mode's RPC.
+    const transfer = user && takeTransfer(user, data.day, adopt) && !data.revision && !local;
     const draft = local || (transfer && cached(key(g,null)));
     message(data.done ? 'New puzzle tomorrow' : '');
     if (draft && !data.done) {
@@ -158,7 +186,7 @@ async function load(adopt = false) {
     state = null;
     message('Could not load the puzzle. Try again.');
     byId('retry').hidden = false;
-  } finally { loading = false; }
+  } finally { loading = false; byId('flip').disabled = Boolean(state?.conflict); }
 }
 async function save(submit) {
   if (locked() || writing) return;
@@ -172,7 +200,7 @@ async function save(submit) {
   paint();
   let reload = false;
   try {
-    const result = await client.rpc('disco_queens_write',{p_day:g.day,p_revision:g.revision,
+    const result = await client.rpc(endpoint('write'),{p_day:g.day,p_revision:g.revision,
       p_board:board,p_history:history,p_submit:submit});
     if (result.status === 'expired' || !client.matchesSession()) reload = true;
     else if (result.status === 'conflict') conflict(result);
@@ -224,6 +252,16 @@ async function startGuest() {
   }
 }
 
+byId('flip').onclick = async () => {
+  if (loading || writing || state?.conflict) return;
+  if (state?.user && state.dirty) {
+    await save(false);
+    if (!state || state.dirty || state.conflict) return;
+  }
+  hard = !hard;
+  try { sessionStorage.setItem(modeKey, hard ? 'hard' : 'normal'); } catch { /* Optional. */ }
+  await load();
+};
 const settingsDialog = byId('sudoku-settings');
 byId('open-settings').addEventListener('click', () => {
   byId('settings-dark-mode').checked = document.documentElement.dataset.theme === 'dark';
@@ -241,7 +279,7 @@ for (const id of ['how','help-link']) byId(id).onclick = () => {
 byId('close-help').onclick = () => byId('help').close();
 byId('clear').onclick = () => byId('confirm').showModal();
 byId('cancel-clear').onclick = () => byId('confirm').close();
-byId('confirm-clear').onclick = () => { byId('confirm').close(); changed(empty); };
+byId('confirm-clear').onclick = () => { byId('confirm').close(); changed(empty()); };
 byId('undo').onclick = () => {
   if (!locked() && state.history.length) {
     const previous = state.history.at(-1);
@@ -262,11 +300,11 @@ byId('keep-board').onclick = () => {
 };
 byId('board').onkeydown = event => {
   if (document.querySelector('dialog[open]') || event.metaKey || event.ctrlKey || event.altKey || !state) return;
-  const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-7,ArrowDown:7}[event.key];
+  const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-side(),ArrowDown:side()}[event.key];
   if (delta) {
     event.preventDefault();
     const next = selected+delta;
-    if (Math.abs(delta) === 7 || Math.floor(next/7) === Math.floor(selected/7)) state.cells[next]?.focus();
+    if (Math.abs(delta) === side() || Math.floor(next/side()) === Math.floor(selected/side())) state.cells[next]?.focus();
   } else if (['x','b','delete','backspace'].includes(event.key.toLowerCase())) {
     event.preventDefault();
     edit(event.key.length === 1 ? event.key.toUpperCase() : '.');
