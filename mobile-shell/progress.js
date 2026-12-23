@@ -34,7 +34,7 @@ async function careerStreak(client, userId, signal) {
   return progressCount(data?.longest_streak);
 }
 
-function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'mumla-eng', 'elections', 'f1', 'us-states', 'team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums', 'cities']) {
+function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'elections', 'f1', 'us-states', 'team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums', 'cities']) {
   return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
     <h2 id="progress-title">Game stats</h2>
     <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${ids.filter(id => games.some(game => game.id === id)).map(id => {
@@ -60,6 +60,19 @@ async function loadSudokuStats(section, client, signal) {
   });
   section.querySelector('[data-sudoku-total]').textContent = solved.includes(null)
     ? 'Total unavailable' : progressNumber.format(solved[0] + solved[1]) + ' solved in total';
+}
+
+
+async function loadMumlaStats(card, client, signal) {
+  const results = await Promise.allSettled(['mumla_my_stats','mumla_eng_my_stats'].map(rpc=>progressRPC(client,rpc,signal)));
+  if (signal.aborted || !card.isConnected || client !== shellAuth.privateClient) return;
+  const rows = card.querySelectorAll('tbody tr');
+  const solved = results.map(({value},i)=>{
+    const values=[value?.wins,value?.streak,value?.best].map(progressCount);
+    values.forEach((n,j)=>{ rows[i].cells[j+1].textContent=n===null?'–':progressNumber.format(n); });
+    return values[0];
+  });
+  card.querySelector('[data-mumla-total]').textContent=solved.includes(null)?'Total unavailable':progressNumber.format(solved[0]+solved[1])+' solved in total';
 }
 
 function loadProfileProgress(onlyGame) {
@@ -209,6 +222,14 @@ function loadProfileProgress(onlyGame) {
 
   for (const card of section.querySelectorAll('[data-progress]')) {
     if (onlyGame && card.dataset.progress !== onlyGame) continue;
+    if (card.dataset.progress==='mumla') {
+      card.innerHTML = `<table class="queens-stats" aria-label="Mumla stats">
+        <thead><tr><th>Mode</th><th>Solved</th><th>Daily streak</th><th>Longest streak</th></tr></thead>
+        <tbody>${['Swe','Eng'].map(mode=>'<tr><th scope="row">'+mode+'</th><td>–</td><td>–</td><td>–</td></tr>').join('')}</tbody>
+      </table><strong data-mumla-total>Loading…</strong>`;
+      void loadMumlaStats(card,privateClient,signal);
+      continue;
+    }
     if (['queens-star-battle','tango'].includes(card.dataset.progress)) {
       const tango = card.dataset.progress === 'tango';
       card.dataset.source = tango ? 'tango' : 'queens';
