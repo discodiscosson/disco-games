@@ -1,0 +1,26 @@
+const fs=require('node:fs');
+const path=require('node:path');
+const assert=require('node:assert/strict');
+function checkCards(home,guest,css){
+ const games=['queens-star-battle','tango','mumla','zip','minesweeper','sudoku','killer-sudoku','nonogram'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
+ let weeklyMarkup='';
+ const api=new Function('games','graphic','sessionStorage','document','progressCount','capturePaint',home.slice(0,home.indexOf('function home()'))+'\ndailyPaint=capturePaint;return {dailyBoxCards,paintWeeklyBox,dailyCompletionCheck,dailyStatusContent,dailyCard,dailyGameStatus};')(games,()=>'<svg class="sticker"></svg>',{getItem:()=>null},{addEventListener(){}},x=>x,(_,markup)=>{weeklyMarkup=markup;});
+ const solved={available:true,done:true,won:true,started:true,attempts:3},lost={...solved,won:false},fresh={...solved,done:false,won:false,started:false,attempts:0};
+ const daily={'queens-star-battle':solved,'queens-star-battle-hard':solved,tango:fresh,'tango-hard':fresh,mumla:solved,'mumla-eng':lost,zip:solved,'zip-hard':solved,minesweeper:lost,'minesweeper-hard':solved};
+ const cards=api.dailyBoxCards(daily,false);
+ const card=(id,markup=cards)=>markup.match(new RegExp('<a [^>]*href="/play/'+id+'"[^>]*>[\\s\\S]*?</a>'))?.[0]||'';
+ for(const id of ['queens-star-battle','zip']){assert.match(card(id),/daily-completion-check/);assert.doesNotMatch(card(id),/<small/);assert.match(card(id),/aria-label="[^"]+, Solved"/);}
+ for(const id of ['mumla','minesweeper']){assert.doesNotMatch(card(id),/daily-completion-check|<small/);assert.match(card(id),/aria-label="[^"]+, Not solved today"/);}
+ assert.match(card('tango'),/<small>Play<\/small>/);
+ assert.doesNotMatch(api.dailyBoxCards({},true),/daily-completion-check/);
+ assert.match(card('minesweeper',api.dailyBoxCards({...daily,minesweeper:solved},false)),/daily-completion-check/);
+ api.paintWeeklyBox({root:{querySelector:()=>({})},weekly:{sudoku:{status:'solved'},'sudoku-hard':{status:'solved'},nonogram:{status:'continue'}}});
+ assert.match(card('sudoku',weeklyMarkup),/daily-completion-check/);assert.doesNotMatch(card('sudoku',weeklyMarkup),/<small/);assert.match(card('nonogram',weeklyMarkup),/<small>Continue<\/small>/);
+ assert.match(guest,/dailyCompletionCheck\(true\)/);assert.match(guest,/toggleAttribute\('hidden',status !== 'Solved'\)/);assert.match(guest,/label.textContent = terminal \? '' : status/);
+ assert.match(css,/@media \(max-width: 480px\)\s*\{\s*\.daily-carousel-track > a \{ flex-basis: 100%; \}/);
+ assert.match(css,/\.daily-completion-check\[hidden\] \{ display: none; \}/);
+ assert.doesNotMatch(css,/\.daily-carousel-track > a span \{[^}]*overflow-wrap: anywhere/);
+ return 'Daily/Weekly checkmarks PASS: solved, lost, partial, loading, weekly, guest markup and mobile rules';
+}
+const root=path.join(__dirname,'..');
+console.log(checkCards(...['mobile-shell/home.js','mobile-shell/guest-home.js','mobile-shell/games-library.css'].map(p=>fs.readFileSync(path.join(root,p),'utf8'))));
