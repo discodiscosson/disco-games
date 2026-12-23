@@ -188,13 +188,25 @@ function dailyBoxMarkup(prefix) {
     </section>`;
 }
 
+// Terminal outcomes have no visible subtitle. A check means both modes were solved,
+ // not just that today's attempts are finished.
+function dailyCompletionCheck(hidden = false) {
+  return `<svg class="daily-completion-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${hidden ? ' hidden' : ''}><path d="m5 12 4 4L19 6"/></svg>`;
+}
+function dailyStatusContent(label, pending = false) {
+  return label === 'Solved' || label === 'Not solved today' ? '' :
+    `<small${pending ? ' aria-busy="true"' : ''}>${label}</small>`;
+}
+function dailyCard(game, label, complete, pending) {
+  return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${game.url}" aria-label="${game.name}, ${label}">
+    ${graphic(game.art, 'sticker')}<span class="daily-card-copy"><strong>${game.name}</strong>${dailyStatusContent(label,pending)}</span>${label === 'Solved' ? dailyCompletionCheck() : ''}</a>`;
+}
 function dailyBoxCards(daily, loading, keepStreak = false) {
   return homeDailyGames.map(id => {
     const game = games.find(item => item.id === id);
     const status = dailyGameStatus(daily, loading, id);
     const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
-    return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
-      ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
+    return dailyCard(game,label,status.complete,status.pending);
   }).join('');
 }
 
@@ -254,8 +266,7 @@ function paintWeeklyBox(state) {
     const complete = status(id) === 'solved' && status(id + '-hard') === 'solved';
     const pending = state.loading && !normal && !hard;
     const label = weeklyBoxStatus(normal, hard, state.loading);
-    return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${game.url}">
-      ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small>${label}</small></span></a>`;
+    return dailyCard(game,label,complete,pending);
   }).join(''));
 }
 function home() {

@@ -210,7 +210,7 @@
 .library-weekly-box [data-library-weekly-clock] { font-size: .74rem; font-weight: 740; margin-top: 2px; }
 .library-weekly-box .library-daily-link { background: #eaddfb; }
 .library-weekly-box .library-daily-link:is(.is-done, .is-loading) { background: #f3eaff; }
-.library-weekly-box .library-daily-link span { min-width: 0; overflow-wrap: anywhere; }
+.library-weekly-box .library-daily-link span { min-width: 0; }
 
 
 
@@ -245,7 +245,11 @@
   min-width: 0;
   scroll-snap-align: start;
 }
-.daily-carousel-track > a span { min-width: 0; overflow-wrap: anywhere; }
+.daily-carousel-track > a .daily-card-copy { flex: 1 1 0; min-width: 0; overflow-wrap: normal; word-break: normal; }
+.daily-carousel-track > a { justify-content: flex-start; }
+.daily-carousel-track > a .daily-completion-check { width: 18px; height: 18px; flex: 0 0 18px; margin-left: auto; }
+.daily-carousel-track > a .daily-completion-check[hidden] { display: none; }
+.daily-carousel-track > a .daily-card-copy strong { overflow-wrap: normal; word-break: normal; hyphens: none; }
 .daily-carousel-track > a:focus-visible { outline: 2px solid #17131f; outline-offset: -3px; }
 .daily-carousel-arrow {
   display: grid;
@@ -264,6 +268,7 @@
 .daily-carousel-arrow svg { width: 18px; height: 18px; }
 .daily-carousel-arrow:focus-visible { outline: 2px solid #17131f; outline-offset: 2px; }
 .daily-carousel > .guest-home-grid { gap: 9px; }
-@media (max-width: 360px) {
+/* On phones, one full-width card leaves room for long names and the check. */
+@media (max-width: 480px) {
   .daily-carousel-track > a { flex-basis: 100%; }
 }

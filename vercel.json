@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "daily-card-checkmarks": false,
       "add-minesweeper": false,
       "smooth-zip-always-submit": false,
       "add-zip": false,

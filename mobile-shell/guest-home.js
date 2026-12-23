@@ -31,8 +31,8 @@ function guestQuickCard(game) {
 function guestDailyLink(id, language) {
   const game = games.find(item => item.id === id);
   return `<a href="${game.url}" class="guest-home-language">
-    ${graphic(game.art, 'guest-home-language-art')}<span><strong>${language}</strong>
-    <small data-guest-daily-status="${id}" hidden></small></span></a>`;
+    ${graphic(game.art, 'guest-home-language-art')}<span class="daily-card-copy"><strong>${language}</strong>
+    <small data-guest-daily-status="${id}" hidden></small></span>${dailyCompletionCheck(true)}</a>`;
 }
 
 function guestHomeMarkup() {
@@ -132,9 +132,13 @@ function readGuestHome(state) {
     for (const label of state.root.querySelectorAll('[data-guest-daily-status]')) {
       const game = dailyGameStatus(data?.daily,false,label.dataset.guestDailyStatus);
       const status = game.label;
-      label.hidden = !status;
-      label.textContent = status;
-      label.closest('.guest-home-language').classList.toggle('is-done', status === 'Solved' || status === 'Not solved today');
+      const card = label.closest('.guest-home-language');
+      const terminal = status === 'Solved' || status === 'Not solved today';
+      label.hidden = terminal || !status;
+      label.textContent = terminal ? '' : status;
+      card.querySelector('.daily-completion-check').toggleAttribute('hidden',status !== 'Solved');
+      card.setAttribute('aria-label',card.querySelector('strong').textContent + ', ' + status);
+      card.classList.toggle('is-done',terminal);
     }
   });
 }
