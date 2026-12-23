@@ -5,8 +5,8 @@
 .tango-cell, .tango-example > span { position:relative; min-width:0; min-height:0; appearance:none; padding:0; border:0; background-color:var(--sudoku-cell); background-repeat:no-repeat; background-position:center; background-size:66%; color:var(--sudoku-ink); }
 .tango-cell { cursor:pointer; touch-action:manipulation; }
 .tango-cell[data-given] { background-color:color-mix(in srgb,var(--sudoku-cell) 78%,var(--sudoku-ink)); cursor:default; }
-.tango-cell[data-symbol="0"], .tango-example > [data-symbol="0"] { background-image:url(./sun.svg); }
-.tango-cell[data-symbol="1"], .tango-example > [data-symbol="1"] { background-image:url(./moon.svg); }
+.tango-cell[data-symbol="0"], .tango-example > [data-symbol="0"] { background-image:url(./star.svg); }
+.tango-cell[data-symbol="1"], .tango-example > [data-symbol="1"] { background-image:url(../queens-star-battle/ball.svg); }
 .tango-cell:focus-visible { outline:3px solid #7855ba; outline-offset:-4px; z-index:1; }
 [data-east]::after, [data-south]::before { position:absolute; display:grid; place-items:center; z-index:2; width:clamp(12px,3.8vw,20px); aspect-ratio:1; border-radius:50%; font:bold clamp(10px,3.4vw,16px)/1 system-ui; background:var(--sudoku-ink); color:var(--sudoku-cell); pointer-events:none; }
 [data-east]::after { content:attr(data-east); right:0; top:50%; transform:translate(50%,-50%); }
