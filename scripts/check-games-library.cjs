@@ -123,10 +123,11 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
   assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),7);
-  assert.equal(await library.locator('.library-category-row').count(),5);
-  assert.equal(await library.locator('.library-category-row[href="#games/logic"]').count(),1);
-  assert.equal(await card('sudoku').count(),0);
-  assert.equal(await library.locator('#library-heading-logic').count(),0);
+  assert.equal(await library.locator('.library-category-row').count(),4);
+  assert.equal(await library.locator('.library-category-row[href="#games/logic"]').count(),0);
+  assert.equal(await library.locator('#library-grid-logic a').count(), await page.evaluate(() => games.filter(g => g.category === 'logic').length));
+  assert.equal(await card('sudoku').count(),1);
+  assert.equal(await library.locator('#library-heading-logic').count(),1);
   assert.equal(await library.locator('.library-categories a').count(),8);
   const assertHiddenScrollbar = async selector => {
     assert.ok(await library.locator(selector).evaluate(el => {
@@ -245,7 +246,7 @@ async function test(browser, engine, width, theme) {
   await library.getByRole('button',{name:'Daily',exact:true}).click();
   assert.equal(await dailyBox.isVisible(),true);
   assert.equal(await sw.getAttribute('href'),'/play/mumla');
-  await library.locator('.library-category-row[href="#games/logic"]').click();
+  await library.locator('[data-library-category="logic"]').click();
   await page.waitForURL('**/#games/logic');
   await dailyBox.waitFor({state:'hidden'});
   await card('sudoku').waitFor();
@@ -254,7 +255,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await card('tango').count(),1);
   await page.goBack();
   await library.getByRole('heading',{name:'More categories'}).waitFor();
-  assert.equal(await card('sudoku').count(),0);
+  assert.equal(await card('sudoku').count(),1);
   await page.evaluate(()=>{location.hash='sport/football'});
   await page.waitForURL('**/#games/sport/football');
   assert.equal(await card('football-play-offs').count(),1);
@@ -308,7 +309,7 @@ async function test(browser, engine, width, theme) {
   assert.match(await library.locator('[data-library-untried]').innerText(),/20 you haven't tried/);
   await shot('registered');
   if (screens && engine==='chromium' && width===390 && theme==='light') {
-    await library.locator('.library-category-row[href="#games/logic"]').scrollIntoViewIfNeeded();
+    await library.getByRole('heading',{name:'More categories'}).scrollIntoViewIfNeeded();
     await page.screenshot({path:path.join(screens,'categories-390-light.png')});
   }
   await library.getByRole('button',{name:'Not played',exact:true}).click();
