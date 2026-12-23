@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
   <link rel="stylesheet" href="/play/sudoku/game.css?v=puzzleframe1">
-  <link rel="stylesheet" href="/play/hashi/game.css?v=discosymbols3">
+  <link rel="stylesheet" href="/play/hashi/game.css?v=restore-symbols4">
   <link rel="stylesheet" href="/play/shared/puzzle-frame.css?v=1">
   <script type="module" src="/play/hashi/game.js?v=1"></script>
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
@@ -65,8 +65,8 @@
       <p>Connect all numbered islands into one connected network. Each island's number tells you exactly how many bridges must touch it.</p>
       <svg class="hashi-example" viewBox="0 0 180 100" role="img" aria-label="Three islands connected by one bridge and two bridges">
         <g stroke="#9266cb" stroke-width="5" stroke-linecap="round"><path d="M25 25H90M90 20H155M90 30H155"/></g>
-        <g fill="#d6b6fa" stroke="#17131f" stroke-width="2" stroke-linejoin="round"><polygon points="25.0,3.0 31.5,16.1 45.9,18.2 35.5,28.4 37.9,42.8 25.0,36.0 12.1,42.8 14.5,28.4 4.1,18.2 18.5,16.1"/><polygon points="90.0,3.0 96.5,16.1 110.9,18.2 100.5,28.4 102.9,42.8 90.0,36.0 77.1,42.8 79.5,28.4 69.1,18.2 83.5,16.1"/><polygon points="155.0,3.0 161.5,16.1 175.9,18.2 165.5,28.4 167.9,42.8 155.0,36.0 142.1,42.8 144.5,28.4 134.1,18.2 148.5,16.1"/></g>
-        <g fill="#17131f" text-anchor="middle" font-size="17" font-weight="800"><text x="25" y="31">1</text><text x="90" y="31">3</text><text x="155" y="31">2</text></g>
+        <g fill="#17131f"><circle cx="25" cy="25" r="15"/><circle cx="90" cy="25" r="15"/><circle cx="155" cy="25" r="15"/></g>
+        <g fill="white" text-anchor="middle" font-size="17" font-weight="800"><text x="25" y="31">1</text><text x="90" y="31">3</text><text x="155" y="31">2</text></g>
         <text x="90" y="73" text-anchor="middle" fill="currentColor" font-size="12">Single and double bridges</text>
       </svg>
       <p>Bridges run horizontally or vertically between neighboring islands. They cannot cross other bridges or pass through an island. Each pair can have zero, one or two bridges.</p>

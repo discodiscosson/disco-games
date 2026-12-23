@@ -20,15 +20,3 @@
 #help[open] { display:flex; flex-direction:column; overflow:hidden; }
 #help footer button,#sudoku-settings footer button { width:100%; }
 #help header,#help footer { flex:none; }
-
-/* Bridges connect numbered stars; status colors remain unchanged. */
-.hashi-cell { width:94%; border:0; border-radius:0; background:url("/play/shared/disco-star-lilac.svg") center/contain no-repeat; color:#17131f; font-size:clamp(11px,3.4vw,21px); }
-.hashi-board[data-hard] .hashi-cell { font-size:clamp(10px,2.7vw,17px); }
-.hashi-cell[data-matched] { background:url("/play/shared/disco-star-lime.svg") center/contain no-repeat; }
-.hashi-cell[data-over] { background:url("/play/shared/disco-star-red.svg") center/contain no-repeat; }
-.hashi-cell[data-selected],.hashi-cell:focus-visible { outline-offset:0; }
-
-.hashi-cell { background-color:#d6b6fa; clip-path:polygon(50% 0,65% 30%,100% 37%,75% 62%,82% 100%,50% 83%,18% 100%,25% 62%,0 37%,35% 30%); }
-.hashi-cell[data-matched] { background-color:#d7fa54; }
-.hashi-cell[data-over] { background-color:#f7b7b7; }
-.hashi-cell[data-selected],.hashi-cell:focus-visible { background-color:#9266cb; }

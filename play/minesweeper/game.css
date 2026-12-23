@@ -32,13 +32,3 @@
 #help[open] { display:flex; flex-direction:column; overflow:hidden; }
 #help footer button,#sudoku-settings footer button { width:100%; }
 #help header,#help footer { flex:none; }
-
-/* Custom Disco ball instead of the mine glyph. */
-.mine-cell[data-symbol="x"] { font-size:0; }
-.mine-cell[data-symbol="x"]::after,#lost-status .mine-disco { content:""; display:block; width:80%; aspect-ratio:1; background:url("/play/shared/disco-mine.svg") center/contain no-repeat; }
-#lost-status .mine-disco { width:24px; flex:none; }
-
-.mine-cell[data-symbol="x"] { font-size:clamp(11px,3vw,19px); }
-.mine-cell[data-symbol="x"]::after { content:none; }
-.mine-cell[data-symbol="x"] { background:#fa9a9a url("/play/shared/disco-mine.svg") center/76% no-repeat; }
-.mine-cell[data-symbol="x"] { color:transparent; }
