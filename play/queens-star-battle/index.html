@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
   <link rel="stylesheet" href="/play/sudoku/game.css?v=puzzleframe1">
-  <link rel="stylesheet" href="/play/queens-star-battle/game.css?v=qh1">
+  <link rel="stylesheet" href="/play/queens-star-battle/game.css?v=qhsettings1">
   <link rel="stylesheet" href="/play/shared/puzzle-frame.css?v=1">
-  <script type="module" src="/play/queens-star-battle/game.js?v=qh1"></script>
+  <script type="module" src="/play/queens-star-battle/game.js?v=qhsettings1"></script>
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
 </head>
@@ -50,11 +50,8 @@
   </main>
   <dialog class="quiz-settings-dialog" id="sudoku-settings" aria-labelledby="settings-title">
     <header><h2 id="settings-title">Settings</h2></header>
-    <div class="quiz-settings-content">
-      <button id="help-link" type="button" aria-haspopup="dialog">How to play</button>
-      <label class="quiz-setting-row"><span><strong>Dark mode</strong><small>Use the dark appearance across Disco Games.</small></span><input id="settings-dark-mode" class="quiz-switch" type="checkbox" role="switch"></label>
-    </div>
-    <footer><button type="button" id="cancel-settings">Cancel</button><button type="button" id="close-settings">Apply</button></footer>
+    <div class="quiz-settings-content"></div>
+    <footer><button type="button" id="cancel-settings" autofocus>Close</button></footer>
   </dialog>
   <dialog id="guest-check" aria-labelledby="guest-title">
     <h2 id="guest-title">Verify guest play</h2>
