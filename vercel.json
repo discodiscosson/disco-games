@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "profile-customization": false,
       "nonogram-release": false,
       "add-nonogram": false,
       "profile-calendar-breakdown": false,

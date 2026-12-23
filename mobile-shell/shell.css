@@ -985,7 +985,7 @@ h2 { font-size: 27px; }
   padding: 8px 0;
   color: var(--ink);
 }
-.boards:not(.boards-overall) .boards-row { grid-template-columns: minmax(36px, max-content) minmax(0, 1fr) max-content; }
+.boards:not(.boards-overall) .boards-row { grid-template-columns: minmax(36px, max-content) auto minmax(0, 1fr) max-content; }
 .boards-row:last-child { border-block-end-color: transparent; }
 .boards-position {
   width: max-content;
@@ -1350,3 +1350,62 @@ h2 { font-size: 27px; }
 .profile-day-games dd { margin: 0; text-align: right; font-weight: 850; font-variant-numeric: tabular-nums; }
 .profile-day-note { color: var(--muted); font-size: .78rem; margin: 7px 0 0; }
 .profile-day-total { border-top: 1px solid var(--line); margin: 9px 0 0; padding-top: 7px; font-weight: 850; }
+
+/* Account-selected avatar and card colors; all values are from the fixed Disco palette. */
+[data-profile-color="lime"] { --profile-custom-bg: #d7fa54; --profile-custom-fg: #17131f; }
+[data-profile-color="sun"] { --profile-custom-bg: #ffe54e; --profile-custom-fg: #17131f; }
+[data-profile-color="sky"] { --profile-custom-bg: #7bdcf6; --profile-custom-fg: #17131f; }
+[data-profile-color="lilac"] { --profile-custom-bg: #d6b6fa; --profile-custom-fg: #17131f; }
+[data-profile-color="bubblegum"] { --profile-custom-bg: #ff69b4; --profile-custom-fg: #17131f; }
+[data-profile-color="peach"] { --profile-custom-bg: #ffc99b; --profile-custom-fg: #17131f; }
+[data-profile-color="tangerine"] { --profile-custom-bg: #ffb36b; --profile-custom-fg: #17131f; }
+[data-profile-color="mint"] { --profile-custom-bg: #8ff0c4; --profile-custom-fg: #17131f; }
+[data-profile-color="butter"] { --profile-custom-bg: #fff3a8; --profile-custom-fg: #17131f; }
+[data-profile-color="blush"] { --profile-custom-bg: #ffc4dd; --profile-custom-fg: #17131f; }
+[data-profile-color="coral"] { --profile-custom-bg: #ff8a7a; --profile-custom-fg: #17131f; }
+[data-profile-color="lavender"] { --profile-custom-bg: #b9b4ff; --profile-custom-fg: #17131f; }
+[data-profile-color="periwinkle"] { --profile-custom-bg: #9fb8ff; --profile-custom-fg: #17131f; }
+[data-profile-color="aqua"] { --profile-custom-bg: #5fe3e0; --profile-custom-fg: #17131f; }
+[data-profile-color="pistachio"] { --profile-custom-bg: #c6eda0; --profile-custom-fg: #17131f; }
+[data-profile-color="sand"] { --profile-custom-bg: #efe3cf; --profile-custom-fg: #17131f; }
+[data-profile-color="grape"] { --profile-custom-bg: #6a3fd1; --profile-custom-fg: #ffffff; }
+[data-profile-color="cherry"] { --profile-custom-bg: #d6245f; --profile-custom-fg: #ffffff; }
+[data-profile-color="ocean"] { --profile-custom-bg: #1f6fd6; --profile-custom-fg: #ffffff; }
+[data-profile-color="ink"] { --profile-custom-bg: #17131f; --profile-custom-fg: #ffffff; }
+:is(.profile-card,.public-player-card,.profile-initials,.public-player-avatar,.settings-avatar,.boards-avatar,.profile-color-swatch,.profile-style-preview,.profile-style-preview-avatar)[data-profile-color] {
+  background: var(--profile-custom-bg); color: var(--profile-custom-fg);
+}
+:is(.profile-initials,.public-player-avatar,.settings-avatar,.boards-avatar,.profile-style-preview-avatar) { border: 2px solid #17131f; }
+.profile-card[data-profile-color], .public-player-card[data-profile-color] { border-color: #17131f; }
+.profile-card[data-profile-color] .profile-privacy { background: white; color: #17131f; }
+.profile-card[data-profile-color] .profile-name-form { background: var(--theme-surface, white); color: var(--ink); padding: 12px; border-radius: 12px; }
+.public-player-card[data-profile-color] .public-player-summary div { background: rgb(255 255 255 / 90%); color: #17131f; }
+.public-player-card[data-profile-color] .public-player-country { color: #17131f; }
+:is(.boards-avatar,.settings-avatar)[data-avatar-length="3"] { font-size: .62rem; }
+@media (max-width: 430px) { .boards-row .boards-avatar[data-avatar-length="3"] { font-size: .52rem; } }
+.boards-place .boards-avatar[data-avatar-length="3"] { font-size: .95rem; }
+.boards-place-1 .boards-avatar[data-avatar-length="3"], .boards-personal-top .boards-avatar[data-avatar-length="3"] { font-size: 1.05rem; }
+.profile-initials[data-avatar-length="3"] { font-size: clamp(1.3rem, 6vw, 2.5rem); }
+.public-player-avatar[data-avatar-length="3"] { font-size: 30px; }
+.settings-avatar-editor { border-top: 1px solid var(--line); }
+.settings-avatar-editor + .settings-row { border-top: 1px solid var(--line); }
+.settings-avatar-editor summary { list-style: none; cursor: pointer; }
+.settings-avatar-editor summary::-webkit-details-marker { display: none; }
+.settings-avatar-editor[open] .settings-chevron { transform: rotate(90deg); }
+.profile-style-form { display: grid; gap: 12px; padding: 0 14px 14px; }
+.profile-style-preview { display: flex; align-items: center; gap: 12px; background: var(--pink); color: #17131f; padding: 12px; border: 2px solid #17131f; border-radius: 16px; }
+.profile-style-preview-avatar { display: grid; place-items: center; width: 52px; height: 52px; flex: none; background: var(--yellow); color: #17131f; border-radius: 50%; font-size: 1.1rem; font-weight: 950; }
+.profile-style-preview-avatar[data-avatar-length="3"] { font-size: .95rem; }
+.profile-style-preview small { display: block; font-size: .75rem; }
+.profile-style-label { display: grid; gap: 5px; font-weight: 750; }
+.profile-style-label input { min-width: 0; min-height: 44px; width: 100%; padding: 8px 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--theme-surface, white); color: var(--ink); font: inherit; }
+.profile-style-form p { font-size: .8rem; color: var(--muted); margin: 0; }
+.profile-style-form fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+.profile-style-form legend { font-weight: 850; margin-bottom: 8px; }
+.profile-color-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(65px,1fr)); gap: 8px; }
+.profile-color-option { position: relative; display: grid; justify-items: center; gap: 4px; padding: 4px; border-radius: 9px; font-size: .69rem; text-align: center; cursor: pointer; overflow-wrap: anywhere; min-width: 0; }
+.profile-color-option input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.profile-color-option:has(input:checked) { box-shadow: inset 0 0 0 2px var(--ink); }
+.profile-color-option:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.profile-color-swatch { display: grid; place-items: center; width: 40px; height: 40px; border: 2px solid #17131f; border-radius: 50%; background: var(--theme-surface, white); color: var(--ink); font-size: .85rem; font-weight: 900; }
+.profile-style-form > button { justify-self: start; }

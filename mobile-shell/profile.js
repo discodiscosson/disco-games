@@ -93,7 +93,7 @@ function settingsPage() {
               <span class="settings-label"><strong>Display name</strong><small>Shown on your public profile and on leaderboards</small></span><span class="settings-value" data-settings-name></span>${chevron}
             </button>
             ${profileNameForm()}` : '<div class="settings-row"><span class="settings-label"><strong>Display name</strong><small>Shown on your public profile and on leaderboards</small></span><span class="settings-value" data-settings-name></span></div>'}
-            <div class="settings-row"><strong>Avatar</strong><span class="settings-avatar" data-settings-avatar aria-label="Initials avatar"></span></div>
+            ${canEdit ? `<details class="settings-avatar-editor"><summary class="settings-row"><strong>Avatar &amp; profile color</strong><span class="settings-avatar" data-settings-avatar aria-label="Initials avatar"></span>${chevron}</summary>${profileStyleForm()}</details>` : '<div class="settings-row"><strong>Avatar</strong><span class="settings-avatar" data-settings-avatar aria-label="Initials avatar"></span></div>'}
             <div class="settings-row"><strong>Country</strong><span class="settings-value" data-settings-country></span></div>
           ` : '<div class="settings-row"><strong>Guest account</strong></div>'}
         </div>
@@ -159,7 +159,7 @@ function updateProfileIdentity() {
   const title = document.querySelector('[data-profile-name]');
   if (name && title) {
     title.textContent = name;
-    document.querySelector('[data-profile-initials]').textContent = profileInitials(name);
+    setProfileStyle(document.querySelector('[data-profile-initials]'), title.closest('.profile-card'), profile?.style, profileInitials(name));
     document.querySelector('[data-profile-visibility]').textContent = 'Leaderboard shows “' + name + '”';
   }
   const code = profile?.country_code?.toUpperCase();
@@ -170,7 +170,7 @@ function updateProfileIdentity() {
   const settingsName = document.querySelector('[data-settings-name]');
   if (settingsName) {
     settingsName.textContent = name || 'Unavailable';
-    document.querySelector('[data-settings-avatar]').textContent = name ? profileInitials(name) : '—';
+    setProfileStyle(document.querySelector('[data-settings-avatar]'), null, profile?.style, name ? profileInitials(name) : '—');
     document.querySelector('[data-settings-country]').textContent = country || (profile ? 'Not set' : 'Unavailable');
   }
 
