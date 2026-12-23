@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "daily-yellow-loop": false,
       "tango-solid-star": false,
       "tango-disco-symbols": false,
       "add-tango": false,
