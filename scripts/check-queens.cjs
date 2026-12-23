@@ -81,6 +81,17 @@ async function test(browser, engine, width, theme) {
   await open();
   assert.equal(await page.locator('#board button').count(),49);
   assert.equal(await el('submit').isDisabled(),true);
+  const expectSolved = async solved => {
+    assert.equal(await page.locator('#board[data-solved]').count(),Number(solved));
+    assert.equal(await el('solved-status').isVisible(),solved);
+    for (const id of ['undo','clear','submit']) assert.equal(await el(id).isVisible(),!solved);
+    if (solved) {
+      assert.equal(await el('board').evaluate(b=>getComputedStyle(b).borderTopColor),theme==='dark'?'rgb(114, 214, 154)':'rgb(35, 131, 77)');
+      assert.equal(await page.locator('#board [data-ball]').count(),await page.locator('#board button').count()===81?9:7);
+      assert.equal(await cell(0).evaluate(c=>getComputedStyle(c).animationName),'none');
+    }
+  };
+  await expectSolved(false);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth && document.querySelector('#board').getBoundingClientRect().width<=476));
   await tap(cell(0));assert.equal(await cell(0).innerText(),'×');
   await tap(cell(0));await tap(cell(0));assert.equal(await cell(0).innerText(),'');
@@ -148,17 +159,18 @@ async function test(browser, engine, width, theme) {
   await tap(cell(8));await el('keep-board').waitFor();await tap(el('keep-board'));
   await until(()=>rows.get(accountKey).board[8]==='X');
   await fill(solution);await page.locator('#submit:enabled').waitFor();await shot('play');
-  await tap(el('submit'));await page.getByText('Solved! +1 point').waitFor();
+  await tap(el('submit'));await page.getByText('Solved! +1 point',{exact:true}).waitFor();await expectSolved(true);
   assert.ok(await cell(0).isDisabled());assert.equal(await el('clear').isDisabled(),true);
-  await open();await page.getByText('New puzzle tomorrow').waitFor();
+  await open();await page.getByText('New puzzle tomorrow').waitFor();await expectSolved(true);
   assert.equal(points,1);
   await switchTo(81);
+  await expectSolved(false);
   assert.equal(await cell(80).innerText(),'×');
   await fill(nine);await page.locator('#submit:enabled').waitFor();
-  await tap(el('submit'));await page.getByText('Solved! +1 point').waitFor();
+  await tap(el('submit'));await page.getByText('Solved! +1 point',{exact:true}).waitFor();await expectSolved(true);
   assert.equal(points,2);
-  await switchTo(49);assert.ok(await cell(0).isDisabled());
-  nextDay=true;await open();assert.equal(await el('week').innerText(),"Today's puzzle #2");
+  await switchTo(49);assert.ok(await cell(0).isDisabled());await expectSolved(true);
+  nextDay=true;await open();assert.equal(await el('week').innerText(),"Today's puzzle #2");await expectSolved(false);
   assert.equal(await page.locator('#board [data-ball]').count(),0);
   // The same guest UID survives linking. An unsigned draft cannot replace saved account data.
   if(theme==='dark')users.set(guest.user.id,{id:guest.user.id,is_anonymous:false});
