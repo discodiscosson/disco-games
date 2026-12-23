@@ -10,10 +10,10 @@
 .nonogram-board[data-hard] { --n:25; }
 .nonogram-scroll[data-fit] .nonogram-board { --cell:clamp(12px,calc((100vw - 120px)/15),24px); }
 .nonogram-scroll[data-fit] .nonogram-board[data-hard] { --cell:clamp(9px,calc((100vw - 115px)/25),24px); }
-.nono-corner,.nono-row-clue,.nono-column-clue { background:var(--theme-raised,#ede8f2); color:var(--sudoku-ink); font-size:clamp(9px,calc(var(--cell)*.52),13px); font-weight:800; line-height:1.15; display:flex; }
+.nono-corner,.nono-row-clue,.nono-column-clue { background:var(--theme-raised,#ede8f2); color:var(--sudoku-ink); font-size:clamp(9px,calc(var(--cell)*.52),13px); font-weight:750; font-variant-numeric:tabular-nums; line-height:1.2; display:flex; }
 .nono-corner { position:sticky; top:0; left:0; z-index:4; align-items:flex-end; justify-content:center; padding:3px; border-bottom:2px solid var(--sudoku-ink); border-right:2px solid var(--sudoku-ink); }
-.nono-column-clue { position:sticky; top:0; z-index:3; flex-direction:column; justify-content:flex-end; align-items:center; padding-block:4px; border-right:1px solid var(--sudoku-line); border-bottom:2px solid var(--sudoku-ink); }
-.nono-row-clue { position:sticky; left:0; z-index:2; justify-content:flex-end; align-items:center; gap:3px; padding-inline:4px; border-bottom:1px solid var(--sudoku-line); border-right:2px solid var(--sudoku-ink); white-space:nowrap; }
+.nono-column-clue { position:sticky; top:0; z-index:3; flex-direction:column; justify-content:flex-end; align-items:center; gap:3px; padding-block:4px; border-right:1px solid var(--sudoku-line); border-bottom:2px solid var(--sudoku-ink); }
+.nono-row-clue { position:sticky; left:0; z-index:2; justify-content:flex-end; align-items:center; gap:clamp(5px,calc(var(--cell)*.3),8px); padding-inline:6px; border-bottom:1px solid var(--sudoku-line); border-right:2px solid var(--sudoku-ink); white-space:nowrap; }
 .nonogram-cell { appearance:none; border:0; border-right:1px solid var(--sudoku-line); border-bottom:1px solid var(--sudoku-line); background:var(--sudoku-cell); color:var(--sudoku-ink); padding:0; width:var(--cell); height:var(--cell); display:grid; place-items:center; font:bold calc(var(--cell)*.8)/1 system-ui; border-radius:0; cursor:pointer; touch-action:manipulation; }
 .nonogram-cell[data-block-right] { border-right:2px solid var(--sudoku-ink); }
 .nonogram-cell[data-block-bottom] { border-bottom:2px solid var(--sudoku-ink); }
