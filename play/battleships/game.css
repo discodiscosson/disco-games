@@ -1,0 +1,35 @@
+.guide-bar{display:flex;align-items:center;justify-content:space-between;gap:7px;margin-bottom:8px;font-size:.86rem}
+.battleships-game #how{display:flex;align-items:center;gap:7px;background:#d6b6fa;color:#17131f;border:2px solid;border-radius:24px;padding:6px 12px;font-weight:850;cursor:pointer}
+.battleships-board,.battleships-example{--grid:9;display:grid;grid-template-columns:repeat(var(--grid),minmax(0,1fr));grid-template-rows:repeat(var(--grid),minmax(0,1fr));gap:1px;aspect-ratio:1;user-select:none;touch-action:manipulation}
+.battleships-board[data-hard]{--grid:11}
+.battleships-cell{position:relative;display:grid;place-items:center;min-width:0;min-height:0;border:1px solid #477c91;padding:0;border-radius:3px;background:var(--sudoku-cell);color:var(--sudoku-ink);cursor:pointer}
+.battleships-cell[data-value="2"]{background:#b5e9f8;color:#175d78}
+.battleships-cell[data-value="2"]::after{content:'≈';font-size:clamp(.65rem,3vw,1.1rem);font-weight:850}
+.battleships-cell[data-value="1"]{background:#d6b6fa url(/play/queens-star-battle/ball.svg) center/90% no-repeat;border-color:#17131f}
+.battleships-cell[data-value="1"][data-left]{border-top-left-radius:0;border-bottom-left-radius:0;border-left-color:#d6b6fa}
+.battleships-cell[data-value="1"][data-right]{border-top-right-radius:0;border-bottom-right-radius:0;border-right-color:#d6b6fa}
+.battleships-cell[data-value="1"][data-up]{border-top-left-radius:0;border-top-right-radius:0;border-top-color:#d6b6fa}
+.battleships-cell[data-value="1"][data-down]{border-bottom-left-radius:0;border-bottom-right-radius:0;border-bottom-color:#d6b6fa}
+.battleships-cell[data-given]::before{content:'';position:absolute;top:2px;right:2px;width:5px;height:5px;background:#17131f;border:1px solid white;border-radius:50%}
+.battleships-clue{display:grid;place-items:center;color:var(--sudoku-ink);font-weight:850;font-size:clamp(.7rem,3.8vw,1.2rem)}
+.battleships-clue[data-matched]{color:#217a4a}.battleships-clue[data-conflict]{color:#d6245f}
+.battleships-cell[data-conflict]{box-shadow:inset 0 0 0 3px #d6245f}
+.battleships-cell[data-selected],.battleships-cell:focus-visible{outline:2px solid #9266cb;outline-offset:-2px;z-index:1}
+[data-theme="dark"] .battleships-clue[data-matched]{color:#d7fa54}
+[data-theme="dark"] .battleships-clue[data-conflict]{color:#ff8a7a}
+.fleet-panel{margin:8px 0;font-size:.78rem;text-align:center}
+#fleet{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;margin-top:4px}
+.fleet-item{display:flex;align-items:center;gap:3px;border:1px solid var(--sudoku-ink);border-radius:8px;padding:3px;font-weight:800}
+.fleet-item[data-matched]{background:#d7fa54;color:#17131f}
+.fleet-balls{display:flex;background:#d6b6fa;border-radius:12px;padding:1px}
+.fleet-balls img{width:clamp(12px,3.5vw,19px);height:auto;display:block}
+.battleships-game #entry-tools button{display:flex;justify-content:center;align-items:center;gap:3px;font-size:.8rem;min-width:0}
+.battleships-game #entry-tools button[aria-pressed="true"]{background:#d6b6fa;color:#17131f}
+.battleships-game #water-mode[aria-pressed="true"]{background:#b5e9f8;color:#17131f}
+.battleships-game #play{width:min(100%,max(280px,100dvh - 350px));margin:auto}
+.battleships-game #solved-status{display:flex;flex:1 1 100%;align-items:center;justify-content:center;gap:7px;min-height:36px;border-radius:12px;padding:5px 8px;background:#237a4a;color:white;font-weight:850;text-align:center}
+.battleships-help{display:block;font-size:.91rem;line-height:1.4;overflow:auto}
+.battleships-example{--grid:3;width:min(150px,100%);margin:12px auto}
+#help[open]{display:flex;flex-direction:column;overflow:hidden}
+#help footer button,#sudoku-settings footer button{width:100%}
+#help header,#help footer{flex:none}
