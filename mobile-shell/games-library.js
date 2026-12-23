@@ -48,10 +48,11 @@ function libraryMarkup() {
 
 function libraryGameData(game, state) {
   const row = state.progress.get(game.id);
-  const daily = game.id === 'queens-star-battle' ? queensDaily(state.daily) : state.daily?.[game.id];
-  const mumla = homeDailyGames.includes(game.id);
+  const daily = dualDailyGames.includes(game.id) ? dualDaily(state.daily,game.id) : state.daily?.[game.id];
+  const mumla = ['mumla','mumla-eng'].includes(game.id);
+  const dailyGame = homeDailyGames.includes(game.id);
   const score = mumla ? (state.mumlaCounts?.get(game.id) ?? progressCount(row?.score)) : progressCount(row?.score);
-  const total = mumla ? null : (progressCount(row?.total) ?? state.totals[game.id]);
+  const total = dailyGame ? null : (progressCount(row?.total) ?? state.totals[game.id]);
   const tried = row?.tried === true || score > 0 || row?.active_run === true ||
     (state.user && daily?.available === true && (daily.started || daily.attempts > 0 || daily.done === true));
   const untried = row?.history_complete === true && row.tried === false && score === 0;
@@ -192,7 +193,7 @@ function paintLibraryRoute(state) {
 async function libraryMumlaCounts(client, user, rows, signal) {
   const counts = new Map();
   if (!client || !user) return counts;
-  await Promise.all(homeDailyGames.filter(id => id !== 'queens-star-battle').map(async game => {
+  await Promise.all(['mumla','mumla-eng'].map(async game => {
     const row = rows.find(item => item.game === game);
     if (progressCount(row?.score) !== null) return;
     const board = await homeRead(client, 'disco_leaderboard_page',
