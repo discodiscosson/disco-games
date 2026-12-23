@@ -84,7 +84,6 @@ function libraryDaily(state) {
   const now = Date.now() + state.offset;
   const root = state.root;
   root.querySelector('[data-library-clock]').textContent = homeClockText(state.daily, now);
-  root.querySelector('[data-library-done]').textContent = dailyBoxDone(state.daily, state.user);
   dailyPaint(root.querySelector('[data-library-day-cards]'), dailyBoxCards(state.daily, state.loading));
   paintWeeklyBox(state);
 }
