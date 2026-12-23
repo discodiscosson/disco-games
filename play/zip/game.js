@@ -63,10 +63,10 @@ function tiles(root,puzzle) {
   root.replaceChildren(...cells);
   return cells;
 }
-function visit(i) {
+function visit(i, truncate = true) {
   if(locked())return false;
   const g=state,c=alphabet[i],existing=g.board.indexOf(c);
-  if(existing===g.board.length-1)return false;
+  if(existing===g.board.length-1||(!truncate&&existing>=0&&existing!==g.board.length-2))return false;
   const board=existing>=0?g.board.slice(0,existing+1):g.board+c;
   if(!validBoard(board,g))return false;
   select(i);changed(board,Boolean(drag?.saved));
@@ -79,6 +79,7 @@ grid.addEventListener('pointerdown',e=>{
   e.preventDefault();
   drag={id:e.pointerId,saved:false};
   visit(Number(cell.dataset.index));
+  state.cells[alphabet.indexOf(state.board.at(-1))].focus({preventScroll:true});
   grid.setPointerCapture(e.pointerId);
 });
 grid.addEventListener('pointermove',e=>{
@@ -87,7 +88,7 @@ grid.addEventListener('pointermove',e=>{
   const events=e.getCoalescedEvents?.()||[];
   for(const sample of [...events,e]){
     const cell=document.elementFromPoint(sample.clientX,sample.clientY)?.closest('.zip-cell');
-    if(cell&&grid.contains(cell))visit(Number(cell.dataset.index));
+    if(cell&&grid.contains(cell))visit(Number(cell.dataset.index),false);
   }
 });
 for(const event of ['pointerup','pointercancel','lostpointercapture'])grid.addEventListener(event,e=>{
@@ -222,6 +223,7 @@ async function load(adopt = false) {
     selected = data.clues[0];
     const g = state = {...data,user,hard,board:data.board ?? alphabet[data.clues[0]],expires:Date.now()+lifetime,
       cells:tiles(byId('board'),data)};
+    selected=alphabet.indexOf(g.board.at(-1));
     const local = cached(key(g),g);
     // Carry only a verified login intent across modes. Read each draft using
     // the actual day and clues returned by that mode's RPC.
