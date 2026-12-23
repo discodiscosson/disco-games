@@ -77,7 +77,9 @@ export function generate(n,seed){
   const rows=range(n).map(y=>range(n).filter(x=>occupied.has(y*n+x)).length),cols=range(n).map(x=>range(n).filter(y=>occupied.has(y*n+x)).length);
   const given=Array(n*n).fill('0');
   const possible=shuffle([...occupied],r);
-  for(const i of possible.slice(0,n===8?1:2))given[i]='1';
+  for(const i of possible.slice(0,n===8?1:3))given[i]='1';
+  const water=shuffle(range(n*n).filter(i=>solution[i]==='2'&&rows[Math.floor(i/n)]&&cols[i%n]),r);
+  for(const i of water.slice(0,n===8?1:5))given[i]='2';
   for(let k=0;k<(n===8?15:23);k++){
    const c={rows,cols,givens:given.join('')};let a;
    try{a=solve(c,n);}catch(e){if(e.message!=='Search budget exceeded')throw e;const i=shuffle(range(n*n).filter(i=>given[i]==='0'&&rows[Math.floor(i/n)]&&cols[i%n]),r)[0];if(i===undefined)break;given[i]=solution[i];continue;}
