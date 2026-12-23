@@ -51,6 +51,10 @@ function locked() {
 function paint() {
   byId('flip').disabled = Boolean(loading || writing || state.conflict);
   const g = state;
+  const solved = g.done === true;
+  byId('board').toggleAttribute('data-solved',solved);
+  for (const id of ['undo','clear','submit']) byId(id).hidden = solved;
+  byId('solved-status').hidden = !solved;
   const count = g.board.split('B').length-1;
   byId('count').textContent = count + ' / ' + side() + ' balls';
   g.cells.forEach((cell,i) => {
@@ -139,6 +143,8 @@ async function load(adopt = false) {
   loading = true;
   byId('flip').disabled = true;
   byId('flip').setAttribute('aria-pressed',String(hard));
+  byId('board').removeAttribute('data-solved');
+  byId('solved-status').hidden = true;
   byId('board').toggleAttribute('data-hard',hard);
   state = null;
   byId('board').replaceChildren();
@@ -209,7 +215,7 @@ async function save(submit) {
       g.done = true;
       g.dirty = false;
       cache();
-      message(result.status === 'won' ? 'Solved! +1 point' : 'New puzzle tomorrow');
+      message('New puzzle tomorrow');
     } else {
       if (!['invalid','saved'].includes(result.status) || result.revision !== g.revision+1) throw Error();
       g.revision = result.revision;
