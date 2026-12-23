@@ -94,7 +94,12 @@ async function test(browser, engine, width, theme) {
   await press('Escape');
   assert.equal(await page.evaluate(()=>document.activeElement.id),'how');
   assert.equal(await cell(1).innerText(),'×');
-  await tap(el('open-settings'));await tap(el('help-link'));await tap(el('close-help'));await tap(el('cancel-settings'));
+  await tap(el('open-settings'));
+  assert.equal(await page.locator('#sudoku-settings[open]').count(),1);
+  assert.equal(await page.locator('#sudoku-settings .quiz-settings-content').innerText(),'');
+  assert.equal(await page.locator('#sudoku-settings input, #sudoku-settings #help-link').count(),0);
+  await tap(el('cancel-settings'));
+  assert.equal(await page.locator('#sudoku-settings[open]').count(),0);
   await open();assert.equal(await cell(1).innerText(),'×');
   await tap(el('undo'));assert.equal(await cell(1).innerText(),'');
   await tap(cell(2));await tap(el('clear'));await tap(el('cancel-clear'));

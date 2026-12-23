@@ -263,16 +263,9 @@ byId('flip').onclick = async () => {
   await load();
 };
 const settingsDialog = byId('sudoku-settings');
-byId('open-settings').addEventListener('click', () => {
-  byId('settings-dark-mode').checked = document.documentElement.dataset.theme === 'dark';
-  settingsDialog.showModal();
-});
+byId('open-settings').addEventListener('click', () => settingsDialog.showModal());
 byId('cancel-settings').addEventListener('click', () => settingsDialog.close());
-byId('close-settings').addEventListener('click', () => {
-  window.setDiscoTheme(byId('settings-dark-mode').checked ? 'dark' : 'light');
-  settingsDialog.close();
-});
-for (const id of ['how','help-link']) byId(id).onclick = () => {
+byId('how').onclick = () => {
   byId('help').showModal();
   byId('help').querySelector('.quiz-settings-content').scrollTop = 0;
 };

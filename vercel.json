@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "queens-empty-settings": false,
       "queens-star-battle-hard": false,
       "queens-first-daily": false,
       "daily-single-row-carousel": false,
