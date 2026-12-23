@@ -1,6 +1,7 @@
 const libraryCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertainment', 'science', 'logic'];
 // Categories displayed as full card sections in the default Games view.
 const libraryOpenCategories = ['sport', 'geography', 'logic'];
+const libraryPreviewLimit = 4;
 let libraryState;
 
 function libraryHref(category, tag) {
@@ -91,15 +92,16 @@ function libraryDaily(state) {
 }
 
 function librarySection(category, entries, state, collapse) {
-  const subset = collapse && !state.expanded ? entries.slice(0, 6) : entries;
+  const expanded = state.expandedCategories.has(category.id);
+  const subset = collapse && !expanded ? entries.slice(0, libraryPreviewLimit) : entries;
   const remaining = entries.length - subset.length;
   const exact = state.user && entries.every(({ data }) => data.tried || data.untried);
   return `<section class="library-section home-${category.id}" aria-labelledby="library-heading-${category.id}">
     <div class="library-section-heading"><h2 id="library-heading-${category.id}"><span></span>${category.name}</h2>
       ${exact ? `<small>${entries.filter(({ data }) => data.tried).length} of ${entries.length} played</small>` : ''}</div>
     <div class="library-grid" id="library-grid-${category.id}">${subset.map(({ game, data }) => libraryGameCard(game, data)).join('')}</div>
-    ${collapse && entries.length > 6 ? `<button class="library-more" type="button" aria-controls="library-grid-${category.id}" aria-expanded="${state.expanded}" data-library-more>
-      ${remaining ? `Show ${remaining} more sport games` : 'Show fewer sport games'}</button>` : ''}
+    ${collapse && entries.length > libraryPreviewLimit ? `<button class="library-more" type="button" aria-controls="library-grid-${category.id}" aria-expanded="${expanded}" data-library-more="${category.id}">
+      ${remaining ? `Show ${remaining} more ${category.name.toLowerCase()} games` : `Show fewer ${category.name.toLowerCase()} games`}</button>` : ''}
   </section>`;
 }
 
@@ -158,7 +160,7 @@ function renderLibrary(state) {
     ? `<div class="library-empty"><h2>${hasFilters ? 'No games match' : 'No games available'}</h2><p>Try a different search or category.</p>
          ${hasFilters ? '<button class="library-more" type="button" data-library-reset>Clear filters</button>' : ''}</div>`
     : browse ? libraryOpenCategories.map(id => librarySection(
-      categories.find(item => item.id === id), matches.filter(({ game }) => game.category === id), state, id === 'sport'
+      categories.find(item => item.id === id), matches.filter(({ game }) => game.category === id), state, true
     )).join('') + libraryMoreCategories()
       : category ? librarySection(category, matches, state, false)
         : `<div class="library-grid">${matches.map(({ game, data }) => libraryGameCard(game, data)).join('')}</div>`;
@@ -272,7 +274,7 @@ function mountLibrary(route) {
     return;
   }
   const state = { root, route, words: [], sort: 'default', notPlayed: false, dailyOnly: false,
-    expanded: false, totals: knownCompletionTotals(), progress: new Map(), offset: 0 };
+    expandedCategories: new Set(), totals: knownCompletionTotals(), progress: new Map(), offset: 0 };
   libraryState = state;
   paintLibraryRoute(state);
   updateLibraryAccount();
@@ -300,11 +302,16 @@ document.addEventListener('click', event => {
   const button = event.target.closest('.games-library button');
   if (!state || !button) return;
   if (button.hasAttribute('data-library-more')) {
-    state.expanded = !state.expanded;
+    const category = button.dataset.libraryMore;
+    if (!libraryOpenCategories.includes(category)) return;
+    const expanded = !state.expandedCategories.has(category);
+    if (expanded) state.expandedCategories.add(category);
+    else state.expandedCategories.delete(category);
     renderLibrary(state);
-    const target = state.expanded ? state.root.querySelector('#library-grid-sport a:nth-child(7)')
-      : state.root.querySelector('[data-library-more]');
+    const target = expanded ? state.root.querySelector(`#library-grid-${category} a:nth-child(${libraryPreviewLimit + 1})`)
+      : state.root.querySelector(`[data-library-more="${category}"]`);
     target?.focus({ preventScroll: true });
+    if (!expanded) target?.scrollIntoView({ block: 'nearest' });
     return;
   }
   if (button.hasAttribute('data-library-not-played')) state.notPlayed = !state.notPlayed;

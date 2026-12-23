@@ -121,11 +121,11 @@ async function test(browser, engine, width, theme) {
   assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),3);
   assert.equal(await weeklyBox.getByText('Loading…',{exact:true}).count(),3);
   assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
-  assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
-  assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),7);
+  assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),4);
+  assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),4);
   assert.equal(await library.locator('.library-category-row').count(),4);
   assert.equal(await library.locator('.library-category-row[href="#games/logic"]').count(),0);
-  assert.equal(await library.locator('#library-grid-logic a').count(), await page.evaluate(() => games.filter(g => g.category === 'logic').length));
+  assert.equal(await library.locator('#library-grid-logic a').count(),4);
   assert.equal(await card('sudoku').count(),1);
   assert.equal(await library.locator('#library-heading-logic').count(),1);
   assert.equal(await library.locator('.library-categories a').count(),8);
@@ -194,10 +194,15 @@ async function test(browser, engine, width, theme) {
   assert.equal(await sort.getByText('Progress',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
   await shot('signed-out');
-  await library.getByRole('button',{name:'Show 3 more sport games'}).click();
-  assert.equal(await library.locator('#library-grid-sport a').count(),9);
-  await library.getByRole('button',{name:'Show fewer sport games'}).click();
-  assert.equal(await library.locator('#library-grid-sport a').count(),6);
+  for (const [id,total] of [['sport',9],['geography',7],['logic',14]]) {
+    await library.getByRole('button',{name:`Show ${total-4} more ${id} games`}).click();
+    assert.equal(await library.locator(`#library-grid-${id} a`).count(),total);
+    for (const other of ['sport','geography','logic'].filter(c=>c!==id)) {
+      assert.equal(await library.locator(`#library-grid-${other} a`).count(),4);
+    }
+    await library.getByRole('button',{name:`Show fewer ${id} games`}).click();
+    assert.equal(await library.locator(`#library-grid-${id} a`).count(),4);
+  }
 
   await sort.selectOption('alphabetical');
   assert.equal(await library.locator('a[href="/play/queens-star-battle"]:visible').count(),1);
