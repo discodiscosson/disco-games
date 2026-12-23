@@ -15,6 +15,7 @@ const leaderboardSources = {
   kakuro: { rpc: 'disco_leaderboard_page', filters: { p_game: 'kakuro' }, unit: 'puzzles' },
   discodoku: { rpc: 'disco_leaderboard_page', filters: { p_game: 'discodoku' }, unit: 'puzzles' },
   battleships: { rpc: 'disco_leaderboard_page', filters: { p_game: 'battleships' }, unit: 'puzzles' },
+  slitherlink: { rpc: 'disco_leaderboard_page', filters: { p_game: 'slitherlink' }, unit: 'puzzles' },
   sudoku: { rpc: 'disco_leaderboard_page', filters: { p_game: 'sudoku' }, unit: 'puzzles' },
   what: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'what' }, unit: 'words' },
   va: { rpc: 'vocab_get_leaderboard', filters: { p_game: 'va' }, unit: 'words' },
