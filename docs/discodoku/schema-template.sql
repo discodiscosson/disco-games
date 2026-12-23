@@ -53,11 +53,11 @@ BEGIN
   LOOP
    old_count:=cardinality(reached);
    FOREACH i IN ARRAY cells LOOP
-    IF NOT i=ANY(reached) AND EXISTS(SELECT FROM unnest(reached) j WHERE abs(i/n-j/n)+abs(i%n-j%n)=1) THEN reached:=array_append(reached,i); END IF;
+    IF NOT i=ANY(reached) AND EXISTS(SELECT FROM unnest(reached) AS z(cell) WHERE abs(i/n-cell/n)+abs(i%n-cell%n)=1) THEN reached:=array_append(reached,i); END IF;
    END LOOP;
    EXIT WHEN cardinality(reached)=old_count;
   END LOOP;
-  IF cardinality(reached)<>k OR NOT CASE op WHEN 0 THEN s=t WHEN 1 THEN s=t WHEN 2 THEN p=t WHEN 3 THEN hi-lo=t WHEN 4 THEN hi=lo*t ELSE false END THEN RETURN false; END IF;
+  IF cardinality(reached)<>k OR NOT (CASE op WHEN 0 THEN s=t WHEN 1 THEN s=t WHEN 2 THEN p=t WHEN 3 THEN hi-lo=t WHEN 4 THEN hi=lo*t ELSE false END) THEN RETURN false; END IF;
  END LOOP;
  RETURN cardinality(seen)=n*n;
 END $fn$;
