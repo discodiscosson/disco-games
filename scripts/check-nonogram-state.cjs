@@ -47,7 +47,7 @@ async function checkNonogram(source) {
  byId('fill').onclick();const board=byId('board'),history=app.state.history.length;
  board.pointerdown({pointerType:'mouse',button:0,target:cell(4),pointerId:1,preventDefault(){}});
  hovered=cell(5);board.pointermove({pointerId:1,clientX:0,clientY:0});
- board.pointerup({pointerId:1});eq(app.state.board.slice(4,6),'11','drag fills');eq(app.state.history.length,history+1,'one stroke one undo');
+ board.pointerup({pointerId:1});eq(byId('flip').disabled,false,'mode unlock after stroke');eq(app.state.board.slice(4,6),'11','drag fills');eq(app.state.history.length,history+1,'one stroke one undo');
  byId('undo').onclick();eq(app.state.board.slice(4,6),'..','stroke undo');
  byId('erase').onclick();board.pointerdown({pointerType:'mouse',button:0,target:cell(4),pointerId:2,preventDefault(){}});
  hovered=cell(2);board.pointermove({pointerId:2,clientX:0,clientY:0});board.pointerup({pointerId:2});
