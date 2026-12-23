@@ -1,4 +1,6 @@
 const libraryCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertainment', 'science', 'logic'];
+// Categories displayed as full card sections in the default Games view.
+const libraryOpenCategories = ['sport', 'geography', 'logic'];
 let libraryState;
 
 function libraryHref(category, tag) {
@@ -103,7 +105,7 @@ function librarySection(category, entries, state, collapse) {
 
 function libraryMoreCategories() {
   return `<section class="library-section" aria-labelledby="library-more-heading"><h2 id="library-more-heading">More categories</h2>
-    ${libraryCategoryOrder.slice(2).map(id => {
+    ${libraryCategoryOrder.filter(id => !libraryOpenCategories.includes(id)).map(id => {
       const category = categories.find(item => item.id === id);
       const count = games.filter(game => game.category === id).length;
       return `<a class="library-category-row home-${id}" href="${libraryHref(id)}">
@@ -155,7 +157,7 @@ function renderLibrary(state) {
   const results = !matches.length
     ? `<div class="library-empty"><h2>${hasFilters ? 'No games match' : 'No games available'}</h2><p>Try a different search or category.</p>
          ${hasFilters ? '<button class="library-more" type="button" data-library-reset>Clear filters</button>' : ''}</div>`
-    : browse ? libraryCategoryOrder.slice(0, 2).map(id => librarySection(
+    : browse ? libraryOpenCategories.map(id => librarySection(
       categories.find(item => item.id === id), matches.filter(({ game }) => game.category === id), state, id === 'sport'
     )).join('') + libraryMoreCategories()
       : category ? librarySection(category, matches, state, false)
