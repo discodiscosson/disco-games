@@ -50,19 +50,43 @@ function dailyCarouselMarkup(trackClass, attributes, cards = '') {
   return `<div class="daily-carousel">${arrow(-1, 'Previous daily games', 'M15 5l-7 7 7 7')}<div class="${trackClass} daily-carousel-track" ${attributes}>${cards}</div>${arrow(1, 'Next daily games', 'M9 5l7 7-7 7')}</div>`;
 }
 
+// Rotate the actual links, rather than duplicating cards. Both arrows can
+// cross the end of the list and rapid clicks always advance exactly one game.
+function dailyLeadingIndex(track) {
+  const left = track.getBoundingClientRect().left;
+  let index = 0, distance = Infinity;
+  for (const [i, card] of Array.from(track.children).entries()) {
+    const d = Math.abs(card.getBoundingClientRect().left - left);
+    if (d < distance) { index = i; distance = d; }
+  }
+  return index;
+}
+
+function dailyRotate(track, index) {
+  const cards = Array.from(track.children);
+  if (!cards.length) return;
+  const offset = ((index % cards.length) + cards.length) % cards.length;
+  if (offset) track.append(...cards.slice(0, offset));
+  track.scrollTo({ left: 0, behavior: 'instant' });
+}
+
+// Keep the visible starting game when the daily snapshot updates.
+function dailyPaint(track, markup) {
+  if (track.homeMarkup === markup) return;
+  const leading = track.children[dailyLeadingIndex(track)]?.getAttribute('href');
+  const focused = track.contains(document.activeElement) ? document.activeElement.closest('a')?.getAttribute('href') : null;
+  homePaint(track, markup);
+  const index = Array.from(track.children).findIndex(card => card.getAttribute('href') === leading);
+  dailyRotate(track, Math.max(0, index));
+  if (focused) Array.from(track.children).find(card => card.getAttribute('href') === focused)?.focus({ preventScroll: true });
+}
+
 document.addEventListener('click', event => {
   const arrow = event.target.closest('[data-daily-slide]');
   if (!arrow) return;
   const track = arrow.closest('.daily-carousel').querySelector('.daily-carousel-track');
-  const first = track.firstElementChild;
-  if (!first) return;
-  const max = Math.max(0, track.scrollWidth - track.clientWidth);
-  const step = first.getBoundingClientRect().width + (parseFloat(getComputedStyle(track).columnGap) || 0);
-  const next = Number(arrow.dataset.dailySlide) > 0;
-  const position = next
-    ? (track.scrollLeft >= max - 1 ? 0 : Math.min(max, track.scrollLeft + step))
-    : (track.scrollLeft <= 1 ? max : Math.max(0, track.scrollLeft - step));
-  track.scrollTo({ left: position, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+  if (track.children.length < 2) return;
+  dailyRotate(track, dailyLeadingIndex(track) + (Number(arrow.dataset.dailySlide) > 0 ? 1 : -1));
 });
 
 // Home and Games share the exact same daily banner and visual status states.
@@ -463,7 +487,7 @@ function homeTick(state, refresh = true) {
 function renderHomeDaily(state) {
   paintWeeklyBox({ root: state.root, weekly: state.snapshot?.weekly, offset: state.clockOffset, user: state.user, loading: state.dailyLoading });
   const daily = state.snapshot?.daily;
-  homePaint(state.root.querySelector('[data-home-day-cards]'), dailyBoxCards(daily, state.dailyLoading, true));
+  dailyPaint(state.root.querySelector('[data-home-day-cards]'), dailyBoxCards(daily, state.dailyLoading, true));
   state.root.querySelector('[data-home-done]').textContent = dailyBoxDone(daily, state.user);
   renderHomeSummary(state);
 }
