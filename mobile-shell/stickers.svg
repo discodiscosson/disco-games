@@ -508,4 +508,17 @@
       <g fill="#fffdf5" stroke="none" text-anchor="middle" font-size="12" font-weight="900"><text x="25" y="29">1</text><text x="75" y="54">2</text><text x="75" y="79">3</text></g>
     </g>
   </symbol>
+  <symbol id="minesweeper" viewBox="0 0 100 100">
+    <g transform="rotate(-8 50 50)" stroke="#17131f" stroke-linejoin="round">
+      <rect x="12" y="12" width="76" height="76" rx="8" fill="#fffdf5" stroke="#fffdf5" stroke-width="9"/>
+      <rect x="12" y="12" width="76" height="76" rx="7" fill="#d6b6fa" stroke-width="3"/>
+      <path d="M37 13v74M62 13v74M13 37h74M13 62h74" fill="none" stroke-width="1.5"/>
+      <path d="M13 13h49v49H13Z" fill="#fffdf5" stroke-width="1.5"/>
+      <path d="M37 13v49M13 37h49" stroke-width="1.5"/>
+      <g fill="#2366b5" stroke="none" text-anchor="middle" font-size="18" font-weight="900"><text x="50" y="31">1</text><text x="50" y="56">1</text></g>
+      <path d="M75 34V18l-12 5 12 5" fill="#ffe54e" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M69 34h12" stroke-width="2.5" stroke-linecap="round"/>
+      <g transform="translate(50 75)" stroke-width="2.5" stroke-linecap="round"><circle r="8" fill="#17131f"/><path d="M-12 0h24M0-12v24M-8-8L8 8M-8 8L8-8" /><circle cx="-3" cy="-3" r="1.7" fill="#fffdf5" stroke="none"/></g>
+    </g>
+  </symbol>
 </svg>
