@@ -31,17 +31,12 @@
 
 #sudoku-settings footer button { width:100% }
 
-/* A one-shot disco wave, only after the server awards a new solve. */
-#board.is-celebrating > button {
-  animation: queens-disco-wave 900ms ease-in-out var(--disco-delay,0ms) 1;
-  will-change:transform,filter;
-}
-@keyframes queens-disco-wave {
-  0%, 100% { transform:none; filter:none; }
-  25% { transform:scale(.88) rotate(var(--disco-turn,10deg)); filter:brightness(1.16) saturate(1.35); }
-  52% { transform:scale(.94) rotate(calc(-.65 * var(--disco-turn,10deg))); filter:brightness(1.06) saturate(1.15); }
-  72% { transform:scale(.97) rotate(3deg); filter:brightness(1.12) saturate(1.25); }
-}
-@media (prefers-reduced-motion: reduce) {
-  #board.is-celebrating > button { animation:none; will-change:auto; }
+/* Solved boards keep every region color and disco ball. */
+#board[data-solved] { border-color:#23834d; box-shadow:0 0 0 1px #23834d; }
+[data-theme=dark] #board[data-solved] { border-color:#72d69a; box-shadow:0 0 0 1px #72d69a; }
+#board[data-solved] > button { cursor:default; }
+.queens-game #solved-status {
+  display:flex; flex:1 1 100%; align-items:center; justify-content:center; gap:7px;
+  min-height:36px; border-radius:12px; padding:5px 8px;
+  background:#237a4a; color:#fff; font-weight:850; text-align:center;
 }

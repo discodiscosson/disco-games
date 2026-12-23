@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "remove-queens-disco": false,
       "queens-solved-disco": false,
       "queens-empty-settings": false,
       "queens-star-battle-hard": false,
