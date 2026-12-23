@@ -1,6 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
+      "nonogram-clues-release": false,
+      "nonogram-clue-spacing": false,
       "profile-customization": false,
       "nonogram-release": false,
       "add-nonogram": false,
