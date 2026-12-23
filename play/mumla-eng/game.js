@@ -54,6 +54,7 @@ for (const row of [[...'QWERTYUIOP'], [...'ASDFGHJKL'], ['Enter', ...'ZXCVBNM', 
 }
 
 function render() {
+  byId('flip').disabled = busy;
   const colors = new Map();
   for (let i=0; i<30; i++) {
     const row = Math.floor(i/5);
