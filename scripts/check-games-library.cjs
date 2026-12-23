@@ -277,8 +277,7 @@ async function test(browser, engine, width, theme) {
     libraryState.daily.mumla.reset_at=new Date(Date.now()-1000).toISOString();
     libraryTick(libraryState);
   });
-  await sw.getByText('Play',{exact:true}).waitFor();
-  await en.getByText('Solved',{exact:true}).waitFor();
+  await sw.getByText('Continue',{exact:true}).waitFor();
   await page.evaluate(()=>{
     const f=window.libraryFixture;
     f.sw={available:false,attempts:0,done:false,won:false,next_available:false};
@@ -289,7 +288,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.locator('[data-library-done]').innerText(),'');
 
   await selectAccount('new');
-  await en.getByText('Play',{exact:true}).waitFor();
+  await sw.getByText('Play',{exact:true}).waitFor();
   assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
   await page.evaluate(()=>{
     const f=window.libraryFixture;
@@ -332,7 +331,7 @@ async function test(browser, engine, width, theme) {
     f.select('signed-out');
     f.release();
   });
-  await en.getByText('Play',{exact:true}).waitFor();
+  await sw.getByText('Play',{exact:true}).waitFor();
   assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
   assert.equal(await library.locator('[data-library-untried]').innerText(),'');
   assert.equal(await library.getByRole('button',{name:'Not played',exact:true}).count(),0);
