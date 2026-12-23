@@ -1,15 +1,19 @@
-const homeDailyGames = ['queens-star-battle', 'mumla', 'mumla-eng'];
+const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'mumla-eng'];
 const queensHard = 'queens-star-battle-hard';
-const dailyPuzzles = [...homeDailyGames, queensHard];
+const tangoHard = 'tango-hard';
+const dualDailyGames = ['queens-star-battle','tango'];
+const dailyPuzzles = [...homeDailyGames, queensHard, tangoHard];
 
-function queensDaily(daily) {
-  const modes = [daily?.['queens-star-battle'], daily?.[queensHard]];
+function queensDaily(daily) { return dualDaily(daily,'queens-star-battle'); }
+function dualDaily(daily,id) {
+  const modes = [daily?.[id], daily?.[id+'-hard']];
   if (modes.every(m => !m)) return null;
   const known = modes.every(m => m?.available === true && typeof m.done === 'boolean');
   const started = modes.some(m => m?.started || m?.done);
   return {
     available: known || started || (modes.every(m => m?.available === false) ? false : undefined),
     started, done: known && modes.every(m => m.done),
+    keep_streak: known && modes.some(m=>m.keep_streak),
   };
 }
 const homeWeekRoute = '#rankings/overall/week';
@@ -22,7 +26,7 @@ try {
 } catch { /* Storage is optional. */ }
 
 function homeDailyStatus(daily, loading = true, id) {
-  if (id === 'queens-star-battle' || id === queensHard) {
+  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard) {
     const pending = !daily && loading;
     const known = daily?.available === true && typeof daily.done === 'boolean';
     const complete = known && daily.done;
@@ -72,7 +76,7 @@ function dailyBoxMarkup(prefix) {
 function dailyBoxCards(daily, loading, keepStreak = false) {
   return homeDailyGames.map(id => {
     const game = games.find(item => item.id === id);
-    const status = homeDailyStatus(id === 'queens-star-battle' ? queensDaily(daily) : daily?.[id], loading, id);
+    const status = homeDailyStatus(dualDailyGames.includes(id) ? dualDaily(daily,id) : daily?.[id], loading, id);
     const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
     return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
       ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
@@ -392,7 +396,7 @@ function renderHomeSummary(state) {
   const daily = dailyPuzzles.map(id => snapshot?.daily?.[id]);
   const remaining = daily.every(item => item?.available && typeof item.done === 'boolean')
     ? daily.filter(item => !item.done).length : null;
-  const summary = remaining === 4 ? ['Four daily puzzles left.'] : remaining === 3 ? ['Three daily puzzles left.'] : remaining === 2 ? ['Two daily puzzles left.']
+  const summary = remaining === 6 ? ['Six daily puzzles left.'] : remaining === 5 ? ['Five daily puzzles left.'] : remaining === 4 ? ['Four daily puzzles left.'] : remaining === 3 ? ['Three daily puzzles left.'] : remaining === 2 ? ['Two daily puzzles left.']
     : remaining === 1 ? ['One daily puzzle left.'] : remaining === 0 ? ['All daily puzzles are complete.'] : [];
   const rank = week?.status === 'ok' ? rankingEntry(week.me) : null;
   const above = rankingEntry(week?.above);
@@ -413,7 +417,7 @@ function renderHomeSummary(state) {
 }
 
 function homeClockText(daily, now) {
-  const clocks = homeDailyGames.map(id => daily?.[id] ?? (id === 'queens-star-battle' ? daily?.[queensHard] : null));
+  const clocks = homeDailyGames.map(id => daily?.[id] ?? (dualDailyGames.includes(id) ? daily?.[id+'-hard'] : null));
   const stamps = clocks.map(clock => Date.parse(clock?.reset_at));
   const available = clocks.map((clock, i) => clock?.next_available === true && stamps[i] > now ? stamps[i] : null);
   const format = reset => {
@@ -421,7 +425,7 @@ function homeClockText(daily, now) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
   if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens'})[homeDailyGames[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango'})[homeDailyGames[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {
