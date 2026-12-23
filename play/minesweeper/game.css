@@ -8,7 +8,8 @@
 .mine-board[data-hard] .mine-cell { font-size:clamp(11px,3.8vw,19px); }
 .mine-cell[data-symbol="."],.mine-cell[data-symbol="f"],.mine-example > [data-symbol="."],.mine-example > [data-symbol="f"] { background:#d6b6fa; color:#17131f; box-shadow:inset 0 -3px #ab85d4; }
 .mine-cell[data-symbol="f"],.mine-example > [data-symbol="f"] { background:#ffe54e; box-shadow:inset 0 -3px #d4b52d; }
-.mine-cell[data-symbol="x"] { background:#fa9a9a; color:#17131f; }
+.mine-cell[data-symbol="x"] { background:#fa9a9a url(/play/queens-star-battle/ball.svg) center/84% no-repeat; color:#17131f; }
+.minesweeper-game #lost-status .mine-hit-ball { width:1.55em; height:1.55em; flex:0 0 auto; object-fit:contain; }
 .mine-cell[data-symbol="1"],.mine-example > [data-symbol="1"] { color:#2366b5; }
 .mine-cell[data-symbol="2"] { color:#24784c; }
 .mine-cell[data-symbol="3"] { color:#b63239; }

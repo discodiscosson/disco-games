@@ -51,11 +51,11 @@ async function checkMinesweeper(source){
  eq(app.state.board,fixtures[0].initial,'safe initial');await app.move(0,'reveal');eq(writes,0,'unsigned no write');
  await app.startGuest();eq(app.state.user.id,'guest','guest verified');
  let resume;delay=new Promise(r=>{resume=r;});const pending=app.move(0,'flag');eq(byId('flip').disabled,true,'cannot switch during action');await app.move(1,'reveal');eq(writes,1,'no parallel move');delay=null;resume();await pending;
- eq(app.state.board[0],'f','flag placed');await app.move(0,'reveal');eq(writes,1,'flag protects');await app.move(0,'flag');eq(app.state.board[0],'.','flag removed');
+ eq(app.state.board[0],'f','flag placed');eq(app.state.cells[0].textContent,'⚑','flag glyph unchanged');await app.move(0,'reveal');eq(writes,1,'flag protects');await app.move(0,'flag');eq(app.state.board[0],'.','flag removed');
  stale=true;await app.move(63,'flag');eq(app.state.revision,3,'conflict reload');
  await app.move(63,'flag');eq(app.state.board[63],'f','flag saved');
  await byId('flip').onclick();eq(app.state.cells.length,144,'Hard');eq(app.state.mine_count,25,'Hard mines');eq(app.state.board[143],'.','separate board');
- await app.move(143,'reveal');eq(app.state.done,true,'mine hit ends mode');eq(app.state.won,false,'loss');eq(points,0,'loss no points');eq(byId('lost-status').hidden,false,'loss displayed');const afterLoss=writes;await app.move(0,'reveal');eq(writes,afterLoss,'terminal no moves');await app.load();eq(app.state.done,true,'loss persists');
+ await app.move(143,'reveal');eq(app.state.done,true,'mine hit ends mode');eq(app.state.won,false,'loss');eq(points,0,'loss no points');eq(byId('lost-status').hidden,false,'loss displayed');eq(app.state.cells[143].dataset.symbol,'x','mine style hook');eq(app.state.cells[143].textContent,'','no old mine glyph');eq(app.state.cells[143].attrs.get('aria-label'),'Row 12, column 12, mine','accessible mine label');const afterLoss=writes;await app.move(0,'reveal');eq(writes,afterLoss,'terminal no moves');await app.load();eq(app.state.done,true,'loss persists');eq(app.state.cells[143].dataset.symbol,'x','mine style persists on reload');eq(app.state.cells[143].textContent,'','no old glyph after reload');
  await byId('flip').onclick();eq(app.state.board[63],'f','Normal flag persists');
  await app.move(0,'reveal');eq(app.state.done,true,'flood solves');eq(app.state.won,true,'won');eq(points,1,'award once');eq(byId('solved-status').hidden,false,'solved displayed');
  await app.load();await app.move(63,'flag');eq(points,1,'no duplicate award');
