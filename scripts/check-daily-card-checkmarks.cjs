@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 function checkCards(home,guest,css){
- const games=['queens-star-battle','tango','mumla','zip','minesweeper','hashi','skyscrapers','akari','sudoku','killer-sudoku','nonogram','kakuro','discodoku','battleships'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
+ const games=['queens-star-battle','tango','mumla','zip','minesweeper','hashi','skyscrapers','akari','sudoku','killer-sudoku','nonogram','kakuro','discodoku','battleships','slitherlink'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
  let weeklyMarkup='';
  const api=new Function('games','graphic','sessionStorage','document','progressCount','capturePaint',home.slice(0,home.indexOf('function home()'))+'\ndailyPaint=capturePaint;return {dailyBoxCards,paintWeeklyBox,dailyCompletionCheck,dailyStatusContent,dailyCard,dailyGameStatus};')(games,()=>'<svg class="sticker"></svg>',{getItem:()=>null},{addEventListener(){}},x=>x,(_,markup)=>{weeklyMarkup=markup;});
  const solved={available:true,done:true,won:true,started:true,attempts:3},lost={...solved,won:false},fresh={...solved,done:false,won:false,started:false,attempts:0};
@@ -15,7 +15,7 @@ function checkCards(home,guest,css){
  assert.match(card('tango'),/<small>Play<\/small>/);
  assert.doesNotMatch(api.dailyBoxCards({},true),/daily-completion-check/);
  assert.match(card('minesweeper',api.dailyBoxCards({...daily,minesweeper:solved},false)),/daily-completion-check/);
- api.paintWeeklyBox({root:{querySelector:()=>({})},weekly:{sudoku:{status:'solved'},'sudoku-hard':{status:'solved'},nonogram:{status:'continue'},kakuro:{status:'solved'},'kakuro-hard':{status:'solved'},discodoku:{status:'solved'},'discodoku-hard':{status:'solved'},battleships:{status:'solved'},'battleships-hard':{status:'solved'}}});
+ api.paintWeeklyBox({root:{querySelector:()=>({})},weekly:{sudoku:{status:'solved'},'sudoku-hard':{status:'solved'},nonogram:{status:'continue'},kakuro:{status:'solved'},'kakuro-hard':{status:'solved'},discodoku:{status:'solved'},'discodoku-hard':{status:'solved'},battleships:{status:'solved'},'battleships-hard':{status:'solved'},slitherlink:{status:'solved'},'slitherlink-hard':{status:'solved'}}});
  assert.match(card('sudoku',weeklyMarkup),/daily-completion-check/);assert.doesNotMatch(card('sudoku',weeklyMarkup),/<small/);assert.match(card('nonogram',weeklyMarkup),/<small>Continue<\/small>/);
  assert.match(card('kakuro',weeklyMarkup),/daily-completion-check/);assert.doesNotMatch(card('kakuro',weeklyMarkup),/<small/);
  const weeklyMarkupForBoth=weeklyMarkup;
@@ -27,6 +27,9 @@ function checkCards(home,guest,css){
  assert.match(card('battleships',weeklyMarkupForBoth),/daily-completion-check/);assert.doesNotMatch(card('battleships',weeklyMarkupForBoth),/<small/);
  api.paintWeeklyBox({root:{querySelector:()=>({})},weekly:{battleships:{status:'solved'},'battleships-hard':{status:'continue'}}});
  assert.doesNotMatch(card('battleships',weeklyMarkup),/daily-completion-check/);assert.match(card('battleships',weeklyMarkup),/<small>Continue<\/small>/);
+ assert.match(card('slitherlink',weeklyMarkupForBoth),/daily-completion-check/);assert.doesNotMatch(card('slitherlink',weeklyMarkupForBoth),/<small/);
+ api.paintWeeklyBox({root:{querySelector:()=>({})},weekly:{slitherlink:{status:'solved'},'slitherlink-hard':{status:'continue'}}});
+ assert.doesNotMatch(card('slitherlink',weeklyMarkup),/daily-completion-check/);assert.match(card('slitherlink',weeklyMarkup),/<small>Continue<\/small>/);
  assert.match(guest,/dailyCompletionCheck\(true\)/);assert.match(guest,/toggleAttribute\('hidden',status !== 'Solved'\)/);assert.match(guest,/label.textContent = terminal \? '' : status/);
  assert.match(css,/@media \(max-width: 480px\)\s*\{\s*\.daily-carousel-track > a \{ flex-basis: 100%; \}/);
  assert.match(css,/\.daily-completion-check\[hidden\] \{ display: none; \}/);
