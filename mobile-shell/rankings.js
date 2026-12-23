@@ -3,6 +3,7 @@ const publicRankingsPreviewHost = 'disco-games-git-disco-20-disco8.vercel.app';
 const leaderboardSources = {
   cities: { rpc: 'disco_leaderboard_page', filters: { p_game: 'cities' }, unit: 'cities' },
   'car-plates': { rpc: 'disco_leaderboard_page', filters: { p_game: 'car-plates' }, unit: 'countries' },
+  hashi: { rpc: 'disco_leaderboard_page', filters: { p_game: 'hashi' }, unit: 'puzzles' },
   minesweeper: { rpc: 'disco_leaderboard_page', filters: { p_game: 'minesweeper' }, unit: 'puzzles' },
   zip: { rpc: 'disco_leaderboard_page', filters: { p_game: 'zip' }, unit: 'puzzles' },
   tango: { rpc: 'disco_leaderboard_page', filters: { p_game: 'tango' }, unit: 'puzzles' },
