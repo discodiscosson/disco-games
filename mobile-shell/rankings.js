@@ -4,6 +4,7 @@ const leaderboardSources = {
   cities: { rpc: 'disco_leaderboard_page', filters: { p_game: 'cities' }, unit: 'cities' },
   'car-plates': { rpc: 'disco_leaderboard_page', filters: { p_game: 'car-plates' }, unit: 'countries' },
   hashi: { rpc: 'disco_leaderboard_page', filters: { p_game: 'hashi' }, unit: 'puzzles' },
+  skyscrapers: { rpc: 'disco_leaderboard_page', filters: { p_game: 'skyscrapers' }, unit: 'puzzles' },
   minesweeper: { rpc: 'disco_leaderboard_page', filters: { p_game: 'minesweeper' }, unit: 'puzzles' },
   zip: { rpc: 'disco_leaderboard_page', filters: { p_game: 'zip' }, unit: 'puzzles' },
   tango: { rpc: 'disco_leaderboard_page', filters: { p_game: 'tango' }, unit: 'puzzles' },

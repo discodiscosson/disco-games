@@ -119,7 +119,7 @@ async function readOnlyShellFetch(input, init = {}) {
   const readRPC = [
     '/rest/v1/rpc/disco_profile_activity', '/rest/v1/rpc/disco_killer_stats', '/rest/v1/rpc/disco_killer_hard_stats',
     '/rest/v1/rpc/disco_nonogram_stats', '/rest/v1/rpc/disco_nonogram_hard_stats', '/rest/v1/rpc/disco_sudoku_stats', '/rest/v1/rpc/disco_sudoku_hard_stats',
-    '/rest/v1/rpc/disco_queens_stats', '/rest/v1/rpc/disco_queens_hard_stats', '/rest/v1/rpc/disco_hashi_stats', '/rest/v1/rpc/disco_hashi_hard_stats', '/rest/v1/rpc/disco_minesweeper_stats', '/rest/v1/rpc/disco_minesweeper_hard_stats', '/rest/v1/rpc/disco_zip_stats', '/rest/v1/rpc/disco_zip_hard_stats', '/rest/v1/rpc/disco_tango_stats', '/rest/v1/rpc/disco_tango_hard_stats',
+    '/rest/v1/rpc/disco_queens_stats', '/rest/v1/rpc/disco_queens_hard_stats', '/rest/v1/rpc/disco_hashi_stats', '/rest/v1/rpc/disco_hashi_hard_stats', '/rest/v1/rpc/disco_skyscrapers_stats', '/rest/v1/rpc/disco_skyscrapers_hard_stats', '/rest/v1/rpc/disco_minesweeper_stats', '/rest/v1/rpc/disco_minesweeper_hard_stats', '/rest/v1/rpc/disco_zip_stats', '/rest/v1/rpc/disco_zip_hard_stats', '/rest/v1/rpc/disco_tango_stats', '/rest/v1/rpc/disco_tango_hard_stats',
     '/rest/v1/rpc/disco_public_player_card', '/rest/v1/rpc/disco_mumla_player_card',
     '/rest/v1/rpc/vocab_get_leaderboard',
     '/rest/v1/rpc/bpo_my_progress', '/rest/v1/rpc/bpo_get_leaderboard',
@@ -515,8 +515,8 @@ async function completeGoogleReturn() {
     if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
     }
-    if (attempt.returnToHashi === true || attempt.returnToMinesweeper === true || attempt.returnToZip === true || attempt.returnToNonogram === true || attempt.returnToTango === true || attempt.returnToQueens === true || attempt.returnToSudoku === true || attempt.returnToKiller === true) {
-      const puzzle = attempt.returnToHashi === true ? 'hashi' : attempt.returnToMinesweeper === true ? 'minesweeper' : attempt.returnToZip === true ? 'zip' : attempt.returnToNonogram === true ? 'nonogram' : attempt.returnToTango === true ? 'tango' : attempt.returnToQueens === true ? 'queens-star-battle' : attempt.returnToKiller === true ? 'killer-sudoku' : 'sudoku';
+    if (attempt.returnToSkyscrapers === true || attempt.returnToHashi === true || attempt.returnToMinesweeper === true || attempt.returnToZip === true || attempt.returnToNonogram === true || attempt.returnToTango === true || attempt.returnToQueens === true || attempt.returnToSudoku === true || attempt.returnToKiller === true) {
+      const puzzle = attempt.returnToSkyscrapers === true ? 'skyscrapers' : attempt.returnToHashi === true ? 'hashi' : attempt.returnToMinesweeper === true ? 'minesweeper' : attempt.returnToZip === true ? 'zip' : attempt.returnToNonogram === true ? 'nonogram' : attempt.returnToTango === true ? 'tango' : attempt.returnToQueens === true ? 'queens-star-battle' : attempt.returnToKiller === true ? 'killer-sudoku' : 'sudoku';
       try { sessionStorage.setItem('disco-' + puzzle + '-google-return', String(Date.now())); } catch { /* Continue without draft transfer. */ }
       location.replace('/play/' + puzzle);
       return true;
@@ -617,7 +617,7 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
       ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGuestReturn(returnPath) }
-        : { returnToHashi: returnPath === '/play/hashi', returnToMinesweeper: returnPath === '/play/minesweeper', returnToZip: returnPath === '/play/zip', returnToNonogram: returnPath === '/play/nonogram', returnToTango: returnPath === '/play/tango', returnToQueens: returnPath === '/play/queens-star-battle', returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' || returnPath === '/play/mumla?lang=eng', returnToHome: returnPath === '/' })
+        : { returnToSkyscrapers: returnPath === '/play/skyscrapers', returnToHashi: returnPath === '/play/hashi', returnToMinesweeper: returnPath === '/play/minesweeper', returnToZip: returnPath === '/play/zip', returnToNonogram: returnPath === '/play/nonogram', returnToTango: returnPath === '/play/tango', returnToQueens: returnPath === '/play/queens-star-battle', returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' || returnPath === '/play/mumla?lang=eng', returnToHome: returnPath === '/' })
     }));
     if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);
     location.assign(destination);

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "add-skyscrapers": false,
       "add-hashi": false,
       "daily-card-checkmarks": false,
       "add-minesweeper": false,

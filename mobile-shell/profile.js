@@ -187,12 +187,13 @@ document.addEventListener('click', event => {
       const queens = new URLSearchParams(location.search).get('queens-star-battle-sign-in') === '1';
       const tango = new URLSearchParams(location.search).get('tango-sign-in') === '1';
       const zip = new URLSearchParams(location.search).get('zip-sign-in') === '1';
+      const skyscrapers = new URLSearchParams(location.search).get('skyscrapers-sign-in') === '1';
       const hashi = new URLSearchParams(location.search).get('hashi-sign-in') === '1';
       const minesweeper = new URLSearchParams(location.search).get('minesweeper-sign-in') === '1';
       const nonogram = new URLSearchParams(location.search).get('nonogram-sign-in') === '1';
       const params = new URLSearchParams(location.search);
       const mumla = params.get('mumla-eng-sign-in') === '1' ? '/play/mumla?lang=eng' : params.get('mumla-sign-in') === '1' ? '/play/mumla' : null;
-      signInWithGoogle(mumla || (hashi ? '/play/hashi' : minesweeper ? '/play/minesweeper' : zip ? '/play/zip' : nonogram ? '/play/nonogram' : tango ? '/play/tango' : queens ? '/play/queens-star-battle' : killer ? '/play/killer-sudoku' : sudoku ? '/play/sudoku' : undefined));
+      signInWithGoogle(mumla || (skyscrapers ? '/play/skyscrapers' : hashi ? '/play/hashi' : minesweeper ? '/play/minesweeper' : zip ? '/play/zip' : nonogram ? '/play/nonogram' : tango ? '/play/tango' : queens ? '/play/queens-star-battle' : killer ? '/play/killer-sudoku' : sudoku ? '/play/sudoku' : undefined));
       break;
     }
     case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;

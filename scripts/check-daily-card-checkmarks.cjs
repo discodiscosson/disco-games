@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 function checkCards(home,guest,css){
- const games=['queens-star-battle','tango','mumla','zip','minesweeper','sudoku','killer-sudoku','nonogram'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
+ const games=['queens-star-battle','tango','mumla','zip','minesweeper','hashi','skyscrapers','sudoku','killer-sudoku','nonogram'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
  let weeklyMarkup='';
  const api=new Function('games','graphic','sessionStorage','document','progressCount','capturePaint',home.slice(0,home.indexOf('function home()'))+'\ndailyPaint=capturePaint;return {dailyBoxCards,paintWeeklyBox,dailyCompletionCheck,dailyStatusContent,dailyCard,dailyGameStatus};')(games,()=>'<svg class="sticker"></svg>',{getItem:()=>null},{addEventListener(){}},x=>x,(_,markup)=>{weeklyMarkup=markup;});
  const solved={available:true,done:true,won:true,started:true,attempts:3},lost={...solved,won:false},fresh={...solved,done:false,won:false,started:false,attempts:0};

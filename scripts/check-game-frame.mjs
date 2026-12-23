@@ -15,7 +15,7 @@ for (const [, id, dir] of catalog) {
   const leaderboardLabel = 'Leaderboard';
   const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
   const link = header?.match(new RegExp(linkPattern, 'g'));
-  const gridPuzzle = ['sudoku','killer-sudoku','queens-star-battle','tango','nonogram','zip','minesweeper','hashi'].includes(id);
+  const gridPuzzle = ['sudoku','killer-sudoku','queens-star-battle','tango','nonogram','zip','minesweeper','hashi','skyscrapers'].includes(id);
   const quiz = !gridPuzzle && id !== 'mumla-eng' && !/play-offs$/.test(dir);
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
@@ -30,7 +30,7 @@ for (const [, id, dir] of catalog) {
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   const validGridPuzzle = gridPuzzle && header && !link?.length && !page.includes('href="/#rankings/' + id + '"') &&
     page.includes('/play/shared/puzzle-frame.css?v=') && page.includes('class="puzzle-heading"') &&
-    (!['queens-star-battle','tango','nonogram','zip','minesweeper','hashi'].includes(id) || page.includes('id="how"')) &&
+    (!['queens-star-battle','tango','nonogram','zip','minesweeper','hashi','skyscrapers'].includes(id) || page.includes('id="how"')) &&
     /<a\b[^>]*\bback\b[^>]*>[\s\S]*?<\/a>\s*<button\b[^>]*id="flip"[^>]*>[\s\S]*?<\/button>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/.test(header);
   if ((gridPuzzle && !validGridPuzzle) || (!gridPuzzle && !validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header)))) {
@@ -86,7 +86,7 @@ const scripts = [
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/mode.js','mumla/game.js','mumla-eng/game.js',
   'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
-  'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','queens-star-battle/game.js','tango/game.js','nonogram/game.js','zip/game.js','minesweeper/game.js','hashi/game.js','car-plates/game.js','cities/game.js'
+  'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','queens-star-battle/game.js','tango/game.js','nonogram/game.js','zip/game.js','minesweeper/game.js','hashi/game.js','skyscrapers/game.js','car-plates/game.js','cities/game.js'
 ];
 for (const script of scripts) {
   const result = spawnSync(process.execPath, ['--input-type=module','--check'], {input:read('play/' + script),encoding:'utf8'});
