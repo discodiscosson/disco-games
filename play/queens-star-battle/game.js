@@ -26,6 +26,8 @@ function tiles(root, regions, example) {
     else if (regions[i+size] !== region) cell.classList.add('bottom');
     if (example) cell.toggleAttribute('data-ball',example.includes(i));
     else {
+      cell.style.setProperty('--disco-delay', ((Math.floor(i/size) + i%size)*35)+'ms');
+      cell.style.setProperty('--disco-turn', (i%2 ? 10 : -10)+'deg');
       cell.onclick = () => {
         select(i);
         edit({'.':'X', X:'B', B:'.'}[state.board[i]]);
@@ -133,12 +135,21 @@ function conflict(snapshot) {
   state.conflict = snapshot;
   message('Your saved board has changed. Choose which board to use.');
 }
+function celebrate(g) {
+  const board = byId('board');
+  board.classList.add('is-celebrating');
+  // The longest wave is 900ms + 16 diagonals × 35ms on Hard.
+  setTimeout(() => {
+    if (state === g) board.classList.remove('is-celebrating');
+  }, 1550);
+}
 async function load(adopt = false) {
   if (loading || writing) return;
   clearTimeout(timer);
   loading = true;
   byId('flip').disabled = true;
   byId('flip').setAttribute('aria-pressed',String(hard));
+  byId('board').classList.remove('is-celebrating');
   byId('board').toggleAttribute('data-hard',hard);
   state = null;
   byId('board').replaceChildren();
@@ -210,6 +221,7 @@ async function save(submit) {
       g.dirty = false;
       cache();
       message(result.status === 'won' ? 'Solved! +1 point' : 'New puzzle tomorrow');
+      if (submit && result.status === 'won') celebrate(g);
     } else {
       if (!['invalid','saved'].includes(result.status) || result.revision !== g.revision+1) throw Error();
       g.revision = result.revision;
