@@ -91,7 +91,8 @@ grid.addEventListener('pointerdown',event=>{
   const i=Number(cell.dataset.index), tool=event.button===2?'0':brush;
   select(i);
   stroke={pointer:event.pointerId,value:state.board[i]===tool?'.':tool,visited:new Set([i])};
-  edit(stroke.value);
+  stroke.saved=false;
+  paintStroke(i);
   grid.setPointerCapture(event.pointerId);
 });
 grid.addEventListener('pointermove',event=>{
@@ -101,8 +102,13 @@ grid.addEventListener('pointermove',event=>{
   const i=Number(cell.dataset.index);
   if(stroke.visited.has(i))return;
   stroke.visited.add(i);select(i);
-  changed(state.board.slice(0,i)+stroke.value+state.board.slice(i+1),true);
+  paintStroke(i);
 });
+function paintStroke(i) {
+  if (!stroke || state.board[i]===stroke.value) return;
+  changed(state.board.slice(0,i)+stroke.value+state.board.slice(i+1),stroke.saved);
+  stroke.saved=true;
+}
 for(const event of ['pointerup','pointercancel','lostpointercapture']) grid.addEventListener(event,e=>{
   if(stroke?.pointer===e.pointerId)stroke=null;
 });
@@ -116,7 +122,7 @@ function locked() {
   return !state || state.done || state.conflict || state.submitting;
 }
 function paint() {
-  byId('flip').disabled = Boolean(loading || writing || state.conflict);
+  byId('flip').disabled = Boolean(loading || writing || state.conflict || stroke);
   const g = state;
   const solved = g.done === true;
   byId('board').toggleAttribute('data-solved',solved);
@@ -329,7 +335,7 @@ async function startGuest() {
 }
 
 byId('flip').onclick = async () => {
-  if (loading || writing || state?.conflict) return;
+  if (loading || writing || state?.conflict || stroke) return;
   if (state?.user && state.dirty) {
     await save(false);
     if (!state || state.dirty || state.conflict) return;
