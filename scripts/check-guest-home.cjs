@@ -168,14 +168,30 @@ async function test(browser, engine, width, theme) {
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
-      return cards.length === 3 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
+      return cards.length === 4 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
         && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
         && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
     }), 'Daily carousel must be one row with hidden scrollbar');
-    await carousel.getByRole('button', {name:'Next daily games'}).click();
-    await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft > 1);
-    await carousel.getByRole('button', {name:'Previous daily games'}).click();
-    await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft <= 1);
+    const original = ['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng'];
+    const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
+    const previous = carousel.getByRole('button', {name:'Previous daily games'});
+    const next = carousel.getByRole('button', {name:'Next daily games'});
+    // First click left goes directly to the last card, not to the start.
+    await previous.click();
+    assert.deepEqual(await order(), [original[3], ...original.slice(0, 3)]);
+    await next.click();
+    assert.deepEqual(await order(), original);
+    for (let i=1; i<=original.length; i++) {
+      await next.click();
+      const n = i % original.length;
+      assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
+    }
+    for (let i=1; i<=original.length; i++) {
+      await previous.click();
+      const n = (original.length-i) % original.length;
+      assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
+    }
+    assert.equal(await track.evaluate(el=>Math.abs(el.scrollLeft)<=1), true);
   }
   const randomTargets=await page.evaluate(()=>{
     const previous=Math.random;
