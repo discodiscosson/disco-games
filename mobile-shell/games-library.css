@@ -227,10 +227,10 @@
   flex-wrap: nowrap;
   align-items: stretch;
   min-width: 0;
-  overflow-x: auto;
-  overscroll-behavior-inline: contain;
+  overflow: hidden;
+  touch-action: pan-y;
   overflow-anchor: none;
-  scroll-snap-type: x mandatory;
+  scroll-snap-type: none;
   scrollbar-width: none;
   -ms-overflow-style: none;
 }

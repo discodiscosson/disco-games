@@ -92,7 +92,7 @@ function dailyRotate(track, index) {
   if (!cards.length) return;
   const offset = ((index % cards.length) + cards.length) % cards.length;
   if (offset) track.append(...cards.slice(0, offset));
-  track.scrollTo({ left: 0, behavior: 'instant' });
+  track.scrollLeft = 0;
 }
 
 // Finish an in-flight slide before replacing its cards or starting a touch swipe.
@@ -107,53 +107,8 @@ function dailySettle(track) {
 
 function dailySlide(track, direction) {
   if (track.children.length < 2) return;
-  const active = dailyMotion.get(track);
-  if (active) { active.queue.push(direction); return; }
-  const leading = dailyLeadingIndex(track);
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches || track.scrollWidth <= track.clientWidth) {
-    dailyRotate(track, leading + direction);
-    return;
-  }
-
-  track.dataset.sliding = '';
-  dailyRotate(track, leading);
-  // For a left step, move the last link ahead and offset the scroll by
-  // exactly one card, so the first painted frame is still the old view.
-  if (direction < 0) dailyRotate(track, -1);
-  const [first, second] = track.children;
-  const distance = Math.min(track.scrollWidth - track.clientWidth,
-    second.getBoundingClientRect().left - first.getBoundingClientRect().left);
-  const from = direction < 0 ? distance : 0;
-  const to = direction < 0 ? 0 : distance;
-  track.scrollLeft = from;
-
-  let frame, started;
-  const motion = {
-    queue: [],
-    finish() {
-      cancelAnimationFrame(frame);
-      // The next view is identical before and after the hidden rotation.
-      dailyRotate(track, direction > 0 ? 1 : 0);
-      delete track.dataset.sliding;
-      dailyMotion.delete(track);
-      if (track.isConnected && motion.queue.length) {
-        const [next, ...rest] = motion.queue;
-        dailySlide(track, next);
-        for (const step of rest) dailySlide(track, step);
-      }
-    }
-  };
-  dailyMotion.set(track, motion);
-  function animate(now) {
-    if (!track.isConnected) { motion.queue.length = 0; motion.finish(); return; }
-    started ??= now;
-    const t = Math.min(1, (now - started) / 280);
-    const eased = t * t * (3 - 2 * t);
-    track.scrollLeft = from + (to - from) * eased;
-    if (t < 1) frame = requestAnimationFrame(animate);
-    else motion.finish();
-  }
-  frame = requestAnimationFrame(animate);
+  dailySettle(track);
+  dailyRotate(track, dailyLeadingIndex(track) + direction);
 }
 
 // Keep the visible starting game when the daily snapshot updates.
@@ -175,11 +130,30 @@ document.addEventListener('click', event => {
   dailySlide(track, Number(arrow.dataset.dailySlide) > 0 ? 1 : -1);
 });
 
+// Use the same circular navigation for swipes, including at the first card.
+let dailyTouch = null;
+let dailySuppressClick = 0;
 document.addEventListener('pointerdown', event => {
   if (event.pointerType !== 'touch') return;
   const track = event.target.closest('.daily-carousel-track');
-  if (track) dailySettle(track);
+  dailyTouch = track ? { track, id: event.pointerId, x: event.clientX, y: event.clientY } : null;
 }, { passive: true });
+document.addEventListener('pointerup', event => {
+  const touch = dailyTouch;
+  if (!touch || touch.id !== event.pointerId) return;
+  dailyTouch = null;
+  const dx = event.clientX - touch.x, dy = event.clientY - touch.y;
+  if (Math.abs(dx) < 30 || Math.abs(dx) <= Math.abs(dy)) return;
+  dailySuppressClick = Date.now() + 400;
+  dailySlide(touch.track, dx < 0 ? 1 : -1);
+}, { passive: true });
+document.addEventListener('pointercancel', () => { dailyTouch = null; });
+document.addEventListener('click', event => {
+  if (Date.now() < dailySuppressClick && event.target.closest('.daily-carousel-track')) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }
+}, true);
 
 // Home and Games share the exact same daily banner and visual status states.
 function dailyBoxMarkup(prefix) {

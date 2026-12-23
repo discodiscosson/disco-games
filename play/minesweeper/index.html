@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
   <link rel="stylesheet" href="/play/sudoku/game.css?v=puzzleframe1">
-  <link rel="stylesheet" href="/play/minesweeper/game.css?v=1">
+  <link rel="stylesheet" href="/play/minesweeper/game.css?v=discosymbols2">
   <link rel="stylesheet" href="/play/shared/puzzle-frame.css?v=1">
   <script type="module" src="/play/minesweeper/game.js?v=1"></script>
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
@@ -38,7 +38,7 @@
         <button type="button" class="button" id="reveal" aria-pressed="true"><span aria-hidden="true">▧</span> Reveal</button>
         <button type="button" class="button" id="flag" aria-pressed="false"><span aria-hidden="true">⚑</span> Flag</button>
         <div id="solved-status" role="status" hidden><span aria-hidden="true">✓</span> Solved! +1 point</div>
-        <div id="lost-status" role="status" hidden><span aria-hidden="true">✹</span> Mine hit. Try the other mode or tomorrow.</div>
+        <div id="lost-status" role="status" hidden><span class="mine-disco" aria-hidden="true"></span> Mine hit. Try the other mode or tomorrow.</div>
       </div>
     </section>
     <div id="feedback" aria-live="polite" role="status">Loading Minesweeper…</div>

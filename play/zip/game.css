@@ -21,3 +21,7 @@
 #help[open] { display:flex; flex-direction:column; overflow:hidden; }
 #help footer button,#sudoku-settings footer button { width:100%; }
 #help header,#help footer { flex:none; }
+
+/* Numbered Disco stars; keep the path head visually distinct. */
+.zip-number:not(:empty) { width:82%; border-radius:0; background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 41 22 62 25 47 40 51 61 32 51 13 61 17 40 2 25 23 22Z' fill='%23ffe54e' stroke='%2317131f' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; color:#17131f; font-size:clamp(11px,3.4vw,21px); }
+.zip-cell[data-head] .zip-number:not(:empty) { background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 3 41 22 62 25 47 40 51 61 32 51 13 61 17 40 2 25 23 22Z' fill='%23d7fa54' stroke='%2317131f' stroke-width='3' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat; color:#17131f; outline:0; }
