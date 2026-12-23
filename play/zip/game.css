@@ -1,0 +1,26 @@
+.guide-bar { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:10px; font-size:.86rem }
+.zip-game #how { display:flex; align-items:center; gap:7px; background:#d6b6fa; color:#17131f; border:2px solid; border-radius:24px; padding:6px 12px; font-weight:850; cursor:pointer }
+.zip-board { --side:6; --zip-line:#9e71dc; display:grid; grid-template:repeat(var(--side),minmax(0,1fr))/repeat(var(--side),minmax(0,1fr)); aspect-ratio:1; border:3px solid var(--sudoku-ink); border-radius:10px; overflow:hidden; background:var(--sudoku-line); gap:1px; touch-action:none; user-select:none; }
+.zip-board[data-hard] { --side:8; }
+.zip-cell { position:relative; isolation:isolate; display:grid; place-items:center; appearance:none; padding:0; border:0; min-width:0; min-height:0; background:var(--sudoku-cell); color:var(--sudoku-ink); cursor:pointer; touch-action:none; }
+.zip-cell[data-wall-east] { box-shadow:inset -3px 0 var(--sudoku-ink); }
+.zip-cell[data-wall-south] { border-bottom:3px solid var(--sudoku-ink); }
+.zip-cell[data-visited]::before { content:''; position:absolute; inset:34%; background:var(--zip-line); border-radius:50%; z-index:-1; }
+.zip-cell[data-line-up]::before { top:-1px; border-top-left-radius:0; border-top-right-radius:0; }
+.zip-cell[data-line-down]::before { bottom:-1px; border-bottom-left-radius:0; border-bottom-right-radius:0; }
+.zip-cell[data-line-left]::after,.zip-cell[data-line-right]::after { content:''; position:absolute; top:34%; bottom:34%; left:34%; right:34%; background:var(--zip-line); z-index:-1; border-radius:50%; }
+.zip-cell[data-line-left]::after { left:-1px; border-top-left-radius:0; border-bottom-left-radius:0; }
+.zip-cell[data-line-right]::after { right:-1px; border-top-right-radius:0; border-bottom-right-radius:0; }
+.zip-number:not(:empty) { display:grid; place-items:center; width:64%; aspect-ratio:1; border-radius:50%; background:var(--sudoku-ink); color:var(--sudoku-cell); font-size:clamp(12px,4vw,25px); font-weight:850; line-height:1; }
+.zip-cell[data-head] .zip-number:not(:empty) { background:#17131f; color:#fff; outline:3px solid #ffe579; }
+.zip-cell[data-head] .zip-number:empty { width:20%; aspect-ratio:1; border-radius:50%; background:#ffe579; border:1px solid #17131f; }
+.zip-cell:focus-visible { outline:3px solid #7855ba; outline-offset:-4px; z-index:1; }
+.zip-game #play { width:min(100%,max(280px,100dvh - 263px)); margin:auto; }
+.zip-board[data-solved] { border-color:#23834d; box-shadow:0 0 0 1px #23834d; --zip-line:#72bd8b; }
+.zip-board[data-solved] > button { cursor:default; }
+.zip-game #solved-status { display:flex; flex:1 1 100%; align-items:center; justify-content:center; gap:7px; min-height:36px; border-radius:12px; padding:5px 8px; background:#237a4a; color:white; font-weight:850; text-align:center; }
+.zip-help { display:block; font-size:.91rem; line-height:1.4; overflow:auto; }
+.zip-example { display:block; width:min(180px,100%); margin:9px auto; }
+#help[open] { display:flex; flex-direction:column; overflow:hidden; }
+#help footer button,#sudoku-settings footer button { width:100%; }
+#help header,#help footer { flex:none; }

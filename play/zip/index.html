@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Play Zip on Disco Games. Draw one continuous path through every cell and visit the numbers in order. New 6×6 and 8×8 puzzles every day.">
+  <link rel="canonical" href="https://www.disco.games/play/zip">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+  <title>Zip | Disco Games</title>
+  <link rel="icon" href="/favicon.svg?v=disco1">
+  <script src="/theme.js?v=1"></script>
+  <link rel="stylesheet" href="/theme.css?v=1">
+  <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
+  <link rel="stylesheet" href="/play/sudoku/game.css?v=puzzleframe1">
+  <link rel="stylesheet" href="/play/zip/game.css?v=1">
+  <link rel="stylesheet" href="/play/shared/puzzle-frame.css?v=1">
+  <script type="module" src="/play/zip/game.js?v=1"></script>
+<link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
+<script src="/play/shared/guest-google.js?v=3" defer></script>
+</head>
+<body>
+  <main class="game sudoku-game zip-game puzzle-game">
+    <nav class="game-header" aria-label="Game menu">
+      <a class="button back" href="/#games" aria-label="Games"><span class="back-chevron" aria-hidden="true"></span></a>
+      <button class="button" type="button" id="flip" aria-label="Zip Hard" aria-description="Switch between Zip and Zip Hard" aria-pressed="false" disabled><span>Normal</span><span>Hard</span></button>
+      <button class="button quiz-settings-button" type="button" id="open-settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="sudoku-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    </nav>
+    <div class="puzzle-heading"><h1>Zip</h1><p class="metrics" id="week"></p></div>
+    <div class="guide-bar">
+      <button class="button" type="button" id="how" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v1M12 16v2"/></svg>How to play</button>
+      <strong id="count"></strong>
+    </div>
+    <section id="play" hidden aria-label="Zip puzzle">
+      <div id="board" class="zip-board" role="group" aria-label="Puzzle board"></div>
+      <div class="sudoku-tools">
+        <button type="button" class="button" id="undo">Undo</button>
+        <button type="button" class="button" id="clear">Clear</button>
+        <button type="button" class="button primary" id="submit">Submit</button>
+        <div id="solved-status" role="status" aria-live="polite" hidden><span aria-hidden="true">✓</span><span>Solved! +1 point</span></div>
+      </div>
+    </section>
+    <div id="feedback" aria-live="polite" role="status">Loading Zip…</div>
+    <div class="sudoku-tools">
+      <button type="button" class="button" id="guest" hidden>Play as guest</button>
+      <a class="button" href="/?zip-sign-in=1#profile" id="profile" hidden>Sign in</a>
+      <button type="button" class="button" id="retry" hidden>Try again</button>
+      <button type="button" class="button" id="use-saved" hidden>Use saved board</button>
+      <button type="button" class="button" id="keep-board" hidden>Keep this board</button>
+    </div>
+  </main>
+  <dialog class="quiz-settings-dialog" id="sudoku-settings" aria-labelledby="settings-title">
+    <header><h2 id="settings-title">Settings</h2></header>
+    <div class="quiz-settings-content"></div>
+    <footer><button type="button" id="cancel-settings" autofocus>Close</button></footer>
+  </dialog>
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <h2 id="guest-title">Verify guest play</h2>
+    <div id="guest-widget"></div>
+    <button type="button" class="button" id="cancel-guest">Cancel</button>
+  </dialog>
+  <dialog id="help" class="quiz-settings-dialog" aria-labelledby="how-title">
+    <header><h2 id="how-title">How to play</h2></header>
+    <div class="quiz-settings-content zip-help">
+      <p>Start at <strong>1</strong> and draw one continuous path through every cell. Visit the numbered checkpoints in order and finish at the final number.</p>
+      <svg class="zip-example" viewBox="0 0 180 120" role="img" aria-label="Example: a path from 1 through 2 to 3 visiting six cells">
+        <path d="M0 0H180V120H0Z M60 0V120 M120 0V120 M0 60H180" fill="none" stroke="currentColor" stroke-width="1"/>
+        <path d="M30 30H150V90H30" fill="none" stroke="#9966df" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+        <g fill="#17131f"><circle cx="30" cy="30" r="13"/><circle cx="150" cy="30" r="13"/><circle cx="30" cy="90" r="13"/></g>
+        <g text-anchor="middle" fill="white" font-size="16" font-weight="800"><text x="30" y="36">1</text><text x="150" y="36">2</text><text x="30" y="96">3</text></g>
+      </svg>
+      <p>Move horizontally or vertically, never diagonally. You cannot cross a wall, revisit a cell, or skip a number.</p>
+      <p>Drag with a finger or mouse, or tap adjacent cells. Tap an earlier cell to shorten the path. Arrow keys extend the path; Backspace retracts one cell. Undo restores the previous move or drag.</p>
+      <p>Complete the entire path, then press <strong>Submit</strong>. Normal is 6×6; Hard is 8×8. New puzzles arrive at midnight in Stockholm. Each solved puzzle earns one point.</p>
+    </div>
+    <footer><button type="button" id="close-help" autofocus>Close</button></footer>
+  </dialog>
+  <dialog class="quiz-settings-dialog" id="confirm" aria-labelledby="clear-title">
+    <header><h2 id="clear-title">Clear the path?</h2></header>
+    <footer><button type="button" id="cancel-clear" autofocus>Cancel</button><button type="button" id="confirm-clear">Clear</button></footer>
+  </dialog>
+</body>
+</html>
