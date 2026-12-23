@@ -48,7 +48,7 @@ function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-off
 }
 
 async function loadSudokuStats(section, client, signal) {
-  const source = section.dataset.source === 'queens' ? 'disco_queens' : section.dataset.source === 'killer' ? 'disco_killer' : 'disco_sudoku';
+  const source = section.dataset.source === 'tango' ? 'disco_tango' : section.dataset.source === 'queens' ? 'disco_queens' : section.dataset.source === 'killer' ? 'disco_killer' : 'disco_sudoku';
   const results = await Promise.allSettled([source + '_stats', source + '_hard_stats'].map(
     rpc => progressRPC(client, rpc, signal)));
   if (signal.aborted || !section.isConnected || client !== shellAuth.privateClient) return;
@@ -209,9 +209,10 @@ function loadProfileProgress(onlyGame) {
 
   for (const card of section.querySelectorAll('[data-progress]')) {
     if (onlyGame && card.dataset.progress !== onlyGame) continue;
-    if (card.dataset.progress === 'queens-star-battle') {
-      card.dataset.source = 'queens';
-      card.innerHTML = `<table class="queens-stats" aria-label="Queens Star Battle stats">
+    if (['queens-star-battle','tango'].includes(card.dataset.progress)) {
+      const tango = card.dataset.progress === 'tango';
+      card.dataset.source = tango ? 'tango' : 'queens';
+      card.innerHTML = `<table class="queens-stats" aria-label="${tango?'Tango':'Queens Star Battle'} stats">
         <thead><tr><th>Mode</th><th>Solved</th><th>Daily streak</th><th>Longest streak</th></tr></thead>
         <tbody>${['Normal','Hard'].map(mode => '<tr><th scope="row">'+mode+'</th><td>–</td><td>–</td><td>–</td></tr>').join('')}</tbody>
         </table><strong data-sudoku-total>Loading…</strong>`;
