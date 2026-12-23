@@ -110,7 +110,7 @@ function paintStroke(i) {
   stroke.saved=true;
 }
 for(const event of ['pointerup','pointercancel','lostpointercapture']) grid.addEventListener(event,e=>{
-  if(stroke?.pointer===e.pointerId)stroke=null;
+  if(stroke?.pointer===e.pointerId) { stroke=null; if(state)paint(); }
 });
 grid.addEventListener('contextmenu',event=>event.preventDefault());
 function select(i) {
@@ -312,7 +312,7 @@ async function save(submit) {
   }
 }
 function recheck(event) {
-  if (document.hidden || !state || writing) return;
+  if (document.hidden || !state || writing || stroke) return;
   if (!client.matchesSession() || Date.now() >= state.expires) void load();
   else if (event && !state.dirty && !state.conflict && !state.done && !document.querySelector('dialog[open]')) void load();
   else if (event && state.dirty) schedule();
