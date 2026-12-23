@@ -1,8 +1,9 @@
-const homeDailyGames = ['queens-star-battle', 'tango', 'mumla'];
+const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip'];
 const queensHard = 'queens-star-battle-hard';
 const tangoHard = 'tango-hard';
-const dualDailyGames = ['queens-star-battle','tango'];
-const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard];
+const zipHard = 'zip-hard';
+const dualDailyGames = ['queens-star-battle','tango','zip'];
+const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard, zipHard];
 
 function queensDaily(daily) { return dualDaily(daily,'queens-star-battle'); }
 function dualDaily(daily,id) {
@@ -45,7 +46,7 @@ try {
 } catch { /* Storage is optional. */ }
 
 function homeDailyStatus(daily, loading = true, id) {
-  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard) {
+  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard) {
     const pending = !daily && loading;
     const known = daily?.available === true && typeof daily.done === 'boolean';
     const complete = known && daily.done;
@@ -526,7 +527,7 @@ function homeClockText(daily, now) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
   if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {
