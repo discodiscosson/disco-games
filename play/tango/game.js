@@ -67,7 +67,7 @@ function paint() {
   });
   byId('undo').disabled = locked() || !g.history.length;
   byId('clear').disabled = locked() || g.board === empty();
-  byId('submit').disabled = locked() || writing || count !== side() ** 2;
+  byId('submit').disabled = Boolean(locked());
   byId('guest').hidden = byId('profile').hidden = Boolean(g.user);
   byId('keep-board').hidden = byId('use-saved').hidden = !g.conflict;
 }
@@ -198,7 +198,9 @@ async function load(adopt = false) {
   } finally { loading = false; byId('flip').disabled = Boolean(state?.conflict); }
 }
 async function save(submit) {
-  if (locked() || writing) return;
+  if (locked()) return;
+  // Autosave must not disable Submit or silently swallow a click.
+  if (writing) { if (submit) state.pendingSubmit = true; return; }
   if (!state.user) { message('Play as guest or sign in to submit.'); return; }
   clearTimeout(timer);
   const g = state;
@@ -231,10 +233,15 @@ async function save(submit) {
     message('Could not save. Try again.');
   } finally {
     writing = g.submitting = false;
+    const queued = g.pendingSubmit;
+    g.pendingSubmit = false;
     if (reload) void load();
     else {
       paint();
-      if (byId('retry').hidden) schedule();
+      if (byId('retry').hidden) {
+        if (queued && !locked()) await save(true);
+        else schedule();
+      }
     }
   }
 }
