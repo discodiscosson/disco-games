@@ -161,6 +161,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flags','/play/guess-the-movie','/play/football-kits']);
   assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/queens-star-battle','/play/tango','/play/mumla']);
 
+  assert.equal(await app.locator('[data-home-done],[data-library-done],[data-library-weekly-done]').count(),0);
   // Daily cards stay on one row, and both carousel controls move the strip.
   {
     const carousel = app.locator('.daily-carousel');
@@ -178,16 +179,20 @@ async function test(browser, engine, width, theme) {
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.
     await previous.click();
+    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
     assert.deepEqual(await order(), [original.at(-1), ...original.slice(0,-1)]);
     await next.click();
+    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
     assert.deepEqual(await order(), original);
     for (let i=1; i<=original.length; i++) {
       await next.click();
+      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
       const n = i % original.length;
       assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
     }
     for (let i=1; i<=original.length; i++) {
       await previous.click();
+      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
       const n = (original.length-i) % original.length;
       assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
     }

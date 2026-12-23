@@ -69,8 +69,10 @@ function dailyCarouselMarkup(trackClass, attributes, cards = '') {
   return `<div class="daily-carousel">${arrow(-1, 'Previous daily games', 'M15 5l-7 7 7 7')}<div class="${trackClass} daily-carousel-track" ${attributes}>${cards}</div>${arrow(1, 'Next daily games', 'M9 5l7 7-7 7')}</div>`;
 }
 
-// Rotate the actual links, rather than duplicating cards. Both arrows can
-// cross the end of the list and rapid clicks always advance exactly one game.
+// Scroll one real card at a time, then rotate the links off-screen.
+// No cloned links, and both directions wrap without a visible jump.
+const dailyMotion = new WeakMap();
+
 function dailyLeadingIndex(track) {
   const left = track.getBoundingClientRect().left;
   let index = 0, distance = Infinity;
@@ -89,9 +91,71 @@ function dailyRotate(track, index) {
   track.scrollTo({ left: 0, behavior: 'instant' });
 }
 
+// Finish an in-flight slide before replacing its cards or starting a touch swipe.
+function dailySettle(track) {
+  const motion = dailyMotion.get(track);
+  if (!motion) return;
+  const pending = motion.queue.reduce((sum, step) => sum + step, 0);
+  motion.queue.length = 0;
+  motion.finish();
+  if (pending) dailyRotate(track, pending);
+}
+
+function dailySlide(track, direction) {
+  if (track.children.length < 2) return;
+  const active = dailyMotion.get(track);
+  if (active) { active.queue.push(direction); return; }
+  const leading = dailyLeadingIndex(track);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || track.scrollWidth <= track.clientWidth) {
+    dailyRotate(track, leading + direction);
+    return;
+  }
+
+  track.dataset.sliding = '';
+  dailyRotate(track, leading);
+  // For a left step, move the last link ahead and offset the scroll by
+  // exactly one card, so the first painted frame is still the old view.
+  if (direction < 0) dailyRotate(track, -1);
+  const [first, second] = track.children;
+  const distance = Math.min(track.scrollWidth - track.clientWidth,
+    second.getBoundingClientRect().left - first.getBoundingClientRect().left);
+  const from = direction < 0 ? distance : 0;
+  const to = direction < 0 ? 0 : distance;
+  track.scrollLeft = from;
+
+  let frame, started;
+  const motion = {
+    queue: [],
+    finish() {
+      cancelAnimationFrame(frame);
+      // The next view is identical before and after the hidden rotation.
+      dailyRotate(track, direction > 0 ? 1 : 0);
+      delete track.dataset.sliding;
+      dailyMotion.delete(track);
+      if (track.isConnected && motion.queue.length) {
+        const [next, ...rest] = motion.queue;
+        dailySlide(track, next);
+        for (const step of rest) dailySlide(track, step);
+      }
+    }
+  };
+  dailyMotion.set(track, motion);
+  function animate(now) {
+    if (!track.isConnected) { motion.queue.length = 0; motion.finish(); return; }
+    started ??= now;
+    const t = Math.min(1, (now - started) / 280);
+    const eased = t * t * (3 - 2 * t);
+    track.scrollLeft = from + (to - from) * eased;
+    if (t < 1) frame = requestAnimationFrame(animate);
+    else motion.finish();
+  }
+  frame = requestAnimationFrame(animate);
+}
+
 // Keep the visible starting game when the daily snapshot updates.
 function dailyPaint(track, markup) {
   if (track.homeMarkup === markup) return;
+  dailySettle(track);
   const leading = track.children[dailyLeadingIndex(track)]?.getAttribute('href');
   const focused = track.contains(document.activeElement) ? document.activeElement.closest('a')?.getAttribute('href') : null;
   homePaint(track, markup);
@@ -104,14 +168,19 @@ document.addEventListener('click', event => {
   const arrow = event.target.closest('[data-daily-slide]');
   if (!arrow) return;
   const track = arrow.closest('.daily-carousel').querySelector('.daily-carousel-track');
-  if (track.children.length < 2) return;
-  dailyRotate(track, dailyLeadingIndex(track) + (Number(arrow.dataset.dailySlide) > 0 ? 1 : -1));
+  dailySlide(track, Number(arrow.dataset.dailySlide) > 0 ? 1 : -1);
 });
+
+document.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch') return;
+  const track = event.target.closest('.daily-carousel-track');
+  if (track) dailySettle(track);
+}, { passive: true });
 
 // Home and Games share the exact same daily banner and visual status states.
 function dailyBoxMarkup(prefix) {
   return `<section class="library-daily-box" aria-labelledby="${prefix}-daily-title">
-      <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2><p data-${prefix}-clock></p></div><strong data-${prefix}-done></strong></div>
+      <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2><p data-${prefix}-clock></p></div></div>
       ${dailyCarouselMarkup('library-grid', `data-${prefix}-day-cards`)}
     </section>`;
 }
@@ -124,11 +193,6 @@ function dailyBoxCards(daily, loading, keepStreak = false) {
     return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
       ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
   }).join('');
-}
-
-function dailyBoxDone(daily, user) {
-  return user && dailyPuzzles.every(id => homeDailyStatus(daily?.[id], false, id).known)
-    ? `${dailyPuzzles.filter(id => daily[id].done).length} of ${dailyPuzzles.length} done` : '';
 }
 
 function homeDescription(game) {
@@ -156,7 +220,7 @@ function homeFooter() {
 const libraryWeeklyGames = ['sudoku', 'killer-sudoku'];
 function weeklyBoxMarkup() {
   return `<section class="library-daily-box library-weekly-box" aria-labelledby="library-weekly-title">
-    <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2><p data-library-weekly-clock></p></div><strong data-library-weekly-done></strong></div>
+    <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2><p data-library-weekly-clock></p></div></div>
     <div class="library-grid" data-library-weekly-cards></div>
   </section>`;
 }
@@ -180,10 +244,7 @@ function paintWeeklyBox(state) {
   const root = state.root;
   const now = Date.now() + (state.offset || 0);
   root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(now);
-  const modes = libraryWeeklyGames.flatMap(id => [id, id + '-hard']);
   const status = id => state.weekly?.[id]?.status;
-  root.querySelector('[data-library-weekly-done]').textContent = state.user && modes.every(id => ['play','continue','solved'].includes(status(id)))
-    ? modes.filter(id => status(id) === 'solved').length + ' of 4 done' : '';
   homePaint(root.querySelector('[data-library-weekly-cards]'), libraryWeeklyGames.map(id => {
     const game = games.find(item => item.id === id);
     const normal = status(id), hard = status(id + '-hard');
@@ -432,14 +493,10 @@ function chooseHomeDiscovery(state) {
 }
 
 function renderHomeSummary(state) {
-  const { root, snapshot, week, activity } = state;
+  const { root, week, activity } = state;
   root.querySelector('#home-greeting').textContent = homeGreeting(new Date().getHours());
   homeHeader(root, activity?.day_streak);
-  const daily = dailyPuzzles.map(id => snapshot?.daily?.[id]);
-  const remaining = daily.every(item => item?.available && typeof item.done === 'boolean')
-    ? daily.filter(item => !item.done).length : null;
-  const summary = remaining === 6 ? ['Six daily puzzles left.'] : remaining === 5 ? ['Five daily puzzles left.'] : remaining === 4 ? ['Four daily puzzles left.'] : remaining === 3 ? ['Three daily puzzles left.'] : remaining === 2 ? ['Two daily puzzles left.']
-    : remaining === 1 ? ['One daily puzzle left.'] : remaining === 0 ? ['All daily puzzles are complete.'] : [];
+  const summary = [];
   const rank = week?.status === 'ok' ? rankingEntry(week.me) : null;
   const above = rankingEntry(week?.above);
   const rankLabel = root.querySelector('[data-home-week]');
@@ -507,7 +564,6 @@ function renderHomeDaily(state) {
   paintWeeklyBox({ root: state.root, weekly: state.snapshot?.weekly, offset: state.clockOffset, user: state.user, loading: state.dailyLoading });
   const daily = state.snapshot?.daily;
   dailyPaint(state.root.querySelector('[data-home-day-cards]'), dailyBoxCards(daily, state.dailyLoading, true));
-  state.root.querySelector('[data-home-done]').textContent = dailyBoxDone(daily, state.user);
   renderHomeSummary(state);
 }
 

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "smooth-daily-carousel": false,
       "remove-profile-game-stats": false,
       "unify-mumla": false,
       "daily-yellow-loop": false,

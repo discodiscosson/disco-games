@@ -145,11 +145,11 @@ async function test(browser, engine, width, theme) {
     const checks=[label()];
     daily[queensHard]={...fresh,started:true}; checks.push(label());
     daily[queensHard]=solved; checks.push(label());
-    daily['queens-star-battle']=solved; checks.push(label(),dailyBoxDone(daily,true));
-    delete daily[queensHard]; checks.push(label(),dailyBoxDone(daily,true));
+    daily['queens-star-battle']=solved; checks.push(label());
+    delete daily[queensHard]; checks.push(label());
     return checks;
-  }),['Play','Continue','Continue','Solved','6 of 6 done','Continue','']);
-  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 6 done');
+  }),['Play','Continue','Continue','Solved','Continue']);
+  assert.equal(await home.locator('[data-home-done],[data-library-weekly-done]').count(),0);
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box)').evaluate(el=>getComputedStyle(el).backgroundColor),
     await home.evaluate(el=>{const sample=document.createElement('span');sample.style.backgroundColor='var(--yellow)';el.append(sample);const color=getComputedStyle(sample).backgroundColor;sample.remove();return color;}));
   assert.ok(await checkWidth());
@@ -172,16 +172,20 @@ async function test(browser, engine, width, theme) {
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.
     await previous.click();
+    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
     assert.deepEqual(await order(), [original.at(-1), ...original.slice(0,-1)]);
     await next.click();
+    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
     assert.deepEqual(await order(), original);
     for (let i=1; i<=original.length; i++) {
       await next.click();
+      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
       const n = i % original.length;
       assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
     }
     for (let i=1; i<=original.length; i++) {
       await previous.click();
+      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
       const n = (original.length-i) % original.length;
       assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
     }
@@ -190,7 +194,7 @@ async function test(browser, engine, width, theme) {
   await home.getByText('66 flags to match the leader').waitFor();
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
   assert.match(await home.locator('[data-home-week]').innerText(),/#4 of 38.*141 pts/);
-  assert.match(await home.locator('[data-home-intro]').innerText(),/Five daily puzzles left.*17 pts behind Nora C/);
+  assert.match(await home.locator('[data-home-intro]').innerText(),/17 pts behind Nora C/);
   assert.match(await home.locator('#home-greeting').innerText(),/^Good (morning|afternoon|evening)$/);
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/New puzzles in 2 h 01 min/);

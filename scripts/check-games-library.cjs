@@ -159,16 +159,20 @@ async function test(browser, engine, width, theme) {
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.
     await previous.click();
+    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
     assert.deepEqual(await order(), [original.at(-1), ...original.slice(0,-1)]);
     await next.click();
+    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
     assert.deepEqual(await order(), original);
     for (let i=1; i<=original.length; i++) {
       await next.click();
+      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
       const n = i % original.length;
       assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
     }
     for (let i=1; i<=original.length; i++) {
       await previous.click();
+      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
       const n = (original.length-i) % original.length;
       assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
     }
@@ -185,7 +189,7 @@ async function test(browser, engine, width, theme) {
   await page.evaluate(()=>window.libraryFixture.release());
   await sw.getByText('Play',{exact:true}).waitFor();
   assert.equal(await dailyBox.isVisible(),true);
-  assert.equal(await library.locator('[data-library-done]').innerText(),'');
+  assert.equal(await library.locator('[data-library-done],[data-library-weekly-done]').count(),0);
   assert.equal(await sort.getByText('Progress',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
   await shot('signed-out');
@@ -270,7 +274,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await library.locator('[data-library-untried]').innerText(),'');
   await sw.getByText('Continue',{exact:true}).waitFor();
   assert.match(await library.locator('[data-library-clock]').innerText(),/Swe in .* · Eng in/);
-  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 6 done');
+  assert.equal(await library.locator('[data-library-done],[data-library-weekly-done]').count(),0);
   await page.evaluate(()=>{
     const f=window.libraryFixture;
     f.sw={available:true,attempts:0,done:false,won:false,next_available:true};
@@ -285,7 +289,7 @@ async function test(browser, engine, width, theme) {
     readLibrary(libraryState,true);
   });
   await sw.getByText('Open game',{exact:true}).waitFor();
-  assert.equal(await library.locator('[data-library-done]').innerText(),'');
+  assert.equal(await library.locator('[data-library-done],[data-library-weekly-done]').count(),0);
 
   await selectAccount('new');
   await sw.getByText('Play',{exact:true}).waitFor();
@@ -341,7 +345,7 @@ async function test(browser, engine, width, theme) {
     updateLibraryAccount();
   });
   await library.getByText('Open game',{exact:true}).first().waitFor();
-  assert.equal(await library.locator('[data-library-done]').innerText(),'');
+  assert.equal(await library.locator('[data-library-done],[data-library-weekly-done]').count(),0);
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Home'}).click();
   await library.waitFor({state:'detached'});
