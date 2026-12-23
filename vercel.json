@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "add-minesweeper": false,
       "smooth-zip-always-submit": false,
       "add-zip": false,
       "nonogram-clues-release": false,

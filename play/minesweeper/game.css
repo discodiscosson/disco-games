@@ -1,0 +1,34 @@
+.guide-bar { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:10px; font-size:.86rem }
+.minesweeper-game #how { display:flex; align-items:center; gap:7px; background:#d6b6fa; color:#17131f; border:2px solid; border-radius:24px; padding:6px 12px; font-weight:850; cursor:pointer }
+.minesweeper-game #play { width:min(100%,max(280px,100dvh - 263px)); margin:auto; }
+.mine-board { --side:8; display:grid; grid-template:repeat(var(--side),minmax(0,1fr))/repeat(var(--side),minmax(0,1fr)); gap:1px; border:2px solid var(--sudoku-ink); border-radius:9px; overflow:hidden; background:var(--sudoku-line); aspect-ratio:1; user-select:none; }
+.mine-board[data-hard] { --side:12; }
+.mine-cell,.mine-example > span { display:grid; place-items:center; padding:0; border:0; min-width:0; min-height:0; color:var(--sudoku-ink); background:var(--theme-raised,#ede8f2); font:inherit; font-size:clamp(12px,4vw,23px); font-weight:850; line-height:1; }
+.mine-cell { appearance:none; cursor:pointer; touch-action:manipulation; }
+.mine-board[data-hard] .mine-cell { font-size:clamp(11px,3.8vw,19px); }
+.mine-cell[data-symbol="."],.mine-cell[data-symbol="f"],.mine-example > [data-symbol="."],.mine-example > [data-symbol="f"] { background:#d6b6fa; color:#17131f; box-shadow:inset 0 -3px #ab85d4; }
+.mine-cell[data-symbol="f"],.mine-example > [data-symbol="f"] { background:#ffe54e; box-shadow:inset 0 -3px #d4b52d; }
+.mine-cell[data-symbol="x"] { background:#fa9a9a; color:#17131f; }
+.mine-cell[data-symbol="1"],.mine-example > [data-symbol="1"] { color:#2366b5; }
+.mine-cell[data-symbol="2"] { color:#24784c; }
+.mine-cell[data-symbol="3"] { color:#b63239; }
+.mine-cell[data-symbol="4"] { color:#7541b6; }
+.mine-cell[data-symbol="5"] { color:#9c4c0d; }
+.mine-cell[data-symbol="6"] { color:#247f87; }
+[data-theme=dark] .mine-cell:is([data-symbol="1"],[data-symbol="2"],[data-symbol="3"],[data-symbol="4"],[data-symbol="5"],[data-symbol="6"]) { color:var(--sudoku-ink); }
+.mine-cell:focus-visible { outline:3px solid #7855ba; outline-offset:-3px; z-index:1; }
+.mine-summary { margin-top:7px; text-align:center; font-size:.78rem; font-weight:750; }
+.mine-tools .button { flex:1 1 0; gap:6px; }
+.mine-tools .button[aria-pressed=true]:not(:disabled) { background:#d6b6fa; color:#17131f; border-color:#17131f; }
+.mine-tools #flag[aria-pressed=true]:not(:disabled) { background:#ffe54e; }
+.mine-board[data-solved] { border-color:#23834d; box-shadow:0 0 0 1px #23834d; }
+.mine-board[data-lost] { border-color:#b63239; }
+.mine-board:is([data-solved],[data-lost]) .mine-cell { cursor:default; }
+.minesweeper-game #solved-status,.minesweeper-game #lost-status { display:flex; flex:1 1 100%; gap:7px; align-items:center; justify-content:center; min-height:36px; border-radius:12px; padding:6px 8px; background:#237a4a; color:white; font-weight:850; text-align:center; }
+.minesweeper-game #lost-status { background:#f7b7b7; color:#17131f; }
+.minesweeper-help { display:block; font-size:.91rem; line-height:1.4; overflow:auto; }
+.mine-example { display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--sudoku-line); width:min(125px,100%); margin:9px auto; border:1px solid var(--sudoku-ink); }
+.mine-example > span { aspect-ratio:1; }
+#help[open] { display:flex; flex-direction:column; overflow:hidden; }
+#help footer button,#sudoku-settings footer button { width:100%; }
+#help header,#help footer { flex:none; }

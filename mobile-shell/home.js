@@ -1,9 +1,10 @@
-const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip'];
+const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper'];
 const queensHard = 'queens-star-battle-hard';
 const tangoHard = 'tango-hard';
 const zipHard = 'zip-hard';
-const dualDailyGames = ['queens-star-battle','tango','zip'];
-const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard, zipHard];
+const minesweeperHard = 'minesweeper-hard';
+const dualDailyGames = ['queens-star-battle','tango','zip','minesweeper'];
+const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard, zipHard, minesweeperHard];
 
 function queensDaily(daily) { return dualDaily(daily,'queens-star-battle'); }
 function dualDaily(daily,id) {
@@ -14,6 +15,7 @@ function dualDaily(daily,id) {
   return {
     available: known || started || (modes.every(m => m?.available === false) ? false : undefined),
     started, done: known && modes.every(m => m.done),
+    won: known && modes.every(m => m.done && m.won !== false),
     keep_streak: known && modes.some(m=>m.keep_streak),
   };
 }
@@ -46,12 +48,12 @@ try {
 } catch { /* Storage is optional. */ }
 
 function homeDailyStatus(daily, loading = true, id) {
-  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard) {
+  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard) {
     const pending = !daily && loading;
     const known = daily?.available === true && typeof daily.done === 'boolean';
     const complete = known && daily.done;
     const label = pending ? 'Loading…' : daily?.available === false ? 'Puzzle unavailable' : !known ? 'Open game'
-      : complete ? 'Solved' : daily.started ? 'Continue' : daily.keep_streak ? 'Play · keep streak' : 'Play';
+      : complete ? (daily.won === false ? 'Not solved today' : 'Solved') : daily.started ? 'Continue' : daily.keep_streak ? 'Play · keep streak' : 'Play';
     return {known,complete,pending,label};
   }
   const count = progressCount(daily?.attempts);
@@ -527,7 +529,7 @@ function homeClockText(daily, now) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
   if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {
