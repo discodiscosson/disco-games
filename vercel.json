@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "add-kakuro": false,
       "add-akari": false,
       "add-skyscrapers": false,
       "add-hashi": false,

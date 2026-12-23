@@ -487,6 +487,13 @@
     <path d="M46 48h8m-8 4h8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
   </g>
 </symbol>
+  <symbol id="kakuro" viewBox="0 0 100 100">
+ <rect x="7" y="7" width="86" height="86" rx="12" fill="#17131f" stroke="#17131f" stroke-width="3"/>
+ <g stroke="#17131f" stroke-width="2"><rect x="36" y="36" width="28" height="28" rx="3" fill="#d7fa54"/><rect x="64" y="36" width="28" height="28" rx="3" fill="#7bdcf6"/><rect x="36" y="64" width="28" height="28" rx="3" fill="#d6b6fa"/><rect x="64" y="64" width="28" height="28" rx="3" fill="#d7fa54"/></g>
+ <path d="M36 8l28 28M64 8l28 28M8 36l28 28M8 64l28 28" stroke="#857e8e" stroke-width="2"/>
+ <g fill="white" font-size="12" font-weight="850" text-anchor="middle"><text x="43" y="31">4</text><text x="72" y="31">3</text><text x="28" y="48">3</text><text x="28" y="76">4</text></g>
+ <g fill="#17131f" font-size="19" font-weight="900" text-anchor="middle"><text x="50" y="57">1</text><text x="78" y="57">2</text><text x="50" y="85">3</text><text x="78" y="85">1</text></g>
+ </symbol>
   <symbol id="nonogram" viewBox="0 0 100 100">
     <g transform="rotate(-8 50 50)" stroke="#17131f" stroke-linejoin="round">
       <rect x="13" y="12" width="75" height="77" rx="8" fill="#fffdf5" stroke="#fffdf5" stroke-width="9"/>
