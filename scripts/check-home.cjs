@@ -80,6 +80,8 @@ async function test(browser, engine, width, theme) {
               daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:timer},
                 'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:timer},
+                tango:{available:true,done:false,started:false,next_available:true,reset_at:timer},
+                'tango-hard':{available:true,done:false,started:false,next_available:true,reset_at:timer},
                 mumla:{...daily[0],reset_at:timer},
                 'mumla-eng':{...daily[1],reset_at:fixture.separate ? new Date(now+10860000).toISOString() : timer}
               }
@@ -118,9 +120,9 @@ async function test(browser, engine, width, theme) {
     }
   };
   await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').first().waitFor();
-  assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),3);
+  assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),4);
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link').getByText('Open game',{exact:true}).count(),0);
-  assert.deepEqual(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link small').allTextContents(),['Loading…','Loading…','Loading…']);
+  assert.deepEqual(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link small').allTextContents(),['Loading…','Loading…','Loading…','Loading…']);
   await page.evaluate(() => {
     const f=window.homeFixture;
     f.delay=false;
@@ -140,7 +142,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await page.evaluate(()=>{
     const fresh={available:true,done:false,started:false,attempts:0};
     const solved={...fresh,done:true};
-    const daily={mumla:solved,'mumla-eng':solved,'queens-star-battle':fresh,[queensHard]:fresh};
+    const daily={mumla:solved,'mumla-eng':solved,'queens-star-battle':fresh,[queensHard]:fresh,tango:solved,[tangoHard]:solved};
     const label=()=>homeDailyStatus(queensDaily(daily),false,'queens-star-battle').label;
     const checks=[label()];
     daily[queensHard]={...fresh,started:true}; checks.push(label());
@@ -148,8 +150,8 @@ async function test(browser, engine, width, theme) {
     daily['queens-star-battle']=solved; checks.push(label(),dailyBoxDone(daily,true));
     delete daily[queensHard]; checks.push(label(),dailyBoxDone(daily,true));
     return checks;
-  }),['Play','Continue','Continue','Solved','4 of 4 done','Continue','']);
-  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 4 done');
+  }),['Play','Continue','Continue','Solved','6 of 6 done','Continue','']);
+  assert.equal(await home.locator('[data-home-done]').innerText(),'1 of 6 done');
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box)').evaluate(el=>getComputedStyle(el).backgroundColor),
     await home.evaluate(el=>{const sample=document.createElement('span');sample.style.backgroundColor='var(--yellow)';el.append(sample);const color=getComputedStyle(sample).backgroundColor;sample.remove();return color;}));
   assert.ok(await checkWidth());
@@ -158,7 +160,7 @@ async function test(browser, engine, width, theme) {
   {
     const carousel = home.locator('.daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
-    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/mumla','/play/mumla-eng']);
+    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng']);
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
@@ -174,7 +176,7 @@ async function test(browser, engine, width, theme) {
   await home.getByText('66 flags to match the leader').waitFor();
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
   assert.match(await home.locator('[data-home-week]').innerText(),/#4 of 38.*141 pts/);
-  assert.match(await home.locator('[data-home-intro]').innerText(),/Three daily puzzles left.*17 pts behind Nora C/);
+  assert.match(await home.locator('[data-home-intro]').innerText(),/Five daily puzzles left.*17 pts behind Nora C/);
   assert.match(await home.locator('#home-greeting').innerText(),/^Good (morning|afternoon|evening)$/);
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.match(await home.locator('[data-home-clock]').innerText(),/New puzzles in 2 h 01 min/);
@@ -250,7 +252,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await discoverIds(),secondDiscover);
 
   const gameCount = await page.evaluate(() => games.length);
-  assert.equal(gameCount,28);
+  assert.equal(gameCount,29);
   assert.ok(await page.evaluate(()=>{
     const game = games.find(g=>g.id==='team-colors');
     const [row] = teamRows(Object.entries({nba:15,nfl:6,nhl:20,mlb:20})
@@ -273,7 +275,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
   await search.fill('');
   assert.equal(await home.locator('.home-categories a').count(),7);
-  await home.locator('a[href="#games/logic"]').getByText('3').waitFor();
+  await home.locator('a[href="#games/logic"]').getByText('4').waitFor();
   assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'4');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
