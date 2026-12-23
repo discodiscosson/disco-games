@@ -95,7 +95,7 @@ async function readOnlyShellFetch(input, init = {}) {
   const url = new URL(request.url);
   if (url.origin !== productionAuthOrigin) throw new Error('Unexpected Disco Games API origin');
 
-  if (['/rest/v1/rpc/disco_leaderboard_page', '/rest/v1/rpc/disco_home_snapshot'].includes(url.pathname) && request.method === 'GET') {
+  if (['/rest/v1/rpc/disco_leaderboard_page', '/rest/v1/rpc/disco_home_snapshot', '/rest/v1/rpc/disco_mumla_board', '/rest/v1/rpc/disco_mumla_snapshot'].includes(url.pathname) && request.method === 'GET') {
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
   const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
@@ -104,7 +104,7 @@ async function readOnlyShellFetch(input, init = {}) {
     '/rest/v1/rpc/disco_profile_activity', '/rest/v1/rpc/disco_killer_stats', '/rest/v1/rpc/disco_killer_hard_stats',
     '/rest/v1/rpc/disco_sudoku_stats', '/rest/v1/rpc/disco_sudoku_hard_stats',
     '/rest/v1/rpc/disco_queens_stats', '/rest/v1/rpc/disco_queens_hard_stats', '/rest/v1/rpc/disco_tango_stats', '/rest/v1/rpc/disco_tango_hard_stats',
-    '/rest/v1/rpc/disco_public_player_card',
+    '/rest/v1/rpc/disco_public_player_card', '/rest/v1/rpc/disco_mumla_player_card',
     '/rest/v1/rpc/vocab_get_leaderboard',
     '/rest/v1/rpc/bpo_my_progress', '/rest/v1/rpc/bpo_get_leaderboard',
     '/rest/v1/rpc/hpo_my_progress', '/rest/v1/rpc/hpo_get_leaderboard',
@@ -253,8 +253,8 @@ async function loadShellAccount() {
       if (url.searchParams.get('mumla-eng-sign-in') === '1') {
         url.searchParams.delete('mumla-eng-sign-in');
         history.replaceState(null, '', url);
-        if (verified) location.replace('/play/mumla-eng');
-        else if (!shellAuth.error) void signInWithGoogle('/play/mumla-eng');
+        if (verified) location.replace('/play/mumla?lang=eng');
+        else if (!shellAuth.error) void signInWithGoogle('/play/mumla?lang=eng');
       } else if (url.searchParams.get('mumla-sign-in') === '1') {
         url.searchParams.delete('mumla-sign-in');
         history.replaceState(null, '', url);
@@ -291,6 +291,7 @@ function createGuestSwitchClient() {
 
 function allowedGuestReturn(path) {
   if (typeof path !== 'string') return null;
+  if (path === '/play/mumla-eng' || path === '/play/mumla?lang=eng') return '/play/mumla?lang=eng';
   if (path === '/play/flag-quiz') path = '/play/flags';
   if (path === '/play/guess-the-career') path = '/play/careers';
   if (path === '/play/guess-the-airport') path = '/play/airports';
@@ -497,7 +498,7 @@ async function completeGoogleReturn() {
       location.replace('/play/' + puzzle);
       return true;
     }
-    if (attempt.returnToMumlaEng === true) location.replace('/play/mumla-eng');
+    if (attempt.returnToMumlaEng === true) location.replace('/play/mumla?lang=eng');
     else if (attempt.returnToMumla === true) location.replace('/play/mumla');
     else if (attempt.returnToHome === true) {
       location.replace(previewOAuthRedirect || location.origin + '/');
@@ -593,7 +594,7 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
       ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGuestReturn(returnPath) }
-        : { returnToTango: returnPath === '/play/tango', returnToQueens: returnPath === '/play/queens-star-battle', returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng', returnToHome: returnPath === '/' })
+        : { returnToTango: returnPath === '/play/tango', returnToQueens: returnPath === '/play/queens-star-battle', returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' || returnPath === '/play/mumla?lang=eng', returnToHome: returnPath === '/' })
     }));
     if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);
     location.assign(destination);
