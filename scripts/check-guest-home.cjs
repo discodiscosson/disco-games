@@ -99,6 +99,8 @@ async function test(browser, engine, width, theme) {
               games:[],daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
                 'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
+                tango:{available:true,done:false,started:false,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
+                'tango-hard':{available:true,done:false,started:false,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
                 mumla:{available:true,attempts:3,done:true,won:true},
                 'mumla-eng':{available:true,attempts:2,done:false,won:false}
               },asserted_account:account?.id,
@@ -146,7 +148,7 @@ async function test(browser, engine, width, theme) {
   await page.getByText('Loading Disco Games…').waitFor();
   assert.equal(await page.locator('.guest-home,.home-returning').count(),0);
   await page.evaluate(()=>window.guestFixture.setUser(null,'INITIAL_SESSION'));
-  await app.getByRole('heading',{name:'28 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
   await app.getByText('Ari N.',{exact:true}).waitFor();
   assert.deepEqual(await app.locator('.guest-home-leaders li').evaluateAll(rows=>rows.map(row=>row.value)),[1,1,3]);
   assert.equal(await app.getByRole('link',{name:'Ari N.'}).getAttribute('href'),'#player/'+'d'.repeat(32));
@@ -155,9 +157,9 @@ async function test(browser, engine, width, theme) {
   assert.equal(await app.locator('footer a').count(),6);
   assert.equal(await app.locator('.guest-home-category').count(),7);
   assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/4 games/);
-  assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/3 games/);
+  assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/4 games/);
   assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flags','/play/guess-the-movie','/play/football-kits']);
-  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/queens-star-battle','/play/mumla','/play/mumla-eng']);
+  assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng']);
 
   // Daily cards stay on one row, and both carousel controls move the strip.
   {
@@ -178,13 +180,13 @@ async function test(browser, engine, width, theme) {
   const randomTargets=await page.evaluate(()=>{
     const previous=Math.random;
     try {
-      return Array.from({length:28},(_,i)=>{
-        Math.random=()=> (i+0.5)/28;
+      return Array.from({length:29},(_,i)=>{
+        Math.random=()=> (i+0.5)/29;
         return guestRandomGame()?.url;
       });
     } finally {Math.random=previous;}
   });
-  assert.equal(new Set(randomTargets).size,28);
+  assert.equal(new Set(randomTargets).size,29);
   for (const url of randomTargets) {
     const localPath=path.join(root,url);
     const candidates=[path.join(localPath,'index.html'),path.join(root,'play/shared/playoffs/pages',url.split('/').pop().split('-')[0]+'.html')];
@@ -215,7 +217,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(new URL(page.url()).hash,'#rankings/overall/week');
   await page.getByRole('heading',{name:'Leaderboard',exact:true}).waitFor();
   await page.goBack();
-  await app.getByRole('heading',{name:'28 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
 
   for (const [status,text] of [['unavailable','Weekly ranking unavailable'],['error','Could not load'],['ok','No scores']]) {
     await page.evaluate(status=>{
@@ -261,7 +263,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await personal.getByText('Solved in 3/6',{exact:true}).count(),0);
   await shot('registered');
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'28 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
   assert.equal(await page.evaluate(()=>storedAccountId()),null);
   assert.equal(await app.locator('[data-guest-daily-status]:visible').count(),0);
 
@@ -273,7 +275,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-attempt')).returnToHome),true);
   assert.equal(new URL(page.url()).hash,'');
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'28 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
   await page.evaluate(()=>{
     const f=window.guestFixture;
     f.setUser(f.guest,'SIGNED_IN');
@@ -293,7 +295,7 @@ async function test(browser, engine, width, theme) {
   await personal.locator('[data-home-day-cards] a[href="/play/mumla"]').getByText('Solved',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'28 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
   await page.route(origin+'/play/flags',route=>route.fulfill({contentType:'text/html',body:'<h1>Flags</h1>'}));
   await page.evaluate(()=>{
     const list=games.filter(game=>game.url && guestPlayableGames.has(game.id));
@@ -303,7 +305,7 @@ async function test(browser, engine, width, theme) {
   await app.getByRole('button',{name:'Play a random game'}).click();
   await page.getByRole('heading',{name:'Flags'}).waitFor();
   assert.equal(new URL(page.url()).pathname,'/play/flags');
-  for (const slug of ['queens-star-battle',theme==='dark'?'killer-sudoku':'sudoku']) {
+  for (const slug of ['tango','queens-star-battle',theme==='dark'?'killer-sudoku':'sudoku']) {
     await page.route(origin+'/play/'+slug,route=>route.fulfill({contentType:'text/html',body:'<h1>Sudoku</h1>'}));
     await page.goto(origin+'/?'+slug+'-sign-in=1#profile');
     await page.evaluate(()=>{
@@ -312,7 +314,7 @@ async function test(browser, engine, width, theme) {
     });
     await page.locator('[data-profile-action="google"]').click();
     await page.waitForURL(origin+'/play/'+slug);
-    assert.equal(await page.evaluate(key=>JSON.parse(sessionStorage.getItem('test-oauth-attempt'))[key],slug==='queens-star-battle'?'returnToQueens':slug==='sudoku'?'returnToSudoku':'returnToKiller'),true);
+    assert.equal(await page.evaluate(key=>JSON.parse(sessionStorage.getItem('test-oauth-attempt'))[key],slug==='tango'?'returnToTango':slug==='queens-star-battle'?'returnToQueens':slug==='sudoku'?'returnToSudoku':'returnToKiller'),true);
     assert.ok(await page.evaluate(id=>Number(sessionStorage.getItem('disco-'+id+'-google-return'))>0,slug));
   }
   assert.deepEqual(errors,[]);

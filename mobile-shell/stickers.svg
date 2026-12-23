@@ -453,4 +453,13 @@
  <path fill="none" stroke="#17131f" stroke-width="2.6" d="M32 8V58M7 33H57M11 19Q32 24 53 19M11 46Q32 41 53 46M30 8C14 14 14 52 30 58M34 8C50 14 50 52 34 58"/>
  <path fill="white" stroke="#17131f" stroke-width="2" stroke-linejoin="round" d="M49 1L52 11L62 14L52 17L49 27L46 17L36 14L46 11Z"/>
 </g></symbol>
+<symbol id="tango" viewBox="0 0 100 100">
+  <g transform="rotate(-8 50 50)" stroke="#17131f" stroke-width="3.5" stroke-linejoin="round">
+    <rect x="9" y="12" width="82" height="76" rx="14" fill="#d6b6fa"/>
+    <path d="M50 12h27q14 0 14 14v24H50zM9 50h41v38H23Q9 88 9 74z" fill="#ffe579"/>
+    <g fill="#ffb578"><circle cx="31" cy="33" r="11"/><circle cx="70" cy="70" r="11"/></g>
+    <path d="M74 22c-14 1-19 18-6 23 7 3 14-1 16-6-10 2-16-9-10-17zM33 59c-14 1-19 18-6 23 7 3 14-1 16-6-10 2-16-9-10-17z" fill="#a2afff"/>
+    <path d="M44 47h12m-12 6h12" stroke-linecap="round"/>
+  </g>
+</symbol>
 </svg>

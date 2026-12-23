@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "add-tango": false,
       "remove-queens-disco": false,
       "queens-solved-disco": false,
       "queens-empty-settings": false,

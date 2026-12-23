@@ -1,0 +1,24 @@
+.guide-bar { display:flex; align-items:center; justify-content:space-between; gap:7px; margin-bottom:10px; font-size:.86rem }
+.tango-game #how { display:flex; align-items:center; gap:7px; background:#d6b6fa; color:#17131f; border:2px solid; border-radius:24px; padding:6px 12px; font-weight:850; cursor:pointer }
+.tango-board { --side:6; display:grid; grid-template-columns:repeat(var(--side),minmax(0,1fr)); grid-template-rows:repeat(var(--side),minmax(0,1fr)); aspect-ratio:1; border:3px solid var(--sudoku-ink); border-radius:10px; background:var(--sudoku-ink); gap:1px; }
+.tango-board[data-hard] { --side:8; }
+.tango-cell, .tango-example > span { position:relative; min-width:0; min-height:0; appearance:none; padding:0; border:0; background-color:var(--sudoku-cell); background-repeat:no-repeat; background-position:center; background-size:66%; color:var(--sudoku-ink); }
+.tango-cell { cursor:pointer; touch-action:manipulation; }
+.tango-cell[data-given] { background-color:color-mix(in srgb,var(--sudoku-cell) 78%,var(--sudoku-ink)); cursor:default; }
+.tango-cell[data-symbol="0"], .tango-example > [data-symbol="0"] { background-image:url(./sun.svg); }
+.tango-cell[data-symbol="1"], .tango-example > [data-symbol="1"] { background-image:url(./moon.svg); }
+.tango-cell:focus-visible { outline:3px solid #7855ba; outline-offset:-4px; z-index:1; }
+[data-east]::after, [data-south]::before { position:absolute; display:grid; place-items:center; z-index:2; width:clamp(12px,3.8vw,20px); aspect-ratio:1; border-radius:50%; font:bold clamp(10px,3.4vw,16px)/1 system-ui; background:var(--sudoku-ink); color:var(--sudoku-cell); pointer-events:none; }
+[data-east]::after { content:attr(data-east); right:0; top:50%; transform:translate(50%,-50%); }
+[data-south]::before { content:attr(data-south); bottom:0; left:50%; transform:translate(-50%,50%); }
+.tango-game #play { width:min(100%,max(280px,100dvh - 263px)); margin:auto; }
+.tango-board[data-solved] { border-color:#23834d; box-shadow:0 0 0 1px #23834d; }
+[data-theme=dark] .tango-board[data-solved] { border-color:#72d69a; box-shadow:0 0 0 1px #72d69a; }
+.tango-board[data-solved] > button { cursor:default; }
+.tango-game #solved-status { display:flex; flex:1 1 100%; align-items:center; justify-content:center; gap:7px; min-height:36px; border-radius:12px; padding:5px 8px; background:#237a4a; color:white; font-weight:850; text-align:center; }
+.tango-help { display:block; font-size:.91rem; line-height:1.4; overflow:auto; }
+.tango-example { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; width:min(200px,100%); background:var(--sudoku-ink); border:2px solid var(--sudoku-ink); border-radius:5px; margin:9px auto; }
+.tango-example > span { aspect-ratio:1; }
+#help[open] { display:flex; flex-direction:column; overflow:hidden; }
+#help footer button, #sudoku-settings footer button { width:100%; }
+#help header, #help footer { flex:none; }

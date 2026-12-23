@@ -49,7 +49,7 @@ function profilePage(graphic) {
         </div>
         ${canEdit ? profileNameForm() : ''}
       </section>
-      ${registered && !loading ? profileActivityMarkup() + progressMarkup(graphic, ['queens-star-battle']) : ''}
+      ${registered && !loading ? profileActivityMarkup() + progressMarkup(graphic, ['queens-star-battle','tango']) : ''}
 
     </div>`;
 }
@@ -185,7 +185,8 @@ document.addEventListener('click', event => {
       const sudoku = new URLSearchParams(location.search).get('sudoku-sign-in') === '1';
       const killer = new URLSearchParams(location.search).get('killer-sudoku-sign-in') === '1';
       const queens = new URLSearchParams(location.search).get('queens-star-battle-sign-in') === '1';
-      signInWithGoogle(queens ? '/play/queens-star-battle' : killer ? '/play/killer-sudoku' : sudoku ? '/play/sudoku' : undefined);
+      const tango = new URLSearchParams(location.search).get('tango-sign-in') === '1';
+      signInWithGoogle(tango ? '/play/tango' : queens ? '/play/queens-star-battle' : killer ? '/play/killer-sudoku' : sudoku ? '/play/sudoku' : undefined);
       break;
     }
     case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;
