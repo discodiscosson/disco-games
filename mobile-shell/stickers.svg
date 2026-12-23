@@ -487,6 +487,13 @@
     <path d="M46 48h8m-8 4h8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
   </g>
 </symbol>
+  <symbol id="discodoku" viewBox="0 0 100 100">
+ <rect x="7" y="7" width="86" height="86" rx="8" fill="#fff" stroke="#17131f" stroke-width="3"/>
+ <path d="M8 8h42v42H8z" fill="#d7fa54"/><path d="M50 8h42v42H50z" fill="#7bdcf6"/><path d="M8 50h42v42H8z" fill="#d6b6fa"/><path d="M50 50h42v42H50z" fill="#ffc99b"/>
+ <path d="M50 8v84M8 50h84" stroke="#17131f" stroke-width="3"/>
+ <g fill="#17131f" font-size="12" font-weight="850"><text x="12" y="22">3+</text><text x="54" y="22">2÷</text><text x="12" y="65">6×</text><text x="54" y="65">1−</text></g>
+ <g fill="#17131f" font-size="20" font-weight="900" text-anchor="middle"><text x="29" y="43">1</text><text x="71" y="43">2</text><text x="29" y="85">3</text><text x="71" y="85">4</text></g>
+ </symbol>
   <symbol id="kakuro" viewBox="0 0 100 100">
  <rect x="7" y="7" width="86" height="86" rx="12" fill="#17131f" stroke="#17131f" stroke-width="3"/>
  <g stroke="#17131f" stroke-width="2"><rect x="36" y="36" width="28" height="28" rx="3" fill="#d7fa54"/><rect x="64" y="36" width="28" height="28" rx="3" fill="#7bdcf6"/><rect x="36" y="64" width="28" height="28" rx="3" fill="#d6b6fa"/><rect x="64" y="64" width="28" height="28" rx="3" fill="#d7fa54"/></g>
