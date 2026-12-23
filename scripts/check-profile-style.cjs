@@ -1,0 +1,22 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const context = vm.createContext({document:{addEventListener(){}}});
+vm.runInContext(fs.readFileSync(require('node:path').join(__dirname,'../mobile-shell/profile-style.js'),'utf8'),context);
+const result = vm.runInContext(`({
+  palette:discoProfilePalette,
+  normalized:normalizeProfileStyle({initials:'AB3',color:'ocean'}),
+  rejected:normalizeProfileStyle({initials:'A B',color:'url(x)'}),
+  emoji:validProfileInitials('★'),
+  over:validProfileInitials('ABCD'),
+  control:validProfileInitials('A\\u200b')
+})`,context);
+const r=JSON.parse(JSON.stringify(result));
+assert.equal(r.palette.length,20);
+assert.equal(new Set(r.palette.map(x=>x.id)).size,20);
+assert.deepEqual(r.normalized,{initials:'AB3',color:'ocean'});
+assert.deepEqual(r.rejected,{initials:null,color:null});
+assert.equal(r.emoji,true); assert.equal(r.over,false); assert.equal(r.control,false);
+const lum = hex => hex.slice(1).match(/../g).map(x=>parseInt(x,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
+for(const c of r.palette){const a=lum(c.background),b=lum(c.foreground); assert.ok((Math.max(a,b)+.05)/(Math.min(a,b)+.05)>=4.5,c.name);}
+console.log('Profile customization palette and validation passed');

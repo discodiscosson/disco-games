@@ -171,6 +171,11 @@ async function loadPublicPlayer() {
     }
     if (data.profile_id !== id || !Array.isArray(data.games) || typeof data.username !== 'string') throw new Error('Invalid public profile');
     renderPublicPlayer(panel, data);
+    const card = panel.querySelector('.public-player-card');
+    const styles = await readPublicProfileStyles([id], signal);
+    if (!signal.aborted && card?.isConnected && Object.hasOwn(styles, id)) {
+      setProfileStyle(card.querySelector('.public-player-avatar'), card, styles[id], profileInitials(data.username));
+    }
   } catch {
     if (signal.aborted || !panel.isConnected) return;
     panel.innerHTML = '<h1>Player profile</h1><p class="ranking-note" role="status">Could not load this player profile. Check your connection and try again.</p><button class="profile-button" type="button" data-public-player-retry>Try again</button>';

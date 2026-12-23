@@ -101,6 +101,19 @@ async function readOnlyShellFetch(input, init = {}) {
   if (url.pathname === '/rest/v1/rpc/disco_profile_day_games' && request.method === 'GET') {
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
+  if (url.pathname === '/rest/v1/rpc/disco_profile_styles' && request.method === 'GET') {
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+  }
+  if (sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&
+      url.pathname === '/rest/v1/rpc/disco_set_profile_style' && !url.search && request.method === 'POST' &&
+      request.headers.get('authorization')?.startsWith('Bearer ')) {
+    const params = await request.clone().json();
+    if (!params || Array.isArray(params) || Object.keys(params).length !== 2 ||
+        !Object.hasOwn(params, 'p_initials') || !Object.hasOwn(params, 'p_color') ||
+        (params.p_initials !== null && !validProfileInitials(params.p_initials)) ||
+        (params.p_color !== null && !discoProfileColors.has(params.p_color))) throw new Error('Invalid appearance request');
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+  }
   const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
     .includes(url.pathname);
   const readRPC = [
@@ -231,6 +244,13 @@ async function loadShellAccount() {
     const { data: profile, error: profileError } = await privateClient.from('profiles')
       .select('username, country_code').eq('user_id', user.id).maybeSingle();
     if (profileError) throw profileError;
+    if (profile) {
+      // Existing account loads still succeed if the optional customization endpoint is unavailable.
+      try {
+        const { data, error } = await privateClient.rpc('disco_profile_styles', {}, { get: true });
+        if (!error && data && typeof data === 'object' && !Array.isArray(data)) profile.style = normalizeProfileStyle(data);
+      } catch { /* Preserve the automatic appearance. */ }
+    }
     if (revision === authRevision) updateShellAuth({ profile });
   } catch (error) {
     if (revision !== authRevision) return;

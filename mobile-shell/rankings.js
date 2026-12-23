@@ -255,7 +255,7 @@ const boardLimit = 10;
 const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
 
 function boardAvatar(entry) {
-  return `<span class="boards-avatar" aria-hidden="true">${escapeRankingText(entry.initials)}</span>`;
+  return `<span class="boards-avatar" aria-hidden="true"${entry.profileId ? ' data-board-profile-style="' + entry.profileId + '"' : ''}>${escapeRankingText(entry.initials)}</span>`;
 }
 
 function boardUnit(id) {
@@ -310,7 +310,7 @@ function boardRow(entry, { gameId, mine, leader, showAwards }) {
     ? rankingIdentity(entry, gameId) : `<strong class="ranking-name">${boardName(entry)}</strong>`;
   return `<li value="${entry.pos}" class="boards-row${own ? ' boards-own' : ''}">
     <span class="boards-position${individual && entry.pos <= 3 ? ' boards-medal-' + entry.pos : ''}" aria-label="Place ${entry.pos}">#${entry.pos}</span>
-    ${individual ? '' : boardAvatar(entry)}
+    ${boardAvatar(entry)}
     <div class="boards-identity"><div class="boards-row-heading">${completion}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
       ${entry.country ? `<div class="boards-country">${entry.country}</div>` : ''}
       ${individual ? `<progress class="boards-meter" aria-hidden="true" max="1" value="${ratio}"></progress>` : ''}</div>
@@ -566,6 +566,7 @@ async function fetchBoard() {
     results.innerHTML = `${overall ? boardPersonal(mine, rankingEntry(data.above), user, period) : ''}${podium}
       ${rows.length ? '<div class="boards-list"><ol aria-label="Placements">' + rows.map(entry => boardRow(entry, options)).join('') + '</ol></div>'
         : !page.length ? '<p class="boards-status" role="status">No scores have been posted yet.</p>' : ''}`;
+    void paintBoardProfileStyles(results, signal);
     if (!overall) boardStats(data, gameId);
     if (period === 'all' && (overall || dynamicCompletionGames.includes(gameId))) {
       const totals = client ? readCompletionTotals(client, signal, gameId) : Promise.resolve(knownCompletionTotals());

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "profile-customization": false,
       "profile-calendar-breakdown": false,
       "smooth-daily-carousel": false,
       "remove-profile-game-stats": false,
