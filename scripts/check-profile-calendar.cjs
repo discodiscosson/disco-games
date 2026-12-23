@@ -58,6 +58,7 @@ async function test(browser, engine, width, theme) {
     const user={id:'fixture',is_anonymous:false};
     window.calendarFixture=data;
     Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
+      if (name==='disco_tango_stats'||name==='disco_tango_hard_stats') return {abortSignal:async()=>({data:{solved:0,current_streak:0,best_streak:0}})};
       if (name==='disco_queens_hard_stats') return {abortSignal:async()=>({data:{solved:1,current_streak:1,best_streak:1}})};
       if (name==='disco_queens_stats'||name==='disco_killer_stats'||name==='disco_killer_hard_stats') return {abortSignal:async()=>({data:{solved:2,current_streak:1,best_streak:2}})};
       if (name==='disco_sudoku_stats' || name==='disco_sudoku_hard_stats') {
@@ -76,7 +77,8 @@ async function test(browser, engine, width, theme) {
   },payload);
   await page.getByText('3 solved in total',{exact:true}).waitFor();
   assert.deepEqual(await page.locator('[data-progress="queens-star-battle"] td').allTextContents(),['2','1','2','1','1','1']);
-  assert.equal(await page.locator('#profile-progress [data-progress]').count(),1);
+  assert.deepEqual(await page.locator('[data-progress="tango"] td').allTextContents(),['0','0','0','0','0','0']);
+  assert.equal(await page.locator('#profile-progress [data-progress]').count(),2);
   assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),1);
   assert.equal(await page.locator('[data-metric="points"]').innerText(),'1,033');
   assert.equal(await page.locator('[data-metric="games"]').innerText(),String(await page.evaluate(()=>games.length)));
