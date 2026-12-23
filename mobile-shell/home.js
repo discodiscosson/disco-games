@@ -110,6 +110,39 @@ function dailySlide(track, direction) {
   dailyRotate(track, dailyLeadingIndex(track) + direction);
 }
 
+// Choose a different starting game on each visit, independently for Daily and Weekly.
+// Keep the original circular order so the arrows and swipes work as before.
+function dailyRandomize(track, random = Math.random, avoidVisible = false) {
+  dailySettle(track);
+  const cards = Array.from(track.children);
+  if (!cards.length) return;
+  const period = track.hasAttribute('data-library-weekly-cards') ? 'weekly' : 'daily';
+  const key = 'disco-carousel-start:' + period;
+  let previous;
+  try { previous = sessionStorage.getItem(key); } catch { /* Storage is optional. */ }
+  const visible = avoidVisible ? cards[dailyLeadingIndex(track)]?.getAttribute('href') : null;
+  let candidates = cards.filter(card => card.getAttribute('href') !== previous && card.getAttribute('href') !== visible);
+  if (!candidates.length) candidates = cards.filter(card => card.getAttribute('href') !== visible);
+  if (!candidates.length) candidates = cards;
+  const card = candidates[Math.floor(random() * candidates.length)];
+  dailyRotate(track, cards.indexOf(card));
+  try { sessionStorage.setItem(key, card.getAttribute('href')); } catch { /* Storage is optional. */ }
+}
+function dailyInitialStart(track) {
+  const index = Array.from(track.children).findIndex(card => card.getAttribute('href') === track.dailyStartHref);
+  if (index >= 0) dailyRotate(track, index);
+  else dailyRandomize(track);
+  delete track.dailyStartHref;
+}
+// An auth repaint of the same view isn't a new visit.
+function carryPuzzleStarts(root, previousRoot) {
+  if (!previousRoot || previousRoot === root) return;
+  const oldTracks = previousRoot.querySelectorAll('.daily-carousel-track');
+  root.querySelectorAll('.daily-carousel-track').forEach((track, i) => {
+    track.dailyStartHref = oldTracks[i]?.firstElementChild?.getAttribute('href');
+  });
+}
+
 // Keep the visible starting game when the daily snapshot updates.
 function dailyPaint(track, markup) {
   if (track.homeMarkup === markup) return;
@@ -118,7 +151,8 @@ function dailyPaint(track, markup) {
   const focused = track.contains(document.activeElement) ? document.activeElement.closest('a')?.getAttribute('href') : null;
   homePaint(track, markup);
   const index = Array.from(track.children).findIndex(card => card.getAttribute('href') === leading);
-  dailyRotate(track, Math.max(0, index));
+  if (index >= 0) dailyRotate(track, index);
+  else dailyInitialStart(track);
   if (focused) Array.from(track.children).find(card => card.getAttribute('href') === focused)?.focus({ preventScroll: true });
 }
 
@@ -661,6 +695,7 @@ function refreshHome(state) {
 function updateHome() {
   const root = document.querySelector('.home-returning');
   const discovery = homeState?.user?.id === shellAuth.user?.id ? homeState?.discovery : null;
+  if (root && homeState?.user?.id === shellAuth.user?.id) carryPuzzleStarts(root, homeState?.root);
   if (homeState) {
     homeState.request?.abort();
     clearInterval(homeState.timer);
@@ -686,6 +721,7 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 window.addEventListener('pageshow', event => {
+  if (event.persisted) document.querySelectorAll('.daily-carousel-track').forEach(track => dailyRandomize(track, Math.random, true));
   if (event.persisted && homeState) {
     // Returning from a game through the back-forward cache is a new visit.
     homeState.discovery = null;
