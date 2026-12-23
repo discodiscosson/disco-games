@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "remove-profile-game-stats": false,
       "unify-mumla": false,
       "daily-yellow-loop": false,
       "tango-solid-star": false,
