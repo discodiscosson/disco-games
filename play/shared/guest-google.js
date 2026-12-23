@@ -26,7 +26,9 @@
   function signInHref() {
     const path = /^\/play\/[a-z0-9-]+$/.test(location.pathname) ? location.pathname
       : /^#[a-z0-9-]+(?:\/[a-z0-9-]+)?$/.test(location.hash) ? '/' + location.hash : '/';
-    return '/?guest-sign-in=1&guest-return=' + encodeURIComponent(path) + '#google-sign-in';
+    const destination = path === '/play/mumla-eng' || (path === '/play/mumla' && new URLSearchParams(location.search).get('lang') === 'eng')
+      ? '/play/mumla?lang=eng' : path;
+    return '/?guest-sign-in=1&guest-return=' + encodeURIComponent(destination) + '#google-sign-in';
   }
   const ns = 'http://www.w3.org/2000/svg';
   const icon = document.createElementNS(ns, 'svg');
