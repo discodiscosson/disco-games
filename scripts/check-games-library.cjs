@@ -145,16 +145,16 @@ async function test(browser, engine, width, theme) {
   {
     const carousel = dailyBox.locator('.daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
-    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla']);
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
-      return cards.length === 3 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
+      return cards.length === 8 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
         && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
         && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
     }), 'Daily carousel must be one row with hidden scrollbar');
-    const original = ['/play/queens-star-battle','/play/tango','/play/mumla'];
     const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
+    const original = await order();
+    assert.deepEqual([...original].sort(), (await page.evaluate(() => homeDailyGames.map(id => games.find(g => g.id === id).url))).sort());
     const previous = carousel.getByRole('button', {name:'Previous daily games'});
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.

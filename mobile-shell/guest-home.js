@@ -144,6 +144,7 @@ function readGuestHome(state) {
 }
 
 function mountGuestHome() {
+  const previous = guestHomeState;
   clearTimeout(guestHomeState?.weeklyTimer);
   clearInterval(guestHomeState?.weeklyClock);
   guestHomeState?.request?.abort();
@@ -155,6 +156,9 @@ function mountGuestHome() {
   if (!root) return;
   masthead.classList.add('home-masthead');
   masthead.insertAdjacentHTML('beforeend', '<button type="button" class="guest-home-sign-in guest-home-button" data-guest-home-google>Sign in</button>');
+  if (previous?.user?.id === shellAuth.user?.id) carryPuzzleStarts(root, previous?.root);
+  const dailyTrack = root.querySelector('.guest-home-daily .daily-carousel-track');
+  if (previous?.root !== root) dailyInitialStart(dailyTrack);
   guestHomeState = { root, user: shellAuth.user, offset: 0 };
   const state = guestHomeState;
   paintWeeklyBox({ ...state, loading: true });
