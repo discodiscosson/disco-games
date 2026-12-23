@@ -80,6 +80,8 @@ async function test(browser, engine, width, theme) {
             daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
                 'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
+                tango:{available:true,done:false,started:false,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
+                'tango-hard':{available:true,done:false,started:false,next_available:true,reset_at:new Date(Date.now()+7200000).toISOString()},
               mumla:{...(mode==='guest'||mode==='returning'?f.sw:noAttempts),reset_at:new Date(now+7200000).toISOString()},
               'mumla-eng':{...(mode==='guest'||mode==='returning'?f.en:noAttempts),reset_at:new Date(now+(f.separate?10800000:7200000)).toISOString()}
             },
@@ -117,7 +119,7 @@ async function test(browser, engine, width, theme) {
     await page.setViewportSize(viewport);
   };
 
-  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),3);
+  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),4);
   assert.equal(await weeklyBox.getByText('Loading…',{exact:true}).count(),2);
   assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),6);
@@ -144,7 +146,7 @@ async function test(browser, engine, width, theme) {
   {
     const carousel = dailyBox.locator('.daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
-    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/mumla','/play/mumla-eng']);
+    assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla','/play/mumla-eng']);
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
@@ -157,7 +159,7 @@ async function test(browser, engine, width, theme) {
     await carousel.getByRole('button', {name:'Previous daily games'}).click();
     await page.waitForFunction(() => document.querySelector('.daily-carousel-track').scrollLeft <= 1);
   }
-  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 28');
+  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 29');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.locator('.dock .dock-icon-active:visible').count(),1);
@@ -179,7 +181,7 @@ async function test(browser, engine, width, theme) {
 
   await sort.selectOption('alphabetical');
   assert.equal(await library.locator('a[href="/play/queens-star-battle"]:visible').count(),1);
-  assert.equal(await results.locator('[data-library-game]').count(),28);
+  assert.equal(await results.locator('[data-library-game]').count(),29);
   const catalogue=await page.evaluate(()=>games.map(game=>({id:game.id,url:game.url,art:game.art,name:game.name})));
   const rendered=await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>({
     id:row.dataset.libraryGame,url:row.getAttribute('href'),art:row.querySelector('use').getAttribute('href').split('#').at(-1),
@@ -219,7 +221,7 @@ async function test(browser, engine, width, theme) {
   await search.fill('');
 
   await library.getByRole('button',{name:'Daily',exact:true}).click();
-  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['queens-star-battle','mumla','mumla-eng']);
+  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['queens-star-battle','tango','mumla','mumla-eng']);
   assert.equal(await dailyBox.isVisible(),false);
   await library.getByRole('button',{name:'Daily',exact:true}).click();
   assert.equal(await dailyBox.isVisible(),true);
@@ -231,6 +233,7 @@ async function test(browser, engine, width, theme) {
   await card('sudoku').waitFor();
   assert.equal(await card('killer-sudoku').count(),1);
   assert.equal(await card('queens-star-battle').count(),1);
+  assert.equal(await card('tango').count(),1);
   await page.goBack();
   await library.getByRole('heading',{name:'More categories'}).waitFor();
   assert.equal(await card('sudoku').count(),0);
@@ -254,7 +257,7 @@ async function test(browser, engine, width, theme) {
   await sw.getByText('Continue',{exact:true}).waitFor();
   await en.getByText('Solved',{exact:true}).waitFor();
   assert.match(await library.locator('[data-library-clock]').innerText(),/Swe in .* · Eng in/);
-  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 4 done');
+  assert.equal(await library.locator('[data-library-done]').innerText(),'1 of 6 done');
   await page.evaluate(()=>{
     const f=window.libraryFixture;
     f.sw={available:true,attempts:0,done:false,won:false,next_available:true};
