@@ -1,8 +1,8 @@
-const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'mumla-eng'];
+const homeDailyGames = ['queens-star-battle', 'tango', 'mumla'];
 const queensHard = 'queens-star-battle-hard';
 const tangoHard = 'tango-hard';
 const dualDailyGames = ['queens-star-battle','tango'];
-const dailyPuzzles = [...homeDailyGames, queensHard, tangoHard];
+const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard];
 
 function queensDaily(daily) { return dualDaily(daily,'queens-star-battle'); }
 function dualDaily(daily,id) {
@@ -15,6 +15,25 @@ function dualDaily(daily,id) {
     started, done: known && modes.every(m => m.done),
     keep_streak: known && modes.some(m=>m.keep_streak),
   };
+}
+function mumlaDaily(daily) {
+  const modes = [daily?.mumla, daily?.['mumla-eng']];
+  if (modes.every(mode=>!mode)) return null;
+  const known = modes.every(mode=>mode?.available===true &&
+    Number.isSafeInteger(mode.attempts) && mode.attempts>=0 && mode.attempts<=6 &&
+    typeof mode.done==='boolean' && typeof mode.won==='boolean');
+  const started = modes.some(mode=>mode?.attempts>0 || mode?.done===true);
+  return { available:known?true:modes.every(mode=>mode?.available===false)?false:undefined,
+    started, done:known&&modes.every(mode=>mode.done), won:known&&modes.every(mode=>mode.won),
+    keep_streak:known&&modes.some(mode=>mode.keep_streak) };
+}
+function dailyGameStatus(daily, loading, id) {
+  if (id!=='mumla') return homeDailyStatus(dualDailyGames.includes(id)?dualDaily(daily,id):daily?.[id],loading,id);
+  const mode = mumlaDaily(daily), pending = !mode&&loading, known = mode?.available===true;
+  const complete = known&&mode.done;
+  return { known, complete, pending, label:pending?'Loading…':mode?.available===false?'Puzzle unavailable':
+    !known?'Open game':complete?(mode.won?'Solved':'Not solved today'):
+    mode.started?'Continue':mode.keep_streak?'Play · keep streak':'Play' };
 }
 const homeWeekRoute = '#rankings/overall/week';
 let homeState;
@@ -100,7 +119,7 @@ function dailyBoxMarkup(prefix) {
 function dailyBoxCards(daily, loading, keepStreak = false) {
   return homeDailyGames.map(id => {
     const game = games.find(item => item.id === id);
-    const status = homeDailyStatus(dualDailyGames.includes(id) ? dualDaily(daily,id) : daily?.[id], loading, id);
+    const status = dailyGameStatus(daily, loading, id);
     const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
     return `<a class="library-daily-link${status.complete ? ' is-done' : ''}${status.pending ? ' is-loading' : ''}" href="${game.url}">
       ${graphic(game.art, 'sticker')}<span><strong>${game.name}</strong><small${status.pending ? ' aria-busy="true"' : ''}>${label}</small></span></a>`;
@@ -287,8 +306,7 @@ const homeDiscoveryCopy = {
   elements: 'Can you complete the periodic table?',
   'mlb-ballparks': 'Name the ballpark from its dimensions.',
   sudoku: 'Two new grids every Monday.',
-  mumla: 'Five letters. Six tries. Swedish words.',
-  'mumla-eng': 'Five letters. Six tries. English words.'
+  mumla: 'Five letters. Six tries. Swedish and English words.'
 };
 
 function homeDiscoveryCard(game, state) {
@@ -375,7 +393,7 @@ function homePaint(element, markup) {
 
 function renderHomeGames(state) {
   const { root, snapshot } = state;
-  const rows = new Map(teamRows(snapshot?.games || [], 'game').map(row => [row.game, row]));
+  const rows = new Map(displayRows(snapshot?.games || [], 'game').map(row => [row.game, row]));
   const featured = root.querySelector('[data-featured-game]')?.dataset.featuredGame;
   const choices = games.filter(game => !homeDailyGames.includes(game.id) && !['sudoku','killer-sudoku'].includes(game.id));
   const eligible = new Map(choices.map(game => [game.id, game]));
@@ -441,7 +459,8 @@ function renderHomeSummary(state) {
 }
 
 function homeClockText(daily, now) {
-  const clocks = homeDailyGames.map(id => daily?.[id] ?? (dualDailyGames.includes(id) ? daily?.[id+'-hard'] : null));
+  const clockIds = [...homeDailyGames,'mumla-eng'];
+  const clocks = clockIds.map(id => daily?.[id] ?? (dualDailyGames.includes(id) ? daily?.[id+'-hard'] : null));
   const stamps = clocks.map(clock => Date.parse(clock?.reset_at));
   const available = clocks.map((clock, i) => clock?.next_available === true && stamps[i] > now ? stamps[i] : null);
   const format = reset => {
@@ -449,7 +468,7 @@ function homeClockText(daily, now) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
   if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango'})[homeDailyGames[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {
@@ -521,7 +540,7 @@ function refreshHome(state) {
   const current = () => !signal.aborted && state === homeState && state.root.isConnected && shellAuth.user?.id === user?.id;
   state.utcDay = new Date(Date.now() + state.clockOffset).toISOString().slice(0, 10);
 
-  void homeRead(client, 'disco_home_snapshot', {}, signal).then(async data => {
+  void homeRead(client, 'disco_mumla_snapshot', {}, signal).then(async data => {
     if (!current()) return;
     state.dailyLoading = false;
     if (data?.daily && Array.isArray(data.games)) {
