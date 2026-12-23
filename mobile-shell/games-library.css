@@ -214,7 +214,7 @@
 
 
 
-/* Daily only: preserve the two-column Weekly grid. */
+/* Daily and Weekly: both use the same circular carousel. */
 .daily-carousel {
   display: grid;
   grid-template-columns: 26px minmax(0, 1fr) 26px;
@@ -260,6 +260,7 @@
   color: #17131f;
   cursor: pointer;
 }
+.library-weekly-box .daily-carousel-arrow { background:#f3eaff; }
 .daily-carousel-arrow svg { width: 18px; height: 18px; }
 .daily-carousel-arrow:focus-visible { outline: 2px solid #17131f; outline-offset: 2px; }
 .daily-carousel > .guest-home-grid { gap: 9px; }

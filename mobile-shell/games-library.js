@@ -49,7 +49,7 @@ function libraryMarkup() {
 function libraryGameData(game, state) {
   const row = state.progress.get(game.id);
   const daily = game.id==='mumla' ? mumlaDaily(state.daily) : dualDailyGames.includes(game.id) ? dualDaily(state.daily,game.id) : state.daily?.[game.id];
-  const dailyGame = homeDailyGames.includes(game.id);
+  const dailyGame = homeDailyGames.includes(game.id) || libraryWeeklyGames.includes(game.id);
   const score = progressCount(row?.score);
   const total = dailyGame ? null : (progressCount(row?.total) ?? state.totals[game.id]);
   const tried = row?.tried === true || score > 0 || row?.active_run === true ||

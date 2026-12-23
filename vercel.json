@@ -1,6 +1,8 @@
 {
   "git": {
     "deploymentEnabled": {
+      "nonogram-release": false,
+      "add-nonogram": false,
       "profile-calendar-breakdown": false,
       "smooth-daily-carousel": false,
       "remove-profile-game-stats": false,

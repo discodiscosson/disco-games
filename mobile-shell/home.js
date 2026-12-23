@@ -64,9 +64,9 @@ function homeDailyStatus(daily, loading = true, id) {
 }
 
 // Keep Daily cards in one horizontally scrollable row on Home, Games and guest Home.
-function dailyCarouselMarkup(trackClass, attributes, cards = '') {
+function dailyCarouselMarkup(trackClass, attributes, cards = '', period = 'daily') {
   const arrow = (direction, label, path) => `<button class="daily-carousel-arrow" type="button" data-daily-slide="${direction}" aria-label="${label}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg></button>`;
-  return `<div class="daily-carousel">${arrow(-1, 'Previous daily games', 'M15 5l-7 7 7 7')}<div class="${trackClass} daily-carousel-track" ${attributes}>${cards}</div>${arrow(1, 'Next daily games', 'M9 5l7 7-7 7')}</div>`;
+  return `<div class="daily-carousel">${arrow(-1, 'Previous '+period+' games', 'M15 5l-7 7 7 7')}<div class="${trackClass} daily-carousel-track" ${attributes}>${cards}</div>${arrow(1, 'Next '+period+' games', 'M9 5l7 7-7 7')}</div>`;
 }
 
 // Scroll one real card at a time, then rotate the links off-screen.
@@ -217,11 +217,11 @@ function homeFooter() {
       <a class="inline-link" href="#contact">Contact</a></footer>`;
 }
 
-const libraryWeeklyGames = ['sudoku', 'killer-sudoku'];
+const libraryWeeklyGames = ['sudoku', 'killer-sudoku', 'nonogram'];
 function weeklyBoxMarkup() {
   return `<section class="library-daily-box library-weekly-box" aria-labelledby="library-weekly-title">
     <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2><p data-library-weekly-clock></p></div></div>
-    <div class="library-grid" data-library-weekly-cards></div>
+    ${dailyCarouselMarkup('library-grid','data-library-weekly-cards','','weekly')}
   </section>`;
 }
 function libraryWeeklyReset(now) {
@@ -245,7 +245,7 @@ function paintWeeklyBox(state) {
   const now = Date.now() + (state.offset || 0);
   root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(now);
   const status = id => state.weekly?.[id]?.status;
-  homePaint(root.querySelector('[data-library-weekly-cards]'), libraryWeeklyGames.map(id => {
+  dailyPaint(root.querySelector('[data-library-weekly-cards]'), libraryWeeklyGames.map(id => {
     const game = games.find(item => item.id === id);
     const normal = status(id), hard = status(id + '-hard');
     const complete = status(id) === 'solved' && status(id + '-hard') === 'solved';
@@ -367,6 +367,7 @@ const homeDiscoveryCopy = {
   elements: 'Can you complete the periodic table?',
   'mlb-ballparks': 'Name the ballpark from its dimensions.',
   sudoku: 'Two new grids every Monday.',
+  nonogram: 'Reveal a new hidden picture every Monday.',
   mumla: 'Five letters. Six tries. Swedish and English words.'
 };
 
@@ -456,7 +457,7 @@ function renderHomeGames(state) {
   const { root, snapshot } = state;
   const rows = new Map(displayRows(snapshot?.games || [], 'game').map(row => [row.game, row]));
   const featured = root.querySelector('[data-featured-game]')?.dataset.featuredGame;
-  const choices = games.filter(game => !homeDailyGames.includes(game.id) && !['sudoku','killer-sudoku'].includes(game.id));
+  const choices = games.filter(game => !homeDailyGames.includes(game.id) && !libraryWeeklyGames.includes(game.id));
   const eligible = new Map(choices.map(game => [game.id, game]));
   const recent = [...rows.values()].filter(row => {
     const total = progressCount(row.total) ?? fixedCompletionTotals[row.game];
