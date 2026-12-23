@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "add-discodoku": false,
       "add-kakuro": false,
       "add-akari": false,
       "add-skyscrapers": false,
