@@ -59,7 +59,7 @@ function paint() {
     cell.dataset.symbol = value;
     const fixed = g.givens[i] !== '.';
     cell.setAttribute('aria-label', 'Row '+(Math.floor(i/side())+1)+', column '+(i%side()+1)+
-      ', '+({'.':'empty','0':'sun','1':'moon'})[value]+(fixed?', fixed clue':'')+
+      ', '+({'.':'empty','0':'star','1':'disco ball'})[value]+(fixed?', fixed clue':'')+
       (cell.dataset.east ? ', right neighbor '+(cell.dataset.east==='='?'same':'different') : '')+
       (cell.dataset.south ? ', below neighbor '+(cell.dataset.south==='='?'same':'different') : ''));
     cell.setAttribute('aria-disabled',String(Boolean(locked() || fixed)));
@@ -307,9 +307,9 @@ byId('board').onkeydown = event => {
     event.preventDefault();
     const next = selected+delta;
     if (Math.abs(delta) === side() || Math.floor(next/side()) === Math.floor(selected/side())) state.cells[next]?.focus();
-  } else if (['s','m','0','1','delete','backspace'].includes(event.key.toLowerCase())) {
+  } else if (['s','b','m','0','1','delete','backspace'].includes(event.key.toLowerCase())) {
     event.preventDefault();
-    edit(({s:'0',m:'1','0':'0','1':'1'})[event.key.toLowerCase()] ?? '.');
+    edit(({s:'0',b:'1',m:'1','0':'0','1':'1'})[event.key.toLowerCase()] ?? '.');
   }
 };
 for (const event of ['focus','pageshow','online','storage']) window.addEventListener(event,recheck);
