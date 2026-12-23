@@ -31,3 +31,12 @@
 
 #sudoku-settings footer button { width:100% }
 
+/* Solved boards keep every region color and disco ball. */
+#board[data-solved] { border-color:#23834d; box-shadow:0 0 0 1px #23834d; }
+[data-theme=dark] #board[data-solved] { border-color:#72d69a; box-shadow:0 0 0 1px #72d69a; }
+#board[data-solved] > button { cursor:default; }
+.queens-game #solved-status {
+  display:flex; flex:1 1 100%; align-items:center; justify-content:center; gap:7px;
+  min-height:36px; border-radius:12px; padding:5px 8px;
+  background:#237a4a; color:#fff; font-weight:850; text-align:center;
+}
