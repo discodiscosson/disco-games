@@ -30,9 +30,8 @@ for (const [, id, dir] of catalog) {
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   const validGridPuzzle = gridPuzzle && header && !link?.length && !page.includes('href="/#rankings/' + id + '"') &&
     page.includes('/play/shared/puzzle-frame.css?v=') && page.includes('class="puzzle-heading"') &&
-    (id === 'queens-star-battle' ? !header.includes('id="flip"') && page.includes('id="how"') &&
-    /<a\b[^>]*\bback\b[^>]*>[\s\S]*?<\/a>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/.test(header) :
-    /<a\b[^>]*\bback\b[^>]*>[\s\S]*?<\/a>\s*<button\b[^>]*id="flip"[^>]*>[\s\S]*?<\/button>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/.test(header));
+    (id !== 'queens-star-battle' || page.includes('id="how"')) &&
+    /<a\b[^>]*\bback\b[^>]*>[\s\S]*?<\/a>\s*<button\b[^>]*id="flip"[^>]*>[\s\S]*?<\/button>\s*<button\b[^>]*\bquiz-settings-button\b[^>]*id="open-settings"[^>]*>[\s\S]*?<\/button>\s*<\/(header|nav)>$/.test(header);
   if ((gridPuzzle && !validGridPuzzle) || (!gridPuzzle && !validCompact && (!header || link?.length !== 1 || !link[0].includes('href="/#rankings/' + id + '"') ||
       !lastControl.test(header)))) {
     throw Error('Unexpected game header control order: ' + path);

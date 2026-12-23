@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Play Queens Star Battle on Disco Games. Place seven disco balls in a new logic puzzle every day. Solve it at your own pace.">
+  <meta name="description" content="Play Queens Star Battle on Disco Games. Play a new 7×7 or 9×9 logic puzzle every day. Solve it at your own pace.">
   <link rel="canonical" href="https://www.disco.games/play/queens-star-battle">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <title>Queens Star Battle | Disco Games</title>
@@ -13,9 +13,9 @@
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
   <link rel="stylesheet" href="/play/sudoku/game.css?v=puzzleframe1">
-  <link rel="stylesheet" href="/play/queens-star-battle/game.css?v=puzzleframe1">
+  <link rel="stylesheet" href="/play/queens-star-battle/game.css?v=qh1">
   <link rel="stylesheet" href="/play/shared/puzzle-frame.css?v=1">
-  <script type="module" src="/play/queens-star-battle/game.js?v=queens1"></script>
+  <script type="module" src="/play/queens-star-battle/game.js?v=qh1"></script>
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
 </head>
@@ -23,6 +23,7 @@
   <main class="game sudoku-game queens-game puzzle-game">
     <nav class="game-header" aria-label="Game menu">
       <a class="button back" href="/#games" aria-label="Games"><span class="back-chevron" aria-hidden="true"></span></a>
+      <button class="button" type="button" id="flip" aria-label="Queens Star Battle Hard" aria-description="Switch between Queens Star Battle and Queens Star Battle Hard" aria-pressed="false" disabled><span>Normal</span><span>Hard</span></button>
       <button class="button quiz-settings-button" type="button" id="open-settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="sudoku-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
     </nav>
     <div class="puzzle-heading"><h1>Queens Star Battle</h1><p class="metrics" id="week"></p></div>
