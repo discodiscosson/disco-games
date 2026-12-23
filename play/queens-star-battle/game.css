@@ -30,3 +30,18 @@
 #board[data-hard] button { font-size:clamp(16px,5vw,27px) }
 
 #sudoku-settings footer button { width:100% }
+
+/* A one-shot disco wave, only after the server awards a new solve. */
+#board.is-celebrating > button {
+  animation: queens-disco-wave 900ms ease-in-out var(--disco-delay,0ms) 1;
+  will-change:transform,filter;
+}
+@keyframes queens-disco-wave {
+  0%, 100% { transform:none; filter:none; }
+  25% { transform:scale(.88) rotate(var(--disco-turn,10deg)); filter:brightness(1.16) saturate(1.35); }
+  52% { transform:scale(.94) rotate(calc(-.65 * var(--disco-turn,10deg))); filter:brightness(1.06) saturate(1.15); }
+  72% { transform:scale(.97) rotate(3deg); filter:brightness(1.12) saturate(1.25); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #board.is-celebrating > button { animation:none; will-change:auto; }
+}
