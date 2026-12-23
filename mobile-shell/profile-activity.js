@@ -49,8 +49,10 @@ function profileCalendarState(active, covered, points) {
   return active === true ? 'played' : active === false && covered ? 'idle' : 'unknown';
 }
 
-function paintProfileCalendar(panel, days = null, dates = profileDates(), knownFrom = null, pointsByDay = null) {
+function paintProfileCalendar(panel, days = null, dates = profileDates(), knownFrom = null, pointsByDay = null, profileId = null) {
   const grid = panel.querySelector('.profile-calendar-grid');
+  if (profileDayPopup?.anchor.closest('.profile-calendar') === grid.closest('.profile-calendar')) closeProfileDayPopup();
+  const cache = new Map();
   const totals = new Map(dates.flatMap(day => {
     const points = pointsByDay?.[day];
     return Number.isSafeInteger(points) && points > 0 ? [[day, points]] : [];
@@ -58,7 +60,7 @@ function paintProfileCalendar(panel, days = null, dates = profileDates(), knownF
   const active = days ? new Set([...days, ...totals.keys()]) : null;
   grid.replaceChildren(...dates.map(day => {
     const item = document.createElement('li');
-    const cell = document.createElement('span');
+    const cell = document.createElement(active?.has(day) ? 'button' : 'span');
     const covered = Boolean(knownFrom && day >= knownFrom);
     const points = totals.get(day);
     const state = profileCalendarState(active?.has(day), covered, points);
@@ -76,7 +78,19 @@ function paintProfileCalendar(panel, days = null, dates = profileDates(), knownF
     const label = profileCalendarDate.format(new Date(day + 'T00:00:00Z')) + ' · ' + status;
     cell.className = 'profile-calendar-cell';
     cell.dataset.state = state;
-    cell.setAttribute('role', 'img');
+    if (cell.tagName === 'BUTTON') {
+      cell.type = 'button';
+      cell.setAttribute('aria-expanded', 'false');
+      const details = { day, points, covered, profileId, cache };
+      cell.addEventListener('pointerenter', event => { if (event.pointerType === 'mouse') openProfileDayPopup(cell, details); });
+      cell.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') scheduleProfileDayClose(cell); });
+      cell.addEventListener('focus', () => { if (cell.matches(':focus-visible')) openProfileDayPopup(cell, details); });
+      cell.addEventListener('blur', () => scheduleProfileDayClose(cell));
+      cell.addEventListener('click', () => {
+        if (profileDayPopup?.anchor === cell && profileDayPopup.pinned) closeProfileDayPopup();
+        else openProfileDayPopup(cell, details, true);
+      });
+    } else cell.setAttribute('role', 'img');
     cell.setAttribute('aria-label', label);
     item.append(cell);
     return item;
@@ -200,3 +214,166 @@ async function loadProfileActivity() {
     paintProfileCalendar(panel, data.active_dates, dates, knownFrom, data.daily_points);
   } catch { /* Unavailable stays distinct from a verified zero. */ }
 }
+
+
+// Read-only breakdown for a single visible day; never derive game points from all-time scores.
+let profileDayPopup = null;
+function profileDayRows(payload, day, catalogue = games) {
+  if (!payload || payload.day !== day || !Array.isArray(payload.games)) return null;
+  const grouped = new Map();
+  let total = 0;
+  for (const row of payload.games) {
+    if (!row || typeof row.game_id !== 'string' || !/^[a-z0-9-]{1,80}$/.test(row.game_id) ||
+        !Number.isSafeInteger(row.points) || row.points <= 0) return null;
+    const id = row.game_id === 'mumla-eng' ? 'mumla' : row.game_id;
+    grouped.set(id, (grouped.get(id) || 0) + row.points);
+    total += row.points;
+    if (!Number.isSafeInteger(total)) return null;
+  }
+  const names = new Map(catalogue.map(game => [game.id, game.name]));
+  const rows = [...grouped].map(([id, points]) => ({
+    name: names.get(id) || id.split('-').map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' '), points
+  })).sort((a, b) => b.points - a.points || a.name.localeCompare(b.name, 'en'));
+  return { rows, total };
+}
+
+async function fetchProfileDay(details) {
+  const { day, profileId } = details;
+  if (profileId !== null) {
+    if (!sharesGameSession || SUPABASE_URL !== productionAuthOrigin || !/^[0-9a-f]{32}$/.test(profileId)) return null;
+    const url = new URL('/rest/v1/rpc/disco_profile_day_games', productionAuthOrigin);
+    url.searchParams.set('p_day', day);
+    url.searchParams.set('p_profile_id', profileId);
+    const response = await fetch(url, { method: 'GET', headers: { apikey: SUPABASE_ANON_KEY },
+      credentials: 'omit', redirect: 'error', cache: 'no-store' });
+    if (!response.ok) return null;
+    return profileDayRows(await response.json(), day);
+  }
+  const { user, privateClient } = shellAuth;
+  if (!user || user.is_anonymous || !privateClient) return null;
+  const { data, error } = await privateClient.rpc('disco_profile_day_games', { p_day: day }, { get: true });
+  if (error || shellAuth.user?.id !== user.id) return null;
+  return profileDayRows(data, day);
+}
+
+function closeProfileDayPopup() {
+  const current = profileDayPopup;
+  if (!current) return;
+  profileDayPopup = null;
+  clearTimeout(current.closeTimer);
+  clearTimeout(current.loadTimer);
+  current.anchor.setAttribute('aria-expanded', 'false');
+  current.anchor.removeAttribute('aria-controls');
+  current.popup.remove();
+}
+
+function scheduleProfileDayClose(anchor) {
+  const current = profileDayPopup;
+  if (current?.anchor !== anchor || current.pinned) return;
+  clearTimeout(current.closeTimer);
+  current.closeTimer = setTimeout(() => {
+    if (profileDayPopup === current && !current.pinned &&
+        !current.anchor.matches(':hover, :focus-visible') && !current.popup.matches(':hover')) closeProfileDayPopup();
+  }, 180);
+}
+
+function placeProfileDayPopup(current) {
+  if (!current.anchor.isConnected) { if (profileDayPopup === current) closeProfileDayPopup(); return; }
+  const { popup, anchor } = current;
+  const rect = anchor.getBoundingClientRect();
+  const width = popup.offsetWidth;
+  const height = popup.offsetHeight;
+  const vw = document.documentElement.clientWidth;
+  const vh = document.documentElement.clientHeight;
+  const left = Math.max(8, Math.min(rect.left + (rect.width - width) / 2, vw - width - 8));
+  const top = rect.top >= height + 12 ? rect.top - height - 6 :
+    Math.max(8, Math.min(rect.bottom + 6, vh - height - 8));
+  popup.style.left = left + 'px';
+  popup.style.top = top + 'px';
+}
+
+function renderProfileDay(current, result) {
+  if (profileDayPopup !== current || !current.anchor.isConnected) return;
+  const { body, details } = current;
+  const { points, covered } = details;
+  body.replaceChildren();
+  const note = message => {
+    const p = document.createElement('p'); p.className = 'profile-day-note'; p.textContent = message; body.append(p);
+  };
+  if (!result || (points !== undefined && result.total > points)) {
+    note('Point breakdown unavailable.');
+  } else {
+    if (result.rows.length) {
+      const list = document.createElement('dl');
+      list.className = 'profile-day-games';
+      for (const row of result.rows) {
+        const name = document.createElement('dt'); name.textContent = row.name;
+        const value = document.createElement('dd'); value.textContent = '+' + row.points.toLocaleString('en');
+        list.append(name, value);
+      }
+      body.append(list);
+    } else note('No itemized points available.');
+    if (points !== undefined && result.total < points) note('Some recorded points cannot be attributed to a game.');
+    if (!covered || points === undefined) note('History is incomplete; only known points are shown.');
+  }
+  const total = points ?? result?.total;
+  if (Number.isSafeInteger(total)) {
+    const footer = document.createElement('p');
+    footer.className = 'profile-day-total';
+    footer.textContent = (covered && points !== undefined ? 'Total: ' : 'Known points: ') +
+      (covered && points !== undefined ? '' : '≥') + total.toLocaleString('en') + ' pts';
+    body.append(footer);
+  }
+  placeProfileDayPopup(current);
+}
+
+function openProfileDayPopup(anchor, details, pinned = false) {
+  if (profileDayPopup?.anchor === anchor) {
+    clearTimeout(profileDayPopup.closeTimer);
+    if (pinned) profileDayPopup.pinned = true;
+    return;
+  }
+  closeProfileDayPopup();
+  const popup = document.createElement('div');
+  popup.className = 'profile-day-popup';
+  popup.id = 'profile-day-popup';
+  popup.setAttribute('role', 'region');
+  const date = profileCalendarDate.format(new Date(details.day + 'T00:00:00Z'));
+  popup.setAttribute('aria-label', 'Points on ' + date);
+  const title = document.createElement('strong'); title.textContent = date;
+  const body = document.createElement('div'); body.setAttribute('aria-live', 'polite'); body.textContent = 'Loading points…';
+  popup.append(title, body);
+  anchor.closest('.profile-calendar').append(popup);
+  anchor.setAttribute('aria-expanded', 'true');
+  anchor.setAttribute('aria-controls', popup.id);
+  const current = { anchor, popup, body, details, pinned };
+  profileDayPopup = current;
+  popup.addEventListener('pointerenter', () => clearTimeout(current.closeTimer));
+  popup.addEventListener('pointerleave', event => { if (event.pointerType === 'mouse') scheduleProfileDayClose(anchor); });
+  placeProfileDayPopup(current);
+  current.loadTimer = setTimeout(async () => {
+    if (profileDayPopup !== current || !anchor.isConnected) return;
+    let pending = details.cache.get(details.day);
+    if (!pending) {
+      pending = fetchProfileDay(details).catch(() => null);
+      details.cache.set(details.day, pending);
+    }
+    const result = await pending;
+    if (!result) details.cache.delete(details.day);
+    renderProfileDay(current, result);
+  }, 120);
+}
+
+document.addEventListener('pointerdown', event => {
+  const current = profileDayPopup;
+  if (current && !current.anchor.contains(event.target) && !current.popup.contains(event.target)) closeProfileDayPopup();
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && profileDayPopup) closeProfileDayPopup();
+});
+window.addEventListener('resize', () => { if (profileDayPopup) placeProfileDayPopup(profileDayPopup); });
+document.addEventListener('scroll', event => {
+  const current = profileDayPopup;
+  if (current && !current.popup.contains(event.target)) closeProfileDayPopup();
+}, true);
+window.addEventListener('hashchange', closeProfileDayPopup);

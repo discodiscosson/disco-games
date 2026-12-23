@@ -98,6 +98,9 @@ async function readOnlyShellFetch(input, init = {}) {
   if (['/rest/v1/rpc/disco_leaderboard_page', '/rest/v1/rpc/disco_home_snapshot', '/rest/v1/rpc/disco_mumla_board', '/rest/v1/rpc/disco_mumla_snapshot'].includes(url.pathname) && request.method === 'GET') {
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
+  if (url.pathname === '/rest/v1/rpc/disco_profile_day_games' && request.method === 'GET') {
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+  }
   const readTable = ['/rest/v1/profiles', '/rest/v1/completed_players', '/rest/v1/flag_completed']
     .includes(url.pathname);
   const readRPC = [
