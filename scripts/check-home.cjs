@@ -76,7 +76,7 @@ async function test(browser, engine, width, theme) {
             return { data:{
               server_now:new Date(now).toISOString(),
               games:account==='returning' ? fixture.snapshotGames : [],
-              weekly:{sudoku:{status:fixture.sudokuStatus ?? (account==='returning'?'continue':'play')}},
+              weekly:{sudoku:{status:fixture.sudokuStatus ?? (account==='returning'?'continue':'play')},nonogram:{status:'play'},'nonogram-hard':{status:'play'}},
               daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:timer},
                 'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:timer},
@@ -128,7 +128,7 @@ async function test(browser, engine, width, theme) {
     f.resolves.splice(0).forEach(resolve=>resolve());
   });
   await sw.getByText('Continue', {exact:true}).waitFor();
-  await home.locator('.library-weekly-box').getByText('Continue',{exact:true}).waitFor();
+  await home.locator('.library-weekly-box a[href="/play/sudoku"]').getByText('Continue',{exact:true}).waitFor();
   assert.ok(await sw.evaluate(card => {
     const icon = card.querySelector('svg').getBoundingClientRect();
     const status = card.querySelector('small').getBoundingClientRect();
@@ -156,7 +156,7 @@ async function test(browser, engine, width, theme) {
 
   // Daily cards stay on one row, and both carousel controls move the strip.
   {
-    const carousel = home.locator('.daily-carousel');
+    const carousel = home.locator('.library-daily-box:not(.library-weekly-box) .daily-carousel');
     const track = carousel.locator('.daily-carousel-track');
     assert.deepEqual(await track.locator('a').evaluateAll(links => links.map(a => a.pathname)), ['/play/queens-star-battle','/play/tango','/play/mumla']);
     assert.ok(await track.evaluate(el => {
@@ -219,7 +219,7 @@ async function test(browser, engine, width, theme) {
       const game = catalog.find(game=>game.id===card.id);
       assert.equal(card.href,game.url);
       assert.equal(card.art,game.art);
-      assert.ok(!['flag','mumla','mumla-eng','sudoku','killer-sudoku'].includes(card.id));
+      assert.ok(!['flag','mumla','mumla-eng','sudoku','killer-sudoku','nonogram'].includes(card.id));
       assert.notEqual(game.category,'geography');
     }
     const layout = await empty.locator('a').evaluateAll(items => items.every(card => {
@@ -270,7 +270,7 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(await discoverIds(),secondDiscover);
 
   const gameCount = await page.evaluate(() => games.length);
-  assert.equal(gameCount,28);
+  assert.equal(gameCount,29);
   assert.ok(await page.evaluate(()=>{
     const game = games.find(g=>g.id==='team-colors');
     const [row] = teamRows(Object.entries({nba:15,nfl:6,nhl:20,mlb:20})
@@ -293,7 +293,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await home.locator('[data-home-search-results]').getByRole('link').count(),1);
   await search.fill('');
   assert.equal(await home.locator('.home-categories a').count(),7);
-  await home.locator('a[href="#games/logic"]').getByText('4').waitFor();
+  await home.locator('a[href="#games/logic"]').getByText('5').waitFor();
   assert.equal(await home.locator('a[href="#games/words"] span').textContent(),'3');
   assert.equal(await home.locator('.profile-policy-links a').count(),6);
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
@@ -331,7 +331,7 @@ async function test(browser, engine, width, theme) {
     homeState.clockOffset = Date.parse('2026-12-28T00:00:00Z') - Date.now();
     homeTick(homeState);
   });
-  await home.locator('.library-weekly-box').getByText('Continue',{exact:true}).waitFor();
+  await home.locator('.library-weekly-box a[href="/play/sudoku"]').getByText('Continue',{exact:true}).waitFor();
 
   await page.evaluate(() => {
     window.homeFixture.board={status:'unavailable'};
