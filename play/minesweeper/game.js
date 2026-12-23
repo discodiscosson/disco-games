@@ -52,7 +52,7 @@ function paint(){
  grid.toggleAttribute('data-lost',g.done&&!g.won);
  g.cells.forEach((cell,i)=>{
   const v=g.board[i];cell.dataset.symbol=v;
-  cell.textContent=v==='f'?'⚑':v==='x'?'✹':v==='.'||v==='0'?'':v;
+  cell.textContent=v==='f'?'⚑':v==='x'||v==='.'||v==='0'?'':v;
   cell.tabIndex=i===selected?0:-1;
   cell.setAttribute('aria-label','Row '+(Math.floor(i/side())+1)+', column '+(i%side()+1)+', '+(v==='.'?'covered':v==='f'?'flagged':v==='x'?'mine':v==='0'?'empty':v+' adjacent mines'));
   cell.setAttribute('aria-disabled',String(Boolean(locked())));
