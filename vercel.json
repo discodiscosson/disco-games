@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "tango-disco-symbols": false,
       "add-tango": false,
       "remove-queens-disco": false,
       "queens-solved-disco": false,

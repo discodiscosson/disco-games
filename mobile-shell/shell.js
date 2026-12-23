@@ -7,7 +7,7 @@ const featuredGames = ['cities', 'flag', 'what', 'va', 'football-stadiums', 'cou
 const homeFeaturedGame = { id: 'cities' };
 
 function graphic(id, className) {
-  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=tango1#${id}"></use></svg>`;
+  return `<svg class="${className}" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=tangodisco1#${id}"></use></svg>`;
 }
 
 function gameList(items, scrollable = false) {
