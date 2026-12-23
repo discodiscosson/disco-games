@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Play Hashi on Disco Games. Connect numbered islands with bridges. New 7×7 and 10×10 puzzles every day.">
+  <link rel="canonical" href="https://www.disco.games/play/hashi">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
+  <title>Hashi | Disco Games</title>
+  <link rel="icon" href="/favicon.svg?v=disco1">
+  <script src="/theme.js?v=1"></script>
+  <link rel="stylesheet" href="/theme.css?v=1">
+  <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
+  <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
+  <link rel="stylesheet" href="/play/sudoku/game.css?v=puzzleframe1">
+  <link rel="stylesheet" href="/play/hashi/game.css?v=1">
+  <link rel="stylesheet" href="/play/shared/puzzle-frame.css?v=1">
+  <script type="module" src="/play/hashi/game.js?v=1"></script>
+<link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
+<script src="/play/shared/guest-google.js?v=3" defer></script>
+</head>
+<body>
+  <main class="game sudoku-game hashi-game puzzle-game">
+    <nav class="game-header" aria-label="Game menu">
+      <a class="button back" href="/#games" aria-label="Games"><span class="back-chevron" aria-hidden="true"></span></a>
+      <button class="button" type="button" id="flip" aria-label="Hashi Hard" aria-description="Switch between Hashi and Hashi Hard" aria-pressed="false" disabled><span>Normal</span><span>Hard</span></button>
+      <button class="button quiz-settings-button" type="button" id="open-settings" aria-label="Settings" title="Settings" aria-haspopup="dialog" aria-controls="sudoku-settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    </nav>
+    <div class="puzzle-heading"><h1>Hashi</h1><p class="metrics" id="week"></p></div>
+    <div class="guide-bar">
+      <button class="button" type="button" id="how" aria-haspopup="dialog"><svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="10"/><path d="M9 9a3 3 0 1 1 4 3l-1 1v1M12 16v2"/></svg>How to play</button>
+      <strong id="count"></strong>
+    </div>
+    <section id="play" hidden aria-label="Hashi puzzle">
+      <div id="board" class="hashi-board" role="group" aria-label="Puzzle board"></div>
+      <div class="sudoku-tools">
+        <button type="button" class="button" id="undo">Undo</button>
+        <button type="button" class="button" id="clear">Clear</button>
+        <button type="button" class="button primary" id="submit">Submit</button>
+        <div id="solved-status" role="status" aria-live="polite" hidden><span aria-hidden="true">✓</span><span>Solved! +1 point</span></div>
+      </div>
+    </section>
+    <div id="feedback" aria-live="polite" role="status">Loading Hashi…</div>
+    <div class="sudoku-tools">
+      <button type="button" class="button" id="guest" hidden>Play as guest</button>
+      <a class="button" href="/?hashi-sign-in=1#profile" id="profile" hidden>Sign in</a>
+      <button type="button" class="button" id="retry" hidden>Try again</button>
+      <button type="button" class="button" id="use-saved" hidden>Use saved board</button>
+      <button type="button" class="button" id="keep-board" hidden>Keep this board</button>
+    </div>
+  </main>
+  <dialog class="quiz-settings-dialog" id="sudoku-settings" aria-labelledby="settings-title">
+    <header><h2 id="settings-title">Settings</h2></header>
+    <div class="quiz-settings-content"></div>
+    <footer><button type="button" id="cancel-settings" autofocus>Close</button></footer>
+  </dialog>
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <h2 id="guest-title">Verify guest play</h2>
+    <div id="guest-widget"></div>
+    <button type="button" class="button" id="cancel-guest">Cancel</button>
+  </dialog>
+  <dialog id="help" class="quiz-settings-dialog" aria-labelledby="how-title">
+    <header><h2 id="how-title">How to play</h2></header>
+    <div class="quiz-settings-content hashi-help">
+      <p>Connect all numbered islands into one connected network. Each island's number tells you exactly how many bridges must touch it.</p>
+      <svg class="hashi-example" viewBox="0 0 180 100" role="img" aria-label="Three islands connected by one bridge and two bridges">
+        <g stroke="#9266cb" stroke-width="5" stroke-linecap="round"><path d="M25 25H90M90 20H155M90 30H155"/></g>
+        <g fill="#17131f"><circle cx="25" cy="25" r="15"/><circle cx="90" cy="25" r="15"/><circle cx="155" cy="25" r="15"/></g>
+        <g fill="white" text-anchor="middle" font-size="17" font-weight="800"><text x="25" y="31">1</text><text x="90" y="31">3</text><text x="155" y="31">2</text></g>
+        <text x="90" y="73" text-anchor="middle" fill="currentColor" font-size="12">Single and double bridges</text>
+      </svg>
+      <p>Bridges run horizontally or vertically between neighboring islands. They cannot cross other bridges or pass through an island. Each pair can have zero, one or two bridges.</p>
+      <p>Tap two islands or drag from one island to the next to cycle through one bridge, two bridges and no bridge. Use Undo or Clear to revise your network. Arrow keys move between islands; Enter selects one.</p>
+      <p>Green islands have the requested number of bridges; red islands have too many. Even if every island is green, all islands must be connected. Submit whenever you want to check your answer.</p>
+      <p>Normal is 7×7; Hard is 10×10. New puzzles arrive at midnight in Stockholm. Each solved puzzle earns one point.</p>
+    </div>
+    <footer><button type="button" id="close-help" autofocus>Close</button></footer>
+  </dialog>
+  <dialog class="quiz-settings-dialog" id="confirm" aria-labelledby="clear-title">
+    <header><h2 id="clear-title">Clear all bridges?</h2></header>
+    <footer><button type="button" id="cancel-clear" autofocus>Cancel</button><button type="button" id="confirm-clear">Clear</button></footer>
+  </dialog>
+</body>
+</html>

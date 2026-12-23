@@ -521,4 +521,13 @@
       <g transform="translate(50 75)" stroke-width="2.5" stroke-linecap="round"><circle r="8" fill="#17131f"/><path d="M-12 0h24M0-12v24M-8-8L8 8M-8 8L8-8" /><circle cx="-3" cy="-3" r="1.7" fill="#fffdf5" stroke="none"/></g>
     </g>
   </symbol>
+  <symbol id="hashi" viewBox="0 0 100 100">
+    <g transform="rotate(-8 50 50)" stroke-linejoin="round">
+      <rect x="12" y="12" width="76" height="76" rx="8" fill="#fffdf5" stroke="#fffdf5" stroke-width="9"/>
+      <rect x="12" y="12" width="76" height="76" rx="7" fill="#fffdf5" stroke="#17131f" stroke-width="3"/>
+      <g stroke="#9266cb" stroke-width="4" stroke-linecap="round"><path d="M29 27H72M29 27V72M25 72H72M25 77H72M72 27V72"/></g>
+      <g stroke="#17131f" stroke-width="2.5"><circle cx="29" cy="27" r="13" fill="#d7fa54"/><circle cx="72" cy="27" r="13" fill="#d6b6fa"/><circle cx="29" cy="74" r="13" fill="#ffe54e"/><circle cx="72" cy="74" r="13" fill="#d7fa54"/></g>
+      <g fill="#17131f" text-anchor="middle" font-size="17" font-weight="900"><text x="29" y="33">2</text><text x="72" y="33">2</text><text x="29" y="80">3</text><text x="72" y="80">3</text></g>
+    </g>
+  </symbol>
 </svg>
