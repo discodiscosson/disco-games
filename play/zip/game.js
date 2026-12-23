@@ -17,6 +17,7 @@ let selected = 0;
 const alphabet = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 const grid = byId('board');
 let drag = null;
+let routeLine = null;
 
 function adjacent(a,b,p) {
   const n = side(), ax=a%n, bx=b%n, ay=Math.floor(a/n), by=Math.floor(b/n);
@@ -60,7 +61,15 @@ function tiles(root,puzzle) {
     cell.onfocus=()=>{if(state)select(i);};
     return cell;
   });
-  root.replaceChildren(...cells);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','zip-route');
+  svg.setAttribute('viewBox','0 0 '+size+' '+size);
+  svg.setAttribute('aria-hidden','true');
+  const line=document.createElementNS('http://www.w3.org/2000/svg','polyline');
+  line.setAttribute('class','zip-route-line');
+  svg.append(line);
+  root.replaceChildren(...cells,svg);
+  routeLine=line;
   return cells;
 }
 function visit(i, truncate = true) {
@@ -111,14 +120,11 @@ function paint() {
   byId('solved-status').hidden = !solved;
   const path=Array.from(g.board,c=>alphabet.indexOf(c));
   const count=path.length,n=side();
+  routeLine.setAttribute('points',path.map(i=>(i%n+.5)+','+(Math.floor(i/n)+.5)).join(' '));
   byId('count').textContent=count+' / '+n*n+' cells';
   g.cells.forEach((cell,i)=>{
     const k=path.indexOf(i),number=g.clues.indexOf(i)+1;
-    cell.toggleAttribute('data-visited',k>=0);
     cell.toggleAttribute('data-head',k===count-1);
-    const neighbors=k<0?[]:[path[k-1],path[k+1]];
-    for(const [dir,delta] of [['up',-n],['down',n],['left',-1],['right',1]])
-      cell.toggleAttribute('data-line-'+dir,neighbors.includes(i+delta));
     cell.setAttribute('aria-label','Row '+(Math.floor(i/n)+1)+', column '+(i%n+1)+(number?', checkpoint '+number:'')+(k>=0?', on path':'')+(k===count-1?', current end':'')+
       (cell.dataset.wallEast!==undefined?', wall right':'')+(cell.dataset.wallSouth!==undefined?', wall below':''));
     cell.setAttribute('aria-disabled',String(Boolean(locked())));
@@ -126,7 +132,7 @@ function paint() {
   });
   byId('undo').disabled = locked() || !g.history.length;
   byId('clear').disabled = locked() || g.board === empty();
-  byId('submit').disabled = locked() || writing || count !== side() ** 2;
+  byId('submit').disabled = Boolean(locked());
   byId('guest').hidden = byId('profile').hidden = Boolean(g.user || solved);
   byId('keep-board').hidden = byId('use-saved').hidden = !g.conflict;
 }
@@ -200,6 +206,7 @@ async function load(adopt = false) {
   byId('board').toggleAttribute('data-hard',hard);
   state = null;
   drag=null;
+  routeLine=null;
   byId('board').replaceChildren();
   byId('week').textContent = byId('count').textContent = '';
   for (const id of ['play','retry','guest','profile','use-saved','keep-board']) byId(id).hidden = true;
@@ -251,7 +258,9 @@ async function load(adopt = false) {
   } finally { loading = false; byId('flip').disabled = Boolean(state?.conflict); }
 }
 async function save(submit) {
-  if (locked() || writing) return;
+  if (locked()) return;
+  // Autosave must not disable Submit or silently swallow a click.
+  if (writing) { if (submit) state.pendingSubmit = true; return; }
   if (!state.user) { message('Play as guest or sign in to submit.'); return; }
   clearTimeout(timer);
   const g = state;
@@ -284,10 +293,15 @@ async function save(submit) {
     message('Could not save. Try again.');
   } finally {
     writing = g.submitting = false;
+    const queued = g.pendingSubmit;
+    g.pendingSubmit = false;
     if (reload) void load();
     else {
       paint();
-      if (byId('retry').hidden) schedule();
+      if (byId('retry').hidden) {
+        if (queued && !locked()) await save(true);
+        else schedule();
+      }
     }
   }
 }

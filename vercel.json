@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "smooth-zip-always-submit": false,
       "add-zip": false,
       "nonogram-clues-release": false,
       "nonogram-clue-spacing": false,

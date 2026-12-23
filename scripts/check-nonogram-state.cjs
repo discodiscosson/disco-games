@@ -17,6 +17,7 @@ async function checkNonogram(source) {
  const localStorage=store(),sessionStorage=store();
  // Synthetic small-rule pictures, not any of the private scheduled puzzles.
  const puzzles=[15,25].map(n=>({rows:Array.from({length:n},()=>[n]),cols:Array.from({length:n},()=>[n]),solution:'1'.repeat(n*n)}));
+ let pauseWrite=null,submitCalls=0;
  const rows=new Map();let user=null,day='2027-01-04',points=0,now='2027-01-04T10:00:00Z';
  const client=()=>{
    const snapshot=h=>{const {solution,...clues}=puzzles[Number(h)];return {...clues,day,number:day.endsWith('11')?2:1,available:true,
@@ -25,6 +26,8 @@ async function checkNonogram(source) {
      const h=name.includes('_hard_'),key=(user?.id||'anon')+day+h,old=snapshot(h);
      if(name.endsWith('_state'))return old;
      if(!name.endsWith('_write')||!user)throw Error('Unexpected RPC '+name);
+     if(pauseWrite&&!args.p_submit)await pauseWrite;
+     if(args.p_submit)submitCalls++;
      if(args.p_day!==day)return {status:'expired'};
      if(old.done)return {...old,status:'solved'};
      if(args.p_revision!==old.revision)return {...old,status:'conflict'};
@@ -38,7 +41,7 @@ async function checkNonogram(source) {
  const code=source.replace(/^import .*;\s*$/gm,'').replace(/void load\(\);\s*$/,'');
  const app=new Function('document','window','localStorage','sessionStorage','createDiscoRpcClient','guestChallenge','setTimeout','clearTimeout','setInterval',
    code+'\nreturn {load,save,select,edit,startGuest,changed,validClues,get state(){return state;}};')(document,window,localStorage,sessionStorage,client,async()=> 'captcha',()=>1,()=>{},()=>1);
- await app.load();eq(app.state.board.length,225,'Normal size');eq(byId('board').children.length,256,'clues plus cells');eq(byId('count').textContent,'15×15','dimensions');
+ await app.load();eq(byId('submit').disabled,false,'submit enabled on initial incomplete board');eq(app.state.board.length,225,'Normal size');eq(byId('board').children.length,256,'clues plus cells');eq(byId('count').textContent,'15×15','dimensions');
  eq(app.validClues(Array(15).fill([10,6]),15),false,'invalid clue sum');
  eq(byId('board').children[1].children[0].textContent,15,'column clue');
  const cell=i=>app.state.cells[i];
@@ -56,6 +59,13 @@ async function checkNonogram(source) {
  await byId('flip').onclick();eq(app.state.board.length,625,'Hard size');eq(byId('board').children.length,676,'Hard clues plus cells');eq(app.state.board[2],'.','independent draft');
  app.select(3);app.edit('0');await app.startGuest();eq(app.state.user.id,'guest','guest verified');eq(app.state.board[3],'0','Hard unsigned adoption');
  await app.save(false);await byId('flip').onclick();eq(app.state.board[2],'1','Normal unsigned adoption');await app.save(false);
+
+ let resumeWrite;pauseWrite=new Promise(resolve=>{resumeWrite=resolve;});
+ const priorCalls=submitCalls;const auto=app.save(false);
+ eq(byId('submit').disabled,false,'submit stays enabled during autosave');
+ await byId('submit').onclick();eq(submitCalls,priorCalls,'submit queued, no parallel write');
+ pauseWrite=null;resumeWrite();await auto;
+ eq(submitCalls,priorCalls+1,'queued submit executed');eq(points,0,'incomplete submit awards nothing');eq(byId('submit').disabled,false,'submit stays enabled after rejection');
  app.changed('1'+'.'.repeat(224));await app.save(true);eq(points,0,'invalid no award');eq(byId('board').attrs.has('data-solved'),false,'invalid unlocked');
  app.changed(puzzles[0].solution);await app.save(true);eq(points,1,'Normal award');eq(byId('submit').hidden,true,'solved hides submit');
  await app.load();eq(app.state.done,true,'solved reload');await app.save(true);eq(points,1,'duplicate no point');

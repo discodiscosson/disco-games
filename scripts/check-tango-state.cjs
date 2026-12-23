@@ -13,7 +13,8 @@ async function checkTango(source) {
   const localStorage=store(),sessionStorage=store();
   const puzzles=[6,8].map(n=>{const line=n===6?'001011':'00110011';const solution=Array.from({length:n},(_,i)=>i%2?line.replace(/[01]/g,c=>c==='0'?'1':'0'):line).join('');
     return {givens:solution[0]+'.'.repeat(n*n-1),horizontal:'='+'.'.repeat(n*(n-1)-1),vertical:'!'+'.'.repeat(n*(n-1)-1),solution};});
-  const rows=new Map();let user=null,day='2027-01-01',points=0,now='2027-01-01T10:00:00Z';
+  let pauseWrite=null,submitCalls=0;
+ const rows=new Map();let user=null,day='2027-01-01',points=0,now='2027-01-01T10:00:00Z';
   function createDiscoRpcClient(){
     const snapshot=hard=>{
       const puzzle=puzzles[Number(hard)], {solution,...clues}=puzzle;
@@ -25,7 +26,9 @@ async function checkTango(source) {
       if(name.endsWith('_state'))return old;
       if(name.endsWith('_write')){
         if(!user)throw Error('Unsigned write');
-        if(args.p_day!==day)return {status:'expired'};
+        if(pauseWrite&&!args.p_submit)await pauseWrite;
+     if(args.p_submit)submitCalls++;
+     if(args.p_day!==day)return {status:'expired'};
         if(old.done)return {...old,status:'solved'};
         if(args.p_revision!==old.revision)return {...old,status:'conflict'};
         equal(args.p_board[0],puzzles[Number(h)].givens[0],'fixed clue');
@@ -41,7 +44,7 @@ async function checkTango(source) {
   const code=source.replace(/^import .*;\s*$/gm,'').replace(/void load\(\);\s*$/,'');
   const app=new Function('document','window','localStorage','sessionStorage','createDiscoRpcClient','guestChallenge','setTimeout','clearTimeout','setInterval',
     code+'\nreturn {load,save,select,edit,startGuest,changed,key,get state(){return state;}};')(document,window,localStorage,sessionStorage,createDiscoRpcClient,async()=> 'captcha',()=>1,()=>{},()=>1);
-  await app.load(); equal(app.state.board.length,36,'Normal size');
+  await app.load();equal(byId('submit').disabled,false,'submit enabled on initial incomplete board'); equal(app.state.board.length,36,'Normal size');
   equal(byId('count').textContent,'1 / 36 cells','initial count');
   equal(app.state.cells[0].attrs.get('aria-disabled'),'true','fixed accessibility');
   equal(app.state.cells[0].dataset.east,'=','horizontal link');equal(app.state.cells[0].dataset.south,'×','vertical link');
@@ -50,6 +53,13 @@ async function checkTango(source) {
   await byId('flip').onclick();equal(app.state.board.length,64,'Hard size');equal(app.state.board[2],'.','separate draft');
   app.select(3);app.edit('0');await app.startGuest();equal(app.state.user.id,'guest','guest verified');equal(app.state.board[3],'0','Hard unsigned adoption');
   await app.save(false);await byId('flip').onclick();equal(app.state.board[2],'1','Normal unsigned adoption');await app.save(false);
+
+ let resumeWrite;pauseWrite=new Promise(resolve=>{resumeWrite=resolve;});
+ const priorCalls=submitCalls;const auto=app.save(false);
+ equal(byId('submit').disabled,false,'submit stays enabled during autosave');
+ await byId('submit').onclick();equal(submitCalls,priorCalls,'submit queued, no parallel write');
+ pauseWrite=null;resumeWrite();await auto;
+ equal(submitCalls,priorCalls+1,'queued submit executed');equal(points,0,'incomplete submit awards nothing');equal(byId('submit').disabled,false,'submit stays enabled after rejection');
   app.changed('0'.repeat(36));await app.save(true);equal(points,0,'invalid awards none');equal(byId('board').attrs.has('data-solved'),false,'invalid no solved state');
   app.changed(puzzles[0].solution);await app.save(true);equal(points,1,'Normal award');equal(byId('board').attrs.has('data-solved'),true,'green solved state');equal(byId('submit').hidden,true,'solved hides submit');
   await app.load();equal(app.state.done,true,'solved survives reload');await app.save(true);equal(points,1,'repeat no point');

@@ -11,7 +11,7 @@ async function checkZip(source) {
  const nodes=new Map();
  const byId=id=>{if(!nodes.has(id))nodes.set(id,node());return nodes.get(id);};
  let hovered=null;
- const document={getElementById:byId,createElement:()=>node(),querySelector:()=>null,elementFromPoint:()=>hovered,addEventListener(){},hidden:false};
+ const document={getElementById:byId,createElement:()=>node(),createElementNS:()=>node(),querySelector:()=>null,elementFromPoint:()=>hovered,addEventListener(){},hidden:false};
  const window={addEventListener(){}};
  const store=()=>{const map=new Map();return {getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,String(v)),removeItem:k=>map.delete(k)};};
  const localStorage=store(),sessionStorage=store();
@@ -22,6 +22,7 @@ async function checkZip(source) {
    const horizontal='.'.repeat(n*(n-1)),vertical=Array.from({length:n*(n-1)},(_,i)=>i===0?'!':'.').join('');
    return {clues:[0,2,route.at(-1)],horizontal,vertical,solution:route.map(i=>alphabet[i]).join('')};
  });
+ let pauseWrite=null,submitCalls=0;
  const rows=new Map();let user=null,day='2027-01-04',points=0,now='2027-01-04T10:00:00Z';
  const client=()=>{
    const snapshot=h=>{const {solution,...clues}=puzzles[Number(h)];return {...clues,day,number:day.endsWith('11')?2:1,available:true,
@@ -30,6 +31,8 @@ async function checkZip(source) {
      const h=name.includes('_hard_'),key=(user?.id||'anon')+day+h,old=snapshot(h);
      if(name.endsWith('_state'))return old;
      if(!name.endsWith('_write')||!user)throw Error('Unexpected RPC '+name);
+     if(pauseWrite&&!args.p_submit)await pauseWrite;
+     if(args.p_submit)submitCalls++;
      if(args.p_day!==day)return {status:'expired'};
      if(old.done)return {...old,status:'solved'};
      if(args.p_revision!==old.revision)return {...old,status:'conflict'};
@@ -43,16 +46,23 @@ async function checkZip(source) {
  const code=source.replace(/^import .*;\s*$/gm,'').replace(/void load\(\);\s*$/,'');
  const app=new Function('document','window','localStorage','sessionStorage','createDiscoRpcClient','guestChallenge','setTimeout','clearTimeout','setInterval',
    code+'\nreturn {load,save,select,visit,startGuest,changed,validBoard,puzzleValid,get state(){return state;}};')(document,window,localStorage,sessionStorage,client,async()=> 'captcha',()=>1,()=>{},()=>1);
- await app.load();eq(app.state.board,'0','start');eq(app.state.cells.length,36,'Normal cells');eq(app.validBoard('06',app.state),false,'wall');eq(app.validBoard('07',app.state),false,'diagonal');eq(app.validBoard('02',app.state),false,'jump');
+ await app.load();eq(byId('submit').disabled,false,'submit enabled on initial incomplete board');eq(app.state.board,'0','start');eq(app.state.cells.length,36,'Normal cells');eq(app.validBoard('06',app.state),false,'wall');eq(app.validBoard('07',app.state),false,'diagonal');eq(app.validBoard('02',app.state),false,'jump');
  eq(app.validBoard('0121',app.state),false,'revisit');
  const cell=i=>app.state.cells[i], board=byId('board');
  board.pointerdown({pointerType:'touch',target:cell(0),pointerId:1,preventDefault(){}});
  hovered=cell(1);board.pointermove({pointerId:1,clientX:0,clientY:0});
  hovered=cell(2);board.pointermove({pointerId:1,clientX:0,clientY:0});
- board.pointerup({pointerId:1});eq(app.state.board,'012','touch drag');eq(app.state.history.length,1,'one undo per drag');eq(byId('flip').disabled,false,'mode unlocked');
- byId('undo').onclick();eq(app.state.board,'0','undo');app.visit(1);app.visit(2);app.visit(1);eq(app.state.board,'01','backtrack');
+ board.pointerup({pointerId:1});eq(app.state.board,'012','touch drag');eq(board.children.at(-1).children[0].attrs.get('points'),'0.5,0.5 1.5,0.5 2.5,0.5','continuous SVG route');eq(app.state.history.length,1,'one undo per drag');eq(byId('flip').disabled,false,'mode unlocked');
+ byId('undo').onclick();eq(app.state.board,'0','undo');eq(board.children.at(-1).children[0].attrs.get('points'),'0.5,0.5','undo route');app.visit(1);app.visit(2);app.visit(1);eq(app.state.board,'01','backtrack');
  await byId('flip').onclick();eq(app.state.cells.length,64,'Hard cells');eq(app.state.board,'0','mode separate');app.visit(1);
  await app.startGuest();eq(app.state.board,'01','Hard guest adoption');await app.save(false);await byId('flip').onclick();eq(app.state.board,'01','Normal guest adoption');await app.save(false);
+
+ let resumeWrite;pauseWrite=new Promise(resolve=>{resumeWrite=resolve;});
+ const priorCalls=submitCalls;const auto=app.save(false);
+ eq(byId('submit').disabled,false,'submit stays enabled during autosave');
+ await byId('submit').onclick();eq(submitCalls,priorCalls,'submit queued, no parallel write');
+ pauseWrite=null;resumeWrite();await auto;
+ eq(submitCalls,priorCalls+1,'queued submit executed');eq(points,0,'incomplete submit awards nothing');eq(byId('submit').disabled,false,'submit stays enabled after rejection');
  await app.save(true);eq(points,0,'incomplete no award');app.changed(puzzles[0].solution);await app.save(true);eq(points,1,'normal award');eq(byId('submit').hidden,true,'solved UI');await app.load();eq(app.state.done,true,'solved reload');await app.save(true);eq(points,1,'no repeat award');
  await byId('flip').onclick();eq(app.state.board,'01','Hard draft');app.changed(puzzles[1].solution);await app.save(true);eq(points,2,'Hard award');
  day='2027-01-05';now='2027-01-05T10:00:00Z';await app.load();eq(app.state.board,'0','next day');eq(app.state.done,false,'next day unlocked');
