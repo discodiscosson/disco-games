@@ -3,13 +3,13 @@ let publicPlayerRequest;
 
 const publicPlayerCount = value => Number.isSafeInteger(value) && value >= 0 ? value : null;
 
-function publicPlayerGames(rows) {
-  const reported = new Map(teamRows(rows).filter(row => row && typeof row.game_id === 'string').map(row => [row.game_id, row]));
+function publicPlayerGames(rows, mumlaRank = null) {
+  const reported = new Map(displayRows(rows).filter(row => row && typeof row.game_id === 'string').map(row => [row.game_id, row]));
   return games.map(game => ({
     ...game,
     points: publicPlayerCount(reported.get(game.id)?.completed),
     best: publicPlayerCount(reported.get(game.id)?.best_streak),
-    rank: publicPlayerCount(reported.get(game.id)?.rank) || null
+    rank: publicPlayerCount(game.id === 'mumla' ? mumlaRank : reported.get(game.id)?.rank) || null
   }));
 }
 
@@ -82,7 +82,7 @@ function renderPublicPlayer(panel, data) {
   const initials = escapeRankingText(profileInitials(rawName));
   const code = typeof data.country_code === 'string' ? data.country_code.toUpperCase() : '';
   const country = profileCountries.includes(code) ? escapeRankingText(profileCountryNames.of(code)) : '';
-  const scores = publicPlayerGames(data.games);
+  const scores = publicPlayerGames(data.games, data.mumla_rank);
   const scored = scores.filter(game => game.points > 0).sort((a, b) => b.points - a.points);
   const overall = publicPlayerCount(data.overall_rank) || null;
   const since = data.best_day_complete_from;
@@ -132,28 +132,18 @@ function renderPublicPlayer(panel, data) {
 async function fetchPublicPlayer(id, signal) {
   const registered = shellAuth.user && !shellAuth.user.is_anonymous && shellAuth.privateClient;
   if (registered) {
-    const { data, error } = await registered.rpc('disco_public_player_card', { p_profile_id: id }).abortSignal(signal);
-    if (!error) return data;
-    if (error.code !== 'PGRST202') throw new Error('Public player card unavailable');
+    const { data, error } = await registered.rpc('disco_mumla_player_card', { p_profile_id: id }).abortSignal(signal);
+    if (error) throw new Error('Public player card unavailable');
+    return data;
   }
-
-  async function get(rpc) {
-    const url = new URL('/rest/v1/rpc/' + rpc, productionAuthOrigin);
-    url.searchParams.set('p_profile_id', id);
-    const response = await fetch(url, {
-      method: 'GET', headers: { apikey: SUPABASE_ANON_KEY },
-      credentials: 'omit', redirect: 'error', cache: 'no-store', signal
-    });
-    if (response.ok) return response.json();
-    if (response.status === 404 && (await response.json()).code === 'PGRST202') return undefined;
-    throw new Error('Public player profile unavailable');
-  }
-
-  if (!registered) {
-    const card = await get('disco_public_player_card');
-    if (card !== undefined) return card;
-  }
-  return get('disco_public_player');
+  const url = new URL('/rest/v1/rpc/disco_mumla_player_card', productionAuthOrigin);
+  url.searchParams.set('p_profile_id', id);
+  const response = await fetch(url, {
+    method: 'GET', headers: { apikey: SUPABASE_ANON_KEY }, credentials: 'omit',
+    redirect: 'error', cache: 'no-store', signal
+  });
+  if (!response.ok) throw new Error('Public player profile unavailable');
+  return response.json();
 }
 
 async function loadPublicPlayer() {
