@@ -49,7 +49,7 @@ function profilePage(graphic) {
         </div>
         ${canEdit ? profileNameForm() : ''}
       </section>
-      ${registered && !loading ? profileActivityMarkup() + progressMarkup(graphic, ['queens-star-battle','tango','mumla']) : ''}
+      ${registered && !loading ? profileActivityMarkup() : ''}
 
     </div>`;
 }

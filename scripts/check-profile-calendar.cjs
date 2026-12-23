@@ -57,7 +57,9 @@ async function test(browser, engine, width, theme) {
   await page.evaluate(data=>{
     const user={id:'fixture',is_anonymous:false};
     window.calendarFixture=data;
+    window.profileStatsReads=[];
     Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
+      if (/^(mumla(?:_eng)?_my_stats|disco_(?:queens|tango|sudoku|killer)(?:_hard)?_stats)$/.test(name)) window.profileStatsReads.push(name);
       if (name==='mumla_my_stats'||name==='mumla_eng_my_stats') return {abortSignal:async()=>({data:{wins:name==='mumla_my_stats'?7:9,streak:1,best:2}})};
       if (name==='disco_tango_stats'||name==='disco_tango_hard_stats') return {abortSignal:async()=>({data:{solved:0,current_streak:0,best_streak:0}})};
       if (name==='disco_queens_hard_stats') return {abortSignal:async()=>({data:{solved:1,current_streak:1,best_streak:1}})};
@@ -76,12 +78,9 @@ async function test(browser, engine, width, theme) {
     loadProfileProgress();
     return loadProfileActivity();
   },payload);
-  await page.getByText('3 solved in total',{exact:true}).waitFor();
-  assert.deepEqual(await page.locator('[data-progress="queens-star-battle"] td').allTextContents(),['2','1','2','1','1','1']);
-  assert.deepEqual(await page.locator('[data-progress="tango"] td').allTextContents(),['0','0','0','0','0','0']);
-  await page.locator('[data-mumla-total]').getByText('16 solved in total',{exact:true}).waitFor();
-  assert.equal(await page.locator('#profile-progress [data-progress]').count(),3);
-  assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),1);
+  assert.equal(await page.locator('#profile-progress,[data-progress]').count(),0);
+  assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),0);
+  assert.deepEqual(await page.evaluate(()=>window.profileStatsReads),[]);
   assert.equal(await page.locator('[data-metric="points"]').innerText(),'1,033');
   assert.equal(await page.locator('[data-metric="games"]').innerText(),String(await page.evaluate(()=>games.length)));
   assert.equal(await page.locator('[data-metric="games"]').getAttribute('aria-label'),null);
