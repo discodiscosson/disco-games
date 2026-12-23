@@ -118,7 +118,7 @@ async function readOnlyShellFetch(input, init = {}) {
     .includes(url.pathname);
   const readRPC = [
     '/rest/v1/rpc/disco_profile_activity', '/rest/v1/rpc/disco_killer_stats', '/rest/v1/rpc/disco_killer_hard_stats',
-    '/rest/v1/rpc/disco_sudoku_stats', '/rest/v1/rpc/disco_sudoku_hard_stats',
+    '/rest/v1/rpc/disco_nonogram_stats', '/rest/v1/rpc/disco_nonogram_hard_stats', '/rest/v1/rpc/disco_sudoku_stats', '/rest/v1/rpc/disco_sudoku_hard_stats',
     '/rest/v1/rpc/disco_queens_stats', '/rest/v1/rpc/disco_queens_hard_stats', '/rest/v1/rpc/disco_tango_stats', '/rest/v1/rpc/disco_tango_hard_stats',
     '/rest/v1/rpc/disco_public_player_card', '/rest/v1/rpc/disco_mumla_player_card',
     '/rest/v1/rpc/vocab_get_leaderboard',
@@ -515,8 +515,8 @@ async function completeGoogleReturn() {
     if (error || !data.session || data.user?.is_anonymous) {
       throw new Error('Google session could not be established');
     }
-    if (attempt.returnToTango === true || attempt.returnToQueens === true || attempt.returnToSudoku === true || attempt.returnToKiller === true) {
-      const puzzle = attempt.returnToTango === true ? 'tango' : attempt.returnToQueens === true ? 'queens-star-battle' : attempt.returnToKiller === true ? 'killer-sudoku' : 'sudoku';
+    if (attempt.returnToNonogram === true || attempt.returnToTango === true || attempt.returnToQueens === true || attempt.returnToSudoku === true || attempt.returnToKiller === true) {
+      const puzzle = attempt.returnToNonogram === true ? 'nonogram' : attempt.returnToTango === true ? 'tango' : attempt.returnToQueens === true ? 'queens-star-battle' : attempt.returnToKiller === true ? 'killer-sudoku' : 'sudoku';
       try { sessionStorage.setItem('disco-' + puzzle + '-google-return', String(Date.now())); } catch { /* Continue without draft transfer. */ }
       location.replace('/play/' + puzzle);
       return true;
@@ -617,7 +617,7 @@ async function signInWithGoogle(returnPath, switchGuest = false) {
     sessionStorage.setItem(authAttemptKey, JSON.stringify({
       flowId: result.data.flowId, started: Date.now(),
       ...(switchGuest ? { linkGuestId: session.user.id, returnToGame: allowedGuestReturn(returnPath) }
-        : { returnToTango: returnPath === '/play/tango', returnToQueens: returnPath === '/play/queens-star-battle', returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' || returnPath === '/play/mumla?lang=eng', returnToHome: returnPath === '/' })
+        : { returnToNonogram: returnPath === '/play/nonogram', returnToTango: returnPath === '/play/tango', returnToQueens: returnPath === '/play/queens-star-battle', returnToKiller: returnPath === '/play/killer-sudoku', returnToSudoku: returnPath === '/play/sudoku', returnToMumla: returnPath === '/play/mumla', returnToMumlaEng: returnPath === '/play/mumla-eng' || returnPath === '/play/mumla?lang=eng', returnToHome: returnPath === '/' })
     }));
     if (switchGuest) sessionStorage.removeItem(guestSwitchStorageKey);
     location.assign(destination);
