@@ -600,22 +600,16 @@
     </g>
   </symbol>
   <symbol id="minesweeper" viewBox="0 0 100 100">
-    <g stroke-linecap="round" stroke-linejoin="round">
-      <path d="M46 23C44 8 58 5 66 12L74 17" fill="none" stroke="#fffdf5" stroke-width="13"/>
-      <path d="M46 23C44 8 58 5 66 12L74 17" fill="none" stroke="#17131f" stroke-width="8"/>
-      <path d="M46 23C44 8 58 5 66 12L74 17" fill="none" stroke="#ffe54e" stroke-width="4"/>
-      <rect x="34" y="19" width="23" height="16" rx="4" fill="#17131f" stroke="#fffdf5" stroke-width="5"/>
-      <path d="M81 4L84 13L93 16L84 19L81 28L78 19L69 16L78 13Z" fill="#ffe54e" stroke="#fffdf5" stroke-width="7"/>
-      <path d="M81 4L84 13L93 16L84 19L81 28L78 19L69 16L78 13Z" fill="#ffe54e" stroke="#17131f" stroke-width="2.5"/>
-      <circle cx="45.76" cy="57.94" r="36" fill="#fffdf5"/>
-      <g transform="translate(8 19) scale(1.18)">
-       <circle cx="32" cy="33" r="28" fill="#17131f" stroke="white" stroke-width="3"/>
- <circle cx="32" cy="33" r="24" fill="#9985fa"/>
- <path fill="#fff" d="M13 18Q21 8 32 9V33H8Q9 23 13 18M32 33H45L43 46H32Z"/>
- <path fill="#5edbeb" d="M32 9Q41 10 43 20L32 19ZM18 33H32V46L20 44ZM46 33H56L53 44L44 46Z"/>
- <path fill="#ff70b8" d="M32 20L44 21L46 33H32ZM20 44L32 46V57Q25 57 20 44"/>
- <path fill="none" stroke="#17131f" stroke-width="2.6" d="M32 8V58M7 33H57M11 19Q32 24 53 19M11 46Q32 41 53 46M30 8C14 14 14 52 30 58M34 8C50 14 50 52 34 58"/>
-      </g>
+    <g transform="rotate(-8 50 50)" stroke="#17131f" stroke-linejoin="round">
+      <rect x="12" y="12" width="76" height="76" rx="8" fill="#fffdf5" stroke="#fffdf5" stroke-width="9"/>
+      <rect x="12" y="12" width="76" height="76" rx="7" fill="#d6b6fa" stroke-width="3"/>
+      <path d="M37 13v74M62 13v74M13 37h74M13 62h74" fill="none" stroke-width="1.5"/>
+      <path d="M13 13h49v49H13Z" fill="#fffdf5" stroke-width="1.5"/>
+      <path d="M37 13v49M13 37h49" stroke-width="1.5"/>
+      <g fill="#2366b5" stroke="none" text-anchor="middle" font-size="18" font-weight="900"><text x="50" y="31">1</text><text x="50" y="56">1</text></g>
+      <path d="M75 34V18l-12 5 12 5" fill="#ffe54e" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M69 34h12" stroke-width="2.5" stroke-linecap="round"/>
+      <g transform="translate(50 75)" stroke-width="2.5" stroke-linecap="round"><circle r="8" fill="#17131f"/><path d="M-12 0h24M0-12v24M-8-8L8 8M-8 8L8-8" /><circle cx="-3" cy="-3" r="1.7" fill="#fffdf5" stroke="none"/></g>
     </g>
   </symbol>
   <symbol id="akari" viewBox="0 0 100 100">
