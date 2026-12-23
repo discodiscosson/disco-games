@@ -58,6 +58,7 @@ async function test(browser, engine, width, theme) {
     const user={id:'fixture',is_anonymous:false};
     window.calendarFixture=data;
     Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
+      if (name==='mumla_my_stats'||name==='mumla_eng_my_stats') return {abortSignal:async()=>({data:{wins:name==='mumla_my_stats'?7:9,streak:1,best:2}})};
       if (name==='disco_tango_stats'||name==='disco_tango_hard_stats') return {abortSignal:async()=>({data:{solved:0,current_streak:0,best_streak:0}})};
       if (name==='disco_queens_hard_stats') return {abortSignal:async()=>({data:{solved:1,current_streak:1,best_streak:1}})};
       if (name==='disco_queens_stats'||name==='disco_killer_stats'||name==='disco_killer_hard_stats') return {abortSignal:async()=>({data:{solved:2,current_streak:1,best_streak:2}})};
@@ -65,7 +66,7 @@ async function test(browser, engine, width, theme) {
         const hard=name.includes('_hard_');
         return {abortSignal:async()=>({data:{solved:hard?3:12,current_streak:hard?1:4,best_streak:hard?2:8}})};
       }
-      if (name==='disco_home_snapshot') return {data:{games:games.map(game=>({game:game.id,tried:true,score:1}))},error:null};
+      if (name==='disco_mumla_snapshot') return {data:{games:[...games.map(game=>({game:game.id,tried:true,score:1,...(game.id==='mumla'?{counted_attempt:true}:{})})),{game:'mumla-eng',tried:true,score:1,counted_attempt:true}]},error:null};
       if (name==='disco_profile_activity') {
         if (args!==undefined) throw new Error('The calendar request must be account-bound');
         return {data:window.calendarFixture,error:null};
@@ -78,7 +79,8 @@ async function test(browser, engine, width, theme) {
   await page.getByText('3 solved in total',{exact:true}).waitFor();
   assert.deepEqual(await page.locator('[data-progress="queens-star-battle"] td').allTextContents(),['2','1','2','1','1','1']);
   assert.deepEqual(await page.locator('[data-progress="tango"] td').allTextContents(),['0','0','0','0','0','0']);
-  assert.equal(await page.locator('#profile-progress [data-progress]').count(),2);
+  await page.locator('[data-mumla-total]').getByText('16 solved in total',{exact:true}).waitFor();
+  assert.equal(await page.locator('#profile-progress [data-progress]').count(),3);
   assert.equal(await page.getByRole('heading',{name:'Game stats',exact:true}).count(),1);
   assert.equal(await page.locator('[data-metric="points"]').innerText(),'1,033');
   assert.equal(await page.locator('[data-metric="games"]').innerText(),String(await page.evaluate(()=>games.length)));
