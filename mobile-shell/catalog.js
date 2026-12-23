@@ -62,6 +62,7 @@ const games = [
   { id: 'car-plates', name: 'Car Plates', category: 'geography', tags: ['car-plates'], art: 'car-plates', description: 'Identify countries from their license plates.', url: '/play/car-plates' },
   { id: 'killer-sudoku', name: 'Killer Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'killer-sudoku', description: 'Fill the grid using the sums in each cage.', url: '/play/killer-sudoku' },
   { id: 'queens-star-battle', name: 'Queens Star Battle', category: 'logic', tags: ['daily', 'patterns', 'deduction'], art: 'queens-star-battle', description: 'Place disco balls on daily 7×7 and 9×9 grids.', url: '/play/queens-star-battle' },
+  { id: 'tango', name: 'Tango', category: 'logic', tags: ['daily', 'patterns', 'deduction'], art: 'tango', description: 'Balance suns and moons in a daily 6×6 or 8×8 puzzle.', url: '/play/tango' },
   { id: 'sudoku', name: 'Sudoku', category: 'logic', tags: ['sudoku', 'numbers', 'deduction'], art: 'sudoku', description: 'Solve a new classic 9 × 9 puzzle each Monday.', url: '/play/sudoku' },
   { id: 'basketball-play-offs', name: 'Basketball Play-offs', category: 'sport', tags: ['basketball'], art: 'basketball-play-offs', description: 'Pick the teams that advanced through historic basketball play-offs.', url: '/play/basketball-play-offs' },
   { id: 'hockey-play-offs', name: 'Hockey Play-offs', category: 'sport', tags: ['ice-hockey'], art: 'hockey-play-offs', description: 'Pick the teams that advanced through historic hockey play-offs.', url: '/play/hockey-play-offs' },
