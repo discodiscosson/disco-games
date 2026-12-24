@@ -941,6 +941,20 @@ h2 { font-size: 27px; }
 .boards-place-3 { --avatar-color: var(--peach); }
 .boards-place .boards-avatar { width: 52px; height: 52px; font-size: 1.12rem; }
 .boards-place-1 .boards-avatar { width: 64px; height: 64px; font-size: 1.4rem; }
+/* Decorative overlay, not a saved profile style. The avatar text can update independently. */
+.boards-podium .boards-avatar[data-christmas-hat] { position: relative; overflow: visible; }
+.boards-podium .boards-avatar[data-christmas-hat]::after {
+  content: "";
+  position: absolute;
+  width: 116%;
+  height: 74%;
+  left: -8%;
+  top: -52%;
+  background: url("/mobile-shell/santa-hat.svg") center / contain no-repeat;
+  pointer-events: none;
+  z-index: 1;
+}
+.boards-place-1 .boards-avatar[data-christmas-hat] { margin-top: 32px; }
 .boards-crown { width: 34px; fill: var(--yellow); stroke: var(--board-ink); stroke-width: 2.5px; stroke-linejoin: round; }
 .boards-podium-name { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 2px 4px; max-width: 100%; min-width: 0; overflow-wrap: anywhere; font-weight: 850; line-height: 1.2; }
 .boards-podium-name > a { min-width: 0; }
