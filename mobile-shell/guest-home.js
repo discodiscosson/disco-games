@@ -1,7 +1,7 @@
 const guestCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertainment', 'science', 'logic'];
 // Each listed game has an existing guest entry point, including shared Play-offs.
 const guestPlayableGames = new Set([
-  'sudoku', 'killer-sudoku', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink', 'queens-star-battle', 'tango', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'car-plates', 'cities',
+  'sudoku', 'killer-sudoku', 'killer-sudoku-daily', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink', 'queens-star-battle', 'tango', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'car-plates', 'cities',
   'basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'football-stadiums', 'football-kits',
   'artist', 'movie', 'what', 'va', 'mumla', 'career', 'flag', 'capitals', 'airport',
   'war', 'elections', 'f1', 'countries', 'us-states', 'team-colors', 'elements', 'mlb-ballparks'
@@ -45,7 +45,7 @@ function guestHomeMarkup() {
         <div><p class="home-label">Daily · new puzzles every day</p><h2 id="guest-home-daily-title">Daily puzzles</h2>
           <p>Guess a word, place disco balls or balance stars and disco balls.</p></div>
       </div>
-      ${dailyCarouselMarkup('guest-home-grid', '', homeDailyGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari'})[id])).join(''))}
+      ${dailyCarouselMarkup('guest-home-grid', '', homeDailyGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily'})[id])).join(''))}
     </section>
     ${weeklyBoxMarkup()}
     <section aria-labelledby="guest-home-categories-title">

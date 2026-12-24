@@ -4,9 +4,10 @@ import { guestChallenge } from '../flag-quiz/turnstile.js';
 const byId = id => document.getElementById(id);
 const grid = byId('board');
 const killer = grid.hasAttribute('data-killer');
+const daily = killer && grid.hasAttribute('data-daily');
 const cageRenderer = killer ? await import('../killer-sudoku/cages.js?v=1') : null;
-const gameName = killer ? 'Killer Sudoku' : 'Sudoku';
-const prefix = killer ? 'disco-killer-sudoku' : 'disco-sudoku';
+const gameName = daily ? 'Killer Sudoku Daily' : killer ? 'Killer Sudoku' : 'Sudoku';
+const prefix = daily ? 'disco-killer-sudoku-daily' : killer ? 'disco-killer-sudoku' : 'disco-sudoku';
 const cells = [];
 const digits = [];
 const numberFormat = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -30,7 +31,7 @@ try {
 } catch { /* Start in normal mode. */ }
 
 function endpoint(action, isHard = hard) {
-  return (killer ? 'disco_killer_' : 'disco_sudoku_') + (isHard ? 'hard_' : '') + action;
+  return (daily ? 'disco_killer_daily_' : killer ? 'disco_killer_' : 'disco_sudoku_') + (isHard ? 'hard_' : '') + action;
 }
 
 for (let row = 0; row < 9; row++) {
@@ -199,7 +200,7 @@ function scheduleSave() {
 
 function solvedFeedback() {
   // A solved row and its award commit together on the server.
-  byId('feedback').innerHTML = '<strong>Solved!</strong> +1 point<br>New ' + gameName + ' on Monday';
+  byId('feedback').innerHTML = '<strong>Solved!</strong> +1 point<br>New ' + gameName + (daily ? ' tomorrow' : ' on Monday');
 }
 
 function acceptServer(game, snapshot) {
@@ -242,7 +243,7 @@ async function load(adoptLocal = false) {
     const snapshot = user ? await rpc.rpc(endpoint('state')) : await rpc.publicRpc(endpoint('state'));
     if (!rpc.matchesSession()) throw Error('Account changed');
     if (snapshot?.status === 'unavailable') {
-      message('This week’s Sudoku is not available.');
+      message(daily ? 'Today’s Killer Sudoku is not available.' : 'This week’s Sudoku is not available.');
       return;
     }
     if (killer) snapshot.givens = '0'.repeat(81);
@@ -299,7 +300,7 @@ async function load(adoptLocal = false) {
     state = game;
     selected = Math.max(0, game.givens.indexOf('0'));
     notesMode = false;
-    byId('week').textContent = 'Week of ' + numberFormat.format(new Date(game.week + 'T00:00:00Z'));
+    byId('week').textContent = daily ? 'Today’s puzzle #' + snapshot.number : 'Week of ' + numberFormat.format(new Date(game.week + 'T00:00:00Z'));
     keepDraft();
     if (game.solved) solvedFeedback();
     else if (game.conflict) message('There is a newer board on another device.');

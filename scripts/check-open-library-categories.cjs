@@ -26,7 +26,7 @@ function checkOpenCategories(source, catalogue) {
   // Use real section markup and card IDs; card bodies contain no nested progress in this fixture.
   const allCards=cards(results.innerHTML);
   assert.deepEqual(allCards,[...expected('sport').slice(0,4),...expected('geography').slice(0,4),...expected('logic').slice(0,4)]);
-  assert.equal(expected('logic').length,14);
+  assert.equal(expected('logic').length,15);
   assert.equal(new Set(allCards).size,allCards.length);
   assert.deepEqual([...results.innerHTML.matchAll(/class="library-category-row home-([^"]+)"/g)].map(m=>m[1]),['words','history','entertainment','science']);
   assert.equal(root.querySelector('.library-daily-box').hidden,false);

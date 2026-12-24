@@ -2,16 +2,17 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 function checkCards(home,guest,css){
- const games=['queens-star-battle','tango','mumla','zip','minesweeper','hashi','skyscrapers','akari','sudoku','killer-sudoku','nonogram','kakuro','discodoku','battleships','slitherlink'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
+ const games=['queens-star-battle','tango','mumla','zip','minesweeper','hashi','skyscrapers','akari','killer-sudoku-daily','sudoku','killer-sudoku','nonogram','kakuro','discodoku','battleships','slitherlink'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
  let weeklyMarkup='';
  const api=new Function('games','graphic','sessionStorage','document','progressCount','capturePaint',home.slice(0,home.indexOf('function home()'))+'\ndailyPaint=capturePaint;return {dailyBoxCards,paintWeeklyBox,dailyCompletionCheck,dailyStatusContent,dailyCard,dailyGameStatus};')(games,()=>'<svg class="sticker"></svg>',{getItem:()=>null},{addEventListener(){}},x=>x,(_,markup)=>{weeklyMarkup=markup;});
  const solved={available:true,done:true,won:true,started:true,attempts:3},lost={...solved,won:false},fresh={...solved,done:false,won:false,started:false,attempts:0};
  const daily={'queens-star-battle':solved,'queens-star-battle-hard':solved,tango:fresh,'tango-hard':fresh,mumla:solved,'mumla-eng':lost,zip:solved,'zip-hard':solved,minesweeper:lost,'minesweeper-hard':solved};
- const cards=api.dailyBoxCards({...daily,skyscrapers:solved,'skyscrapers-hard':solved,akari:solved,'akari-hard':solved},false);
+ const cards=api.dailyBoxCards({...daily,skyscrapers:solved,'skyscrapers-hard':solved,akari:solved,'akari-hard':solved,'killer-sudoku-daily':solved,'killer-sudoku-daily-hard':solved},false);
  const card=(id,markup=cards)=>markup.match(new RegExp('<a [^>]*href="/play/'+id+'"[^>]*>[\\s\\S]*?</a>'))?.[0]||'';
- for(const id of ['queens-star-battle','zip','skyscrapers','akari']){assert.match(card(id),/daily-completion-check/);assert.doesNotMatch(card(id),/<small/);assert.match(card(id),/aria-label="[^"]+, Solved"/);}
+ for(const id of ['queens-star-battle','zip','skyscrapers','akari','killer-sudoku-daily']){assert.match(card(id),/daily-completion-check/);assert.doesNotMatch(card(id),/<small/);assert.match(card(id),/aria-label="[^"]+, Solved"/);}
  for(const id of ['mumla','minesweeper']){assert.doesNotMatch(card(id),/daily-completion-check|<small/);assert.match(card(id),/aria-label="[^"]+, Not solved today"/);}
  assert.doesNotMatch(card('akari',api.dailyBoxCards({...daily,akari:solved,'akari-hard':fresh},false)),/daily-completion-check/);
+ assert.doesNotMatch(card('killer-sudoku-daily',api.dailyBoxCards({...daily,'killer-sudoku-daily':solved,'killer-sudoku-daily-hard':fresh},false)),/daily-completion-check/);
  assert.match(card('tango'),/<small>Play<\/small>/);
  assert.doesNotMatch(api.dailyBoxCards({},true),/daily-completion-check/);
  assert.match(card('minesweeper',api.dailyBoxCards({...daily,minesweeper:solved},false)),/daily-completion-check/);
