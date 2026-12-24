@@ -5,9 +5,10 @@ function checkDiscovery(home, catalogue) {
   const catalog = new Function(catalogue + '\nreturn games;')();
   const games = new Function('games', home.slice(0,home.indexOf('const queensHard'))+
     '\n'+home.match(/const pool = games\.filter\(game => !homeUnpromotedGames\.has\(game.id\)\);/)[0]+'\nreturn pool;')(catalog);
-  assert.equal(games.length,catalog.length-1);
+  assert.equal(games.length,catalog.length-2);
   assert.ok(catalog.some(g=>g.id==='killer-sudoku-daily'));
-  assert.ok(!games.some(g=>g.id==='killer-sudoku-daily'));
+  assert.ok(!games.some(g=>['killer-sudoku-daily','sudoku-daily'].includes(g.id)));
+  assert.ok(catalog.some(g=>g.id==='sudoku-daily'));
   const storage = new Map();
   const localStorage = {getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
   const extract = (start,end) => home.slice(home.indexOf(start),home.indexOf(end,home.indexOf(start)));

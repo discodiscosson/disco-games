@@ -1,6 +1,6 @@
-const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'killer-sudoku-daily'];
+const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'killer-sudoku-daily', 'sudoku-daily'];
 // Keep catalogue membership and daily progress separate from promotional visibility.
-const homeUnpromotedGames = new Set(['killer-sudoku-daily']);
+const homeUnpromotedGames = new Set(['killer-sudoku-daily','sudoku-daily']);
 const homeCarouselGames = homeDailyGames.filter(id => !homeUnpromotedGames.has(id));
 const queensHard = 'queens-star-battle-hard';
 const tangoHard = 'tango-hard';
@@ -10,8 +10,9 @@ const hashiHard = 'hashi-hard';
 const skyscrapersHard = 'skyscrapers-hard';
 const akariHard = 'akari-hard';
 const killerDailyHard = 'killer-sudoku-daily-hard';
-const dualDailyGames = ['queens-star-battle','tango','zip','minesweeper','hashi','skyscrapers','akari','killer-sudoku-daily'];
-const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard, zipHard, minesweeperHard, hashiHard, skyscrapersHard, akariHard, killerDailyHard];
+const sudokuDailyHard = 'sudoku-daily-hard';
+const dualDailyGames = ['queens-star-battle','tango','zip','minesweeper','hashi','skyscrapers','akari','killer-sudoku-daily','sudoku-daily'];
+const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard, zipHard, minesweeperHard, hashiHard, skyscrapersHard, akariHard, killerDailyHard, sudokuDailyHard];
 
 function queensDaily(daily) { return dualDaily(daily,'queens-star-battle'); }
 function dualDaily(daily,id) {
@@ -52,7 +53,7 @@ const homeDiscoverStorage = 'disco-home-discover-rotation-v2:';
 const homeDiscoverMemory = new Map();
 
 function homeDailyStatus(daily, loading = true, id) {
-  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard || id === hashiHard || id === skyscrapersHard || id === akariHard || id === killerDailyHard) {
+  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard || id === hashiHard || id === skyscrapersHard || id === akariHard || id === killerDailyHard || id === sudokuDailyHard) {
     const pending = !daily && loading;
     const known = daily?.available === true && typeof daily.done === 'boolean';
     const complete = known && daily.done;
@@ -397,6 +398,7 @@ const homeDiscoveryCopy = {
   'car-plates': 'Identify countries from their license plates.',
   'killer-sudoku': 'Solve Sudoku with cage sums.',
   'killer-sudoku-daily': 'New Killer Sudoku puzzles every day.',
+  'sudoku-daily': 'Two new Sudoku grids every day.',
   'queens-star-battle': 'Place disco balls without breaking the rules.',
   tango: 'Balance stars and disco balls.',
   zip: 'Connect the numbers in one continuous path.',

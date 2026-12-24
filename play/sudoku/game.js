@@ -4,10 +4,10 @@ import { guestChallenge } from '../flag-quiz/turnstile.js';
 const byId = id => document.getElementById(id);
 const grid = byId('board');
 const killer = grid.hasAttribute('data-killer');
-const daily = killer && grid.hasAttribute('data-daily');
+const daily = grid.hasAttribute('data-daily');
 const cageRenderer = killer ? await import('../killer-sudoku/cages.js?v=1') : null;
-const gameName = daily ? 'Killer Sudoku Daily' : killer ? 'Killer Sudoku' : 'Sudoku';
-const prefix = daily ? 'disco-killer-sudoku-daily' : killer ? 'disco-killer-sudoku' : 'disco-sudoku';
+const gameName = killer ? (daily ? 'Killer Sudoku Daily' : 'Killer Sudoku') : (daily ? 'Sudoku Daily' : 'Sudoku');
+const prefix = killer ? (daily ? 'disco-killer-sudoku-daily' : 'disco-killer-sudoku') : (daily ? 'disco-sudoku-daily' : 'disco-sudoku');
 const cells = [];
 const digits = [];
 const numberFormat = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -31,7 +31,7 @@ try {
 } catch { /* Start in normal mode. */ }
 
 function endpoint(action, isHard = hard) {
-  return (daily ? 'disco_killer_daily_' : killer ? 'disco_killer_' : 'disco_sudoku_') + (isHard ? 'hard_' : '') + action;
+  return (killer ? (daily ? 'disco_killer_daily_' : 'disco_killer_') : (daily ? 'disco_sudoku_daily_' : 'disco_sudoku_')) + (isHard ? 'hard_' : '') + action;
 }
 
 for (let row = 0; row < 9; row++) {
@@ -243,7 +243,7 @@ async function load(adoptLocal = false) {
     const snapshot = user ? await rpc.rpc(endpoint('state')) : await rpc.publicRpc(endpoint('state'));
     if (!rpc.matchesSession()) throw Error('Account changed');
     if (snapshot?.status === 'unavailable') {
-      message(daily ? 'Today’s Killer Sudoku is not available.' : 'This week’s Sudoku is not available.');
+      message(daily ? 'Today’s ' + gameName + ' is not available.' : 'This week’s Sudoku is not available.');
       return;
     }
     if (killer) snapshot.givens = '0'.repeat(81);
