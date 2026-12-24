@@ -15,7 +15,7 @@ for (const [, id, dir] of catalog) {
   const leaderboardLabel = 'Leaderboard';
   const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
   const link = header?.match(new RegExp(linkPattern, 'g'));
-  const gridPuzzle = ['sudoku','killer-sudoku','killer-sudoku-daily','queens-star-battle','tango','nonogram','zip','minesweeper','hashi','skyscrapers','akari','kakuro','discodoku','battleships','slitherlink'].includes(id);
+  const gridPuzzle = ['sudoku','sudoku-daily','killer-sudoku','killer-sudoku-daily','queens-star-battle','tango','nonogram','zip','minesweeper','hashi','skyscrapers','akari','kakuro','discodoku','battleships','slitherlink'].includes(id);
   const quiz = !gridPuzzle && id !== 'mumla-eng' && !/play-offs$/.test(dir);
   const lastControl = new RegExp(linkPattern + (quiz
     ? String.raw`\s*<button\b[^>]*\bquiz-settings-button\b[^>]*>[\s\S]*?</button>\s*</(header|nav)>$`
