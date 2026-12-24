@@ -18,7 +18,7 @@ CREATE FUNCTION sudoku_daily_private.validate() RETURNS trigger LANGUAGE plpgsql
 BEGIN
  IF TG_OP<>'INSERT' THEN RAISE EXCEPTION 'Published grids are immutable'; END IF;
  IF sudoku_private.solutions(NEW.solution) IS DISTINCT FROM ARRAY[NEW.solution] OR EXISTS(SELECT FROM generate_series(1,81) i WHERE substr(NEW.givens,i,1)<>'0' AND substr(NEW.givens,i,1)<>substr(NEW.solution,i,1)) THEN RAISE EXCEPTION 'Invalid solution or givens'; END IF;
- IF length(replace(NEW.givens,'0',''))<>CASE WHEN NEW.hard THEN 26 ELSE 34 END THEN RAISE EXCEPTION 'Clue count'; END IF;
+ IF length(replace(NEW.givens,'0',''))<>(CASE WHEN NEW.hard THEN 26 ELSE 34 END) THEN RAISE EXCEPTION 'Clue count'; END IF;
  IF EXISTS(SELECT FROM sudoku_private.puzzles WHERE solution=NEW.solution OR givens=NEW.givens) OR EXISTS(SELECT FROM sudoku_hard_private.puzzles WHERE solution=NEW.solution OR givens=NEW.givens) THEN RAISE EXCEPTION 'Weekly overlap'; END IF;
  RETURN NEW;
 END $fn$;
