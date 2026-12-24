@@ -66,7 +66,7 @@ BEGIN
   out:=public.disco_killer_daily_write(d,p.solution,notes,0,true);
   IF out->>'status' IS DISTINCT FROM 'solved' THEN RAISE EXCEPTION 'Guest solve'; END IF;
   RESET ROLE;
-  IF EXISTS(SELECT FROM disco_boards_private.game_rows('killer-sudoku-daily') WHERE user_id=guest) THEN RAISE EXCEPTION 'Guest leaderboard'; END IF;
+  IF (SELECT score FROM killer_daily_private.scores WHERE user_id=guest) IS DISTINCT FROM 1::bigint OR (SELECT count(*) FROM disco_boards_private.game_rows('killer-sudoku-daily'))<>1 THEN RAISE EXCEPTION 'Guest leaderboard or score'; END IF;
   RAISE EXCEPTION 'test rollback' USING ERRCODE='ZK001';
  EXCEPTION WHEN SQLSTATE 'ZK001' THEN NULL;
  END;
