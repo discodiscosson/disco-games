@@ -5,9 +5,9 @@ function checkGuestFeatured(guest,home,shell,catalogue,css){
   const featuredSource=shell.slice(shell.indexOf('const featuredGames'),shell.indexOf('function graphic'));
   const renderSource=home.slice(home.indexOf('function homeDescription('),home.indexOf('function homeFeatured('))+home.slice(home.indexOf('function homeFeatured('),home.indexOf('\n}',home.indexOf('function homeFeatured('))+2);
   const markupSource=guest.slice(0,guest.indexOf('function guestHomeWeek('));
-  const api=new Function('graphic','escapeRankingText','dailyCarouselMarkup','dailyCompletionCheck','weeklyBoxMarkup','libraryHref','homeFooter','homeDailyGames','homeWeekRoute','shellAuth',
-    catalogue+'\n'+featuredSource+'\n'+renderSource+'\n'+markupSource+'\nreturn {guestHomeMarkup,homeFeatured,homeFeaturedGame,featuredGames,homeViewKind};'
-  )((id,cls)=>'<svg class="'+cls+'"><use href="#'+id+'"/></svg>',s=>s,()=>'<div data-daily-fixture></div>',()=>'',()=>'<section data-weekly-fixture></section>',id=>'#games/'+id,()=>'<footer></footer>',['mumla'],'#rankings/overall/week',{user:null,loading:false});
+  const api=new Function('graphic','escapeRankingText','dailyCarouselMarkup','dailyCompletionCheck','weeklyBoxMarkup','libraryHref','homeFooter','homeWeekRoute','shellAuth',
+    catalogue+'\n'+home.slice(0,home.indexOf('const queensHard'))+'\n'+featuredSource+'\n'+renderSource+'\n'+markupSource+'\nreturn {guestHomeMarkup,homeFeatured,homeFeaturedGame,featuredGames,homeViewKind};'
+  )((id,cls)=>'<svg class="'+cls+'"><use href="#'+id+'"/></svg>',s=>s,(a,b,markup)=>'<div data-daily-fixture>'+markup+'</div>',()=>'',()=>'<section data-weekly-fixture></section>',id=>'#games/'+id,()=>'<footer></footer>','#rankings/overall/week',{user:null,loading:false});
   assert.equal(api.homeViewKind(),'guest');
   for(const game of api.featuredGames){
     api.homeFeaturedGame.id=game.id;
@@ -29,6 +29,12 @@ function checkGuestFeatured(guest,home,shell,catalogue,css){
     assert.ok(hero.indexOf('guest-home-hero-art')<hero.indexOf('<p>'));
     assert.ok(markup.includes('data-weekly-fixture')&&markup.includes('guest-home-category')&&markup.includes('data-guest-week'));
   }
+  const quiet=catalogue.includes('killer-sudoku-daily');
+  assert.ok(quiet);
+  api.featuredGames.unshift(new Function(catalogue+'\nreturn games.find(g=>g.id==="killer-sudoku-daily");')());
+  api.homeFeaturedGame.id='killer-sudoku-daily';
+  assert.ok(!api.guestHomeMarkup().includes('/play/killer-sudoku-daily'));
+  assert.ok(!api.homeFeatured().includes('/play/killer-sudoku-daily'));
   api.homeFeaturedGame.id='unknown-fixture';
   assert.ok(api.guestHomeMarkup().includes(api.homeFeatured()));
   assert.ok(css.includes('--home-dark: var(--guest-ink)'));

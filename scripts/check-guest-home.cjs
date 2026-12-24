@@ -182,7 +182,7 @@ async function test(browser, engine, width, theme) {
     }), 'Daily carousel must be one row with hidden scrollbar');
     const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
     const original = await order();
-    assert.deepEqual([...original].sort(), (await page.evaluate(() => homeDailyGames.map(id => games.find(g => g.id === id).url))).sort());
+    assert.deepEqual([...original].sort(), (await page.evaluate(() => homeCarouselGames.map(id => games.find(g => g.id === id).url))).sort());
     const previous = carousel.getByRole('button', {name:'Previous daily games'});
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.

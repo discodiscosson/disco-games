@@ -1,4 +1,7 @@
 const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'killer-sudoku-daily'];
+// Keep catalogue membership and daily progress separate from promotional visibility.
+const homeUnpromotedGames = new Set(['killer-sudoku-daily']);
+const homeCarouselGames = homeDailyGames.filter(id => !homeUnpromotedGames.has(id));
 const queensHard = 'queens-star-battle-hard';
 const tangoHard = 'tango-hard';
 const zipHard = 'zip-hard';
@@ -211,7 +214,7 @@ function dailyCard(game, label, complete, pending) {
     ${graphic(game.art, 'sticker')}<span class="daily-card-copy"><strong>${game.name}</strong>${dailyStatusContent(label,pending)}</span>${label === 'Solved' ? dailyCompletionCheck() : ''}</a>`;
 }
 function dailyBoxCards(daily, loading, keepStreak = false) {
-  return homeDailyGames.map(id => {
+  return homeCarouselGames.map(id => {
     const game = games.find(item => item.id === id);
     const status = dailyGameStatus(daily, loading, id);
     const label = !keepStreak && status.label === 'Play · keep streak' ? 'Play' : status.label;
@@ -224,7 +227,8 @@ function homeDescription(game) {
 }
 
 function homeFeatured() {
-  const game = featuredGames.find(item => item.id === homeFeaturedGame.id) ?? featuredGames[0];
+  const eligible = featuredGames.filter(item => !homeUnpromotedGames.has(item.id));
+  const game = eligible.find(item => item.id === homeFeaturedGame.id) ?? eligible[0];
   if (!game) return '';
   const category = categories.find(item => item.id === game.category);
   return `<a class="home-featured home-${game.category}" href="${game.url}" data-featured-game="${game.id}">
@@ -530,7 +534,7 @@ function renderHomeGames(state) {
 
   // A visit or explicit Shuffle chooses cards. Background refreshes only update their data.
   state.discoveryRows = rows;
-  const pool = games;
+  const pool = games.filter(game => !homeUnpromotedGames.has(game.id));
   const deprioritized = new Set([featured, ...(recent.length ? recent : starters).map(game => game.id)]);
   const untried = new Set(pool.filter(game => {
     const row = rows.get(game.id);
@@ -572,7 +576,7 @@ function renderHomeSummary(state) {
 }
 
 function homeClockText(daily, now) {
-  const clockIds = [...homeDailyGames,'mumla-eng'];
+  const clockIds = [...homeCarouselGames,'mumla-eng'];
   const clocks = clockIds.map(id => daily?.[id] ?? (dualDailyGames.includes(id) ? daily?.[id+'-hard'] : null));
   const stamps = clocks.map(clock => Date.parse(clock?.reset_at));
   const available = clocks.map((clock, i) => clock?.next_available === true && stamps[i] > now ? stamps[i] : null);
@@ -748,7 +752,7 @@ document.addEventListener('input', event => {
   const words = gameSearchTerms(event.target.value);
   const results = homeState.root.querySelector('[data-home-search-results]');
   results.hidden = words.length === 0;
-  const matches = words.length ? games.map(game => ({game, rank: gameSearchRank(game, words)}))
+  const matches = words.length ? games.filter(game => !homeUnpromotedGames.has(game.id)).map(game => ({game, rank: gameSearchRank(game, words)}))
     .filter(item => Number.isFinite(item.rank))
     .sort((a, b) => a.rank - b.rank || a.game.name.localeCompare(b.game.name, 'en'))
     .map(item => item.game) : [];

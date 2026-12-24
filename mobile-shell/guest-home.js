@@ -14,7 +14,7 @@ function homeViewKind() {
 }
 
 function guestRandomGame() {
-  const available = games.filter(game => game.url && guestPlayableGames.has(game.id));
+  const available = games.filter(game => game.url && guestPlayableGames.has(game.id) && !homeUnpromotedGames.has(game.id));
   return available[Math.floor(Math.random() * available.length)];
 }
 
@@ -45,7 +45,7 @@ function guestHomeMarkup() {
         <div><p class="home-label">Daily · new puzzles every day</p><h2 id="guest-home-daily-title">Daily puzzles</h2>
           <p>Guess a word, place disco balls or balance stars and disco balls.</p></div>
       </div>
-      ${dailyCarouselMarkup('guest-home-grid', '', homeDailyGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily'})[id])).join(''))}
+      ${dailyCarouselMarkup('guest-home-grid', '', homeCarouselGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily'})[id])).join(''))}
     </section>
     ${weeklyBoxMarkup()}
     <section aria-labelledby="guest-home-categories-title">

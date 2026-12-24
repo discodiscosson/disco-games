@@ -167,7 +167,7 @@ async function test(browser, engine, width, theme) {
     }), 'Daily carousel must be one row with hidden scrollbar');
     const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
     const original = await order();
-    assert.deepEqual([...original].sort(), (await page.evaluate(() => homeDailyGames.map(id => games.find(g => g.id === id).url))).sort());
+    assert.deepEqual([...original].sort(), (await page.evaluate(() => homeCarouselGames.map(id => games.find(g => g.id === id).url))).sort());
     const previous = carousel.getByRole('button', {name:'Previous daily games'});
     const next = carousel.getByRole('button', {name:'Next daily games'});
     // First click left goes directly to the last card, not to the start.
@@ -368,7 +368,7 @@ async function test(browser, engine, width, theme) {
   });
   await home.locator('.home-week').waitFor({state:'hidden'});
   await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning [data-home-day-cards] .library-daily-link small')]
-    .filter(x=>x.textContent==='Open game').length===homeDailyGames.length);
+    .filter(x=>x.textContent==='Open game').length===homeCarouselGames.length);
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);

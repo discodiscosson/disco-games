@@ -9,10 +9,13 @@ function checkCards(home,guest,css){
  const daily={'queens-star-battle':solved,'queens-star-battle-hard':solved,tango:fresh,'tango-hard':fresh,mumla:solved,'mumla-eng':lost,zip:solved,'zip-hard':solved,minesweeper:lost,'minesweeper-hard':solved};
  const cards=api.dailyBoxCards({...daily,skyscrapers:solved,'skyscrapers-hard':solved,akari:solved,'akari-hard':solved,'killer-sudoku-daily':solved,'killer-sudoku-daily-hard':solved},false);
  const card=(id,markup=cards)=>markup.match(new RegExp('<a [^>]*href="/play/'+id+'"[^>]*>[\\s\\S]*?</a>'))?.[0]||'';
- for(const id of ['queens-star-battle','zip','skyscrapers','akari','killer-sudoku-daily']){assert.match(card(id),/daily-completion-check/);assert.doesNotMatch(card(id),/<small/);assert.match(card(id),/aria-label="[^"]+, Solved"/);}
+ for(const id of ['queens-star-battle','zip','skyscrapers','akari']){assert.match(card(id),/daily-completion-check/);assert.doesNotMatch(card(id),/<small/);assert.match(card(id),/aria-label="[^"]+, Solved"/);}
  for(const id of ['mumla','minesweeper']){assert.doesNotMatch(card(id),/daily-completion-check|<small/);assert.match(card(id),/aria-label="[^"]+, Not solved today"/);}
  assert.doesNotMatch(card('akari',api.dailyBoxCards({...daily,akari:solved,'akari-hard':fresh},false)),/daily-completion-check/);
- assert.doesNotMatch(card('killer-sudoku-daily',api.dailyBoxCards({...daily,'killer-sudoku-daily':solved,'killer-sudoku-daily-hard':fresh},false)),/daily-completion-check/);
+ assert.equal(card('killer-sudoku-daily'),'');
+ assert.equal(card('killer-sudoku-daily',api.dailyBoxCards({...daily,'killer-sudoku-daily':solved,'killer-sudoku-daily-hard':fresh},false)),'');
+ assert.equal(api.dailyGameStatus({'killer-sudoku-daily':solved,'killer-sudoku-daily-hard':solved},false,'killer-sudoku-daily').complete,true);
+ assert.match(guest,/homeCarouselGames\.map\(id => guestDailyLink/);
  assert.match(card('tango'),/<small>Play<\/small>/);
  assert.doesNotMatch(api.dailyBoxCards({},true),/daily-completion-check/);
  assert.match(card('minesweeper',api.dailyBoxCards({...daily,minesweeper:solved},false)),/daily-completion-check/);
