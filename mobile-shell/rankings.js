@@ -264,8 +264,20 @@ const boardSessionGames = new Set([
 const boardLimit = 10;
 const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
 
-function boardAvatar(entry) {
-  return `<span class="boards-avatar" aria-hidden="true"${entry.profileId ? ' data-board-profile-style="' + entry.profileId + '"' : ''}>${escapeRankingText(entry.initials)}</span>`;
+// Christmas 2026: only the two selected public profiles, on the Overall podium.
+const christmasPodiumProfiles = new Set([
+  '6ab3974744ac271e4afc9d0f485747da',
+  '18aff9a429e3d3fbde74dd14008c1d6f'
+]);
+function boardChristmasHat(entry, now = Date.now()) {
+  // December 24–26 inclusive, Stockholm time.
+  return christmasPodiumProfiles.has(entry.profileId) &&
+    now >= Date.parse('2026-12-23T23:00:00Z') &&
+    now < Date.parse('2026-12-26T23:00:00Z');
+}
+
+function boardAvatar(entry, christmasHat = false) {
+  return `<span class="boards-avatar" aria-hidden="true"${entry.profileId ? ' data-board-profile-style="' + entry.profileId + '"' : ''}${christmasHat ? ' data-christmas-hat' : ''}>${escapeRankingText(entry.initials)}</span>`;
 }
 
 function boardUnit(id) {
@@ -295,7 +307,7 @@ function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
     const unit = sourceUnit === 'play-off points' ? 'points' : sourceUnit;
     const name = individual && (gameId.endsWith('team-colors') || Object.hasOwn(completionGameNames, gameId))
       ? rankingIdentity(entry, gameId) : boardName(entry);
-    return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry)}
+    return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry, !individual && boardChristmasHat(entry))}
       <div class="boards-podium-name">${name}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
       <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, unit)}${individual && unit !== 'points' ? ' <small>' + escapeRankingText(unit) + '</small>' : ''}</div>
       <div class="boards-step" aria-label="${sharedFirst && entry.pos === 1 ? 'Shared first place' : 'Place ' + entry.pos}">${entry.pos}</div>
