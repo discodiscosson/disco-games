@@ -1,4 +1,4 @@
-const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari'];
+const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'killer-sudoku-daily'];
 const queensHard = 'queens-star-battle-hard';
 const tangoHard = 'tango-hard';
 const zipHard = 'zip-hard';
@@ -6,8 +6,9 @@ const minesweeperHard = 'minesweeper-hard';
 const hashiHard = 'hashi-hard';
 const skyscrapersHard = 'skyscrapers-hard';
 const akariHard = 'akari-hard';
-const dualDailyGames = ['queens-star-battle','tango','zip','minesweeper','hashi','skyscrapers','akari'];
-const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard, zipHard, minesweeperHard, hashiHard, skyscrapersHard, akariHard];
+const killerDailyHard = 'killer-sudoku-daily-hard';
+const dualDailyGames = ['queens-star-battle','tango','zip','minesweeper','hashi','skyscrapers','akari','killer-sudoku-daily'];
+const dailyPuzzles = [...homeDailyGames, 'mumla-eng', queensHard, tangoHard, zipHard, minesweeperHard, hashiHard, skyscrapersHard, akariHard, killerDailyHard];
 
 function queensDaily(daily) { return dualDaily(daily,'queens-star-battle'); }
 function dualDaily(daily,id) {
@@ -48,7 +49,7 @@ const homeDiscoverStorage = 'disco-home-discover-rotation-v2:';
 const homeDiscoverMemory = new Map();
 
 function homeDailyStatus(daily, loading = true, id) {
-  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard || id === hashiHard || id === skyscrapersHard || id === akariHard) {
+  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard || id === hashiHard || id === skyscrapersHard || id === akariHard || id === killerDailyHard) {
     const pending = !daily && loading;
     const known = daily?.available === true && typeof daily.done === 'boolean';
     const complete = known && daily.done;
@@ -391,6 +392,7 @@ const homeDiscoveryCopy = {
   sudoku: 'Two new grids every Monday.',
   'car-plates': 'Identify countries from their license plates.',
   'killer-sudoku': 'Solve Sudoku with cage sums.',
+  'killer-sudoku-daily': 'New Killer Sudoku puzzles every day.',
   'queens-star-battle': 'Place disco balls without breaking the rules.',
   tango: 'Balance stars and disco balls.',
   zip: 'Connect the numbers in one continuous path.',
@@ -579,7 +581,7 @@ function homeClockText(daily, now) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
   if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {

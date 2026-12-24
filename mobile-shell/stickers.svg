@@ -430,6 +430,18 @@
       <path d="M20 70H36M28 62V78" fill="none" stroke="#7545b5" stroke-width="5"/>
     </g>
   </symbol>
+  <symbol id="killer-sudoku-daily" viewBox="0 0 100 100">
+    <g transform="rotate(-7 50 50)" stroke="#17131f" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="11" y="12" width="80" height="80" rx="14" fill="#17131f" stroke-width="5"/>
+      <rect x="9" y="8" width="80" height="80" rx="14" fill="#fffdf5" stroke-width="5"/>
+      <path d="M17 29Q17 16 28 16H59V39H40V59H17Z" fill="#ffb56c" stroke-dasharray="4 4" stroke-width="2.5"/>
+      <path d="M47 46H65V17H81V70Q81 80 71 80H47Z" fill="#d7fa54" stroke-dasharray="4 4" stroke-width="2.5"/>
+      <path d="M24 24L28 21V34M35 21H44L36 34H45" fill="none" stroke-width="3"/>
+      <path d="M56 57Q59 50 66 54Q72 58 66 63L56 72H71" fill="none" stroke-width="5"/>
+      <path d="M20 70H36M28 62V78" fill="none" stroke="#7545b5" stroke-width="5"/>
+    </g>
+    <g stroke="#17131f" stroke-linejoin="round"><rect x="34" y="72" width="64" height="24" rx="8" fill="#ffe54e" stroke-width="2.8"/><text x="66" y="89" text-anchor="middle" font-family="Arial,sans-serif" font-size="17" font-weight="900" stroke="none" fill="#17131f">Daily</text></g>
+  </symbol>
   <symbol id="sudoku" viewBox="0 0 100 100">
     <g transform="rotate(-7 50 50)" stroke="#17131f" stroke-linejoin="round">
       <rect x="14" y="12" width="72" height="76" rx="13" fill="#d6b6fa" stroke-width="5"/>

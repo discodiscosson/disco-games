@@ -183,6 +183,7 @@ document.addEventListener('click', event => {
     case 'cancel-name': toggleProfileNameEditor(false); break;
     case 'google': {
       const sudoku = new URLSearchParams(location.search).get('sudoku-sign-in') === '1';
+      const killerDaily = new URLSearchParams(location.search).get('killer-sudoku-daily-sign-in') === '1';
       const killer = new URLSearchParams(location.search).get('killer-sudoku-sign-in') === '1';
       const queens = new URLSearchParams(location.search).get('queens-star-battle-sign-in') === '1';
       const tango = new URLSearchParams(location.search).get('tango-sign-in') === '1';
@@ -198,7 +199,7 @@ document.addEventListener('click', event => {
       const nonogram = new URLSearchParams(location.search).get('nonogram-sign-in') === '1';
       const params = new URLSearchParams(location.search);
       const mumla = params.get('mumla-eng-sign-in') === '1' ? '/play/mumla?lang=eng' : params.get('mumla-sign-in') === '1' ? '/play/mumla' : null;
-      signInWithGoogle(mumla || (slitherlink ? '/play/slitherlink' : battleships ? '/play/battleships' : discodoku ? '/play/discodoku' : kakuro ? '/play/kakuro' : akari ? '/play/akari' : skyscrapers ? '/play/skyscrapers' : hashi ? '/play/hashi' : minesweeper ? '/play/minesweeper' : zip ? '/play/zip' : nonogram ? '/play/nonogram' : tango ? '/play/tango' : queens ? '/play/queens-star-battle' : killer ? '/play/killer-sudoku' : sudoku ? '/play/sudoku' : undefined));
+      signInWithGoogle(mumla || (killerDaily ? '/play/killer-sudoku-daily' : slitherlink ? '/play/slitherlink' : battleships ? '/play/battleships' : discodoku ? '/play/discodoku' : kakuro ? '/play/kakuro' : akari ? '/play/akari' : skyscrapers ? '/play/skyscrapers' : hashi ? '/play/hashi' : minesweeper ? '/play/minesweeper' : zip ? '/play/zip' : nonogram ? '/play/nonogram' : tango ? '/play/tango' : queens ? '/play/queens-star-battle' : killer ? '/play/killer-sudoku' : sudoku ? '/play/sudoku' : undefined));
       break;
     }
     case 'guest-google': signInWithGoogle(guestReturnPath(), true); break;
