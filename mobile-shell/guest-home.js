@@ -1,4 +1,3 @@
-const guestQuickGames = ['flag', 'movie', 'football-kits'];
 const guestCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertainment', 'science', 'logic'];
 // Each listed game has an existing guest entry point, including shared Play-offs.
 const guestPlayableGames = new Set([
@@ -17,15 +16,6 @@ function homeViewKind() {
 function guestRandomGame() {
   const available = games.filter(game => game.url && guestPlayableGames.has(game.id));
   return available[Math.floor(Math.random() * available.length)];
-}
-
-function guestQuickCard(game) {
-  return `<a class="guest-home-quick-card home-${game.category}" href="${game.url}">
-    <span class="guest-home-quick-icon">${graphic(game.art, 'sticker')}</span>
-    <strong>${escapeRankingText(game.name)}</strong>
-    <span>${escapeRankingText(game.description)}</span>
-    <span class="guest-home-quick-play">Play ›</span>
-  </a>`;
 }
 
 function guestDailyLink(id, language) {
@@ -47,12 +37,7 @@ function guestHomeMarkup() {
       </div>
       <ul class="guest-home-benefits"><li>✓ Free</li><li>✓ No ads</li><li>✓ No download</li></ul>
     </section>
-    <section aria-labelledby="guest-home-quick-title">
-      <div class="guest-home-heading"><h2 id="guest-home-quick-title">Quick start</h2><span>Jump right in</span></div>
-      <div class="guest-home-quick" tabindex="0" role="region" aria-label="Quick start games">
-        ${guestQuickGames.map(id => games.find(game => game.id === id)).filter(Boolean).map(guestQuickCard).join('')}
-      </div>
-    </section>
+    ${homeFeatured()}
     <section class="guest-home-daily" id="guest-home-mumla" tabindex="-1" aria-labelledby="guest-home-daily-title">
       <div class="guest-home-daily-intro">
         <div class="guest-home-tiles" aria-hidden="true">${'<span></span>'.repeat(6)}</div>

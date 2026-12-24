@@ -3,6 +3,7 @@
 body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: none; }
 .guest-home {
   --guest-ink: #17131f;
+  --home-dark: var(--guest-ink);
   --guest-surface: var(--theme-surface, #fff);
   display: grid;
   gap: 20px;
@@ -47,7 +48,7 @@ body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: 
   padding: 16px clamp(13px, 4vw, 23px) 20px;
 }
 .guest-home-hero-art { display: flex; justify-content: flex-end; gap: 7px; margin-block-end: 1px; }
-.guest-home-hero-art > span, .guest-home-quick-icon {
+.guest-home-hero-art > span {
   display: grid;
   place-items: center;
   width: 52px;
@@ -64,33 +65,9 @@ body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: 
 .guest-home-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 4px; }
 .guest-home-benefits { display: flex; flex-wrap: wrap; gap: 5px 13px; font-size: .76rem; font-weight: 850; }
 
-.guest-home-quick {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  padding: 5px 5px 9px;
-  margin: -5px;
-  scrollbar-width: none;
-  -ms-overflow-style: none;
-}
-.guest-home-quick::-webkit-scrollbar { display: none; }
-.guest-home-quick-card {
-  display: flex;
-  flex: 0 0 clamp(145px, 42vw, 178px);
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  min-height: 164px;
-  padding: 12px;
-  border-radius: 20px;
-  background: var(--home-accent);
-  color: var(--guest-ink);
-  font-size: .77rem;
-}
-.guest-home-quick-icon { width: 42px; height: 42px; background: #fff; transform: none; }
-.guest-home-quick-icon svg { width: 29px; height: 29px; }
-.guest-home-quick-card strong, .guest-home-category strong { font-size: 1rem; line-height: 1.15; font-weight: 900; }
-.guest-home-quick-play { margin-top: auto; font-weight: 850; }
+.guest-home .home-featured h2 { font-size: clamp(23px, 7.7vw, 36px); }
+.guest-home .home-featured:focus-visible { outline-color: var(--theme-focus, #632f9c); }
+.guest-home-category strong { font-size: 1rem; line-height: 1.15; font-weight: 900; }
 
 .guest-home-daily {
   scroll-margin-block-start: 10px;

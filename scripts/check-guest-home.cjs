@@ -158,7 +158,14 @@ async function test(browser, engine, width, theme) {
   assert.equal(await app.locator('.guest-home-category').count(),7);
   assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/3 games/);
   assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/5 games/);
-  assert.deepEqual(await app.locator('.guest-home-quick a').evaluateAll(links=>links.map(a=>a.pathname)),['/play/flags','/play/guess-the-movie','/play/football-kits']);
+  const featured = app.locator('.home-featured');
+  assert.equal(await featured.count(),1);
+  const spotlight = await page.evaluate(()=>featuredGames.find(g=>g.id===homeFeaturedGame.id) ?? featuredGames[0]);
+  assert.equal(await featured.getAttribute('href'),spotlight.url);
+  assert.equal(await featured.getAttribute('data-featured-game'),spotlight.id);
+  assert.equal(await featured.locator('h2').innerText(),spotlight.name);
+  assert.equal(await app.locator('.guest-home-quick').count(),0);
+  assert.equal(await app.getByText('Quick start',{exact:true}).count(),0);
   assert.deepEqual(await app.locator('.guest-home-language').evaluateAll(links=>links.map(a=>a.pathname)),['/play/queens-star-battle','/play/tango','/play/mumla']);
 
   assert.equal(await app.locator('[data-home-done],[data-library-done],[data-library-weekly-done]').count(),0);
@@ -215,13 +222,14 @@ async function test(browser, engine, width, theme) {
     assert.ok((await Promise.all(candidates.map(file=>fs.stat(file).then(stat=>stat.isFile()).catch(()=>false)))).some(Boolean),url);
   }
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
-  if (mobile) {
-    const rail=app.locator('.guest-home-quick');
-    assert.ok(await rail.evaluate(el=>el.scrollWidth>el.clientWidth));
-    await rail.evaluate(el=>{el.scrollLeft=el.scrollWidth});
-    assert.ok(await rail.evaluate(el=>el.scrollLeft>0));
-    await rail.evaluate(el=>{el.scrollLeft=0});
-  }
+  assert.ok(await featured.evaluate(el=>{
+    const rect=el.getBoundingClientRect();
+    const hero=el.previousElementSibling.getBoundingClientRect();
+    const daily=el.nextElementSibling.getBoundingClientRect();
+    return Math.abs(rect.left-hero.left)<1 && Math.abs(rect.right-hero.right)<1
+      && rect.top>=hero.bottom && daily.top>=rect.bottom
+      && getComputedStyle(el).borderTopWidth==='2px';
+  }), 'Featured card matches the content column between hero and Daily');
   await shot('signed-out');
   const weeklySudoku = app.locator('.library-weekly-box a[href="/play/sudoku"] small');
   const weeklyKiller = app.locator('.library-weekly-box a[href="/play/killer-sudoku"] small');
