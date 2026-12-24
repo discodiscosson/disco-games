@@ -264,15 +264,10 @@ const boardSessionGames = new Set([
 const boardLimit = 10;
 const boardRoute = game => game === 'overall' ? '#rankings' : '#rankings/' + game;
 
-// Christmas 2026: only the two selected public profiles, on the Overall podium.
-const christmasPodiumProfiles = new Set([
-  '6ab3974744ac271e4afc9d0f485747da',
-  '18aff9a429e3d3fbde74dd14008c1d6f'
-]);
-function boardChristmasHat(entry, now = Date.now()) {
+// Christmas 2026: decorate every visible podium avatar, not individual accounts.
+function boardChristmasHat(now = Date.now()) {
   // December 24–26 inclusive, Stockholm time.
-  return christmasPodiumProfiles.has(entry.profileId) &&
-    now >= Date.parse('2026-12-23T23:00:00Z') &&
+  return now >= Date.parse('2026-12-23T23:00:00Z') &&
     now < Date.parse('2026-12-26T23:00:00Z');
 }
 
@@ -289,6 +284,7 @@ function boardScore(entry, unit) {
 }
 
 function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
+  const christmasHat = boardChristmasHat();
   const leaders = entries.filter(row => row.pos <= 3);
   // Keep the real server ranks. Two or three shared leaders can occupy equal gold steps.
   if (!leaders.length || leaders.length > 3) return '';
@@ -307,7 +303,7 @@ function boardPodium(entries, showAwards, gameId = 'overall', mine = null) {
     const unit = sourceUnit === 'play-off points' ? 'points' : sourceUnit;
     const name = individual && (gameId.endsWith('team-colors') || Object.hasOwn(completionGameNames, gameId))
       ? rankingIdentity(entry, gameId) : boardName(entry);
-    return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry, !individual && boardChristmasHat(entry))}
+    return `<li class="boards-place boards-place-${entry.pos}">${entry.pos === 1 ? crown : ''}${boardAvatar(entry, christmasHat)}
       <div class="boards-podium-name">${name}${showAwards ? rankingOverallAward(entry) : ''}${own ? '<span class="boards-you">You</span>' : ''}</div>
       <div class="boards-podium-score">${entry.country ? entry.country + ' · ' : ''}${boardScore(entry, unit)}${individual && unit !== 'points' ? ' <small>' + escapeRankingText(unit) + '</small>' : ''}</div>
       <div class="boards-step" aria-label="${sharedFirst && entry.pos === 1 ? 'Shared first place' : 'Place ' + entry.pos}">${entry.pos}</div>
