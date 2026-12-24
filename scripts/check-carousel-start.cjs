@@ -7,7 +7,8 @@ function checkStarts(home, catalogue, guest) {
   const document={activeElement:null,addEventListener(){}};
   const source=home.slice(home.indexOf('const dailyMotion'),home.indexOf("document.addEventListener('click', event => {",home.indexOf('function dailyPaint')));
   const api=new Function('document','sessionStorage','homePaint',source+'\nreturn {dailyRotate,dailySlide,dailyPaint,dailyRandomize,dailyInitialStart,carryPuzzleStarts};')(document,sessionStorage,(track,markup)=>{track.homeMarkup=markup;track.children=markup.split(',').filter(Boolean).map(href=>({getAttribute:()=>href}));});
-  const daily=new Function(home.match(/const homeDailyGames = \[[^\]]+\];/)[0]+'return homeDailyGames;')();
+  const daily=new Function(home.slice(0,home.indexOf('const queensHard'))+'return homeCarouselGames;')();
+  assert.ok(!daily.includes('killer-sudoku-daily'));
   const weekly=new Function(home.match(/const libraryWeeklyGames = \[[^\]]+\];/)[0]+'return libraryWeeklyGames;')();
   const urls=ids=>ids.map(id=>games.find(g=>g.id===id).url);
   const make=(isWeekly=false)=>({children:[],scrollLeft:0,hasAttribute:k=>isWeekly&&k==='data-library-weekly-cards',getBoundingClientRect:()=>({left:0}),contains:()=>false,append(...cards){this.children=this.children.filter(c=>!cards.includes(c)).concat(cards);},get firstElementChild(){return this.children[0];}});

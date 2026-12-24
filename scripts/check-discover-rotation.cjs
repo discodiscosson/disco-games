@@ -2,7 +2,12 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 function checkDiscovery(home, catalogue) {
-  const games = new Function(catalogue + '\nreturn games;')();
+  const catalog = new Function(catalogue + '\nreturn games;')();
+  const games = new Function('games', home.slice(0,home.indexOf('const queensHard'))+
+    '\n'+home.match(/const pool = games\.filter\(game => !homeUnpromotedGames\.has\(game.id\)\);/)[0]+'\nreturn pool;')(catalog);
+  assert.equal(games.length,catalog.length-1);
+  assert.ok(catalog.some(g=>g.id==='killer-sudoku-daily'));
+  assert.ok(!games.some(g=>g.id==='killer-sudoku-daily'));
   const storage = new Map();
   const localStorage = {getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v)};
   const extract = (start,end) => home.slice(home.indexOf(start),home.indexOf(end,home.indexOf(start)));
@@ -40,11 +45,14 @@ function checkDiscovery(home, catalogue) {
   assert.equal(expanded.picks[0].id,'new-game');
   const removed = api.pickHomeDiscovery(games.slice(1),new Set(),new Set(),{seen:ids,last:ids.slice(-4)},()=>0);
   assert.equal(removed.picks.length,4);
-  assert.match(home,/const pool = games;/);
+  assert.match(home,/const pool = games\.filter\(game => !homeUnpromotedGames\.has\(game.id\)\);/);
   assert.match(home,/const choices = games.filter\(game => !homeDailyGames.includes\(game.id\) && !libraryWeeklyGames.includes\(game.id\)\);/);
   const copy = new Function(extract('const homeDiscoveryCopy =','function homeDiscoveryCard')+'\nreturn homeDiscoveryCopy;')();
-  const missing = games.filter(g=>typeof copy[g.id]!=='string'||copy[g.id].split(/\s+/).length>8);
+  const missing = catalog.filter(g=>typeof copy[g.id]!=='string'||copy[g.id].split(/\s+/).length>8);
   assert.ok(!missing.length,'Invalid copy: '+missing.map(g=>g.id).join(', '));
+  const oldRotation = api.pickHomeDiscovery(games,new Set(),new Set(),{seen:catalog.map(g=>g.id),last:['killer-sudoku-daily']},()=>0);
+  assert.equal(oldRotation.picks.length,4);
+  assert.ok(!oldRotation.rotation.seen.includes('killer-sudoku-daily'));
   return 'Discover rotation PASS: '+ids.length+' games, three complete cycles, reload persistence, account isolation, catalogue changes, no adjacent repeats';
 }
 console.log(checkDiscovery(fs.readFileSync(path.join(__dirname,'../mobile-shell/home.js'),'utf8'),fs.readFileSync(path.join(__dirname,'../mobile-shell/catalog.js'),'utf8')));
