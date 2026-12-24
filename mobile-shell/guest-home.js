@@ -28,12 +28,13 @@ function guestDailyLink(id, language) {
 function guestHomeMarkup() {
   return `<div class="guest-home" data-home-kind="guest">
     <section class="guest-home-hero" aria-labelledby="guest-home-title">
-      <div class="guest-home-hero-art" aria-hidden="true"><span>${graphic('flag', 'sticker')}</span><span>${graphic('mumla', 'sticker')}</span></div>
-      <h1 id="guest-home-title">${games.length} free quiz games.</h1>
+      <div class="guest-home-hero-heading">
+        <h1 id="guest-home-title">${games.length} free quiz games.</h1>
+        <div class="guest-home-hero-art" aria-hidden="true"><span>${graphic('flag', 'sticker')}</span><span>${graphic('mumla', 'sticker')}</span></div>
+      </div>
       <p>Sport, maps, words and history. Start in seconds, no account needed.</p>
       <div class="guest-home-actions">
-        <button type="button" class="guest-home-button guest-home-primary" data-guest-random>Play a random game</button>
-        <button type="button" class="guest-home-button" data-guest-mumla>Today's Mumla</button>
+        <a class="guest-home-button" href="#games">Play a game</a>
       </div>
       <ul class="guest-home-benefits"><li>✓ Free</li><li>✓ No ads</li><li>✓ No download</li></ul>
     </section>
@@ -165,13 +166,7 @@ document.addEventListener('click', event => {
   if (!button || !guestHomeState) return;
   if (button.hasAttribute('data-guest-home-google')) {
     void signInWithGoogle('/', Boolean(shellAuth.user?.is_anonymous));
-  } else if (button.hasAttribute('data-guest-random')) {
-    const game = guestRandomGame();
-    if (game) location.assign(game.url);
-  } else if (button.hasAttribute('data-guest-mumla')) {
-    const daily = document.getElementById('guest-home-mumla');
-    daily.focus({ preventScroll: true });
-    daily.scrollIntoView({ block: 'start' });
+
   } else if (button.hasAttribute('data-guest-week-retry')) {
     if (authClient) readGuestHome(guestHomeState);
     else location.reload();

@@ -20,13 +20,23 @@ function checkGuestFeatured(guest,home,shell,catalogue,css){
     assert.ok(markup.indexOf('guest-home-benefits')<markup.indexOf(card));
     assert.ok(markup.indexOf(card)<markup.indexOf('id="guest-home-mumla"'));
     assert.ok(!/Quick start|Jump right in|guest-home-quick/.test(markup));
-    assert.ok(markup.includes('data-guest-random')&&markup.includes('data-weekly-fixture')&&markup.includes('guest-home-category')&&markup.includes('data-guest-week'));
+    const hero=markup.slice(markup.indexOf('<section class="guest-home-hero"'),markup.indexOf('</section>'));
+    assert.ok(hero.includes('<a class="guest-home-button" href="#games">Play a game</a>'));
+    assert.equal((hero.match(/<a class="guest-home-button"/g)||[]).length,1);
+    assert.ok(!/Play a random game|Today's Mumla|data-guest-random|data-guest-mumla/.test(hero));
+    assert.ok(hero.indexOf('guest-home-hero-heading')<hero.indexOf('<h1'));
+    assert.ok(hero.indexOf('<h1')<hero.indexOf('guest-home-hero-art'));
+    assert.ok(hero.indexOf('guest-home-hero-art')<hero.indexOf('<p>'));
+    assert.ok(markup.includes('data-weekly-fixture')&&markup.includes('guest-home-category')&&markup.includes('data-guest-week'));
   }
   api.homeFeaturedGame.id='unknown-fixture';
   assert.ok(api.guestHomeMarkup().includes(api.homeFeatured()));
   assert.ok(css.includes('--home-dark: var(--guest-ink)'));
   assert.ok(css.includes('.guest-home .home-featured h2'));
-  return 'Guest featured PASS: shared spotlight for every configured featured game, placement, fallback, no Quick start, remaining sections unchanged';
+  assert.ok(css.includes('grid-template-columns: minmax(0, 1fr) auto'));
+  assert.ok(/\.guest-home-button\s*\{[^}]*background: #fff;/.test(css));
+  assert.ok(!css.includes('.guest-home-primary'));
+  return 'Guest featured PASS: shared spotlight for every configured featured game, placement, fallback, no Quick start, compact hero and Games link, remaining sections unchanged';
 }
 const root=path.join(__dirname,'..');
 console.log(checkGuestFeatured(...['mobile-shell/guest-home.js','mobile-shell/home.js','mobile-shell/shell.js','mobile-shell/catalog.js','mobile-shell/guest-home.css'].map(p=>fs.readFileSync(path.join(root,p),'utf8'))));
