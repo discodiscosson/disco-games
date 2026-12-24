@@ -1,7 +1,7 @@
 DO $test$
 DECLARE d date:=akari_private.day_of(statement_timestamp()); u uuid; guest uuid; mode boolean; suffix text; p sudoku_daily_private.puzzles%ROWTYPE; blank text:=repeat('0',81); notes int[]:=array_fill(0,ARRAY[81]); n int[]; pos integer; bad text; out jsonb; before_total bigint; pid text;
 BEGIN
- IF (SELECT count(*) FROM sudoku_daily_private.puzzles)<>180 OR (SELECT count(DISTINCT givens) FROM sudoku_daily_private.puzzles)<>180 OR (SELECT count(DISTINCT solution) FROM sudoku_daily_private.puzzles)<>180 THEN RAISE EXCEPTION 'Bank count'; END IF;
+ IF (SELECT count(*) FROM sudoku_daily_private.puzzles)<>730 OR (SELECT count(DISTINCT givens) FROM sudoku_daily_private.puzzles)<>730 OR (SELECT count(DISTINCT solution) FROM sudoku_daily_private.puzzles)<>730 THEN RAISE EXCEPTION 'Bank count'; END IF;
  IF EXISTS((SELECT * FROM sd_before_overall EXCEPT ALL SELECT * FROM disco_boards_private.overall_totals(NULL::text)) UNION ALL (SELECT * FROM disco_boards_private.overall_totals(NULL::text) EXCEPT ALL SELECT * FROM sd_before_overall)) THEN RAISE EXCEPTION 'Existing overall changed'; END IF;
  IF EXISTS((SELECT * FROM sd_before_weekly EXCEPT ALL SELECT * FROM disco_boards_private.game_rows('sudoku')) UNION ALL (SELECT * FROM disco_boards_private.game_rows('sudoku') EXCEPT ALL SELECT * FROM sd_before_weekly)) THEN RAISE EXCEPTION 'Weekly changed'; END IF;
  IF EXISTS((SELECT * FROM sd_before_coverage EXCEPT ALL SELECT * FROM profile_metrics_private.coverage) UNION ALL (SELECT * FROM profile_metrics_private.coverage EXCEPT ALL SELECT * FROM sd_before_coverage)) THEN RAISE EXCEPTION 'Coverage changed'; END IF;
