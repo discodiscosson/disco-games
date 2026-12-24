@@ -1,7 +1,7 @@
 const guestCategoryOrder = ['sport', 'geography', 'words', 'history', 'entertainment', 'science', 'logic'];
 // Each listed game has an existing guest entry point, including shared Play-offs.
 const guestPlayableGames = new Set([
-  'sudoku', 'killer-sudoku', 'killer-sudoku-daily', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink', 'queens-star-battle', 'tango', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'car-plates', 'cities',
+  'sudoku', 'killer-sudoku', 'killer-sudoku-daily', 'sudoku-daily', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink', 'queens-star-battle', 'tango', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'car-plates', 'cities',
   'basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'football-stadiums', 'football-kits',
   'artist', 'movie', 'what', 'va', 'mumla', 'career', 'flag', 'capitals', 'airport',
   'war', 'elections', 'f1', 'countries', 'us-states', 'team-colors', 'elements', 'mlb-ballparks'
