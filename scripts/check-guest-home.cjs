@@ -241,8 +241,16 @@ async function test(browser, engine, width, theme) {
   await weeklySudoku.getByText('Continue',{exact:true}).waitFor();
   await page.waitForFunction(()=>window.guestFixture.rollover === 2);
   assert.equal(await page.evaluate(()=>weeklyBoxStatus('solved','solved',false)),'Solved');
-  await app.getByRole('button',{name:"Today's Mumla"}).click();
-  assert.equal(await page.evaluate(()=>document.activeElement.id),'guest-home-mumla');
+  const play = app.getByRole('link',{name:'Play a game',exact:true});
+  assert.equal(await play.getAttribute('href'),'#games');
+  assert.equal(await app.getByRole('button',{name:"Today's Mumla"}).count(),0);
+  assert.equal(await app.getByRole('button',{name:'Play a random game'}).count(),0);
+  assert.ok(await play.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'));
+  assert.ok(await app.locator('.guest-home-hero-heading').evaluate(el=>{
+    const title=el.querySelector('h1').getBoundingClientRect();
+    const art=el.querySelector('.guest-home-hero-art').getBoundingClientRect();
+    return Math.abs(title.top-art.top)<2 && title.right<=art.left && el.scrollWidth<=el.clientWidth+1;
+  }), 'Heading and artwork share the top row');
   await app.getByRole('link',{name:'See all'}).click();
   assert.equal(new URL(page.url()).hash,'#rankings/overall/week');
   await page.getByRole('heading',{name:'Leaderboard',exact:true}).waitFor();
@@ -325,15 +333,10 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
   await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
-  await page.route(origin+'/play/flags',route=>route.fulfill({contentType:'text/html',body:'<h1>Flags</h1>'}));
-  await page.evaluate(()=>{
-    const list=games.filter(game=>game.url && guestPlayableGames.has(game.id));
-    const index=list.findIndex(game=>game.id==='flag');
-    Math.random=()=> (index+0.5)/list.length;
-  });
-  await app.getByRole('button',{name:'Play a random game'}).click();
-  await page.getByRole('heading',{name:'Flags'}).waitFor();
-  assert.equal(new URL(page.url()).pathname,'/play/flags');
+  await app.getByRole('link',{name:'Play a game',exact:true}).click();
+  await page.locator('.games-library').getByRole('heading',{name:'Games',exact:true}).waitFor();
+  assert.equal(new URL(page.url()).hash,'#games');
+  assert.equal(await page.locator('[data-nav="games"]').getAttribute('aria-current'),'page');
   for (const slug of ['tango','queens-star-battle',theme==='dark'?'killer-sudoku':'sudoku']) {
     await page.route(origin+'/play/'+slug,route=>route.fulfill({contentType:'text/html',body:'<h1>Sudoku</h1>'}));
     await page.goto(origin+'/?'+slug+'-sign-in=1#profile');

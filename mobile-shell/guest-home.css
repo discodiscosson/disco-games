@@ -39,30 +39,38 @@ body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: 
   border-color: var(--line);
   padding-inline: 14px;
 }
-.guest-home-primary { background: var(--guest-ink); color: #fff; }
 .guest-home-hero {
   color: var(--guest-ink);
   background: var(--pink);
   border: 2px solid var(--guest-ink);
   border-radius: 28px;
-  padding: 16px clamp(13px, 4vw, 23px) 20px;
+  padding: 14px clamp(13px, 4vw, 23px) 15px;
+  gap: 8px;
+  min-width: 0;
 }
-.guest-home-hero-art { display: flex; justify-content: flex-end; gap: 7px; margin-block-end: 1px; }
+.guest-home-hero-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.guest-home-hero-art { display: flex; justify-content: flex-end; gap: 5px; padding: 3px 2px 6px; }
 .guest-home-hero-art > span {
   display: grid;
   place-items: center;
-  width: 52px;
-  height: 52px;
+  width: clamp(30px, 8vw, 46px);
+  height: clamp(30px, 8vw, 46px);
   border-radius: 50%;
   border: 2px solid var(--guest-ink);
   background: var(--lime);
   transform: rotate(-12deg);
 }
-.guest-home-hero-art > span + span { background: var(--yellow); transform: rotate(10deg) translateY(7px); }
-.guest-home-hero-art svg { width: 36px; height: 36px; }
-.guest-home-hero h1 { font-size: clamp(35px, 11vw, 54px); max-width: 10ch; }
+.guest-home-hero-art > span + span { background: var(--yellow); transform: rotate(10deg) translateY(4px); }
+.guest-home-hero-art svg { width: 75%; height: 75%; }
+.guest-home-hero h1 { font-size: clamp(28px, 8.5vw, 48px); min-width: 0; overflow-wrap: anywhere; }
 .guest-home-hero p { font-size: .95rem; max-width: 34ch; }
-.guest-home-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 4px; }
+.guest-home-actions { display: flex; flex-wrap: wrap; gap: 7px; margin-block: 2px; }
 .guest-home-benefits { display: flex; flex-wrap: wrap; gap: 5px 13px; font-size: .76rem; font-weight: 850; }
 
 .guest-home .home-featured h2 { font-size: clamp(23px, 7.7vw, 36px); }
