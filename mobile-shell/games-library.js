@@ -8,6 +8,10 @@ function libraryHref(category, tag) {
   return '#games' + (category ? '/' + category : '') + (tag ? '/' + tag : '');
 }
 
+function categoryPageHref(category) {
+  return category ? '/games/' + category : '/#games';
+}
+
 function availableSubcategories(category, items) {
   const playable = new Set(items.flatMap(game => game.tags));
   return category.subcategories.filter(item => playable.has(item.id));
@@ -23,15 +27,17 @@ function libraryRoute(route) {
   return { category, tag, hash: libraryHref(category?.id, tag?.id) };
 }
 
-function libraryMarkup() {
+function libraryMarkup(categoryPage = null, intro = '', initialResults = '', guideLinks = '') {
+  const count = categoryPage ? games.filter(game => game.category === categoryPage.id).length : games.length;
+  const title = categoryPage ? escapeRankingText(categoryPage.name) + ' games' : 'Games';
   return `<div class="games-library">
-    <div><h1>Games</h1><p class="library-summary">${games.length} games<span data-library-untried></span></p></div>
+    <div><h1>${title}</h1><p class="library-summary">${count} ${count === 1 ? 'game' : 'games'}<span data-library-untried></span></p>${intro ? `<p class="library-category-intro">${escapeRankingText(intro)}</p>` : ''}</div>
     <div class="library-controls">
       <div class="library-search"><svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="7.5" cy="7.5" r="5.5"/><path d="m12 12 4 4"/></svg>
         <input id="library-search" type="search" aria-label="Search games" placeholder="Search games, e.g. flags, NHL, movies" autocomplete="off"></div>
       <nav class="library-categories" aria-label="Game categories">
         ${[{ id: '', name: 'All' }, ...libraryCategoryOrder.map(id => categories.find(item => item.id === id))].map(item =>
-          `<a href="${libraryHref(item.id)}" data-library-category="${item.id}">${item.name}
+          `<a href="${categoryPage ? categoryPageHref(item.id) : libraryHref(item.id)}" data-library-category="${item.id}"${categoryPage?.id === item.id ? ' aria-current="page"' : ''}>${item.name}
             <span>${games.filter(game => !item.id || game.category === item.id).length}</span></a>`).join('')}
       </nav>
       <nav class="library-subcategories" aria-label="Game subcategories" hidden></nav>
@@ -42,10 +48,11 @@ function libraryMarkup() {
         <button type="button" data-library-daily-filter aria-pressed="false">Daily</button>
       </div>
     </div>
-    ${dailyBoxMarkup('library')}
-    ${weeklyBoxMarkup()}
+    ${dailyBoxMarkup('library').replace('<section ', categoryPage ? '<section hidden ' : '<section ')}
+    ${weeklyBoxMarkup().replace('<section ', categoryPage ? '<section hidden ' : '<section ')}
     <p class="library-announcement" role="status" data-library-announcement></p>
-    <div class="library-results" data-library-results></div>
+    <div class="library-results" data-library-results>${initialResults}</div>
+    ${guideLinks}
   </div>`;
 }
 
@@ -120,7 +127,7 @@ function renderLibrary(state) {
   const category = route.category;
   const entries = games.map(game => ({ game, data: libraryGameData(game, state) }));
   const untried = root.querySelector('[data-library-untried]');
-  untried.textContent = Number.isSafeInteger(state.mumlaDuplicates) && Number.isSafeInteger(state.gamesTried) && state.gamesTried >= 0 && state.gamesTried <= games.length + ((state.teamDuplicates || 0)+state.mumlaDuplicates)
+  untried.textContent = !document.body.dataset.libraryCategoryPage && Number.isSafeInteger(state.mumlaDuplicates) && Number.isSafeInteger(state.gamesTried) && state.gamesTried >= 0 && state.gamesTried <= games.length + ((state.teamDuplicates || 0)+state.mumlaDuplicates)
     ? ` · ${games.length - state.gamesTried + ((state.teamDuplicates || 0)+state.mumlaDuplicates)} you haven't tried` : '';
   const sort = root.querySelector('[data-library-sort]');
   const progress = entries.some(({ data }) => data.ratio !== null);
@@ -318,6 +325,7 @@ document.addEventListener('click', event => {
     state.notPlayed = false;
     state.dailyOnly = false;
     state.sort = 'default';
+    if (document.body.dataset.libraryCategoryPage) { location.assign('/#games'); return; }
     if (location.hash !== '#games') location.hash = '#games';
     search.focus();
   } else return;

@@ -9,7 +9,7 @@ const read = p => readFileSync(new URL(p, root), 'utf8');
 const escape = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const bootMarker = '// Browser-only boot and event handlers (static homepage build stops here).';
 
-export function renderStaticHome() {
+export function createShellRenderer() {
   // Use the exact public guest-home template, not an SEO-only copy. No account,
   // network, storage or personal data is available in this build context.
   const document = Object.freeze({addEventListener() {}, getElementById() { return null; }, querySelectorAll() { return []; }});
@@ -22,6 +22,11 @@ export function renderStaticHome() {
   const shell = read('mobile-shell/shell.js');
   if (shell.split(bootMarker).length !== 2) throw Error('Static homepage boot boundary missing');
   run(shell.split(bootMarker)[0], 'shell.js');
+  return {run, catalogue};
+}
+
+export function renderStaticHome() {
+  const {run, catalogue} = createShellRenderer();
   const markup = run('guestHomeMarkup(true)', 'guest homepage');
   const games = JSON.parse(run('JSON.stringify(games)', 'catalogue'));
   const categories = JSON.parse(run('JSON.stringify(categories)', 'categories'));
@@ -57,7 +62,7 @@ export function checkStaticHome() {
   const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   if (new Set(ids).size !== ids.length) throw Error('Duplicate homepage IDs');
   for (const category of categories) {
-    if (!markup.includes('href="#games/' + category.id + '"')) throw Error('Missing category: ' + category.id);
+    if (!markup.includes('href="/games/' + category.id + '"')) throw Error('Missing category: ' + category.id);
   }
   const gameLinks = [...fallback.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]);
   if (gameLinks.length !== games.length + 1 || new Set(gameLinks).size !== gameLinks.length) throw Error('Incomplete no-JS game catalogue');

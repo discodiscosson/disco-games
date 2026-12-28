@@ -1,0 +1,27 @@
+name: Render category images (one-time)
+on:
+  push:
+    branches:
+      - seo-static-home
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --prefix scripts/seo-renderer --include=optional --no-audit --no-fund
+      - run: node scripts/render-category-images.mjs
+      - name: Commit only rendered public category images
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- 'share/category-*-v1.png'
+          if ! git diff --cached --quiet; then
+            git commit -m "Add seven rendered category share images"
+            git push origin HEAD:refs/heads/seo-static-home
+          fi

@@ -1,0 +1,37 @@
+{
+  "sport": {
+    "title": "Free Sports Quiz Games | Disco Games",
+    "description": "Test your sports knowledge with football careers, kits and stadiums, historic play-off brackets, team colors, Formula 1 circuits and baseball ballparks.",
+    "intro": "Recognize footballers, clubs, stadiums, match kits and Formula 1 tracks, or recreate historic football, hockey and basketball play-off brackets. Test your knowledge of team colors and baseball ballparks."
+  },
+  "geography": {
+    "title": "Free Geography Quiz Games | Disco Games",
+    "description": "Explore the world with free country, capital, flag, city, license plate, airport and US state quizzes. Try a new Daily Flags challenge.",
+    "intro": "Explore countries and US states on maps, match capitals and flags, identify cities and license plates, and recognize airports from their runways. Daily Flags offers a fresh ten-flag challenge each day."
+  },
+  "logic": {
+    "title": "Free Daily & Weekly Logic Puzzles | Disco Games",
+    "description": "Solve free online Sudoku, Killer Sudoku, Nonogram, Hashi, Tango, Minesweeper and other daily and weekly logic puzzles in your browser.",
+    "intro": "Practise number placement, picture logic, paths and deduction. Choose from daily and weekly Sudoku, Nonogram, Hashi, Tango, Queens Star Battle and more, with different board sizes and difficulty modes."
+  },
+  "words": {
+    "title": "Free Word Games in English & Swedish | Disco Games",
+    "description": "Guess the daily five-letter word in Mumla or test your vocabulary with What? and Va? Free English and Swedish word challenges.",
+    "intro": "Find the daily five-letter word in Mumla, available in English and Swedish, or test your vocabulary by choosing word meanings in What? and Va?."
+  },
+  "history": {
+    "title": "Free History Quiz Games | Disco Games",
+    "description": "Identify historical wars from their opposing sides and recognize US presidential elections from electoral maps in free history quizzes.",
+    "intro": "Explore historical conflicts and presidential elections. Guess the War challenges you to identify conflicts from their opposing sides, while US Elections tests your knowledge of electoral maps."
+  },
+  "science": {
+    "title": "Free Science Quizzes – Elements | Disco Games",
+    "description": "Learn the chemical elements with Elements, a free periodic table quiz. Identify elements from clues and build your collection.",
+    "intro": "Start with chemistry: identify chemical elements from their clues in Elements and fill your periodic table as you learn. More topics can be added as new science games are released."
+  },
+  "entertainment": {
+    "title": "Free Music & Movie Quiz Games | Disco Games",
+    "description": "Recognize films from cast lists or plots and identify musicians from album titles and release years. Play free movie and music quizzes.",
+    "intro": "Test your film and music knowledge. Identify artists from albums and release years, and recognize movies from their cast or plot clues."
+  }
+}

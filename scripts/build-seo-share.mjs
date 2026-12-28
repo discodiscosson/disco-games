@@ -32,7 +32,7 @@ export function sharePlan() {
   const games = runInNewContext(source + '\n;games;', Object.create(null), { timeout: 1000 });
   const pairs = landingPairs(source);
   const metadata = JSON.parse(read('seo/games.json'));
-  const { paths } = generate();
+  const { gamePaths: paths } = generate();
   const routing = JSON.parse(read('vercel.json'));
   const pages = [];
   const add = (path, primary, game, lang = 'en') => {
@@ -104,7 +104,7 @@ function wrap(text, max) {
   if (line) lines.push(line);
   return lines;
 }
-function svgFor(page, symbol) {
+export function svgFor(page, symbol) {
   const [label, color] = palette[page.category] || [];
   if (!color || !symbol) throw Error('Missing sticker/category for ' + page.path);
   const [, viewBox, art] = symbol;

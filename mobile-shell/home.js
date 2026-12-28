@@ -300,7 +300,7 @@ function home() {
         <input id="home-search" type="search" placeholder="Search games" autocomplete="off">
       </div>
       <div class="home-search-results" data-home-search-results hidden><p role="status"></p><div></div></div>
-      <nav class="home-categories" aria-label="Game categories">${categories.map(category => `<a class="home-${category.id}" href="${libraryHref(category.id)}">${category.name}
+      <nav class="home-categories" aria-label="Game categories">${categories.map(category => `<a class="home-${category.id}" href="${categoryPageHref(category.id)}">${category.name}
         <span aria-label="${games.filter(game => game.category === category.id).length} games">${games.filter(game => game.category === category.id).length}</span></a>`).join('')}</nav>
     </section>
     ${homeFooter()}

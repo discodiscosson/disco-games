@@ -53,7 +53,7 @@ function guestHomeMarkup(initial = false) {
       <div class="guest-home-grid">${guestCategoryOrder.map(id => {
         const category = categories.find(item => item.id === id);
         const count = games.filter(game => game.category === id).length;
-        return `<a class="guest-home-category home-${id}" href="${libraryHref(id)}">
+        return `<a class="guest-home-category home-${id}" href="${categoryPageHref(id)}">
           <strong>${category.name}</strong><span>${count} ${count === 1 ? 'game' : 'games'}</span><p>${escapeRankingText(category.description)}</p></a>`;
       }).join('')}</div>
     </section>

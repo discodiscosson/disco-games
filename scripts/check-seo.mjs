@@ -8,7 +8,7 @@ import { applyGuide, validateGuides, checkGuides } from './build-seo-guides.mjs'
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
-const { paths, xml } = generate();
+const { paths: allPaths, gamePaths: paths, structurePaths, xml } = generate();
 assert.equal(read('sitemap.xml'), xml, 'Generated sitemap does not match catalogue');
 assert.equal(new Set(paths).size, paths.length);
 for (const path of ['/', '/play/mumla', '/play/mumla-eng', '/careers', '/play/nonogram']) assert.ok(paths.includes(path));
@@ -32,7 +32,7 @@ assert.throws(() => validatePage('/play/test', html.replace('Test description', 
 assert.throws(() => validatePage('/play/test', html.replace('</head>', '<meta http-equiv="refresh" content="0;url=/"></head>')), /refresh/);
 assert.throws(() => validatePage('/play/test', html, [{source:'/play/test',destination:'/'}]), /redirect/);
 validatePage('/play/test', html, [{source:'/play/test',has:[{type:'query',key:'lang',value:'eng'}],destination:'/'}]);
-assert.equal(sitemapXml(paths), xml);
+assert.equal(sitemapXml(allPaths), xml);
 console.log('SEO checks passed: ' + paths.length + ' URLs, automatic catalogue additions and invalid URL/metadata regression cases.');
 
 assert.equal(checkMetadata(), paths.length);
@@ -136,3 +136,12 @@ const staticHome = checkStaticHome();
 assert.ok(staticHome.initialPlayLinks > 0);
 assert.equal(staticHome.links, paths.length - 1);
 console.log("Verified prerendered guest homepage and complete no-JS catalogue.");
+
+const {checkCategories, categoryPlan} = await import('./build-seo-categories.mjs');
+const categoryPages = categoryPlan();
+assert.equal(checkCategories(), structurePaths.length);
+assert.deepEqual(categoryPages.map(p => p.path).sort(), structurePaths);
+assert.deepEqual([...new Set(categoryPages.flatMap(p => p.items.map(g => g.primary)))].sort(), paths.filter(p => p !== '/' && p !== '/play/mumla-eng'));
+const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries(categoryPages.map(p => [p.path, {title:p.title,description:p.description}]))};
+validateMetadataConfig(allPaths, combinedMetadata);
+console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + structurePaths.length + ' category pages.');

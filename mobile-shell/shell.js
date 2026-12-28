@@ -63,10 +63,18 @@ function render() {
     history.replaceState(null, '', '/' + location.search);
   }
   if (location.hash === '#rankings/mumla-eng') history.replaceState(null,'','#rankings/mumla');
-  const route = location.hash.slice(1);
+  const categoryPage = document.body.dataset.libraryCategoryPage;
+  const rawRoute = location.hash.slice(1);
+  const route = rawRoute || (categoryPage ? 'games/' + categoryPage : '');
   const [categoryId, filter] = route.split('/');
   const library = libraryRoute(route);
-  if (library && location.hash !== library.hash) history.replaceState(null, '', library.hash);
+  // A real category URL stays canonical. Hashes may narrow its subcategory;
+  // other app views still belong on the root shell, including old bookmarks.
+  if (categoryPage && library?.category?.id !== categoryPage) {
+    location.replace('/' + location.search + location.hash);
+    return;
+  }
+  if (library && location.hash !== library.hash && !(categoryPage && !rawRoute)) history.replaceState(null, '', library.hash);
   let active = 'home';
   let title = 'Home';
   let markup;
@@ -116,7 +124,7 @@ function render() {
   mountGuestHome();
   mountLibrary(library);
   if (active === 'profile' || route === 'settings') updateProfileIdentity();
-  document.title = `Disco Games · ${title}`;
+  if (!categoryPage) document.title = `Disco Games · ${title}`;
   navLinks.forEach(link => {
     if (link.dataset.nav === active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
