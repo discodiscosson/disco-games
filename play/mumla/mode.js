@@ -1,15 +1,11 @@
-// One public Mumla route. Keep the two existing game engines and RPC namespaces.
-const legacyEnglish = /^\/play\/mumla-eng(?:\/index(?:\.html)?)?\/?$/.test(location.pathname);
-const english = legacyEnglish || new URLSearchParams(location.search).get('lang') === 'eng';
-const route = english ? '/play/mumla?lang=eng' : '/play/mumla';
+// One catalogue game, two language URLs. Keep the two existing game engines and RPC namespaces.
+const englishPath = /^\/play\/mumla-eng(?:\/index(?:\.html)?)?\/?$/.test(location.pathname);
+const english = englishPath || new URLSearchParams(location.search).get('lang') === 'eng';
 const byId = id => document.getElementById(id);
 const flip = byId('flip');
 
-if (legacyEnglish) history.replaceState(history.state, '', route);
-
-// The old English URL is a compatibility entry point, with the same game DOM.
-// On the canonical Swedish HTML, localize the static controls before loading
-// the English engine. Neither engine is imported or initialized twice.
+// The legacy ?lang=eng entry is redirected by Vercel. Retain the localization
+// fallback for static hosts without redirect support. Import only one engine.
 if (english && document.documentElement.lang !== 'en') {
   document.documentElement.lang = 'en';
   const attribute = (selector, name, value) => document.querySelector(selector).setAttribute(name, value);
@@ -44,7 +40,7 @@ flip.setAttribute('aria-description',english ? 'Switch between Swedish and Engli
 flip.addEventListener('click', () => {
   if (flip.disabled) return;
   flip.disabled = true;
-  location.assign(english ? '/play/mumla' : '/play/mumla?lang=eng');
+  location.assign(english ? '/play/mumla' : '/play/mumla-eng');
 });
 
 try {
