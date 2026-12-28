@@ -54,11 +54,27 @@ async function inspect(input){
 }
 const inputs=Object.keys(expected).flatMap(host=>['https://'+host+'/','https://'+host+'/index.html']);
 const results=await Promise.all(inputs.map(inspect));
+
+// Separate unreleased prototype: do not count it as a migrated game.
+async function inspectPrototype(){
+ const url='https://ultimateseason.disco.games/';
+ try{
+  const response=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'DiscoGames-SEO-Verification/1.0'}});
+  const html=await response.text();
+  const robots=[...html.matchAll(/<meta\b[^>]*name=["'](?:robots|googlebot)["'][^>]*content=["']([^"']+)["']/gi)].map(m=>m[1]);
+  const header=response.headers.get('x-robots-tag');
+  const noindex=[...robots,header||''].some(v=>/\b(noindex|none)\b/i.test(v));
+  return {url,status:response.status,robots,header,noindex,pass:response.status===200&&noindex};
+ }catch(e){return {url,error:String(e.message||e),pass:false};}
+}
+const prototype=await inspectPrototype();
+console.log('PROTOTYPE '+JSON.stringify(prototype));
+
 const candidateResults=await Promise.all(Object.keys(candidates).map(host=>inspect('https://'+host+'/')));
 for(const row of candidateResults)console.log('CANDIDATE '+JSON.stringify(row));
 for(const row of results)console.log('LEGACY '+JSON.stringify(row));
 mkdirSync('seo-test-results',{recursive:true});
-writeFileSync('seo-test-results/legacy-domains.json',JSON.stringify({checkedAt:new Date().toISOString(),results,candidateResults},null,2));
+writeFileSync('seo-test-results/legacy-domains.json',JSON.stringify({checkedAt:new Date().toISOString(),results,candidateResults,prototype},null,2));
 console.log('LEGACY SUMMARY '+JSON.stringify({passed:results.filter(x=>x.pass).length,total:results.length}));
 
 // Optional release gate. Only confirmed hosts count; candidates remain diagnostic.
