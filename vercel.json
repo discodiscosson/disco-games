@@ -112,6 +112,18 @@
   "trailingSlash": false,
   "redirects": [
     {
+      "source": "/play/mumla",
+      "has": [
+        {
+          "type": "query",
+          "key": "lang",
+          "value": "eng"
+        }
+      ],
+      "destination": "/play/mumla-eng",
+      "permanent": true
+    },
+    {
       "source": "/play/guess-the-career",
       "destination": "/play/careers",
       "permanent": true
