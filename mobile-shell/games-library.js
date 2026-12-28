@@ -37,7 +37,7 @@ function libraryMarkup(categoryPage = null, intro = '', initialResults = '', gui
         <input id="library-search" type="search" aria-label="Search games" placeholder="Search games, e.g. flags, NHL, movies" autocomplete="off"></div>
       <nav class="library-categories" aria-label="Game categories">
         ${[{ id: '', name: 'All' }, ...libraryCategoryOrder.map(id => categories.find(item => item.id === id))].map(item =>
-          `<a href="${categoryPage ? categoryPageHref(item.id) : libraryHref(item.id)}" data-library-category="${item.id}"${categoryPage?.id === item.id ? ' aria-current="page"' : ''}>${item.name}
+          `<a href="${item.id || categoryPage ? categoryPageHref(item.id) : libraryHref()}" data-library-category="${item.id}"${categoryPage?.id === item.id ? ' aria-current="page"' : ''}>${item.name}
             <span>${games.filter(game => !item.id || game.category === item.id).length}</span></a>`).join('')}
       </nav>
       <nav class="library-subcategories" aria-label="Game subcategories" hidden></nav>
@@ -115,7 +115,7 @@ function libraryMoreCategories() {
     ${libraryCategoryOrder.filter(id => !libraryOpenCategories.includes(id)).map(id => {
       const category = categories.find(item => item.id === id);
       const count = games.filter(game => game.category === id).length;
-      return `<a class="library-category-row home-${id}" href="${libraryHref(id)}">
+      return `<a class="library-category-row home-${id}" href="${categoryPageHref(id)}">
         ${graphic(category.art, 'sticker')}<strong>${category.name}</strong><small>${count} ${count === 1 ? 'game' : 'games'}</small><span aria-hidden="true">›</span>
       </a>`;
     }).join('')}

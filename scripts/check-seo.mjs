@@ -145,3 +145,13 @@ assert.deepEqual([...new Set(categoryPages.flatMap(p => p.items.map(g => g.prima
 const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries(categoryPages.map(p => [p.path, {title:p.title,description:p.description}]))};
 validateMetadataConfig(allPaths, combinedMetadata);
 console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + structurePaths.length + ' category pages.');
+
+const {checkInternalLinks, anchorPaths, distances} = await import('./check-internal-links.mjs');
+const links = checkInternalLinks();
+assert.equal(links.reachable, allPaths.length);
+assert.equal(links.backlinks, paths.length-1);
+assert.equal(links.related, (paths.length-1)*2);
+assert.ok(links.maxDepth<=2);
+assert.deepEqual(anchorPaths('<a href="/careers">Career</a><a href="/#games">Hash</a><a href="https://other.example/">External</a><noscript><a href="/hidden">Fallback</a></noscript><dialog><a href="/flags">Flag</a></dialog>','/',{visibleOnly:true}), ['/careers']);
+assert.equal(distances(new Map([['/',new Set(['/games/sport'])],['/games/sport',new Set(['/careers'])]])).get('/careers'),2);
+console.log('Verified internal links: '+links.reachable+' canonical URLs within '+links.maxDepth+' clicks, '+links.backlinks+' category backlinks and '+links.related+' related game links.');
