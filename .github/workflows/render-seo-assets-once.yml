@@ -1,0 +1,28 @@
+name: Render SEO share assets (one-time)
+on:
+  push:
+    branches:
+      - seo-unique-game-metadata
+permissions:
+  contents: write
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix scripts/seo-renderer --include=optional --no-audit --no-fund
+      - run: node scripts/build-seo-share.mjs --render-images
+      - name: Commit only rendered public assets and lockfile to feature branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- 'share/*-v2.png' scripts/seo-renderer/package-lock.json
+          git diff --cached --stat
+          if ! git diff --cached --quiet; then
+            git commit -m "Add generated game share PNG assets and renderer lockfile"
+            git push origin HEAD:refs/heads/seo-unique-game-metadata
+          fi

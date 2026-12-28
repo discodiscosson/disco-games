@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import sharp from 'sharp';
+import { createRequire } from 'node:module';
 import { generate, landingPairs, SITE } from './build-seo.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -128,11 +128,17 @@ function svgFor(page, symbol) {
     '</svg>';
   return Buffer.from(svg);
 }
-async function checkPng(image) {
-  const m = await sharp(readBytes(image)).metadata();
-  if (m.format !== 'png' || m.width !== W || m.height !== H) throw Error('Invalid share PNG: ' + image);
+function checkPng(image) {
+  const b = readBytes(image);
+  if (b.length < 33 || b.subarray(0,8).toString('hex') !== '89504e470d0a1a0a' ||
+      b.subarray(12,16).toString('ascii') !== 'IHDR' ||
+      b.readUInt32BE(16) !== W || b.readUInt32BE(20) !== H) throw Error('Invalid 1200×630 share PNG: ' + image);
 }
-export async function buildShareCards() {
+
+// Rendering is a deliberate asset-authoring step, not part of a Vercel build.
+export async function renderShareImages() {
+  const require = createRequire(new URL('./seo-renderer/package.json', import.meta.url));
+  const sharp = require('sharp');
   const pages = sharePlan();
   const sprite = read('mobile-shell/stickers.svg');
   const symbols = new Map([...sprite.matchAll(/<symbol id="([^"]+)" viewBox="([^"]+)">([\s\S]*?)<\/symbol>/g)].map(m => [m[1], [m[1],m[2],m[3]]]));
@@ -143,8 +149,14 @@ export async function buildShareCards() {
       const png = await sharp(svgFor(page, symbols.get(page.art))).composite([{input:logo,left:62,top:36}]).png().toBuffer();
       write(page.image, png);
     }
-    await checkPng(page.image);
+    checkPng(page.image);
   }
+  console.log('Rendered or verified ' + new Set(pages.map(p => p.image)).size + ' share PNGs.');
+}
+
+export async function buildShareCards() {
+  const pages = sharePlan();
+  for (const image of new Set(pages.map(p => p.image))) checkPng(image);
   for (const page of pages) {
     const old = read(page.file), html = applySocial(old, page);
     if (old.split(/<\/head>/i)[1] !== html.split(/<\/head>/i)[1]) throw Error('Changed body: ' + page.path);
@@ -162,4 +174,7 @@ export async function checkShareCards() {
   }
   return { pages: pages.length, images: checked.size };
 }
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await buildShareCards();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  if (process.argv.includes('--render-images')) await renderShareImages();
+  else await buildShareCards();
+}

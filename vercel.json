@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "seo-unique-game-metadata": false,
       "add-daily-flags": false,
       "flags-album": false,
       "add-slitherlink": false,
@@ -248,7 +249,6 @@
       ]
     }
   ],
-  "installCommand": "npm install --include=optional --no-audit --no-fund",
   "buildCommand": "node scripts/build-playoffs-pages.mjs && node scripts/build-guest-google.mjs && node scripts/build-game-favicons.mjs && node scripts/check-game-frame.mjs && node scripts/build-seo.mjs && node scripts/build-seo-metadata.mjs && node scripts/build-seo-share.mjs && node scripts/check-seo.mjs",
   "outputDirectory": "."
 }

@@ -10,8 +10,6 @@ on:
       - 'mobile-shell/logo-v2.webp'
       - 'share/**'
       - '**/*.html'
-      - 'package.json'
-      - 'package-lock.json'
       - 'vercel.json'
 
 permissions:
@@ -26,6 +24,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: npm install --include=optional --no-audit --no-fund
       - name: Run same build as Vercel
         run: node -e "require('node:child_process').execSync(require('./vercel.json').buildCommand, {stdio:'inherit'})"
