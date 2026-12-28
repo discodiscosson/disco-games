@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { SITE, generate } from './build-seo.mjs';
 import { sharePlan } from './build-seo-share.mjs';
 import { categoryPlan, libraryPlan } from './build-seo-categories.mjs';
+import { informationPlan } from './build-seo-information.mjs';
 import { createShellRenderer } from './build-static-home.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -37,13 +38,14 @@ export function checkInternalLinks() {
   const games = sharePlan().filter(p=>p.path===p.primary && p.path!=='/');
   const categories = categoryPlan();
   const guides = JSON.parse(read('seo/guides.json'));
-  const files = new Map([['/','index.html'],[libraryPlan().path,libraryPlan().file],...games.map(p=>[p.path,p.file]),...categories.map(p=>[p.path,p.file])]);
+  const files = new Map([['/','index.html'],[libraryPlan().path,libraryPlan().file],...games.map(p=>[p.path,p.file]),...categories.map(p=>[p.path,p.file]),...informationPlan().map(p=>[p.path,p.file])]);
   const html = new Map([...files].map(([path,file])=>[path,read(file)]));
   const graph = new Map(paths.map(path=>[path,new Set(anchorPaths(html.get(path),path,{visibleOnly:true}).filter(link=>canonicals.has(link)))]));
   const hops = distances(graph);
   for (const path of paths) {
     if (!hops.has(path) || hops.get(path)>2) throw Error('Canonical page not reachable within two HTML links: '+path);
   }
+  for(const page of informationPlan()) if(!graph.get('/').has(page.path)) throw Error('Missing home information link: '+page.path);
   if (!graph.get('/').has('/games')) throw Error('Missing homepage library link');
   for (const cat of categories) {
     if (!graph.get('/games').has(cat.path)) throw Error('Missing library category link: '+cat.path);

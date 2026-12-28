@@ -110,10 +110,11 @@ export function categoryPaths(source) {
       new Set(ids).size !== ids.length) throw Error('Invalid or duplicate category ID');
   return ids.map(id => '/games/' + id).sort();
 }
+export const informationPaths = ['/about','/contact','/faq'];
 export function generate() {
   const source = read('mobile-shell/catalog.js');
   const games = gamePaths(source);
-  const structure = ['/games', ...categoryPaths(source)];
+  const structure = ['/games', ...categoryPaths(source), ...informationPaths].sort();
   const paths = [...games, ...structure].sort();
   if (new Set(paths).size !== paths.length) throw Error('Duplicate canonical URL');
   const config = JSON.parse(read('vercel.json'));

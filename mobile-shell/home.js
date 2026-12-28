@@ -240,10 +240,10 @@ function homeFeatured() {
 }
 
 function homeFooter() {
-  return `<footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
-      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
+  return `<footer class="profile-policy-links"><a class="inline-link" href="/about">About</a>
+      <a class="inline-link" href="/faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
       <a class="inline-link" href="/terms">Terms</a><a class="inline-link" href="/credits">Credits</a>
-      <a class="inline-link" href="#contact">Contact</a></footer>`;
+      <a class="inline-link" href="/contact">Contact</a></footer>`;
 }
 
 const libraryWeeklyGames = ['sudoku', 'killer-sudoku', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink'];

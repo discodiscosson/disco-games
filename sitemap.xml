@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://www.disco.games/</loc></url>
+  <url><loc>https://www.disco.games/about</loc></url>
   <url><loc>https://www.disco.games/airports</loc></url>
   <url><loc>https://www.disco.games/basketball-play-offs</loc></url>
   <url><loc>https://www.disco.games/capitals</loc></url>
   <url><loc>https://www.disco.games/careers</loc></url>
+  <url><loc>https://www.disco.games/contact</loc></url>
   <url><loc>https://www.disco.games/countries</loc></url>
+  <url><loc>https://www.disco.games/faq</loc></url>
   <url><loc>https://www.disco.games/flags</loc></url>
   <url><loc>https://www.disco.games/football-play-offs</loc></url>
   <url><loc>https://www.disco.games/football-stadiums</loc></url>

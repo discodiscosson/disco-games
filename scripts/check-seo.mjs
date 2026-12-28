@@ -139,13 +139,15 @@ console.log("Verified prerendered guest homepage and complete no-JS catalogue.")
 
 const {checkCategories, categoryPlan, libraryPlan, checkLibrary} = await import('./build-seo-categories.mjs');
 const categoryPages = categoryPlan();
-const categoryOnlyPaths = structurePaths.filter(p=>p!=='/games');
+const {informationPlan,checkInformation} = await import('./build-seo-information.mjs');
+assert.equal(checkInformation(), informationPlan().length);
+const categoryOnlyPaths = structurePaths.filter(p=>p.startsWith('/games/'));
 assert.equal(checkCategories(), categoryOnlyPaths.length);
 assert.deepEqual(categoryPages.map(p => p.path).sort(), categoryOnlyPaths);
 assert.deepEqual([...new Set(categoryPages.flatMap(p => p.items.map(g => g.primary)))].sort(), paths.filter(p => p !== '/' && p !== '/play/mumla-eng'));
-const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries([libraryPlan(),...categoryPages].map(p => [p.path, {title:p.title,description:p.description}]))};
+const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries([libraryPlan(),...categoryPages,...informationPlan()].map(p => [p.path, {title:p.title,description:p.description}]))};
 validateMetadataConfig(allPaths, combinedMetadata);
-console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + categoryOnlyPaths.length + ' category pages and complete library.');
+console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + categoryOnlyPaths.length + ' category pages, complete library and information pages.');
 
 const {checkInternalLinks, anchorPaths, distances} = await import('./check-internal-links.mjs');
 const links = checkInternalLinks();

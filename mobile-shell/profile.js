@@ -111,7 +111,7 @@ function settingsPage() {
         <div class="settings-card">
           <a class="settings-row" href="mailto:info@disco.games?subject=Disco%20Games%20bug%20report"><strong>Report a bug</strong><span class="settings-chevron" aria-hidden="true">↗</span></a>
           <a class="settings-row" href="mailto:info@disco.games?subject=Disco%20Games%20feedback"><strong>Send feedback</strong><span class="settings-chevron" aria-hidden="true">↗</span></a>
-          <a class="settings-row" href="#faq"><strong>FAQ</strong>${chevron}</a>
+          <a class="settings-row" href="/faq"><strong>FAQ</strong>${chevron}</a>
         </div>
       </section>
       <section class="settings-group">

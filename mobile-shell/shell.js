@@ -19,27 +19,49 @@ function gameList(items, scrollable = false) {
     </a></li>`).join('')}</ul>`;
 }
 
+function informationContent(route) {
+  if (route === 'about') return {
+    title: 'About Disco Games',
+    intro: 'Free browser games for curious minds and a little friendly competition.',
+    sections: [
+      ['What is Disco Games?', '<p>Disco Games is an independent hobby project with free trivia, quizzes and logic puzzles. Play in your browser on a phone, tablet or computer. There are no downloads, ads or paid features.</p>'],
+      ['Find your next challenge', '<p>Explore '+games.length+' games across '+categories.length+' categories, including daily and weekly puzzles. Test your knowledge of sports, geography, words, history, science and entertainment, or solve logic puzzles.</p><ul>'+categories.map(c=>'<li><a href="/games/'+c.id+'">'+escapeRankingText(c.name)+'</a></li>').join('')+'</ul><p><a href="/games">Browse all games</a></p>'],
+      ['Play your way', '<p>Play as a guest where offered, or sign in with Google to access saved progress and compete on leaderboards. See the <a href="/faq">FAQ</a> for account and gameplay questions.</p>'],
+      ['Independent and transparent', '<p>Disco Games is not officially affiliated with or endorsed by the brands or organisations featured in its games. See <a href="/credits">Credits &amp; Licenses</a> for sources and third-party material, and our <a href="/terms">Terms of Service</a> and <a href="/privacy">Privacy Policy</a> for more information.</p><p>Have an idea or spotted an error? <a href="/contact">Contact us</a>.</p>']
+    ]
+  };
+  if (route === 'contact') return {
+    title: 'Contact Disco Games',
+    intro: 'Questions, feedback, game ideas or found a bug? Get in touch.',
+    sections: [
+      ['Email us', '<p><a href="mailto:info@disco.games">info@disco.games</a></p><p>Use this address for general questions, feedback, corrections and support.</p>'],
+      ['Report a bug', '<p>Tell us the game name or page address, your device and browser, what happened and how to reproduce it. A screenshot can help; remove any personal information first.</p><p><a href="mailto:info@disco.games?subject=Disco%20Games%20bug%20report">Send a bug report</a></p>'],
+      ['Suggest a game or correction', '<p>We welcome game ideas and corrections to quiz content. Include the relevant game and clue, and a reliable source if possible.</p><p><a href="mailto:info@disco.games?subject=Disco%20Games%20feedback">Send feedback</a></p>'],
+      ['Accounts, privacy and licensing', '<p>For saved progress or account questions, check the <a href="/faq">FAQ</a>. For data requests, see the <a href="/privacy#data-controller">Privacy Policy</a>. For attribution or licensing questions, see <a href="/credits">Credits &amp; Licenses</a>. Never send passwords or verification codes.</p>']
+    ]
+  };
+  if (route !== 'faq') throw Error('Unknown information page: '+route);
+  return {
+    title: 'Frequently asked questions',
+    intro: 'Help with playing, accounts, saved progress and daily challenges.',
+    sections: [
+      ['Are the games free?', '<p>Yes. Disco Games is free to play in your browser, without advertising or paid features.</p>'],
+      ['Do I need an account?', '<p>You can play as a guest where offered. Sign in with Google to access your account across devices. See <a href="/terms#accounts">account terms</a> for details.</p>'],
+      ['What happens to my guest progress?', '<p>Clearing browser data, signing out or changing devices can make guest progress inaccessible. Linking a new Google identity to your guest account keeps progress; signing in to an existing Google account switches to that account instead. Separate accounts cannot be merged.</p>'],
+      ['Which devices and browsers work?', '<p>Use a current browser on your phone, tablet or computer. There is nothing to install.</p>'],
+      ['Where do I find daily and weekly games?', '<p>Open <a href="/games">Games</a> to find the Daily and Weekly sections, or filter by category and search for a game. Rules and schedules are described in the individual games.</p>'],
+      ['How do I manage my account or data?', '<p>Open <a href="/#profile">Profile</a> for account management. See the <a href="/privacy">Privacy Policy</a> for data rights and account deletion.</p>'],
+      ['How do I report a bug or suggest a game?', '<p>Visit <a href="/contact">Contact Disco Games</a> for email links and what to include in a report.</p>']
+    ]
+  };
+}
+
 function informationPage(route) {
-  const back = `<a class="back" href="#home">${graphic('arrow', 'icon')} Home</a>`;
-  if (route === 'about') return `${back}
-    <h1>About Disco Games</h1>
-    <div class="empty"><p>Disco Games is an independent collection of free trivia, sports and word games.
-      Made for curious minds and a little friendly competition. Play right in your browser. No downloads, no ads, just games.</p>
-      <p><a class="inline-link" href="/games">Browse all games</a></p></div>`;
-  if (route === 'contact') return `${back}
-    <h1>Contact</h1>
-    <div class="empty">
-      <p>Questions, feedback or found a bug? We'd love to hear from you.</p>
-      <p><strong>Email:</strong> info@disco.games</p>
-    </div>`;
-  return `${back}<h1>Frequently asked questions</h1>
-    <div class="empty">
-      <details><summary>Are the games free?</summary><p>Yes. Our games are free to play in your browser.</p></details>
-      <details><summary>Do I need an account?</summary><p>You can play as a guest. An existing Google account lets you see saved progress and join the leaderboards.</p></details>
-      <details><summary>Which devices and browsers work?</summary><p>Use a current browser on your phone, tablet or computer. There is nothing to install.</p></details>
-      <details><summary>What happens to my data?</summary><p>See our <a class="inline-link" href="/privacy">Privacy policy</a> or open <a class="inline-link" href="#profile">Profile</a> for account management.</p></details>
-      <details><summary>How can I contact you?</summary><p><a class="inline-link" href="#contact">Contact Disco Games</a></p></details>
-    </div>`;
+  const page = informationContent(route);
+  const back = '<a class="back" href="/">'+graphic('arrow','icon')+' Home</a>';
+  return back+'<h1>'+escapeRankingText(page.title)+'</h1><div class="empty"><p>'+escapeRankingText(page.intro)+'</p>'+
+    page.sections.map(([title,body])=>'<section><h2>'+escapeRankingText(title)+'</h2>'+body+'</section>').join('')+
+    '</div>'+homeFooter();
 }
 
 function googleSignInPage() {
