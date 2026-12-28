@@ -159,12 +159,12 @@
     {
       "source": "/mumla",
       "destination": "https://www.disco.games/play/mumla",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/play/football-play-offs/index",
       "destination": "/play/football-play-offs",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/play/nba-team-colors",
