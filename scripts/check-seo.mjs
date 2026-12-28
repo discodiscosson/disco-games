@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generate, gamePaths, sitemapXml, validatePage, SITE } from './build-seo.mjs';
+import { generate, gamePaths, sitemapXml, validatePage, landingPairs, validateLandingPair, SITE } from './build-seo.mjs';
 import { applyMetadata, validateMetadataConfig, checkMetadata } from './build-seo-metadata.mjs';
 
 const root = new URL('../', import.meta.url);
@@ -47,3 +47,20 @@ assert.throws(() => validateMetadataConfig(['/a', '/b'], {'/a':metadata, '/b':me
 assert.throws(() => validateMetadataConfig(['/a', '/b'], {'/a':metadata}), /missing/i);
 assert.throws(() => validateMetadataConfig(['/a'], {'/a':metadata, '/b':metadata}), /obsolete/i);
 console.log('Unique metadata and escaping regression checks passed.');
+
+const routing = JSON.parse(read('vercel.json'));
+const pairs = landingPairs(source);
+for (const pair of pairs) {
+  const rewrite = (routing.rewrites || []).find(rule => rule.source === pair.play);
+  const playFile = rewrite ? rewrite.destination.slice(1) + '.html' : pair.play.slice(1) + '/index.html';
+  validateLandingPair(pair, read(pair.primary.slice(1) + '.html'), read(playFile), paths, routing.redirects);
+}
+const pair = {id:'test', primary:'/test', play:'/play/test'};
+const landingFixture = '<head><title>Test</title><link rel="canonical" href="' + SITE + '/test"><meta name="description" content="Test"></head><body><a href="/play/test">Play</a></body>';
+const playFixture = '<head><meta name="robots" content="noindex,follow"></head><body>Game</body>';
+validateLandingPair(pair, landingFixture, playFixture, ['/test']);
+assert.throws(() => validateLandingPair(pair, landingFixture, playFixture, ['/test','/play/test']), /routing policy/);
+assert.throws(() => validateLandingPair(pair, landingFixture.replace('href="/play/test"', 'href="/"'), playFixture, ['/test']), /direct play link/);
+assert.throws(() => validateLandingPair(pair, landingFixture, playFixture.replace('noindex,follow','index,follow'), ['/test']), /noindex/);
+assert.throws(() => validateLandingPair(pair, landingFixture, playFixture.replace('</head>', '<link rel="canonical" href="' + SITE + '/play/test"></head>'), ['/test']), /canonical/);
+console.log('Verified ' + pairs.length + ' information/gameplay pairs, including generated playoff pages.');

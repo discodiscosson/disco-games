@@ -17,5 +17,14 @@ Vid nya spel: lägg till spelet i katalogen, skapa en indexerbar sida med korrek
 Elva äldre spel behåller sina etablerade informationssidor som SEO-adresser, och Mumla har två språkversioner.
 Ändra en SEO-override endast som del av en medveten URL-migration.
 Kör `node scripts/build-seo.mjs && node scripts/build-seo-metadata.mjs && node scripts/check-seo.mjs` lokalt och committa den genererade sitemap.xml.
-Bygget stoppar vid saknad sida, fel canonical, noindex, saknad titel/beskrivning duplicerad sitemap-adress eller duplicerad titel/beskrivning mellan kanoniska sidor.
+Bygget stoppar vid saknad sida, fel canonical, noindex, saknad titel/beskrivning, duplicerad sitemap-adress eller duplicerad titel/beskrivning mellan kanoniska sidor.
 Kontrollen gäller statiska HTML-filer och exakta ovillkorliga redirect-regler, inte live HTTP-status, dynamiska redirects eller externa domäner.
+
+## Indexeringsstrategi för informationssidor och spelsidor
+
+- För spel med en etablerad informationssida är den sidan primär för sök: indexerbar, självpekande canonical, med direkt länk till spelet. Endast informationssidan finns i sitemap.
+- Tillhörande /play-adress är fortsatt spelbar och länkbar men har `noindex,follow` utan canonical. Sidorna har olika funktioner; ingen omdirigering mellan dem.
+- Övriga spel indexeras direkt på sin /play-adress. Mumlas två språkversioner är separata kanoniska sidor.
+- Spelkatalogen ska fortsatt länka direkt till spelen, inte tvinga spelaren genom informationssidan.
+- `landing` i build-seo.mjs är den gemensamma källan för SEO-undantagen. Byggtestet verifierar båda sidorna, spellänken och sitemap för varje par.
+- Ingen automatisk migrering av etablerade adresser. Inför en framtida migrering: kontrollera Search Console per URL, bevara användbar spelinformation, gör spelsidan indexerbar, uppdatera canonical, internlänkar och sitemap och använd permanent redirect från den gamla informationssidan. Följ upp trafik och indexering efter publicering.
