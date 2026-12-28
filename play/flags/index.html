@@ -13,7 +13,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
   <link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1">
   <link rel="stylesheet" href="/play/flag-quiz/game.css?v=album1">
-  <script type="module" src="/play/flag-quiz/game.js?v=album1"></script>
+  <script type="module" src="/play/flag-quiz/game.js?v=continuous1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=theme1">
@@ -21,7 +21,7 @@
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
   <link rel="stylesheet" href="/play/capitals/game.css?v=ticket2">
-  <link rel="stylesheet" href="/play/flag-quiz/album.css?v=album1">
+  <link rel="stylesheet" href="/play/flag-quiz/album.css?v=continuous1">
 </head>
 <body>
   <main class="game flag-game">
@@ -31,7 +31,7 @@
         Games
       </a>
       <button class="button back" id="back-album" aria-label="Back to album" hidden><span class="back-chevron" aria-hidden="true"></span></button>
-      <div id="round-head" hidden><div><strong id="collection"></strong><small id="position"></small></div><div id="marks"></div></div>
+      <div id="round-head" hidden><div><strong id="collection"></strong><small id="position"></small></div></div>
     <a class="button game-leaderboard" href="/#rankings/flag">Leaderboard</a><button class="button quiz-settings-button" type="button" id="open-filters" aria-haspopup="dialog" disabled aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button></header>
     <div id="notice" role="status">
       <span id="feedback">Loading flags…</span>
@@ -39,7 +39,7 @@
       <a class="button" id="pilot-profile" href="/#profile" hidden>Sign in</a>
       <button class="button" id="retry" hidden>Try again</button>
     </div>
-    <button class="button" id="resume" hidden>Resume round</button>
+    <button class="button" id="resume" hidden>Continue playing</button>
     <section id="album"></section>
     <section id="play" hidden>
       <section class="flag-card quiz-card" aria-labelledby="question">
@@ -58,7 +58,7 @@
       <button class="button" id="browse-catalog" hidden>Next flag →</button>
     </section>
     <section id="summary" class="album-hero" hidden>
-      <h1>Round complete</h1>
+      <h1>Collection complete</h1>
       <p id="score"></p><p id="points"></p>
       <button class="button" id="again">Play again</button>
       <button class="button" id="practice">Practice missed</button>
@@ -86,12 +86,10 @@
       <h2 id="filters-title">Settings</h2>
       <p class="metrics" id="progress-details" hidden></p>
     </header>
-    <div class="filter-content"><button class="button" id="reward" hidden>Use free flag</button><a class="button" href="/#rankings/flag">Leaderboard</a><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Show the name automatically after a miss or skip.</small></span><input id="quiz-show-answers" data-show-answers-default="true" class="quiz-switch" type="checkbox" role="switch"></label><details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary><div class="quiz-filter-body">
-      <div id="filter-groups"></div></div></details>
+    <div class="filter-content"><button class="button" id="reward" hidden>Use free flag</button><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Show the name automatically after a miss or skip.</small></span><input id="quiz-show-answers" data-show-answers-default="true" class="quiz-switch" type="checkbox" role="switch"></label>
       <p><a href="/credits#flags">Image credits</a> · <a href="/play/flag-quiz/LICENSE-flag-icons.txt">Country flags licence</a></p>
     </div>
     <footer class="filter-actions"><button class="button" id="cancel-settings" type="button">Cancel</button>
-      <button class="button" id="reset-filters" type="button">Show all</button>
       <button class="button primary" id="apply-filters" type="button">Apply</button>
     </footer>
   </dialog>
