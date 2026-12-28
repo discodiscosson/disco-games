@@ -6,14 +6,16 @@ Statisk HTML, CSS och JavaScript. Vercel kör byggskripten i vercel.json.
 - `index.html` – startsidan.
 - `robots.txt` och `sitemap.xml` – sökmotorer.
 - `scripts/build-seo.mjs` – genererar sitemap från spelkatalogen och validerar varje avsedd SEO-sida.
+- `seo/games.json` – källan för unika SEO-titlar och metabeskrivningar på alla kanoniska sidor.
+- `scripts/build-seo-metadata.mjs` – applicerar metadata på HTML vid build och synkroniserar befintliga Open Graph- och Twitter-titlar/beskrivningar.
 - `scripts/check-seo.mjs` – regressionstester och kontroll av genererad sitemap.
 
 ## SEO vid speluppdateringar
-Behåll spelets befintliga URL, självpekande canonical, unika titel och metabeskrivning.
+Behåll spelets befintliga URL och självpekande canonical. Redigera SEO-titel och metabeskrivning i `seo/games.json`; byggskriptet applicerar dem utan att ändra spelets gränssnitt.
 Sitemap genereras automatiskt vid varje Vercel-build; redigera den inte för hand.
-Vid nya spel: lägg till spelet i katalogen och skapa en indexerbar sida med korrekt metadata.
+Vid nya spel: lägg till spelet i katalogen, skapa en indexerbar sida med korrekt canonical, titel och metabeskrivning och lägg till dess SEO-post i `seo/games.json`.
 Elva äldre spel behåller sina etablerade informationssidor som SEO-adresser, och Mumla har två språkversioner.
 Ändra en SEO-override endast som del av en medveten URL-migration.
-Kör `node scripts/build-seo.mjs && node scripts/check-seo.mjs` lokalt och committa den genererade sitemap.xml.
-Bygget stoppar vid saknad sida, fel canonical, noindex, saknad titel/beskrivning eller duplicerad sitemap-adress.
+Kör `node scripts/build-seo.mjs && node scripts/build-seo-metadata.mjs && node scripts/check-seo.mjs` lokalt och committa den genererade sitemap.xml.
+Bygget stoppar vid saknad sida, fel canonical, noindex, saknad titel/beskrivning duplicerad sitemap-adress eller duplicerad titel/beskrivning mellan kanoniska sidor.
 Kontrollen gäller statiska HTML-filer och exakta ovillkorliga redirect-regler, inte live HTTP-status, dynamiska redirects eller externa domäner.

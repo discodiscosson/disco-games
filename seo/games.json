@@ -1,0 +1,174 @@
+{
+  "/": {
+    "title": "Free Online Quiz & Puzzle Games | Disco Games",
+    "description": "Play free geography, sports, word, logic, history, science, movie and music games. Try daily puzzles, collect points and compete on Disco Games."
+  },
+  "/airports": {
+    "title": "Airports – Airport Runway Quiz | Disco Games",
+    "description": "Guess the airport from its runway layout. Use the runway shapes and numbers to test your aviation knowledge and grow your airport collection."
+  },
+  "/basketball-play-offs": {
+    "title": "Basketball Play-offs – NBA & Olympic Bracket Quiz | Disco Games",
+    "description": "Pick the teams that advanced in historic NBA and Olympic basketball play-offs. Rebuild the brackets and aim for a perfect tournament."
+  },
+  "/capitals": {
+    "title": "Capitals – World Capital Cities Quiz | Disco Games",
+    "description": "Test your geography knowledge. Name the capital of a country or flip the question and identify the country from its capital city."
+  },
+  "/careers": {
+    "title": "Careers – Guess the Footballer by Career | Disco Games",
+    "description": "Recognize footballers from their club histories, years, appearances and goals. Test your football knowledge and identify players in Careers."
+  },
+  "/countries": {
+    "title": "Countries – World Map Quiz | Disco Games",
+    "description": "Identify countries from their highlighted locations on a world map. Explore six continents, practise a region and build your geography knowledge."
+  },
+  "/flags": {
+    "title": "Flags – World Flag Quiz | Disco Games",
+    "description": "Guess the country from its flag. Learn to recognize flags from around the world, build your collection and challenge your geography knowledge."
+  },
+  "/football-play-offs": {
+    "title": "Football Play-offs – Historic Knockout Quiz | Disco Games",
+    "description": "Relive historic football tournaments by picking the teams that advanced in each knockout tie. Build a bracket and aim for a perfect edition."
+  },
+  "/football-stadiums": {
+    "title": "Football Stadiums – Club & Stadium Quiz | Disco Games",
+    "description": "Match football clubs with their home stadiums or flip the question and name the club. Explore different leagues and test your stadium knowledge."
+  },
+  "/hockey-play-offs": {
+    "title": "Hockey Play-offs – NHL & SHL Bracket Quiz | Disco Games",
+    "description": "Pick winners in historic NHL, SHL, World Juniors and Olympic ice hockey play-offs. Reconstruct tournament brackets and improve your best score."
+  },
+  "/play/akari": {
+    "title": "Akari – Daily Light Up Puzzle | Disco Games",
+    "description": "Light every open cell without letting two disco balls see each other. Solve free daily Akari logic puzzles on 7×7 and 10×10 boards."
+  },
+  "/play/battleships": {
+    "title": "Battleships – Online Fleet Logic Puzzle | Disco Games",
+    "description": "Find the hidden fleet using row and column clues. Solve free Battleships logic puzzles on 8×8 and 10×10 boards, with new challenges every Monday."
+  },
+  "/play/car-plates": {
+    "title": "Car Plates – License Plate Geography Quiz | Disco Games",
+    "description": "Identify countries from their vehicle registration plates. Explore European and worldwide plates, use hints and build your geography collection."
+  },
+  "/play/cities": {
+    "title": "Cities – Guess the Country from the City | Disco Games",
+    "description": "Can you tell which country a city is in? Use its name and population to test your world geography knowledge and collect correctly identified cities."
+  },
+  "/play/daily-flags": {
+    "title": "Daily Flags – Daily Flag Quiz | Disco Games",
+    "description": "Guess ten country flags in a free daily challenge. Identify all ten correctly to earn a point, then return tomorrow for a fresh set of flags."
+  },
+  "/play/discodoku": {
+    "title": "Discodoku – Arithmetic Cage Puzzle | Disco Games",
+    "description": "Fill every row and column with unique digits while satisfying arithmetic cage clues. Play free 6×6 and 9×9 Discodoku puzzles each week."
+  },
+  "/play/elements": {
+    "title": "Elements – Periodic Table Quiz | Disco Games",
+    "description": "Identify chemical elements from their clues and fill your periodic table. Learn the elements and test your chemistry knowledge in a free quiz."
+  },
+  "/play/f1-tracks": {
+    "title": "F1 Tracks – Formula 1 Circuit Quiz | Disco Games",
+    "description": "Recognize Formula 1 circuits from their track layouts. Guess the racing circuit, test your motorsport knowledge and build your track collection."
+  },
+  "/play/football-kits": {
+    "title": "Football Kits – Guess the Football Club | Disco Games",
+    "description": "Identify football clubs from their home, away and third match kits. Choose a league and put your football shirt knowledge to the test."
+  },
+  "/play/guess-the-artist": {
+    "title": "Guess the Artist – Music Album Quiz | Disco Games",
+    "description": "Identify artists and bands from their album titles and release years. Test your music knowledge and see how many artists you can recognize."
+  },
+  "/play/guess-the-movie": {
+    "title": "Guess the Movie – Film Cast & Plot Quiz | Disco Games",
+    "description": "Recognize a movie from its cast of actors or a short plot synopsis. Test your film knowledge, discover more titles and build your movie collection."
+  },
+  "/play/guess-the-war": {
+    "title": "Guess the War – History Quiz | Disco Games",
+    "description": "Identify historical wars from their opposing sides. Test your knowledge of world history and learn to recognize conflicts from their belligerents."
+  },
+  "/play/hashi": {
+    "title": "Hashi – Daily Bridges Logic Puzzle | Disco Games",
+    "description": "Connect numbered islands with single or double bridges without crossings. Solve free daily Hashi puzzles on 7×7 and 10×10 grids."
+  },
+  "/play/kakuro": {
+    "title": "Kakuro – Online Number Crossword Puzzle | Disco Games",
+    "description": "Fill cells with digits that match the across and down sums without repeats. Play free 7×7 and 10×10 Kakuro puzzles, with new boards each Monday."
+  },
+  "/play/killer-sudoku": {
+    "title": "Killer Sudoku – Free Weekly Puzzles | Disco Games",
+    "description": "Combine classic Sudoku rules with arithmetic cage sums. Solve free weekly Killer Sudoku challenges in Normal or Hard mode at your own pace."
+  },
+  "/play/killer-sudoku-daily": {
+    "title": "Killer Sudoku Daily – Free Daily Cage Puzzles | Disco Games",
+    "description": "Solve a fresh Killer Sudoku challenge every day. Fill the 9×9 grid using Sudoku rules and cage sums, with Normal and Hard puzzles to try."
+  },
+  "/play/minesweeper": {
+    "title": "Minesweeper – Daily No-Guess Puzzles | Disco Games",
+    "description": "Reveal safe cells and flag hidden mines using logic, not guessing. Play fresh 8×8 and 12×12 Minesweeper challenges every day."
+  },
+  "/play/mlb-ballparks": {
+    "title": "MLB Ballparks – Baseball Stadium Quiz | Disco Games",
+    "description": "Recognize Major League Baseball ballparks from their field shapes and dimensions. Test your knowledge of baseball stadiums and their teams."
+  },
+  "/play/mumla": {
+    "title": "Mumla – Dagens ordspel på svenska | Disco Games",
+    "description": "Spela Mumla gratis på svenska. Gissa dagens ord på fem bokstäver med sex försök. Ett nytt ord varje dag."
+  },
+  "/play/mumla-eng": {
+    "title": "Mumla – Daily English Word Puzzle | Disco Games",
+    "description": "Play Mumla, a free daily English word game. Guess today's five-letter word in six tries and return for a new puzzle every day."
+  },
+  "/play/nonogram": {
+    "title": "Nonogram – Free Picture Logic Puzzles | Disco Games",
+    "description": "Reveal hidden pictures by solving row and column clues. Play free 15×15 and 25×25 Nonogram puzzles, with two new challenges every Monday."
+  },
+  "/play/queens-star-battle": {
+    "title": "Queens Star Battle – Daily Logic Puzzle | Disco Games",
+    "description": "Place one disco ball in each row, column and colored region without letting any touch. Solve daily 7×7 and 9×9 Queens logic puzzles."
+  },
+  "/play/skyscrapers": {
+    "title": "Skyscrapers – Daily Building Logic Puzzle | Disco Games",
+    "description": "Arrange building heights using visibility clues from the edges of the grid. Play free daily Skyscrapers puzzles on 4×4 and 6×6 boards."
+  },
+  "/play/slitherlink": {
+    "title": "Slitherlink – Online Loop Logic Puzzle | Disco Games",
+    "description": "Draw one closed loop that satisfies the numbered clues without branches or crossings. Play free weekly 7×7 and 10×10 Slitherlink puzzles."
+  },
+  "/play/sudoku": {
+    "title": "Sudoku – Free Weekly Online Puzzles | Disco Games",
+    "description": "Solve classic 9×9 Sudoku puzzles online. Fill each row, column and box with the digits 1 to 9, with fresh weekly challenges in two difficulty modes."
+  },
+  "/play/sudoku-daily": {
+    "title": "Sudoku Daily – Free Daily Sudoku Puzzles | Disco Games",
+    "description": "Play two fresh classic 9×9 Sudoku puzzles each day. Choose Normal or Hard, use notes to plan your moves and solve at your own pace."
+  },
+  "/play/tango": {
+    "title": "Tango – Daily Binary Logic Puzzle | Disco Games",
+    "description": "Balance stars and disco balls in every row and column, follow the matching clues and avoid triples. Solve new 6×6 and 8×8 Tango puzzles daily."
+  },
+  "/play/team-colors": {
+    "title": "Team Colors – NBA, NFL, NHL & MLB Quiz | Disco Games",
+    "description": "Guess sports teams from their colors. Test your knowledge of basketball, American football, ice hockey and baseball teams across four leagues."
+  },
+  "/play/us-elections": {
+    "title": "US Elections – Presidential Election Map Quiz | Disco Games",
+    "description": "Identify historical US presidential elections from their electoral maps. Guess the election year or candidate and test your American history knowledge."
+  },
+  "/play/us-states": {
+    "title": "US States – 50 States Map Quiz | Disco Games",
+    "description": "Can you identify all 50 US states on a map? Guess the highlighted state and practise your knowledge of United States geography."
+  },
+  "/play/zip": {
+    "title": "Zip – Daily Number Path Puzzle | Disco Games",
+    "description": "Draw one continuous path through every cell, visit numbered checkpoints in order and avoid walls. Play daily 6×6 and 8×8 Zip logic puzzles."
+  },
+  "/va": {
+    "title": "Va? – Svenskt ordquiz i ordförståelse | Disco Games",
+    "description": "Testa din svenska ordförståelse i Va? Välj rätt betydelse bland fem alternativ och lär dig nya, kluriga svenska ord i ett gratis ordquiz."
+  },
+  "/what": {
+    "title": "What? – English Vocabulary Quiz | Disco Games",
+    "description": "Test your English vocabulary by choosing the correct meaning of uncommon words from five alternatives. Learn new words in a free vocabulary quiz."
+  }
+}

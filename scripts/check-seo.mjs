@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate, gamePaths, sitemapXml, validatePage, SITE } from './build-seo.mjs';
+import { applyMetadata, validateMetadataConfig, checkMetadata } from './build-seo-metadata.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -30,3 +31,19 @@ assert.throws(() => validatePage('/play/test', html, [{source:'/play/test',desti
 validatePage('/play/test', html, [{source:'/play/test',has:[{type:'query',key:'lang',value:'eng'}],destination:'/'}]);
 assert.equal(sitemapXml(paths), xml);
 console.log('SEO checks passed: ' + paths.length + ' URLs, automatic catalogue additions and invalid URL/metadata regression cases.');
+
+assert.equal(checkMetadata(), paths.length);
+const metadata = { title: 'A & B | Disco Games', description: 'Try "A & B" today.' };
+const fixture = '<head><title>Old</title><meta content="Old" name="description"><meta property="og:title" content="Old"><meta name="twitter:description" content="Old"><link rel="canonical" href="https://www.disco.games/play/test"></head><body><h1>Original game</h1></body>';
+const changed = applyMetadata(fixture, metadata);
+assert.ok(changed.includes('<title>A &amp; B | Disco Games</title>'));
+assert.ok(changed.includes('content="Try &quot;A &amp; B&quot; today." name="description"'));
+assert.ok(changed.includes('property="og:title" content="A &amp; B | Disco Games"'));
+assert.ok(changed.includes('name="twitter:description" content="Try &quot;A &amp; B&quot; today."'));
+assert.equal(changed.split('</head>')[1], fixture.split('</head>')[1]);
+assert.equal(applyMetadata(changed, metadata), changed, 'Metadata generation must be idempotent');
+assert.throws(() => applyMetadata(fixture.replace('<title>Old</title>', ''), metadata), /title/);
+assert.throws(() => validateMetadataConfig(['/a', '/b'], {'/a':metadata, '/b':metadata}), /duplicate/i);
+assert.throws(() => validateMetadataConfig(['/a', '/b'], {'/a':metadata}), /missing/i);
+assert.throws(() => validateMetadataConfig(['/a'], {'/a':metadata, '/b':metadata}), /obsolete/i);
+console.log('Unique metadata and escaping regression checks passed.');
