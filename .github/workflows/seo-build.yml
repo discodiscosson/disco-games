@@ -5,12 +5,19 @@ on:
     paths:
       - 'seo/**'
       - 'scripts/**'
-      - 'mobile-shell/catalog.js'
-      - 'mobile-shell/stickers.svg'
-      - 'mobile-shell/logo-v2.webp'
+      - 'mobile-shell/**'
+      - 'play/**'
       - 'share/**'
       - '**/*.html'
+      - '**/*.css'
+      - 'theme.js'
+      - 'robots.txt'
+      - 'sitemap.xml'
       - 'vercel.json'
+      - '.github/workflows/seo-build.yml'
+  push:
+    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -26,3 +33,30 @@ jobs:
           node-version: '22'
       - name: Run same build as Vercel
         run: node -e "require('node:child_process').execSync(require('./vercel.json').buildCommand, {stdio:'inherit'})"
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate the deployment HTML
+        run: node scripts/build.mjs
+      - name: Install isolated browser test dependencies
+        run: npm install --prefix scripts/seo-browser --no-save --no-package-lock --no-audit --no-fund playwright@1.56.1
+      - name: Install browser
+        run: scripts/seo-browser/node_modules/.bin/playwright install --with-deps ${{ matrix.engine }}
+      - name: Browser SEO regression checks
+        run: node scripts/seo-browser/check.mjs ${{ matrix.engine }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: seo-browser-${{ matrix.engine }}
+          path: seo-test-results/
+          if-no-files-found: ignore
+          retention-days: 7
