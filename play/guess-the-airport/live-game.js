@@ -1,299 +1,221 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=airportsurl1';
+import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
-import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
-import { normaliseAnswer } from '../shared/suggestions.js';
-import { guestChallenge } from '../flag-quiz/turnstile.js';
-import { createAirportApi } from './live-api.js?v=airportsurl1';
+import { createSuggestions } from '../shared/suggestions.js';
+import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 
-const normalize = text => normaliseAnswer(text).replace(/þ/g, 'th').replace(/ð/g, 'd').replace(/æ/g, 'ae');
-const words = text => text.split(/[\s\-()]+/).filter(Boolean);
+const api = createDiscoRpcClient();
+const byId = id => document.getElementById(id);
+let round;
+const filters = [...document.querySelectorAll('[data-filter]')];
+const hints = [...document.querySelectorAll('[data-hint]')];
+const result = byId('capital-result');
+const labels = new Map(filters.map(b => [b.dataset.filter, b.textContent]));
+let filter = 'hubs';
+let activeFilter;
+let currentId;
+let storageKey;
+let busy = false;
+let ready = false;
+let suggest = () => [];
+const keyboard = createDiscoKeyboard(byId('keyboard'), {
+  suggest: value => suggest(value), onSubmit: submit, onSkip: () => submit(null),
+  submitOnSuggestion: true, suggestionLimit: 3, scrollAllSuggestions: true, hideEmptySuggestions: true,
+  suggestionMount: byId('suggestion-mount'), placeholder: 'Airport, city or code…'
+});
+const skip = document.createElement('button');
+skip.id = 'skip';
+skip.textContent = 'Skip';
+skip.onclick = () => submit(null);
+byId('keyboard').querySelector('.disco-answer').append(skip);
 
-export async function startLiveGame() {
-  const api = createAirportApi();
-  const byId = id => document.getElementById(id);
-  const filters = byId('filters');
-  const filterButton = byId('open-filters');
-  const photo = byId('airport-photo');
-  const empty = byId('airport-empty');
-  const controls = byId('airport-play-controls');
-  const guest = byId('airport-guest');
-  const retry = byId('airport-retry');
-  const challenge = byId('guest-check');
-  const inputs = new Map();
-  let catalog;
-  let names;
-  let account;
-  let completed = new Set();
-  let best = 0;
-  let streak = 0;
-  let selected = [];
-  let pool;
-  let current;
-  let state = 'idle';
-  let advance;
-  let nextImage;
-  let pendingDelay;
-  const keyboardRoot = byId('answer-keyboard');
-  const keyboard = createDiscoKeyboard(keyboardRoot, {
-    placeholder: 'Airport, city or code…',
-    suggestionMount: byId('airport-suggestions'),
-    suggestionLimit: 3,
-    scrollAllSuggestions: true,
-    hideEmptySuggestions: true,
-    submitOnSuggestion: true,
-    suggest(text) {
-      const query = normalize(text);
-      const tokens = words(query);
-      if (!tokens.length) return [];
-      return names.filter(name => name.query.startsWith(query) ||
-        tokens.every(token => name.words.some(word => word.startsWith(token))))
-        .map(name => name.label);
-    },
-    onSubmit: submit,
-    onSkip() {
-      if (state !== 'active') return;
-      streak = 0;
-      pool.retry(current);
-      startNext();
-    }
-  });
-  const field = keyboardRoot.querySelector('.disco-answer');
-  const result = document.createElement('span');
-  result.className = 'disco-answer-result';
-  result.setAttribute('role', 'status');
-  field.append(result);
-  byId('runways').hidden = true;
-
-  function lock(nextState) {
-    state = nextState;
-    keyboard.setEnabled(false);
-    clearTimeout(advance);
-    filterButton.disabled = !['active', 'result', 'finished'].includes(state);
-  }
-
-  function renderProgress() {
-    byId('metrics').textContent = `${completed.size} / ${catalog.airports.length} airports found`;
-    byId('airport-progress').max = catalog.airports.length;
-    byId('airport-progress').value = completed.size;
-    const badge = byId('airport-streak');
-    badge.hidden = streak < 2;
-    badge.textContent = streak >= 2 ? '🔥 ' + streak : '';
-    for (const [code, { count }] of inputs) {
-      const group = catalog.airports.filter(airport => airport.continent === code);
-      count.textContent = `${group.filter(airport => completed.has(airport.id)).length}/${group.length}`;
-    }
-  }
-
-  function showGate(message, { canGuest = false, canRetry = false } = {}) {
-    lock('idle');
-    photo.hidden = true;
-    empty.textContent = message;
-    empty.hidden = false;
-    guest.hidden = !canGuest;
-    retry.hidden = !canRetry;
-    controls.hidden = false;
-    keyboardRoot.hidden = true;
-  }
-
-  function imageFor(airport) {
-    const image = new Image();
-    image.src = new URL('./runways/' + airport.id + '.svg', import.meta.url).href;
-    return { id: airport.id, image, ready: image.decode().then(() => true, () => false) };
-  }
-
-  async function startNext() {
-    lock('transition');
-    pendingDelay = undefined;
-    const currentPool = pool;
-    try {
-      current = await currentPool.next();
-    } catch {
-      if (pool === currentPool) showGate('Could not load the next question. Try again.', { canRetry: true });
-      return;
-    }
-    if (pool !== currentPool) return;
-    if (!current) {
-      lock('finished');
-      photo.hidden = true;
-      empty.textContent = 'No airports left in this selection.';
-      empty.hidden = false;
-      keyboard.reset();
-      field.removeAttribute('data-result');
-      result.textContent = '';
-      renderProgress();
-      return;
-    }
-    const art = nextImage?.id === current.id ? nextImage : imageFor(current);
-    try {
-      if (!(await art.ready)) throw new Error('Image unavailable');
-      await api.start(current.id);
-      if (document.visibilityState === 'hidden') {
-        lock('paused');
-        pool.retry(current);
-        return;
-      }
-      photo.src = art.image.src;
-      photo.hidden = false;
-      empty.hidden = true;
-      keyboard.reset();
-      field.removeAttribute('data-result');
-      result.textContent = '';
-      renderProgress();
-      state = 'active';
-      filterButton.disabled = false;
-      keyboard.setEnabled(true);
-      nextImage = pool.peek() ? imageFor(pool.peek()) : null;
-    } catch {
-      showGate('Could not start the round. Try again.', { canRetry: true });
-    }
-  }
-
-  function queueNext() {
-    if (state !== 'result' || filters.open || document.visibilityState === 'hidden') return;
-    clearTimeout(advance);
-    advance = setTimeout(startNext, pendingDelay);
-  }
-
-  function feedback(kind, label, delay = 500) {
-    lock('result');
-    field.dataset.result = kind;
-    result.textContent = label;
-    renderProgress();
-    pendingDelay = delay;
-    queueNext();
-  }
-
-
-  async function submit(guess) {
-    if (state !== 'active') return;
-    lock('checking');
-    try {
-      const response = await api.guess(current.id, guess);
-      switch (response?.status) {
-        case 'correct':
-          completed.add(current.id);
-          streak = response.streak ?? streak + 1;
-          best = Math.max(best, response.longest_streak ?? streak);
-          feedback('correct', 'Correct');
-          break;
-        case 'already_completed':
-          completed.add(current.id);
-          renderProgress();
-          if (document.visibilityState === 'hidden') feedback('correct', 'Already found', 0);
-          else startNext();
-          break;
-        case 'timeout':
-        case 'wrong':
-        case 'rate_limited':
-          streak = 0;
-          pool.retry(current);
-          if (response.status === 'timeout') showGate('Round unavailable. Retry to reload saved progress.', { canRetry: true });
-          else if (response.status === 'wrong') {
-            const reveal = typeof guess === 'string' && guess.trim() ? wrongAnswer(response) : '';
-            feedback('wrong', reveal || 'Incorrect', reveal ? 1400 : 500);
-          }
-          else feedback('wrong', 'Wait a moment', 3000);
-          break;
-        default:
-          throw new Error('Unknown verdict');
-      }
-    } catch {
-      showGate('Could not verify the guess. Retry to reload saved progress.', { canRetry: true });
-    }
-  }
-
-  function rebuild() {
-    selected = [...inputs].filter(([, { input }]) => input.checked).map(([code]) => code);
-    nextImage = null;
-    streak = 0;
-    const eligible = catalog.airports.filter(airport => !completed.has(airport.id) &&
-      (!selected.length || selected.includes(airport.continent)));
-    pool = location.origin === 'https://www.disco.games' ? createServerRoundPool(eligible, {
-      choose: (ids, previous) => api.deck(ids, previous),
-      isEligible: item => !completed.has(item.id)
-    }) : createRoundPool(eligible);
-    startNext();
-  }
-
-  async function enter() {
-    lock('boot');
-    try {
-      if (!catalog || !names) {
-        const [response, labels] = await Promise.all([
-          fetch(new URL('./airports.json', import.meta.url)), api.names()
-        ]);
-        if (!response.ok || !Array.isArray(labels)) throw new Error('Invalid airport catalog');
-        catalog = await response.json();
-        if (catalog.airports.length !== 294 || catalog.airports.some(a => !/^[a-f0-9]{12}$/.test(a.id))) {
-          throw new Error('Invalid airport catalog');
-        }
-        names = labels.filter(label => typeof label === 'string').map(label => {
-          const query = normalize(label);
-          return { label, query, words: words(query) };
-        });
-        for (const [code, name] of Object.entries(catalog.continents)) {
-          const label = document.createElement('label');
-          const input = document.createElement('input');
-          input.type = 'checkbox';
-          const count = document.createElement('small');
-          label.append(input, document.createTextNode(name + ' '), count);
-          byId('continents').append(label);
-          inputs.set(code, { input, count });
-        }
-      }
-      account = await api.account();
-      if (!account) {
-        showGate('Sign in to continue or start as a guest.', { canGuest: true });
-        return;
-      }
-      const progress = await api.progress();
-      if (!Array.isArray(progress?.completed)) throw new Error('Progress unavailable');
-      completed = new Set(progress.completed);
-      best = progress.longest_streak ?? 0;
-      controls.hidden = true;
-      keyboardRoot.hidden = false;
-      byId('airport-mode').textContent = account.is_anonymous ? 'Guest' : 'Signed in';
-      rebuild();
-    } catch {
-      showGate('Could not load Airport Preview. Try again or open Profile.', { canRetry: true });
-    }
-  }
-
-  filterButton.addEventListener('click', () => filters.showModal());
-  byId('reset-filters').addEventListener('click', () => {
-    for (const { input } of inputs.values()) input.checked = false;
-  });
-  byId('apply-filters').addEventListener('click', () => {
-    filters.close();
-    const applied = [...inputs].filter(([, { input }]) => input.checked).map(([code]) => code);
-    if (applied.join() !== selected.join()) rebuild();
-  });
-  filters.addEventListener('close', () => {
-    for (const [code, { input }] of inputs) input.checked = selected.includes(code);
-    queueNext();
-  });
-  byId('airport-cancel-guest').addEventListener('click', () => challenge.close());
-  guest.addEventListener('click', async () => {
-    guest.disabled = retry.disabled = true;
-    try {
-      await api.createGuest(await guestChallenge(challenge, byId('airport-turnstile')));
-      await enter();
-    } catch {
-      showGate('Guest verification failed. Try again or open Profile.', {
-        canGuest: !api.hasAccount(), canRetry: api.hasAccount()
-      });
-    } finally {
-      guest.disabled = retry.disabled = false;
-    }
-  });
-  retry.addEventListener('click', () => {
-    if (state === 'idle') enter();
-  });
-  addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') return;
-    if (state === 'paused') startNext();
-    else queueNext();
-  });
-  addEventListener('pageshow', event => { if (event.persisted) location.reload(); });
-  await enter();
+function intro(title, text, actions = []) {
+  round = null;
+  byId('intro').hidden = false;
+  byId('map').hidden = true;
+  byId('intro-title').textContent = title;
+  byId('notice').textContent = text;
+  for (const id of ['profile-link', 'guest', 'retry']) byId(id).hidden = !actions.includes(id);
+  keyboard.reset();
 }
+
+function progress(data) {
+  const { completed, total } = data.filters[filter];
+  if (data.total !== 294 || !Number.isInteger(data.current_streak) ||
+      completed > total || data.filters.all.completed !== data.completed) throw Error('Invalid progress');
+  for (const button of filters) {
+    const key = button.dataset.filter;
+    const counts = data.filters[key];
+    button.setAttribute('aria-pressed', String(key === filter));
+    button.textContent = labels.get(key) + ' · ' + counts.total;
+    button.title = counts.completed + ' / ' + counts.total + ' found';
+  }
+  byId('metrics').textContent = completed + ' / ' + total + ' found';
+  byId('airport-progress').max = total;
+  byId('airport-progress').value = completed;
+  byId('best').textContent = 'Best streak · ' + data.best_streak;
+  byId('capital-streak').hidden = false;
+  byId('capital-streak-text').textContent = data.current_streak + ' in a row';
+}
+
+function indexOptions(options) {
+  const aliases = new Map();
+  for (const { label, names } of options) {
+    for (const name of names) {
+      if (!aliases.has(name)) aliases.set(name, []);
+      aliases.get(name).push(label);
+    }
+  }
+  const match = createSuggestions([...aliases.keys()]);
+  suggest = value => [...new Set(match(value).flatMap(name => aliases.get(name)))]
+    .sort((a, b) => a.localeCompare(b, 'en'));
+}
+
+async function start() {
+  const data = await api.rpc('ap_atlas_start', { p_filter: filter, p_options: activeFilter !== filter });
+  if (data.options) {
+    if (data.options.length !== data.filters[filter].total) throw Error('Invalid options');
+    indexOptions(data.options);
+    activeFilter = filter;
+  }
+  progress(data);
+  keyboard.reset();
+  if (data.status === 'complete') {
+    intro('Collection complete!', data.completed === data.total
+      ? 'You found every airport!' : 'Choose another collection to keep playing.');
+    return;
+  }
+  if (data.status !== 'play' || !data.round_id) throw Error('Invalid round');
+  if (!/^[a-f0-9]{12}$/.test(data.id)) throw Error('Invalid airport');
+  currentId = data.id;
+  const image = new Image();
+  image.src = new URL('./atlas/' + currentId + '.svg', import.meta.url).href;
+  await image.decode();
+  image.id = 'map';
+  image.alt = byId('map').alt;
+  byId('map').replaceWith(image);
+  byId('intro').hidden = true;
+  round = data.round_id;
+  for (const button of hints) {
+    button.textContent = button.dataset.hint === 'letter' ? '+ First letter of city' : '+ Country';
+    button.disabled = false;
+  }
+  byId('keyboard').focus({ preventScroll: true });
+}
+
+async function run(action) {
+  if (busy) return;
+  busy = true;
+  keyboard.setEnabled(false);
+  for (const button of [...filters, skip, byId('guest'), byId('retry'), byId('open-settings')]) button.disabled = true;
+  try { await action(); }
+  catch {
+    intro('Could not connect', 'Try again to resume with your saved progress.', ['retry', 'profile-link']);
+  } finally {
+    busy = false;
+    for (const button of [...filters, byId('open-settings')]) button.disabled = !ready;
+    byId('guest').disabled = byId('retry').disabled = false;
+    byId('hints').hidden = !round;
+    skip.disabled = !round;
+    keyboard.setEnabled(Boolean(round));
+  }
+}
+
+function submit(value) {
+  if (!round || busy) return;
+  return run(async () => {
+    const data = await api.rpc('ap_atlas_guess', { p_id: currentId, p_round: round, p_guess: value });
+    if (data.status === 'rate_limited') {
+      intro('Please wait', 'Too many attempts. Try again later.', ['retry']);
+      return;
+    }
+    round = null;
+    if (['stale', 'already_completed'].includes(data.status)) return start();
+    if (!['correct', 'wrong', 'skip'].includes(data.status) || !data.answer) throw Error('Invalid assessment');
+    progress(data);
+    byId('result-art').src = byId('map').src;
+    byId('location').textContent = data.city + ' · ' + data.country + ' · ' +
+      data.rows.length + (data.rows.length === 1 ? ' runway' : ' runways');
+    byId('runway-list').replaceChildren(...data.rows.map(([from, to, length]) => {
+      const row = document.createElement('div');
+      const ends = document.createElement('strong');
+      ends.textContent = from + ' / ' + to;
+      row.append(ends, length.toLocaleString('en') + ' m');
+      return row;
+    }));
+    result.dataset.result = data.status;
+    byId('capital-result-title').textContent = data.status === 'correct' ? 'Correct!' : 'Not quite';
+    byId('capital-result-streak').textContent = (data.status === 'correct' ? '+1 point · ' : '') +
+      data.current_streak + ' in a row';
+    byId('capital-result-answer').textContent = data.answer + ' · ' + data.code;
+    byId('tip').textContent = data.tip;
+    byId('capital-result-guess').hidden = data.status !== 'wrong';
+    byId('capital-result-guess').textContent = value ? 'You guessed ' + value : '';
+    result.showModal();
+    result.scrollTop = 0;
+  });
+}
+
+result.oncancel = event => event.preventDefault();
+byId('capital-next').onclick = () => {
+  result.close();
+  void run(start);
+};
+byId('open-settings').onclick = () => byId('quiz-settings').showModal();
+byId('cancel-settings').onclick = () => byId('quiz-settings').close();
+
+for (const button of filters) button.onclick = () => {
+  if (button.dataset.filter === filter) return;
+  filter = button.dataset.filter;
+  button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  try { localStorage.setItem(storageKey, filter); } catch {}
+  void run(start);
+};
+for (const button of hints) button.onclick = async () => {
+  if (!round || busy) return;
+  const token = round;
+  button.disabled = true;
+  try {
+    const clue = await api.rpc('ap_atlas_hint', { p_id: currentId, p_round: token, p_hint: button.dataset.hint });
+    if (round === token && clue) button.textContent = clue;
+    else if (round === token) button.disabled = false;
+  } catch {
+    if (round === token) button.disabled = false;
+  }
+  if (round === token) byId('keyboard').focus({ preventScroll: true });
+};
+
+async function connect() {
+  ready = false;
+  const user = await api.account();
+  if (!user) {
+    intro('Airports', 'Sign in or play as a guest to save your progress.', ['profile-link', 'guest']);
+    return;
+  }
+  storageKey = 'disco.airports.region.' + user.id;
+  let saved;
+  try { saved = localStorage.getItem(storageKey); } catch {}
+  filter = labels.has(saved) ? saved : 'hubs';
+  filters.find(b => b.dataset.filter === filter).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  activeFilter = null;
+  byId('capital-streak').hidden = true;
+  ready = true;
+  await start();
+}
+
+byId('retry').onclick = () => void run(connect);
+byId('cancel-guest').onclick = () => byId('guest-check').close();
+byId('guest').onclick = () => void run(async () => {
+  try {
+    if (!await api.account()) {
+      await api.createGuest(await guestChallenge(byId('guest-check'), byId('guest-turnstile-widget')));
+    }
+  } catch {
+    if (!await api.account()) {
+      intro('Guest verification', 'Could not verify this guest. Try again.', ['profile-link', 'guest']);
+      return;
+    }
+  }
+  await connect();
+});
+
+void run(connect);

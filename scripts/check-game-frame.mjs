@@ -26,9 +26,9 @@ for (const [, id, dir] of catalog) {
   const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const plateLayout = id === 'car-plates' && header?.includes('id="plate-progress"') &&
-    header.includes('id="open-settings"') && !link?.length && page.includes('href="/#rankings/car-plates"');
-  const validCompact = plateLayout || compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
+  const albumLayout = ['car-plates','airport'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
+    header.includes('id="open-settings"') && !link?.length && page.includes('href="/#rankings/'+id+'"');
+  const validCompact = albumLayout || !airport && compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   const validGridPuzzle = gridPuzzle && header && !link?.length && !page.includes('href="/#rankings/' + id + '"') &&
     page.includes('/play/shared/puzzle-frame.css?v=') && page.includes('class="puzzle-heading"') &&
@@ -56,7 +56,7 @@ for (const [, id, dir] of catalog) {
     }
   }
   if (quiz && (!/\/play\/shared\/quiz-settings\.css\?v=[\w-]+"/.test(page) ||
-      (id === 'car-plates' ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
+      (['car-plates','airport'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
         page.includes('id="quiz-show-answers"') : !page.includes('id="quiz-show-answers"')) ||
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
@@ -164,7 +164,7 @@ if (!countryCard || countryCard.includes('suggestion-mount') || countryCard.incl
 }
 if (read('play/countries/game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
 // All filter panels start collapsed, without removing their existing controls.
-for (const dir of ['countries','football-stadiums','football-kits','guess-the-airport','guess-the-career']) {
+for (const dir of ['countries','football-stadiums','football-kits','guess-the-career']) {
   const page = read('play/'+(({ 'guess-the-airport': 'airports', 'flag-quiz': 'flags', 'guess-the-career': 'careers' })[dir] ?? dir)+'/index.html');
   if (!page.includes('<details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary>') ||
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
@@ -182,12 +182,15 @@ console.log('Verified collapsed filter panels and album-only Flags selection.');
 
 // Airport settings must not duplicate progress or the standalone leaderboard.
 const airportPage = read('play/airports/index.html');
-const airportCard = airportPage.match(/<section class="flag-card career-card quiz-card"[^>]*>[\s\S]*?<\/section>/)?.[0];
-if (!airportCard || airportCard.includes('airport-suggestions') ||
-    !/<\/section>\s*<\/div>\s*<div class="airport-answer-anchor">\s*<div id="airport-suggestions"><\/div>\s*<div class="answer-area" id="answer-keyboard">/.test(airportPage)) {
+const airportCard = airportPage.match(/<section class="country-round quiz-card"[^>]*>[\s\S]*?<\/section>/)?.[0];
+if (!airportCard || airportCard.includes('suggestion-mount') || !airportCard.includes('id="map"') ||
+    !/<\/section>\s*<div class="country-answer-area">\s*<div id="suggestion-mount"><\/div>\s*<div id="keyboard"/.test(airportPage)) {
   throw Error('Airport suggestions must be outside the runway card and above the answer');
 }
-const airportSettings = read('play/airports/index.html').match(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+if (airportPage.match(/data-filter=/g)?.length !== 8 || !airportPage.includes('data-filter="hubs"') ||
+    !airportPage.includes('data-hint="letter"') || !airportPage.includes('data-hint="country"') ||
+    !airportPage.includes('id="runway-list"')) throw Error('Missing airport collections, clues or result details');
+const airportSettings = airportPage.match(/<dialog\b[^>]*id="quiz-settings"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
 if (!airportSettings || /progress-details|airport-leaderboard|airport-rank-/.test(airportSettings)) throw Error('Unexpected extra Airport settings sections');
 for (const name of ['game.js','live-game.js','read-preview.js']) {
   if (/progress-details|airport-rank-|airport-leaderboard|renderLeaderboard/.test(read('play/guess-the-airport/'+name))) throw Error('Stale Airport settings handler: '+name);
@@ -248,21 +251,32 @@ vocabKey('Enter',{target:{closest:()=>({})}}); currentRound=null; vocabKey('Ente
 if(submitted.length!==3) throw Error('Vocabulary shortcut bypassed input guards');
 console.log('Verified vocabulary Enter skip and keyboard guards.');
 
+const atlas = JSON.parse(read('play/guess-the-airport/airports.json')).airports;
+if (new Set(atlas.map(a => a.id)).size !== 294 || atlas.length !== 294) throw Error('Unexpected airport catalog');
+for (const airport of atlas) {
+  const svg = read('play/guess-the-airport/atlas/' + airport.id + '.svg');
+  const labels = [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(m => m[1]);
+  if (!labels.includes('N') || !labels.some(t => /^[12] km$/.test(t)) ||
+      !labels.every(t => /^(N|[12] km|City centre \d+ km|\d{2}[LRC]?)$/.test(t)) ||
+      !labels.some(t => /^\d{2}/.test(t)) || /<script|href=|onload=|<title|<desc/i.test(svg)) {
+    throw Error('Unexpected airport map labels or content for ' + airport.id);
+  }
+}
 // Airport URL migration: physical assets stay in the legacy directory.
 const airportRoutes = JSON.parse(read('vercel.json')).redirects;
 for (const source of ['/play/guess-the-airport','/play/guess-the-airport/index']) {
   if (!airportRoutes.some(r => r.source === source && r.destination === '/play/airports' && r.permanent)) throw Error('Missing airport redirect: '+source);
 }
-if (!read('play/guess-the-airport/game.js').includes("location.pathname === '/play/airports'") || !read('play/guess-the-airport/live-api.js').includes("location.pathname !== '/play/airports'")) throw Error('Airport route guard mismatch');
+if (!read('play/guess-the-airport/game.js').includes("location.pathname === '/play/airports'") || !read('play/guess-the-airport/game.js').includes("location.origin === 'https://www.disco.games'")) throw Error('Airport route guard mismatch');
 
-for (const name of ['game.js','live-game.js']) {
-  const source = read('play/guess-the-airport/'+name);
+{
+  const source = read('play/guess-the-airport/live-game.js');
   if (!source.includes('scrollAllSuggestions: true') || !source.includes('suggestionLimit: 3')) throw Error('Airport suggestion scrolling missing');
 }
 if (!read('play/guess-the-airport/game.css').includes('max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important')) throw Error('Unbounded Airport suggestions');
 const airportCss = read('play/guess-the-airport/game.css');
-if (!/\.game\.career-game\.airport-game\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/.test(airportCss) ||
-    !/\.game\.career-game\.airport-game\s*>\s*\.airport-round\s*\{[^}]*flex:\s*1 0 128px;[^}]*min-height:\s*128px;/.test(airportCss)) {
+if (airportPage.includes('guess-the-career/game.css') || airportPage.includes('career-game') ||
+    !airportCss.includes('minmax(110px, 1fr)') || !airportCss.includes('min-height: 110px;')) {
   throw Error('Airport runway card must retain its flexible, nonzero image area');
 }
 
