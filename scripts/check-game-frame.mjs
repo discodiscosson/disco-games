@@ -161,7 +161,7 @@ if (!countryCard || countryCard.includes('suggestion-mount') || countryCard.incl
 }
 if (read('play/countries/game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
 // All filter panels start collapsed, without removing their existing controls.
-for (const dir of ['countries','flag-quiz','football-stadiums','football-kits','guess-the-airport','guess-the-career']) {
+for (const dir of ['countries','football-stadiums','football-kits','guess-the-airport','guess-the-career']) {
   const page = read('play/'+(({ 'guess-the-airport': 'airports', 'flag-quiz': 'flags', 'guess-the-career': 'careers' })[dir] ?? dir)+'/index.html');
   if (!page.includes('<details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary>') ||
       !page.includes('id="reset-filters"') || !page.includes('id="apply-filters"')) {
@@ -169,7 +169,13 @@ for (const dir of ['countries','flag-quiz','football-stadiums','football-kits','
   }
   if (!read('play/'+dir+'/game.js').includes('quiz-settings.js?v='+ (dir === 'guess-the-airport' ? 'airportsurl1' : ['flag-quiz','guess-the-career'].includes(dir) ? 'shorturls1' : ['football-stadiums','football-kits'].includes(dir) ? '5' : '3'))) throw Error('Stale settings module: '+dir);
 }
-console.log('Verified collapsed filter panels.');
+const flagSettings = read('play/flags/index.html').match(/<dialog\b[^>]*id="filters"[^>]*>[\s\S]*?<\/dialog>/)?.[0];
+if (!flagSettings || /quiz-filter-disclosure|reset-filters|Leaderboard|filter-groups/.test(flagSettings) ||
+    !flagSettings.includes('id="quiz-show-answers"') || !flagSettings.includes('id="apply-filters"') ||
+    !flagSettings.includes('id="reward"') || !read('play/flag-quiz/game.js').includes('quiz-settings.js?v=shorturls1')) {
+  throw Error('Flags must use album selection and simplified settings');
+}
+console.log('Verified collapsed filter panels and album-only Flags selection.');
 
 // Airport settings must not duplicate progress or the standalone leaderboard.
 const airportPage = read('play/airports/index.html');
