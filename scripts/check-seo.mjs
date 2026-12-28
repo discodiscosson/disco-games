@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { generate, gamePaths, sitemapXml, validatePage, landingPairs, validateLandingPair, SITE } from './build-seo.mjs';
 import { applyMetadata, validateMetadataConfig, checkMetadata } from './build-seo-metadata.mjs';
 import { applySocial, sharePlan, checkShareCards } from './build-seo-share.mjs';
+import { schemaPlan, structuredData, applyStructuredData, checkStructuredData } from './build-seo-structured-data.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -85,3 +86,32 @@ assert.equal(applySocial(social, {...metadata, path:'/play/test', image:'share/t
 console.log('Verified ' + share.pages + ' social metadata sets and ' + share.images + ' unique 1200×630 PNGs.');
 
 assert.ok(typeof routing.buildCommand === 'string' && routing.buildCommand.length <= 256, 'Vercel buildCommand exceeds 256 characters');
+
+assert.equal(checkStructuredData(), paths.length);
+const schemaPages = schemaPlan();
+assert.deepEqual(schemaPages.map(p => p.path).sort(), paths);
+const homeSchema = structuredData(schemaPages.find(p => p.path === '/'));
+assert.deepEqual(homeSchema['@graph'].map(n => n['@type']), ['Organization','WebSite','WebPage']);
+for (const page of schemaPages.filter(p => p.path !== '/')) {
+  const data = structuredData(page);
+  const game = data['@graph'].find(n => Array.isArray(n['@type']) && n['@type'].includes('VideoGame'));
+  assert.ok(game['@type'].includes('WebApplication'));
+  assert.equal(game.url, SITE + page.play);
+  assert.equal(game.mainEntityOfPage['@id'], SITE + page.path + '#webpage');
+  assert.equal(game.inLanguage, page.lang);
+  assert.equal(game.isAccessibleForFree, true);
+  assert.equal(game.image, SITE + '/' + page.image);
+  assert.ok(!('aggregateRating' in game) && !('review' in game));
+}
+assert.equal(schemaPages.find(p => p.path === '/play/mumla').lang, 'sv');
+assert.equal(schemaPages.find(p => p.path === '/play/mumla-eng').lang, 'en');
+assert.equal(schemaPages.find(p => p.path === '/careers').play, '/play/careers');
+const oldSchema = '<head><script type="application/ld+json">{"old":true}</script><script src="/theme.js"></script></head><body>Game</body>';
+const replacement = {'@context':'https://schema.org',name:'A & B </script>'};
+const schemaHtml = applyStructuredData(oldSchema, replacement);
+assert.equal(schemaHtml.match(/type="application\/ld\+json"/g).length, 1);
+assert.ok(schemaHtml.includes('\\u003c/script\\u003e'));
+assert.ok(schemaHtml.includes('<script src="/theme.js"></script>'));
+assert.equal(schemaHtml.split('</head>')[1], oldSchema.split('</head>')[1]);
+assert.equal(applyStructuredData(schemaHtml, replacement), schemaHtml);
+console.log('Verified JSON-LD coverage, game identities, language, image links, escaping and idempotence.');

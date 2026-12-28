@@ -169,7 +169,10 @@ export async function checkShareCards() {
   const checked = new Set();
   for (const page of pages) {
     const html = read(page.file);
-    if (applySocial(html, page) !== html) throw Error('Incorrect social tags: ' + page.path);
+    const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] || '';
+    const actual = [...head.matchAll(/<meta\b[^>]*>/gi)].map(m => m[0]).filter(tag => /^(og:|twitter:)/i.test(attribute(tag,'property') || attribute(tag,'name') || ''));
+    const expected = socialTags(page).split('\n').map(tag => tag.trim());
+    if (JSON.stringify(actual) !== JSON.stringify(expected)) throw Error('Incorrect social tags: ' + page.path);
     if (!checked.has(page.image)) { await checkPng(page.image); checked.add(page.image); }
   }
   return { pages: pages.length, images: checked.size };
