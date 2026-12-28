@@ -52,7 +52,7 @@ export function checkStaticHome() {
   const rendered = renderStaticHome();
   if (applyStaticHome(html, rendered) !== html) throw Error('Static homepage differs from guest template');
   const {markup, fallback, games, categories} = rendered;
-  if (!markup.includes('data-static-home') || !markup.includes(games.length + ' free quiz games.') ||
+  if (!markup.includes('data-home-kind="loading" data-static-home') || !markup.includes(games.length + ' free quiz games.') ||
       !markup.includes('data-guest-home-google disabled') || !markup.includes('data-library-weekly-cards')) throw Error('Incomplete guest homepage');
   const ids = [...markup.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   if (new Set(ids).size !== ids.length) throw Error('Duplicate homepage IDs');

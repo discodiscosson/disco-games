@@ -26,7 +26,7 @@ function guestDailyLink(id, language) {
 }
 
 function guestHomeMarkup(initial = false) {
-  return `<div class="guest-home" data-home-kind="guest"${initial ? ' data-static-home' : ''}>
+  return `<div class="guest-home" data-home-kind="${initial ? 'loading' : 'guest'}"${initial ? ' data-static-home' : ''}>
     <section class="guest-home-hero" aria-labelledby="guest-home-title">
       <div class="guest-home-hero-heading">
         <h1 id="guest-home-title">${games.length} free quiz games.</h1>
