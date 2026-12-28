@@ -13,7 +13,7 @@ const read = p => readFileSync(new URL(p, root), 'utf8');
 const escape = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 export function categoryPlan() {
   const source = read('mobile-shell/catalog.js');
-  const catalog = runInNewContext(source + '\n;({categories,games});', Object.create(null), {timeout:1000});
+  const catalog = JSON.parse(runInNewContext(source + '\n;JSON.stringify({categories,games});', Object.create(null), {timeout:1000}));
   const config = JSON.parse(read('seo/categories.json'));
   const pairs = landingPairs(source);
   const expected = categoryPaths(source);

@@ -105,7 +105,7 @@ export function sitemapXml(paths) {
 export function categoryPaths(source) {
   const categories = runInNewContext(source + '\n;categories;', Object.create(null), { timeout: 1000 });
   if (!Array.isArray(categories) || !categories.length) throw Error('Empty category catalogue');
-  const ids = categories.map(c => c.id);
+  const ids = Array.from(categories, c => c.id);
   if (ids.some(id => typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) ||
       new Set(ids).size !== ids.length) throw Error('Invalid or duplicate category ID');
   return ids.map(id => '/games/' + id).sort();
