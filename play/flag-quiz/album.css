@@ -1,0 +1,30 @@
+#album { display:grid; gap:9px; padding:6px 0 24px; font-weight:750 }
+.album-hero { position:relative; isolation:isolate; overflow:hidden; padding:clamp(12px,4vw,20px); background:#79d8ee; border:2px solid #17131f; border-radius:24px; color:#17131f }
+.album-hero svg { position:absolute; z-index:-1; width:24%; height:58%; right:1%; top:1%; transform:rotate(9deg) }
+.album-hero h1 { font-size:clamp(1.58rem,7.6vw,2.4rem); line-height:1.04; letter-spacing:-.05em; max-width:78%; font-weight:900 }
+.album-hero p { margin:12px 0 8px; font-size:clamp(.77rem,3.55vw,1rem) }
+.album-hero div { display:flex; gap:6px; margin-top:16px }
+.album-hero button { flex:auto; padding:6px; min-height:44px; font-size:clamp(.7rem,3.25vw,.94rem); font-weight:850; background:white; border:2px solid #17131f; color:#17131f }
+.album-hero button:first-child { background:#17131f; color:white }
+.album-hero button:disabled { opacity:.65 }
+#album progress { display:block; appearance:none; border:0; width:100%; min-width:0; background:var(--theme-track,#eceae4); height:7px; border-radius:12px; overflow:hidden; color:var(--ink) }
+#album .album-hero progress { width:76%; background:#ffffffa8; height:9px; color:#17131f }
+#album progress::-webkit-progress-bar { background:transparent }
+#album progress::-webkit-progress-value { background:currentColor; border-radius:12px }
+#album progress::-moz-progress-bar { background:currentColor; border-radius:12px }
+#album h2 { display:flex; align-items:baseline; justify-content:space-between; margin:9px 0 0; font-size:1.35rem; letter-spacing:-.04em }
+#album h2 small { font-size:.82rem; color:var(--muted); letter-spacing:0 }
+#album .countries { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+#album .countries button { display:grid; grid-template-columns:1fr auto; text-align:left; align-content:start; align-items:center; gap:6px 2px; padding:11px; border-radius:17px }
+#album strong { font-size:clamp(.83rem,3.8vw,1rem); font-weight:850 }
+#album .countries strong,#album .countries progress { grid-column:1/-1 }
+#album .countries progress { grid-row:3 }
+#album .countries small { padding:2px 5px; background:var(--lime); color:#17131f; border-radius:14px; font-size:.6rem; font-weight:900 }
+#album button:disabled:not(.album-hero button) { opacity:1; cursor:default; border-color:var(--ink) }
+#album button:disabled progress { color:#279a53 }
+#album :is(.regions,.coat_of_arms) { background:var(--theme-surface,white); border:1px solid var(--line); border-radius:18px; padding:0 12px }
+#album :is(.regions,.coat_of_arms) button { display:grid; grid-template-columns:1fr 21% 56px; gap:6px; align-items:center; width:100%; text-align:left; padding:10px 0; min-height:44px; border:0; background:none; border-radius:0 }
+#album :is(.regions,.coat_of_arms) span { text-align:right }
+#album .regions button+button { border-top:1px solid var(--line) }
+#album .regions .expand { display:block; font:inherit; font-size:.83rem; text-decoration:underline; text-align:center; cursor:pointer }
+#album .regions.collapsed .button:nth-child(n+5) { display:none }
