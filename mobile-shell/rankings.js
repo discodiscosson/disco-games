@@ -33,6 +33,7 @@ const leaderboardSources = {
   overall: { rpc: 'disco_overall_leaderboard', filters: {}, unit: 'points' },
   career: { rpc: 'get_leaderboard', filters: { p_league_id: null, p_club_id: null }, unit: 'players' },
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
+  'daily-flags': { rpc: 'disco_leaderboard_page', filters: { p_game: 'daily-flags' }, unit: 'perfect rounds' },
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
   war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' },
   elections: { rpc: 'ue_get_leaderboard', filters: {}, unit: 'elections' },

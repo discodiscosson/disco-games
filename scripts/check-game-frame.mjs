@@ -81,7 +81,7 @@ for (const dir of ['mumla', 'mumla-eng']) {
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
 const scripts = [
   'capitals/game.js','countries/game.js','elements/game.js','f1-tracks/game.js','f1-tracks/live-api.js','f1-tracks/preview.js',
-  'flag-quiz/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
+  'flag-quiz/game.js','daily-flags/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/mode.js','mumla/game.js','mumla-eng/game.js',
@@ -104,7 +104,7 @@ for (const dir of customKeys) {
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['flag-quiz/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js','cities/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['flag-quiz/game.js','daily-flags/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js','cities/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});

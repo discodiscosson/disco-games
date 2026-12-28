@@ -2,7 +2,7 @@ const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
 function checkCards(home,guest,css){
- const games=['queens-star-battle','tango','mumla','zip','minesweeper','hashi','skyscrapers','akari','killer-sudoku-daily','sudoku-daily','sudoku','killer-sudoku','nonogram','kakuro','discodoku','battleships','slitherlink'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
+ const games=['queens-star-battle','tango','mumla','zip','minesweeper','hashi','skyscrapers','akari','daily-flags','killer-sudoku-daily','sudoku-daily','sudoku','killer-sudoku','nonogram','kakuro','discodoku','battleships','slitherlink'].map(id=>({id,name:id==='minesweeper'?'Minesweeper':id,url:'/play/'+id,art:id}));
  let weeklyMarkup='';
  const api=new Function('games','graphic','sessionStorage','document','progressCount','capturePaint',home.slice(0,home.indexOf('function home()'))+'\ndailyPaint=capturePaint;return {dailyBoxCards,paintWeeklyBox,dailyCompletionCheck,dailyStatusContent,dailyCard,dailyGameStatus};')(games,()=>'<svg class="sticker"></svg>',{getItem:()=>null},{addEventListener(){}},x=>x,(_,markup)=>{weeklyMarkup=markup;});
  const solved={available:true,done:true,won:true,started:true,attempts:3},lost={...solved,won:false},fresh={...solved,done:false,won:false,started:false,attempts:0};
@@ -18,6 +18,9 @@ function checkCards(home,guest,css){
  assert.equal(card('sudoku-daily',api.dailyBoxCards({...daily,'sudoku-daily':solved,'sudoku-daily-hard':solved},false)),'');
  assert.equal(api.dailyGameStatus({'sudoku-daily':solved,'sudoku-daily-hard':solved},false,'sudoku-daily').complete,true);
  assert.match(guest,/homeCarouselGames\.map\(id => guestDailyLink/);
+ assert.match(card('daily-flags',api.dailyBoxCards({...daily,'daily-flags':{...solved,attempts:10}},false)),/daily-completion-check/);
+ assert.match(card('daily-flags',api.dailyBoxCards({...daily,'daily-flags':{...lost,attempts:10}},false)),/Not solved today/);
+ assert.match(card('daily-flags',api.dailyBoxCards({...daily,'daily-flags':{...fresh,started:true,attempts:8}},false)),/Continue/);
  assert.match(card('tango'),/<small>Play<\/small>/);
  assert.doesNotMatch(api.dailyBoxCards({},true),/daily-completion-check/);
  assert.match(card('minesweeper',api.dailyBoxCards({...daily,minesweeper:solved},false)),/daily-completion-check/);

@@ -88,6 +88,7 @@ const games = [
   { id: 'mumla', name: 'Mumla', category: 'words', tags: ['daily', 'word-puzzles'], art: 'mumla', description: 'Guess the daily Swedish and English words. Five letters, six tries each.', url: '/play/mumla' },
   { id: 'career', name: 'Careers', category: 'sport', tags: ['football'], art: 'sport', description: 'Guess the footballer from their club history.', url: '/play/careers' },
   { id: 'flag', name: 'Flags', category: 'geography', tags: ['flags'], art: 'flag', description: 'Recognize flags from around the world.', url: '/play/flags' },
+  { id: 'daily-flags', name: 'Daily Flags', category: 'geography', tags: ['daily', 'flags', 'countries'], art: 'daily-flags', description: 'Identify ten country flags. One point for a perfect daily round.', url: '/play/daily-flags' },
   { id: 'capitals', name: 'Capitals', category: 'geography', tags: ['capitals'], art: 'capitals', description: 'Match countries and their capitals in both directions.', url: '/play/capitals' },
   { id: 'airport', name: 'Airports', category: 'geography', tags: ['aviation'], art: 'airport', description: 'Identify the airport from its runway layout.', url: '/play/airports' },
   { id: 'war', name: 'Guess the War', category: 'history', tags: ['wars'], art: 'war', description: 'Identify historical wars from their opposing sides.', url: '/play/guess-the-war' },
