@@ -102,14 +102,27 @@ export function sitemapXml(paths) {
     '</urlset>\n';
 }
 
+export function categoryPaths(source) {
+  const categories = runInNewContext(source + '\n;categories;', Object.create(null), { timeout: 1000 });
+  if (!Array.isArray(categories) || !categories.length) throw Error('Empty category catalogue');
+  const ids = Array.from(categories, c => c.id);
+  if (ids.some(id => typeof id !== 'string' || !/^[a-z0-9-]+$/.test(id)) ||
+      new Set(ids).size !== ids.length) throw Error('Invalid or duplicate category ID');
+  return ids.map(id => '/games/' + id).sort();
+}
+export const informationPaths = ['/about','/contact','/faq'];
 export function generate() {
-  const paths = gamePaths(read('mobile-shell/catalog.js'));
+  const source = read('mobile-shell/catalog.js');
+  const games = gamePaths(source);
+  const structure = ['/games', ...categoryPaths(source), ...informationPaths].sort();
+  const paths = [...games, ...structure].sort();
+  if (new Set(paths).size !== paths.length) throw Error('Duplicate canonical URL');
   const config = JSON.parse(read('vercel.json'));
   for (const path of paths) {
     const file = path === '/' ? 'index.html' : path.startsWith('/play/') ? path.slice(1) + '/index.html' : path.slice(1) + '.html';
     validatePage(path, read(file), config.redirects);
   }
-  return { paths, xml: sitemapXml(paths) };
+  return { paths, gamePaths: games, structurePaths: structure, xml: sitemapXml(paths) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {

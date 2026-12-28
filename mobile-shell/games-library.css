@@ -270,3 +270,15 @@
 @media (max-width: 480px) {
   .daily-carousel-track > a { flex-basis: 100%; }
 }
+
+/* Public category pages use the same library cards and controls. */
+.library-category-intro { margin-top: 8px; color: var(--muted); font-size: .9rem; line-height: 1.5; }
+.library-guide-links { font-size: .85rem; display: grid; gap: 8px; }
+.library-guide-links ul { display: flex; flex-wrap: wrap; gap: 8px 14px; padding: 0; list-style: none; }
+.library-guide-links a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Compact optional alphabetical game index, also available without JavaScript. */
+.library-full-index { padding-block: 8px; border-top: 1px solid var(--line); }
+.library-full-index summary { cursor: pointer; font-weight: 750; padding-block: 8px; }
+.library-full-index[open] ul { display: grid; grid-template-columns: repeat(auto-fit,minmax(125px,1fr)); gap: 7px 12px; margin-top: 8px; }
+.library-full-index .library-index-guide { font-size: .75rem; color: var(--muted); }

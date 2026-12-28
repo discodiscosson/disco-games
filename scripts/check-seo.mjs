@@ -8,7 +8,7 @@ import { applyGuide, validateGuides, checkGuides } from './build-seo-guides.mjs'
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
-const { paths, xml } = generate();
+const { paths: allPaths, gamePaths: paths, structurePaths, xml } = generate();
 assert.equal(read('sitemap.xml'), xml, 'Generated sitemap does not match catalogue');
 assert.equal(new Set(paths).size, paths.length);
 for (const path of ['/', '/play/mumla', '/play/mumla-eng', '/careers', '/play/nonogram']) assert.ok(paths.includes(path));
@@ -32,7 +32,7 @@ assert.throws(() => validatePage('/play/test', html.replace('Test description', 
 assert.throws(() => validatePage('/play/test', html.replace('</head>', '<meta http-equiv="refresh" content="0;url=/"></head>')), /refresh/);
 assert.throws(() => validatePage('/play/test', html, [{source:'/play/test',destination:'/'}]), /redirect/);
 validatePage('/play/test', html, [{source:'/play/test',has:[{type:'query',key:'lang',value:'eng'}],destination:'/'}]);
-assert.equal(sitemapXml(paths), xml);
+assert.equal(sitemapXml(allPaths), xml);
 console.log('SEO checks passed: ' + paths.length + ' URLs, automatic catalogue additions and invalid URL/metadata regression cases.');
 
 assert.equal(checkMetadata(), paths.length);
@@ -130,3 +130,35 @@ assert.ok(guideHtml.includes('<details class="disco-game-guide">'));
 assert.equal(applyGuide(guideHtml, guidePage, guideConfig[guidePage.path], guidePages), guideHtml);
 assert.throws(() => applyGuide(guideFixture.replace('id="sudoku-settings"','id="other"'), guidePage, guideConfig[guidePage.path], guidePages), /slot/);
 console.log('Verified unique game descriptions, instructions, tips and related canonical links.');
+
+const { checkStaticHome } = await import("./build-static-home.mjs");
+const staticHome = checkStaticHome();
+assert.ok(staticHome.initialPlayLinks > 0);
+assert.equal(staticHome.links, paths.length - 1);
+console.log("Verified prerendered guest homepage and complete no-JS catalogue.");
+
+const {checkCategories, categoryPlan, libraryPlan, checkLibrary} = await import('./build-seo-categories.mjs');
+const categoryPages = categoryPlan();
+const {informationPlan,checkInformation} = await import('./build-seo-information.mjs');
+assert.equal(checkInformation(), informationPlan().length);
+const categoryOnlyPaths = structurePaths.filter(p=>p.startsWith('/games/'));
+assert.equal(checkCategories(), categoryOnlyPaths.length);
+assert.deepEqual(categoryPages.map(p => p.path).sort(), categoryOnlyPaths);
+assert.deepEqual([...new Set(categoryPages.flatMap(p => p.items.map(g => g.primary)))].sort(), paths.filter(p => p !== '/' && p !== '/play/mumla-eng'));
+const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries([libraryPlan(),...categoryPages,...informationPlan()].map(p => [p.path, {title:p.title,description:p.description}]))};
+validateMetadataConfig(allPaths, combinedMetadata);
+console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + categoryOnlyPaths.length + ' category pages, complete library and information pages.');
+
+const {checkInternalLinks, anchorPaths, distances} = await import('./check-internal-links.mjs');
+const links = checkInternalLinks();
+assert.equal(links.reachable, allPaths.length);
+assert.equal(links.backlinks, paths.length-1);
+assert.equal(links.related, (paths.length-1)*2);
+assert.ok(links.maxDepth<=2);
+assert.deepEqual(anchorPaths('<a href="/careers">Career</a><a href="/#games">Hash</a><a href="https://other.example/">External</a><noscript><a href="/hidden">Fallback</a></noscript><dialog><a href="/flags">Flag</a></dialog>','/',{visibleOnly:true}), ['/careers']);
+assert.equal(distances(new Map([['/',new Set(['/games/sport'])],['/games/sport',new Set(['/careers'])]])).get('/careers'),2);
+console.log('Verified internal links: '+links.reachable+' canonical URLs within '+links.maxDepth+' clicks, '+links.backlinks+' category backlinks and '+links.related+' related game links.');
+
+const libraryCheck = checkLibrary();
+assert.equal(libraryCheck.games, staticHome.games);
+console.log('Verified complete searchable library: '+libraryCheck.games+' games, '+libraryCheck.links+' unique game and guide links; real search queries passed.');

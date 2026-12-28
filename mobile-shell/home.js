@@ -194,10 +194,10 @@ document.addEventListener('click', event => {
 }, true);
 
 // Home and Games share the exact same daily banner and visual status states.
-function dailyBoxMarkup(prefix) {
+function dailyBoxMarkup(prefix, cards = '') {
   return `<section class="library-daily-box" aria-labelledby="${prefix}-daily-title">
       <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2></div></div>
-      ${dailyCarouselMarkup('library-grid', `data-${prefix}-day-cards`)}
+      ${dailyCarouselMarkup('library-grid', `data-${prefix}-day-cards`, cards)}
     </section>`;
 }
 
@@ -240,17 +240,17 @@ function homeFeatured() {
 }
 
 function homeFooter() {
-  return `<footer class="profile-policy-links"><a class="inline-link" href="#about">About</a>
-      <a class="inline-link" href="#faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
+  return `<footer class="profile-policy-links"><a class="inline-link" href="/about">About</a>
+      <a class="inline-link" href="/faq">FAQ</a><a class="inline-link" href="/privacy">Privacy</a>
       <a class="inline-link" href="/terms">Terms</a><a class="inline-link" href="/credits">Credits</a>
-      <a class="inline-link" href="#contact">Contact</a></footer>`;
+      <a class="inline-link" href="/contact">Contact</a></footer>`;
 }
 
 const libraryWeeklyGames = ['sudoku', 'killer-sudoku', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink'];
-function weeklyBoxMarkup() {
+function weeklyBoxMarkup(cards = '') {
   return `<section class="library-daily-box library-weekly-box" aria-labelledby="library-weekly-title">
     <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2></div></div>
-    ${dailyCarouselMarkup('library-grid','data-library-weekly-cards','','weekly')}
+    ${dailyCarouselMarkup('library-grid','data-library-weekly-cards',cards,'weekly')}
   </section>`;
 }
 function libraryWeeklyReset(now) {
@@ -300,7 +300,7 @@ function home() {
         <input id="home-search" type="search" placeholder="Search games" autocomplete="off">
       </div>
       <div class="home-search-results" data-home-search-results hidden><p role="status"></p><div></div></div>
-      <nav class="home-categories" aria-label="Game categories">${categories.map(category => `<a class="home-${category.id}" href="${libraryHref(category.id)}">${category.name}
+      <nav class="home-categories" aria-label="Game categories">${categories.map(category => `<a class="home-${category.id}" href="${categoryPageHref(category.id)}">${category.name}
         <span aria-label="${games.filter(game => game.category === category.id).length} games">${games.filter(game => game.category === category.id).length}</span></a>`).join('')}</nav>
     </section>
     ${homeFooter()}

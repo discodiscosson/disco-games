@@ -11,6 +11,12 @@ const css = '  <link rel="stylesheet" href="/seo/game-guide.css?v=1">';
 const escape = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const established = new Set(['/airports','/careers','/flags','/capitals','/football-play-offs','/hockey-play-offs','/basketball-play-offs']);
 const wrapped = new Set(['/airports','/careers','/flags']);
+const categoryLabels = {
+  sport:'Explore sports games', geography:'Explore geography games',
+  logic:'Explore logic puzzles', words:'Explore word games',
+  history:'Explore history games', science:'Explore science games',
+  entertainment:'Explore entertainment games'
+};
 
 export function validateGuides(pages, config) {
   const paths = pages.map(p => p.path).sort();
@@ -39,12 +45,15 @@ function content(page, guide, pages, mode) {
   }).join('');
   const steps = '<h3>' + how + '</h3><ol>' + guide.steps.map(s => '<li>' + escape(s) + '</li>').join('') + '</ol>';
   const ending = '<h3>' + tip + '</h3><p>' + escape(guide.tip) + '</p><h3>' + related + '</h3><ul>' + links + '</ul>';
+  const categoryLabel = sv && page.category === 'words' ? 'Utforska fler ordspel' : categoryLabels[page.category];
+  if (!categoryLabel) throw Error('Missing guide category: ' + page.path);
+  const browse = '<p><a href="/games/' + escape(page.category) + '">' + escape(categoryLabel) + '</a></p>';
   const description = '<p>' + escape(guide.about) + '</p>';
   // Keep the existing detailed instructions and examples. Add a useful tip
   // and navigation without duplicating long rules already on the page.
-  if (mode === 'settings') return '<details class="disco-game-guide"><summary>' + about + ' · ' + how + '</summary>' + description + steps + ending + '</details>';
-  if (mode === 'help') return '<section class="disco-game-guide" aria-label="' + about + '"><h3>' + about + '</h3>' + description + ending + '</section>';
-  return '<section class="disco-game-guide" aria-label="' + about + '"><h2>' + about + '</h2>' + description + (mode === 'landing-rich' ? '' : steps) + ending + '</section>';
+  if (mode === 'settings') return '<details class="disco-game-guide"><summary>' + about + ' · ' + how + '</summary>' + description + steps + ending + browse + '</details>';
+  if (mode === 'help') return '<section class="disco-game-guide" aria-label="' + about + '"><h3>' + about + '</h3>' + description + ending + browse + '</section>';
+  return '<section class="disco-game-guide" aria-label="' + about + '"><h2>' + about + '</h2>' + description + (mode === 'landing-rich' ? '' : steps) + ending + browse + '</section>';
 }
 export function applyGuide(html, page, guide, pages) {
   let source = html.replace(/<!-- disco-guide:start -->[\s\S]*?<!-- disco-guide:end -->\r?\n?/g, '');

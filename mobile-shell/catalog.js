@@ -116,7 +116,12 @@ function gameSearchRank(game, words) {
   const category = categories.find(item => item.id === game.category);
   const tags = category?.subcategories.filter(item => game.tags.includes(item.id)).map(item => item.name) || [];
   const language = game.id === 'mumla' ? 'Swedish svenska English engelska Swe Eng' : game.id === 'va' ? 'Swedish svenska' : game.id === 'what' ? 'English engelska' : '';
-  const metadata = gameSearchTerms([category?.name, ...game.tags, ...tags, language].join(' '));
+  const competition = ({
+    'hockey-play-offs': 'NHL SHL World Juniors Olympics',
+    'basketball-play-offs': 'NBA BAA Olympics',
+    'mlb-ballparks': 'MLB baseball'
+  })[game.id] || '';
+  const metadata = gameSearchTerms([category?.name, ...game.tags, ...tags, language, competition].join(' '));
   const descriptions = gameSearchTerms([game.description, homeDescription(game)].join(' '));
   const prefix = (tokens, word) => tokens.some(token => token.startsWith(word));
   const ranks = words.map(word => {

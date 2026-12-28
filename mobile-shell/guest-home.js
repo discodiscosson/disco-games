@@ -25,8 +25,8 @@ function guestDailyLink(id, language) {
     <small data-guest-daily-status="${id}" hidden></small></span>${dailyCompletionCheck(true)}</a>`;
 }
 
-function guestHomeMarkup() {
-  return `<div class="guest-home" data-home-kind="guest">
+function guestHomeMarkup(initial = false) {
+  return `<div class="guest-home" data-home-kind="${initial ? 'loading' : 'guest'}"${initial ? ' data-static-home' : ''}>
     <section class="guest-home-hero" aria-labelledby="guest-home-title">
       <div class="guest-home-hero-heading">
         <h1 id="guest-home-title">${games.length} free quiz games.</h1>
@@ -34,7 +34,7 @@ function guestHomeMarkup() {
       </div>
       <p>Sport, maps, words and history. Start in seconds, no account needed.</p>
       <div class="guest-home-actions">
-        <a class="guest-home-button" href="#games">Play a game</a>
+        <a class="guest-home-button" href="/games">Play a game</a>
       </div>
       <ul class="guest-home-benefits"><li>✓ Free</li><li>✓ No ads</li><li>✓ No download</li></ul>
     </section>
@@ -47,13 +47,13 @@ function guestHomeMarkup() {
       </div>
       ${dailyCarouselMarkup('guest-home-grid', '', homeCarouselGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily','daily-flags':'Daily Flags'})[id])).join(''))}
     </section>
-    ${weeklyBoxMarkup()}
+    ${weeklyBoxMarkup(initial ? libraryWeeklyGames.map(id => dailyCard(games.find(game => game.id === id), 'Open game', false, false)).join('') : '')}
     <section aria-labelledby="guest-home-categories-title">
       <h2 id="guest-home-categories-title">Pick a category</h2>
       <div class="guest-home-grid">${guestCategoryOrder.map(id => {
         const category = categories.find(item => item.id === id);
         const count = games.filter(game => game.category === id).length;
-        return `<a class="guest-home-category home-${id}" href="${libraryHref(id)}">
+        return `<a class="guest-home-category home-${id}" href="${categoryPageHref(id)}">
           <strong>${category.name}</strong><span>${count} ${count === 1 ? 'game' : 'games'}</span><p>${escapeRankingText(category.description)}</p></a>`;
       }).join('')}</div>
     </section>
@@ -62,7 +62,7 @@ function guestHomeMarkup() {
       <div data-guest-week aria-live="polite"><p class="guest-home-week-status">Loading this week’s leaderboard…</p></div>
       <div class="guest-home-race"><strong>Sign in to join the race.</strong>
         <p>Save your progress, build streaks and join the weekly leaderboard.</p></div>
-      <button type="button" class="guest-home-button guest-home-google" data-guest-home-google>
+      <button type="button" class="guest-home-button guest-home-google" data-guest-home-google${initial ? ' disabled' : ''}>
         <svg class="icon" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=guesthome1#google-color"></use></svg> Sign in with Google</button>
       <p class="guest-home-auth-status" data-guest-home-auth-status role="status" hidden></p>
     </section>

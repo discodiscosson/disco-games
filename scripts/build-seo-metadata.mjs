@@ -63,7 +63,7 @@ export function applyMetadata(html, metadata) {
 }
 
 function preparedPages() {
-  const { paths } = generate();
+  const { gamePaths: paths } = generate();
   const config = JSON.parse(read('seo/games.json'));
   validateMetadataConfig(paths, config);
   return paths.map(path => {
