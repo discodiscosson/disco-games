@@ -197,7 +197,7 @@ async function test(browser, engine, width, theme) {
   assert.match(await home.locator('[data-home-intro]').innerText(),/17 pts behind Nora C/);
   assert.match(await home.locator('#home-greeting').innerText(),/^Good (morning|afternoon|evening)$/);
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
-  assert.match(await home.locator('[data-home-clock]').innerText(),/New puzzles in 2 h 01 min/);
+  assert.equal(await home.locator('[data-home-clock],[data-library-weekly-clock]').count(),0);
   assert.equal(await home.locator('.home-featured').count(),1);
   assert.equal(await home.locator('.home-featured').getAttribute('href'),'/play/cities');
   assert.equal(await home.locator('.home-featured').getAttribute('data-featured-game'),'cities');
@@ -306,7 +306,7 @@ async function test(browser, engine, width, theme) {
     en:{available:true,next_available:true,attempts:6,done:true,won:false}
   });
   await sw.getByText('Continue',{exact:true}).waitFor();
-  assert.match(await home.locator('[data-home-clock]').innerText(),/Swe in 2 h 01 min · Eng in 3 h 01 min/);
+  assert.equal(await home.locator('[data-home-clock],[data-library-weekly-clock]').count(),0);
   await set({
     sw:{available:true,next_available:true,attempts:6,done:true,won:false},
     en:{available:true,next_available:true,attempts:2,done:false,won:false}

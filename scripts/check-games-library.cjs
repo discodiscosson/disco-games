@@ -279,7 +279,7 @@ async function test(browser, engine, width, theme) {
   await card('flag').getByText('3 / 320 flags').waitFor();
   assert.equal(await library.locator('[data-library-untried]').innerText(),'');
   await sw.getByText('Continue',{exact:true}).waitFor();
-  assert.match(await library.locator('[data-library-clock]').innerText(),/Swe in .* · Eng in/);
+  assert.equal(await library.locator('[data-library-clock],[data-library-weekly-clock]').count(),0);
   assert.equal(await library.locator('[data-library-done],[data-library-weekly-done]').count(),0);
   await page.evaluate(()=>{
     const f=window.libraryFixture;

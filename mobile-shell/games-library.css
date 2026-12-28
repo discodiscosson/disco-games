@@ -102,7 +102,6 @@
 .library-section-heading small { font-size: .73rem; font-weight: 800; text-align: right; }
 .library-section-heading small { color: var(--muted); }
 .library-daily-box h2 { font-size: 15px; letter-spacing: .03em; text-transform: uppercase; }
-.library-daily-box :is([data-library-clock], [data-home-clock]) { font-size: .74rem; font-weight: 740; margin-top: 2px; }
 .library-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
 .library-daily-link {
   display: flex;
@@ -207,7 +206,6 @@
 
 /* Weekly uses the same geometry as Daily, with the site's purple palette. */
 .library-weekly-box { background: var(--purple, #d6b6fa); }
-.library-weekly-box [data-library-weekly-clock] { font-size: .74rem; font-weight: 740; margin-top: 2px; }
 .library-weekly-box .library-daily-link { background: #eaddfb; }
 .library-weekly-box .library-daily-link:is(.is-done, .is-loading) { background: #f3eaff; }
 .library-weekly-box .library-daily-link span { min-width: 0; }
