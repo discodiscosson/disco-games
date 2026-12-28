@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { generate, gamePaths, sitemapXml, validatePage, SITE } from './build-seo.mjs';
+import { generate, gamePaths, sitemapXml, validatePage, landingPairs, validateLandingPair, SITE } from './build-seo.mjs';
+import { applyMetadata, validateMetadataConfig, checkMetadata } from './build-seo-metadata.mjs';
+import { applySocial, sharePlan, checkShareCards } from './build-seo-share.mjs';
+import { schemaPlan, structuredData, applyStructuredData, checkStructuredData } from './build-seo-structured-data.mjs';
+import { applyGuide, validateGuides, checkGuides } from './build-seo-guides.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -30,3 +34,99 @@ assert.throws(() => validatePage('/play/test', html, [{source:'/play/test',desti
 validatePage('/play/test', html, [{source:'/play/test',has:[{type:'query',key:'lang',value:'eng'}],destination:'/'}]);
 assert.equal(sitemapXml(paths), xml);
 console.log('SEO checks passed: ' + paths.length + ' URLs, automatic catalogue additions and invalid URL/metadata regression cases.');
+
+assert.equal(checkMetadata(), paths.length);
+const metadata = { title: 'A & B | Disco Games', description: 'Try "A & B" today.' };
+const fixture = '<head><title>Old</title><meta content="Old" name="description"><meta property="og:title" content="Old"><meta name="twitter:description" content="Old"><link rel="canonical" href="https://www.disco.games/play/test"></head><body><h1>Original game</h1></body>';
+const changed = applyMetadata(fixture, metadata);
+assert.ok(changed.includes('<title>A &amp; B | Disco Games</title>'));
+assert.ok(changed.includes('content="Try &quot;A &amp; B&quot; today." name="description"'));
+assert.ok(changed.includes('property="og:title" content="A &amp; B | Disco Games"'));
+assert.ok(changed.includes('name="twitter:description" content="Try &quot;A &amp; B&quot; today."'));
+assert.equal(changed.split('</head>')[1], fixture.split('</head>')[1]);
+assert.equal(applyMetadata(changed, metadata), changed, 'Metadata generation must be idempotent');
+assert.throws(() => applyMetadata(fixture.replace('<title>Old</title>', ''), metadata), /title/);
+assert.throws(() => validateMetadataConfig(['/a', '/b'], {'/a':metadata, '/b':metadata}), /duplicate/i);
+assert.throws(() => validateMetadataConfig(['/a', '/b'], {'/a':metadata}), /missing/i);
+assert.throws(() => validateMetadataConfig(['/a'], {'/a':metadata, '/b':metadata}), /obsolete/i);
+console.log('Unique metadata and escaping regression checks passed.');
+
+const routing = JSON.parse(read('vercel.json'));
+const pairs = landingPairs(source);
+for (const pair of pairs) {
+  const rewrite = (routing.rewrites || []).find(rule => rule.source === pair.play);
+  const playFile = rewrite ? rewrite.destination.slice(1) + '.html' : pair.play.slice(1) + '/index.html';
+  validateLandingPair(pair, read(pair.primary.slice(1) + '.html'), read(playFile), paths, routing.redirects);
+}
+const pair = {id:'test', primary:'/test', play:'/play/test'};
+const landingFixture = '<head><title>Test</title><link rel="canonical" href="' + SITE + '/test"><meta name="description" content="Test"></head><body><a href="/play/test">Play</a></body>';
+const playFixture = '<head><meta name="robots" content="noindex,follow"></head><body>Game</body>';
+validateLandingPair(pair, landingFixture, playFixture, ['/test']);
+assert.throws(() => validateLandingPair(pair, landingFixture, playFixture, ['/test','/play/test']), /routing policy/);
+assert.throws(() => validateLandingPair(pair, landingFixture.replace('href="/play/test"', 'href="/"'), playFixture, ['/test']), /direct play link/);
+assert.throws(() => validateLandingPair(pair, landingFixture, playFixture.replace('noindex,follow','index,follow'), ['/test']), /noindex/);
+assert.throws(() => validateLandingPair(pair, landingFixture, playFixture.replace('</head>', '<link rel="canonical" href="' + SITE + '/play/test"></head>'), ['/test']), /canonical/);
+console.log('Verified ' + pairs.length + ' information/gameplay pairs, including generated playoff pages.');
+
+const share = await checkShareCards();
+assert.equal(share.pages, paths.length + pairs.length);
+assert.equal(share.images, paths.length);
+const socialPages = sharePlan();
+for (const pair of pairs) {
+  const landingPage = socialPages.find(p => p.path === pair.primary);
+  const playPage = socialPages.find(p => p.path === pair.play);
+  assert.equal(landingPage.image, playPage.image);
+  assert.equal(playPage.primary, pair.primary);
+}
+const social = applySocial(fixture, {...metadata, path:'/play/test', image:'share/test.png', alt:'Test', lang:'en'});
+assert.ok(social.includes('property="og:url" content="' + SITE + '/play/test"'));
+assert.ok(social.includes('property="og:image" content="' + SITE + '/share/test.png"'));
+assert.equal(social.match(/property="og:title"/g).length, 1);
+assert.equal(social.split('</head>')[1], fixture.split('</head>')[1]);
+assert.equal(applySocial(social, {...metadata, path:'/play/test', image:'share/test.png', alt:'Test', lang:'en'}), social);
+console.log('Verified ' + share.pages + ' social metadata sets and ' + share.images + ' unique 1200×630 PNGs.');
+
+assert.ok(typeof routing.buildCommand === 'string' && routing.buildCommand.length <= 256, 'Vercel buildCommand exceeds 256 characters');
+
+assert.equal(checkStructuredData(), paths.length);
+const schemaPages = schemaPlan();
+assert.deepEqual(schemaPages.map(p => p.path).sort(), paths);
+const homeSchema = structuredData(schemaPages.find(p => p.path === '/'));
+assert.deepEqual(homeSchema['@graph'].map(n => n['@type']), ['Organization','WebSite','WebPage']);
+for (const page of schemaPages.filter(p => p.path !== '/')) {
+  const data = structuredData(page);
+  const game = data['@graph'].find(n => Array.isArray(n['@type']) && n['@type'].includes('VideoGame'));
+  assert.ok(game['@type'].includes('WebApplication'));
+  assert.equal(game.url, SITE + page.play);
+  assert.equal(game.mainEntityOfPage['@id'], SITE + page.path + '#webpage');
+  assert.equal(game.inLanguage, page.lang);
+  assert.equal(game.isAccessibleForFree, true);
+  assert.equal(game.image, SITE + '/' + page.image);
+  assert.ok(!('aggregateRating' in game) && !('review' in game));
+}
+assert.equal(schemaPages.find(p => p.path === '/play/mumla').lang, 'sv');
+assert.equal(schemaPages.find(p => p.path === '/play/mumla-eng').lang, 'en');
+assert.equal(schemaPages.find(p => p.path === '/careers').play, '/play/careers');
+const oldSchema = '<head><script type="application/ld+json">{"old":true}</script><script src="/theme.js"></script></head><body>Game</body>';
+const replacement = {'@context':'https://schema.org',name:'A & B </script>'};
+const schemaHtml = applyStructuredData(oldSchema, replacement);
+assert.equal(schemaHtml.match(/type="application\/ld\+json"/g).length, 1);
+assert.ok(schemaHtml.includes('\\u003c/script\\u003e'));
+assert.ok(schemaHtml.includes('<script src="/theme.js"></script>'));
+assert.equal(schemaHtml.split('</head>')[1], oldSchema.split('</head>')[1]);
+assert.equal(applyStructuredData(schemaHtml, replacement), schemaHtml);
+console.log('Verified JSON-LD coverage, game identities, language, image links, escaping and idempotence.');
+
+assert.equal(checkGuides(), paths.length - 1);
+const guidePages = sharePlan().filter(p => p.path === p.primary && p.path !== '/');
+const guideConfig = JSON.parse(read('seo/guides.json'));
+validateGuides(guidePages, guideConfig);
+const guidePage = guidePages.find(p=>p.path==='/play/sudoku');
+const guideFixture = '<head><title>Test</title></head><body><main>Original game</main><dialog id="sudoku-settings"><div class="quiz-settings-content"><label>Existing settings</label></div><footer>Close</footer></dialog></body>';
+const guideHtml = applyGuide(guideFixture, guidePage, guideConfig[guidePage.path], guidePages);
+assert.ok(guideHtml.includes('<main>Original game</main>'));
+assert.ok(guideHtml.includes('<label>Existing settings</label>'));
+assert.ok(guideHtml.includes('<details class="disco-game-guide">'));
+assert.equal(applyGuide(guideHtml, guidePage, guideConfig[guidePage.path], guidePages), guideHtml);
+assert.throws(() => applyGuide(guideFixture.replace('id="sudoku-settings"','id="other"'), guidePage, guideConfig[guidePage.path], guidePages), /slot/);
+console.log('Verified unique game descriptions, instructions, tips and related canonical links.');

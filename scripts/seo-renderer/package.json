@@ -1,0 +1,7 @@
+{
+  "name": "disco-games-build",
+  "private": true,
+  "dependencies": {
+    "sharp": "0.34.5"
+  }
+}

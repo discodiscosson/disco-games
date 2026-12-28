@@ -1,0 +1,548 @@
+{
+  "/airports": {
+    "about": "Recognize airports by the arrangement, direction and numbering of their runways rather than by a conventional satellite image.",
+    "steps": [
+      "Study the runway layout and runway numbers.",
+      "Enter the airport name, city or code and select a matching suggestion.",
+      "Submit your answer before the timer expires."
+    ],
+    "tip": "Start with distinctive parallel or intersecting runway layouts, then narrow the possibilities by orientation.",
+    "related": [
+      "/play/cities",
+      "/play/f1-tracks"
+    ]
+  },
+  "/basketball-play-offs": {
+    "about": "Reconstruct historic NBA and Olympic basketball brackets by recalling which teams advanced.",
+    "steps": [
+      "Choose a tournament and edition.",
+      "Pick the team that advanced from each series or knockout match.",
+      "Review your completed bracket; a perfect edition earns one point."
+    ],
+    "tip": "Remember championship runs and earlier opponents, not just the eventual champion.",
+    "related": [
+      "/hockey-play-offs",
+      "/play/team-colors"
+    ]
+  },
+  "/capitals": {
+    "about": "Practise world capitals in both directions, from country to capital or capital to country.",
+    "steps": [
+      "Read the country or capital shown.",
+      "Enter the matching capital or country.",
+      "Use Flip to switch question direction; it starts a fresh question."
+    ],
+    "tip": "Practise commonly confused capitals together, especially when the largest city is not the capital.",
+    "related": [
+      "/countries",
+      "/play/cities"
+    ]
+  },
+  "/careers": {
+    "about": "Identify footballers using their club career tables: clubs, seasons, appearances and goals.",
+    "steps": [
+      "Read the sequence of clubs and years.",
+      "Type the player's name and choose the matching suggestion.",
+      "Answer within the time limit to collect the player."
+    ],
+    "tip": "Look for unusual transfers or loan spells to distinguish players with similar career paths.",
+    "related": [
+      "/football-stadiums",
+      "/play/football-kits"
+    ]
+  },
+  "/countries": {
+    "about": "Learn the outlines and positions of countries by identifying highlighted shapes on a world map.",
+    "steps": [
+      "Choose a continent or play across all regions.",
+      "Inspect the highlighted country and neighboring geography.",
+      "Enter its name and select the correct answer."
+    ],
+    "tip": "Use coastlines, nearby borders and relative position instead of relying on the size of the highlighted shape.",
+    "related": [
+      "/capitals",
+      "/play/us-states"
+    ]
+  },
+  "/flags": {
+    "about": "Recognize national flags by their colors, symbols and proportions.",
+    "steps": [
+      "Look at the flag displayed.",
+      "Type the country name and choose a matching suggestion.",
+      "Answer before the timer runs out; missed flags can return later."
+    ],
+    "tip": "Compare the order of stripes and the position of emblems when two flags look similar.",
+    "related": [
+      "/play/daily-flags",
+      "/countries"
+    ]
+  },
+  "/football-play-offs": {
+    "about": "Test your knowledge of historic football knockout tournaments one tie at a time.",
+    "steps": [
+      "Select a tournament and edition.",
+      "Choose the team that advanced in each matchup.",
+      "Review the completed bracket; a perfect edition earns a point."
+    ],
+    "tip": "Work backwards from memorable finals and then recall each finalist's earlier opponents.",
+    "related": [
+      "/football-stadiums",
+      "/basketball-play-offs"
+    ]
+  },
+  "/football-stadiums": {
+    "about": "Learn the connection between football clubs and their home grounds across different leagues.",
+    "steps": [
+      "Read the club or stadium shown.",
+      "Name its matching home ground or club using the answer field.",
+      "Use Flip to practise the opposite question direction."
+    ],
+    "tip": "Think about shared grounds and stadium name changes; use the league filter to practise a narrower group.",
+    "related": [
+      "/careers",
+      "/play/football-kits"
+    ]
+  },
+  "/hockey-play-offs": {
+    "about": "Follow historic ice hockey play-offs from the opening rounds to the champion.",
+    "steps": [
+      "Choose an NHL, SHL, World Juniors or Olympic edition.",
+      "Pick the team that advanced from each matchup.",
+      "Complete the bracket and review your result; a perfect edition earns one point."
+    ],
+    "tip": "Recall distinctive upsets and which teams reached the later rounds.",
+    "related": [
+      "/basketball-play-offs",
+      "/play/team-colors"
+    ]
+  },
+  "/play/akari": {
+    "about": "Akari is a light-up logic puzzle in which disco balls illuminate open squares along rows and columns.",
+    "steps": [
+      "Place balls to illuminate all open cells.",
+      "Keep balls from seeing each other and satisfy numbered walls.",
+      "Choose Normal or Hard and submit the completed board."
+    ],
+    "tip": "A wall marked zero immediately rules out balls in adjacent squares.",
+    "related": [
+      "/play/hashi",
+      "/play/skyscrapers"
+    ]
+  },
+  "/play/battleships": {
+    "about": "Find a hidden fleet represented by lines of disco balls using the counts around the grid.",
+    "steps": [
+      "Use row and column totals to locate the fleet.",
+      "Keep ships straight and separate according to the rules.",
+      "Mark water where ships cannot fit, then submit."
+    ],
+    "tip": "Begin with rows or columns whose total is zero and eliminate those cells.",
+    "related": [
+      "/play/nonogram",
+      "/play/slitherlink"
+    ]
+  },
+  "/play/car-plates": {
+    "about": "Train your eye to recognize countries from their vehicle registration plates and their visual details.",
+    "steps": [
+      "Choose Europe, World or All.",
+      "Inspect the plate and enter the country; use available hints if needed.",
+      "Advance to the next plate after the result."
+    ],
+    "tip": "Compare plate colors, layouts and national markings rather than relying on a single letter.",
+    "related": [
+      "/play/cities",
+      "/flags"
+    ]
+  },
+  "/play/cities": {
+    "about": "Identify the country of a city using its name and population as geography clues.",
+    "steps": [
+      "Read the city name and population.",
+      "Enter the country you think it belongs to.",
+      "Move to the next city and build your collection."
+    ],
+    "tip": "Look for language patterns in place names, but remember that the same language may be spoken in several countries.",
+    "related": [
+      "/capitals",
+      "/countries"
+    ]
+  },
+  "/play/daily-flags": {
+    "about": "A short daily geography challenge presents ten flags and rewards a perfect round.",
+    "steps": [
+      "Start today's round.",
+      "Identify each of the ten flags.",
+      "Finish with ten correct answers to earn one point, then return for the next daily round."
+    ],
+    "tip": "Practise confusing flag pairs in regular Flags between daily challenges.",
+    "related": [
+      "/flags",
+      "/countries"
+    ]
+  },
+  "/play/discodoku": {
+    "about": "Discodoku combines a Latin-square grid with arithmetic cages, without the 3×3 boxes of Sudoku.",
+    "steps": [
+      "Use each digit once per row and column.",
+      "Satisfy the number and operator shown in each cage.",
+      "Fill the board and submit your solution."
+    ],
+    "tip": "Start with one-cell cages and cages with very few possible digit combinations.",
+    "related": [
+      "/play/kakuro",
+      "/play/killer-sudoku"
+    ]
+  },
+  "/play/elements": {
+    "about": "Build a periodic table by identifying chemical elements from their clues.",
+    "steps": [
+      "Read the clues for the mystery element.",
+      "Enter its name and submit your answer.",
+      "Open the periodic table to review the elements you have identified."
+    ],
+    "tip": "Connect clues about an element's properties to its place in the periodic table.",
+    "related": [
+      "/play/guess-the-artist",
+      "/what"
+    ]
+  },
+  "/play/f1-tracks": {
+    "about": "Identify Formula 1 circuits by their silhouettes, corner sequences and track shapes.",
+    "steps": [
+      "Inspect the circuit layout.",
+      "Enter the circuit name and select a matching answer.",
+      "Continue to another track after the result."
+    ],
+    "tip": "Look for distinctive hairpins, chicanes and long straights to recognize similar circuits.",
+    "related": [
+      "/airports",
+      "/football-stadiums"
+    ]
+  },
+  "/play/football-kits": {
+    "about": "Recognize football clubs from the colors and patterns of their home, away and third match shirts.",
+    "steps": [
+      "Inspect the match kits.",
+      "Type the club name and choose the matching answer.",
+      "Use league filters to practise a particular competition."
+    ],
+    "tip": "Look at the combination of all the displayed kits, not just the home shirt.",
+    "related": [
+      "/careers",
+      "/football-stadiums"
+    ]
+  },
+  "/play/guess-the-artist": {
+    "about": "Identify musicians and bands by connecting album titles with their release years.",
+    "steps": [
+      "Read the album titles and dates.",
+      "Enter the artist or band name.",
+      "Continue identifying artists to build your collection."
+    ],
+    "tip": "Start with the album title you recognize most clearly, then use the other releases to confirm the artist.",
+    "related": [
+      "/play/guess-the-movie",
+      "/what"
+    ]
+  },
+  "/play/guess-the-movie": {
+    "about": "Recognize films by their cast or a short plot synopsis rather than a poster.",
+    "steps": [
+      "Read the cast list or plot clue.",
+      "Enter the movie title.",
+      "Use Flip to switch the clue type when available."
+    ],
+    "tip": "Try connecting two actors who appeared together, instead of guessing from a single familiar name.",
+    "related": [
+      "/play/guess-the-artist",
+      "/what"
+    ]
+  },
+  "/play/guess-the-war": {
+    "about": "Match historical conflicts to their opposing belligerents using your knowledge of world history.",
+    "steps": [
+      "Read the opposing sides in the clue.",
+      "Enter the name of the historical war.",
+      "Review the result and continue to another conflict."
+    ],
+    "tip": "Consider the alliances and historical period suggested by the names of the belligerents.",
+    "related": [
+      "/play/us-elections",
+      "/countries"
+    ]
+  },
+  "/play/hashi": {
+    "about": "Hashi is a bridge-building puzzle where all islands must form one connected network.",
+    "steps": [
+      "Connect neighboring numbered islands with one or two bridges.",
+      "Match every island's number without crossing bridges.",
+      "Check that all islands are connected, then submit."
+    ],
+    "tip": "Look for islands whose required bridge count leaves only one possible connection pattern.",
+    "related": [
+      "/play/akari",
+      "/play/slitherlink"
+    ]
+  },
+  "/play/kakuro": {
+    "about": "Kakuro is a numerical crossword in which crossing sums replace word clues.",
+    "steps": [
+      "Fill open cells with digits from one to nine.",
+      "Match each across and down sum without repeats in a run.",
+      "Use notes and submit the completed grid."
+    ],
+    "tip": "Small sums in short runs are useful because they allow relatively few digit combinations.",
+    "related": [
+      "/play/discodoku",
+      "/play/killer-sudoku"
+    ]
+  },
+  "/play/killer-sudoku": {
+    "about": "Solve weekly Sudoku grids with extra arithmetic clues supplied by the outlined cages.",
+    "steps": [
+      "Use digits one to nine once per row, column and box.",
+      "Make each cage add up to its clue without repeated digits.",
+      "Use notes and submit the finished grid."
+    ],
+    "tip": "Look for cages whose sum determines a unique combination before attempting more complex deductions.",
+    "related": [
+      "/play/killer-sudoku-daily",
+      "/play/sudoku"
+    ]
+  },
+  "/play/killer-sudoku-daily": {
+    "about": "A fresh daily cage Sudoku challenge combines classic number placement with sum constraints.",
+    "steps": [
+      "Choose Normal or Hard.",
+      "Complete rows, columns, boxes and the numbered cages without repeats.",
+      "Submit the solution and return for another daily puzzle."
+    ],
+    "tip": "Use the cage totals together with the restrictions imposed by intersecting rows and boxes.",
+    "related": [
+      "/play/killer-sudoku",
+      "/play/sudoku-daily"
+    ]
+  },
+  "/play/minesweeper": {
+    "about": "Clear daily minefields by using numbered clues and logical deduction rather than guessing.",
+    "steps": [
+      "Start from the revealed safe opening.",
+      "Use adjacent mine counts to flag mines and reveal safe squares.",
+      "Reveal every safe cell without hitting a mine."
+    ],
+    "tip": "When a clue has the required number of flagged neighbors, its remaining unmarked neighbors are safe.",
+    "related": [
+      "/play/nonogram",
+      "/play/zip"
+    ]
+  },
+  "/play/mlb-ballparks": {
+    "about": "Recognize Major League Baseball ballparks by the geometry of their playing fields.",
+    "steps": [
+      "Study the field outline and outfield dimensions.",
+      "Enter the ballpark or matching team name.",
+      "Continue through the collection of stadiums."
+    ],
+    "tip": "Notice asymmetric outfields and unusual distances along the foul lines.",
+    "related": [
+      "/football-stadiums",
+      "/play/team-colors"
+    ]
+  },
+  "/play/mumla": {
+    "about": "Mumla är ett svenskt ordspel där du försöker lista ut dagens fembokstavsord med hjälp av färgade ledtrådar.",
+    "steps": [
+      "Skriv ett svenskt ord med fem bokstäver.",
+      "Använd färgerna för att avgöra vilka bokstäver som finns i ordet och vilka som står rätt.",
+      "Hitta ordet på högst sex försök; ett nytt ord kommer varje dag."
+    ],
+    "tip": "Börja med ett ord som innehåller flera olika vanliga bokstäver.",
+    "related": [
+      "/va",
+      "/play/mumla-eng"
+    ]
+  },
+  "/play/mumla-eng": {
+    "about": "Mumla is a daily English word puzzle that uses letter-color feedback to narrow down a hidden five-letter word.",
+    "steps": [
+      "Enter a five-letter English word.",
+      "Use the color feedback to identify matching letters and correct positions.",
+      "Find the word within six guesses; return for a new daily word."
+    ],
+    "tip": "Start with a word containing several different common letters.",
+    "related": [
+      "/what",
+      "/play/mumla"
+    ]
+  },
+  "/play/nonogram": {
+    "about": "Reveal a hidden pixel picture by interpreting the numbered clues beside the rows and columns.",
+    "steps": [
+      "Fill groups of consecutive cells according to the clues.",
+      "Leave at least one empty square between groups.",
+      "Cross out known empty cells and submit the finished picture."
+    ],
+    "tip": "Start with rows or columns whose clues occupy most of the available space.",
+    "related": [
+      "/play/battleships",
+      "/play/tango"
+    ]
+  },
+  "/play/queens-star-battle": {
+    "about": "A region-based placement puzzle inspired by Queens and Star Battle, using disco balls as the pieces.",
+    "steps": [
+      "Place one ball in each row, column and colored region.",
+      "Prevent balls from touching, including diagonally.",
+      "Mark impossible squares and submit the full placement."
+    ],
+    "tip": "Begin with narrow regions and use their possible positions to rule out neighboring cells.",
+    "related": [
+      "/play/tango",
+      "/play/akari"
+    ]
+  },
+  "/play/skyscrapers": {
+    "about": "Place buildings of different heights so the numbers around the board match the visible skyline.",
+    "steps": [
+      "Use each height once in every row and column.",
+      "Read the edge clues from their respective directions; taller buildings hide shorter ones.",
+      "Complete the grid and submit."
+    ],
+    "tip": "A clue of one means the tallest building must be next to that edge.",
+    "related": [
+      "/play/sudoku-daily",
+      "/play/hashi"
+    ]
+  },
+  "/play/slitherlink": {
+    "about": "Construct a single closed loop by following clues on a grid of squares.",
+    "steps": [
+      "Draw edges so each numbered square has the required number of sides in the loop.",
+      "Avoid branches, crossings and separate loops.",
+      "Submit once all clues form one connected closed loop."
+    ],
+    "tip": "A zero clue rules out all four of its edges immediately.",
+    "related": [
+      "/play/hashi",
+      "/play/zip"
+    ]
+  },
+  "/play/sudoku": {
+    "about": "Weekly Sudoku offers classic nine-by-nine number-placement puzzles in two difficulty modes.",
+    "steps": [
+      "Fill the grid with digits one to nine.",
+      "Use every digit exactly once in each row, column and three-by-three box.",
+      "Use notes when needed and submit the completed puzzle."
+    ],
+    "tip": "Find rows, columns or boxes with only one possible missing number before using more advanced techniques.",
+    "related": [
+      "/play/sudoku-daily",
+      "/play/killer-sudoku"
+    ]
+  },
+  "/play/sudoku-daily": {
+    "about": "Daily Sudoku is a fresh classic number-placement challenge with Normal and Hard puzzles.",
+    "steps": [
+      "Choose the daily difficulty.",
+      "Fill each row, column and box with the digits one to nine without repetition.",
+      "Use notes and undo while solving, then submit the grid."
+    ],
+    "tip": "Compare candidate digits across intersecting rows, columns and boxes to eliminate possibilities.",
+    "related": [
+      "/play/sudoku",
+      "/play/killer-sudoku-daily"
+    ]
+  },
+  "/play/tango": {
+    "about": "Tango is a binary logic puzzle using stars and disco balls instead of numbers.",
+    "steps": [
+      "Place equal numbers of both symbols in each row and column.",
+      "Never place three identical symbols consecutively; follow matching and different-neighbor clues.",
+      "Complete all cells and submit."
+    ],
+    "tip": "Two identical symbols next to each other force the opposite symbol immediately beside them.",
+    "related": [
+      "/play/queens-star-battle",
+      "/play/nonogram"
+    ]
+  },
+  "/play/team-colors": {
+    "about": "Test your knowledge of team identities across the NBA, NFL, NHL and MLB using their color combinations.",
+    "steps": [
+      "Choose a league or play the available team selection.",
+      "Study the displayed team colors.",
+      "Enter the team name and continue to the next challenge."
+    ],
+    "tip": "Use the entire combination of colors to distinguish teams with a similar primary color.",
+    "related": [
+      "/play/mlb-ballparks",
+      "/hockey-play-offs"
+    ]
+  },
+  "/play/us-elections": {
+    "about": "Identify historic United States presidential elections by recognizing their electoral maps.",
+    "steps": [
+      "Inspect the election map.",
+      "Enter the election year or candidate shown by the clue.",
+      "Review your answer and continue through election history."
+    ],
+    "tip": "Look for changes in regional voting patterns and the appearance of newly admitted states.",
+    "related": [
+      "/play/us-states",
+      "/play/guess-the-war"
+    ]
+  },
+  "/play/us-states": {
+    "about": "Learn the location and shape of each of the fifty US states on a map.",
+    "steps": [
+      "Look at the highlighted state.",
+      "Enter its name and submit.",
+      "Keep identifying states until you complete your collection."
+    ],
+    "tip": "Use neighboring states, coastlines and the overall position within the country.",
+    "related": [
+      "/countries",
+      "/capitals"
+    ]
+  },
+  "/play/zip": {
+    "about": "Zip is a path puzzle that requires one continuous route through every cell and numbered checkpoint.",
+    "steps": [
+      "Begin at the cell marked one.",
+      "Draw through neighboring cells in numerical order without crossing walls or revisiting cells.",
+      "End at the final number after visiting every cell and submit."
+    ],
+    "tip": "Check that your route does not isolate an empty region that you will need to visit later.",
+    "related": [
+      "/play/slitherlink",
+      "/play/hashi"
+    ]
+  },
+  "/va": {
+    "about": "Va? tränar svensk ordförståelse genom att låta dig välja betydelsen av kluriga och ovanliga ord.",
+    "steps": [
+      "Läs ordet som visas.",
+      "Välj rätt betydelse bland fem alternativ.",
+      "Gå vidare till nästa ord och lär dig av svaren."
+    ],
+    "tip": "Tänk på ordets sammanhang och jämför betydelserna innan du väljer.",
+    "related": [
+      "/play/mumla",
+      "/what"
+    ]
+  },
+  "/what": {
+    "about": "What? is an English vocabulary quiz focused on uncommon words and their meanings.",
+    "steps": [
+      "Read the word presented.",
+      "Choose the correct definition from five alternatives.",
+      "Review the answer and continue to another word."
+    ],
+    "tip": "Consider possible meanings in context and eliminate definitions that do not fit.",
+    "related": [
+      "/play/mumla-eng",
+      "/va"
+    ]
+  }
+}

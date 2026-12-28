@@ -44,6 +44,34 @@ export function gamePaths(source) {
   return [...urls].sort();
 }
 
+// Expose the same SEO routing policy to regression tests; do not duplicate the map.
+export function landingPairs(source) {
+  gamePaths(source);
+  const games = runInNewContext(source + '\n;games;', Object.create(null), { timeout: 1000 });
+  return games.filter(game => Object.hasOwn(landing, game.id))
+    .map(game => ({ id: game.id, primary: landing[game.id], play: game.url }));
+}
+
+export function validateLandingPair(pair, primaryHtml, playHtml, paths, redirects = []) {
+  const fail = reason => { throw Error(pair.id + ': ' + reason); };
+  if (pair.primary === pair.play || !paths.includes(pair.primary) || paths.includes(pair.play)) fail('wrong sitemap routing policy');
+  validatePage(pair.primary, primaryHtml, redirects);
+  if (redirects.some(rule => rule.source === pair.play && !rule.has?.length && !rule.missing?.length)) fail('gameplay URL redirects');
+  const body = primaryHtml.split(/<\/head>/i)[1] || '';
+  const links = [...body.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<a\b[^>]*>/gi)].map(m => attrs(m[0]).href);
+  if (!links.some(href => href === pair.play || href === SITE + pair.play)) fail('missing direct play link on information page');
+  const head = playHtml.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1];
+  if (!head) fail('missing gameplay head');
+  const tags = [...head.replace(/<!--[\s\S]*?-->/g, '').matchAll(/<(meta|link)\b[^>]*>/gi)]
+    .map(m => ({ tag: m[1].toLowerCase(), ...attrs(m[0]) }));
+  const robots = tags.filter(t => t.tag === 'meta' && t.name?.toLowerCase() === 'robots');
+  const directives = robots[0]?.content?.toLowerCase().split(/[\s,]+/) || [];
+  if (robots.length !== 1 || !directives.includes('noindex') || !directives.includes('follow') ||
+      directives.some(x => ['index','nofollow','none'].includes(x))) fail('gameplay page must use noindex,follow');
+  if (tags.some(t => t.tag === 'link' && t.rel?.toLowerCase() === 'canonical')) fail('noindex gameplay must not declare canonical');
+  if (tags.some(t => t.tag === 'meta' && /^refresh$/i.test(t['http-equiv'] ?? ''))) fail('gameplay page uses meta refresh');
+}
+
 function attrs(tag) {
   return Object.fromEntries([...tag.matchAll(/([a-z][\w:-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/gi)]
     .map(m => [m[1].toLowerCase(), m[2] ?? m[3] ?? m[4]]));

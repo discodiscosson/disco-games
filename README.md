@@ -1,19 +1,40 @@
 # disco.games
 
-Statisk HTML, CSS och JavaScript. Vercel kör byggskripten i vercel.json.
+Statisk HTML, CSS och JavaScript. Vercel kör `node scripts/build.mjs`, som kör alla byggsteg i rätt ordning. Samma kommando används av GitHub Actions.
 
 - `mobile-shell/catalog.js` – den publika spelkatalogen.
 - `index.html` – startsidan.
 - `robots.txt` och `sitemap.xml` – sökmotorer.
 - `scripts/build-seo.mjs` – genererar sitemap från spelkatalogen och validerar varje avsedd SEO-sida.
+- `seo/games.json` – källan för unika SEO-titlar och metabeskrivningar på alla kanoniska sidor.
+- `scripts/build-seo-metadata.mjs` – applicerar metadata på HTML vid build och synkroniserar befintliga Open Graph- och Twitter-titlar/beskrivningar.
 - `scripts/check-seo.mjs` – regressionstester och kontroll av genererad sitemap.
 
 ## SEO vid speluppdateringar
-Behåll spelets befintliga URL, självpekande canonical, unika titel och metabeskrivning.
+Behåll spelets befintliga URL och självpekande canonical. Redigera SEO-titel och metabeskrivning i `seo/games.json`; byggskriptet applicerar dem utan att ändra spelets gränssnitt.
 Sitemap genereras automatiskt vid varje Vercel-build; redigera den inte för hand.
-Vid nya spel: lägg till spelet i katalogen och skapa en indexerbar sida med korrekt metadata.
+Vid nya spel: lägg till spelet i katalogen, skapa en indexerbar sida med korrekt canonical, titel och metabeskrivning och lägg till dess SEO-post i `seo/games.json`.
 Elva äldre spel behåller sina etablerade informationssidor som SEO-adresser, och Mumla har två språkversioner.
 Ändra en SEO-override endast som del av en medveten URL-migration.
-Kör `node scripts/build-seo.mjs && node scripts/check-seo.mjs` lokalt och committa den genererade sitemap.xml.
-Bygget stoppar vid saknad sida, fel canonical, noindex, saknad titel/beskrivning eller duplicerad sitemap-adress.
+Kör `node scripts/build.mjs` lokalt och committa den genererade sitemap.xml.
+Bygget stoppar vid saknad sida, fel canonical, noindex, saknad titel/beskrivning, duplicerad sitemap-adress eller duplicerad titel/beskrivning mellan kanoniska sidor.
 Kontrollen gäller statiska HTML-filer och exakta ovillkorliga redirect-regler, inte live HTTP-status, dynamiska redirects eller externa domäner.
+
+## Indexeringsstrategi för informationssidor och spelsidor
+
+- För spel med en etablerad informationssida är den sidan primär för sök: indexerbar, självpekande canonical, med direkt länk till spelet. Endast informationssidan finns i sitemap.
+- Tillhörande /play-adress är fortsatt spelbar och länkbar men har `noindex,follow` utan canonical. Sidorna har olika funktioner; ingen omdirigering mellan dem.
+- Övriga spel indexeras direkt på sin /play-adress. Mumlas två språkversioner är separata kanoniska sidor.
+- Spelkatalogen ska fortsatt länka direkt till spelen, inte tvinga spelaren genom informationssidan.
+- `landing` i build-seo.mjs är den gemensamma källan för SEO-undantagen. Byggtestet verifierar båda sidorna, spellänken och sitemap för varje par.
+- Ingen automatisk migrering av etablerade adresser. Inför en framtida migrering: kontrollera Search Console per URL, bevara användbar spelinformation, gör spelsidan indexerbar, uppdatera canonical, internlänkar och sitemap och använd permanent redirect från den gamla informationssidan. Följ upp trafik och indexering efter publicering.
+
+## Delningsbilder
+Bilderna i `share/` är färdiga PNG-filer (1200 × 630). De genereras från befintliga spelstickers, kategorifärger och V2-logotyp. Startsidan och de tre playoff-bilderna återanvänds. Informations- och spelsidor delar spelbild men får egen og:url. Social metadata och bildkontroller körs vid varje Vercel-build utan externa paket.
+Vid ändrad titel/sticker eller nytt spel: kör `npm ci --prefix scripts/seo-renderer` (eller `npm install --prefix scripts/seo-renderer` om lockfil saknas), sedan `node scripts/build-seo-share.mjs --render-images`. Committa ändrade PNG-filer. Sharp är endast ett lokalt bildverktyg, inte ett beroende i produktionsbygget.
+
+## Strukturerad data (JSON-LD)
+`scripts/build-seo-structured-data.mjs` använder samma spel- och URL-plan som metadata och delningsbilder. En JSON-LD-graf per kanonisk sida beskriver Disco Games (Organization, WebSite), själva sidan (WebPage) och spelet (VideoGame + WebApplication). De tre befintliga synliga brödsmulorna bevaras. För informationssidor pekar spelets URL direkt på spelsidan och mainEntityOfPage på informationssidan. Mumla har separata språkobjekt. Inga påhittade betyg, recensioner eller spelarantal; inga extra FAQ- eller andra rich-result-typer utan motsvarande synligt innehåll. Byggtestet validerar täckning, JSON, språk, bildfiler och idempotens. Google avgör om något utökat sökresultat visas. CSP och spelens HTML-body ändras inte.
+
+## Spelbeskrivningar och instruktioner
+`seo/guides.json` innehåller en unik beskrivning, tre instruktionssteg, ett praktiskt tips och två relaterade kanoniska spellänkar per spel/språk. `scripts/build-seo-guides.mjs` placerar innehållet på informationssidor eller i befintliga Settings / How to play-dialoger på direkta spelsidor. Befintliga detaljerade regler och illustrationer bevaras; där de redan finns kompletteras de med tips och relaterade spel istället för att upprepas. Inga nya spelsidor eller ändringar av spelens main, regler, poäng, navigeringsknappar eller spelmotorer. Instruktionerna finns i statisk HTML och kan läsas av spelare via dialogen; sökmotorer avgör hur de behandlar innehåll i stängda dialoger. Uppdatera guiden om regler eller spelmekanik ändras. Byggtestet kontrollerar täckning, unika texter, giltiga kanoniska länkar och idempotens.
