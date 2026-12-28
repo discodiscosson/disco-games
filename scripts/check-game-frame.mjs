@@ -260,6 +260,12 @@ for (const name of ['game.js','live-game.js']) {
   if (!source.includes('scrollAllSuggestions: true') || !source.includes('suggestionLimit: 3')) throw Error('Airport suggestion scrolling missing');
 }
 if (!read('play/guess-the-airport/game.css').includes('max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important')) throw Error('Unbounded Airport suggestions');
+const airportCss = read('play/guess-the-airport/game.css');
+if (!/\.game\.career-game\.airport-game\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/.test(airportCss) ||
+    !/\.game\.career-game\.airport-game\s*>\s*\.airport-round\s*\{[^}]*flex:\s*1 0 128px;[^}]*min-height:\s*128px;/.test(airportCss)) {
+  throw Error('Airport runway card must retain its flexible, nonzero image area');
+}
+
 
 // Short game routes preserve the original game asset and preference keys.
 for (const [legacy, slug, api] of [['flag-quiz','flags','api.js'],['guess-the-career','careers','read-api.js']]) {
