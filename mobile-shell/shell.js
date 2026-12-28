@@ -25,7 +25,7 @@ function informationPage(route) {
     <h1>About Disco Games</h1>
     <div class="empty"><p>Disco Games is an independent collection of free trivia, sports and word games.
       Made for curious minds and a little friendly competition. Play right in your browser. No downloads, no ads, just games.</p>
-      <p><a class="inline-link" href="#games">Browse all games</a></p></div>`;
+      <p><a class="inline-link" href="/games">Browse all games</a></p></div>`;
   if (route === 'contact') return `${back}
     <h1>Contact</h1>
     <div class="empty">
@@ -64,8 +64,9 @@ function render() {
   }
   if (location.hash === '#rankings/mumla-eng') history.replaceState(null,'','#rankings/mumla');
   const categoryPage = document.body.dataset.libraryCategoryPage;
+  const indexPage = document.body.hasAttribute('data-library-index-page');
   const rawRoute = location.hash.slice(1);
-  const route = rawRoute || (categoryPage ? 'games/' + categoryPage : '');
+  const route = rawRoute || (categoryPage ? 'games/' + categoryPage : indexPage ? 'games' : '');
   const [categoryId, filter] = route.split('/');
   const library = libraryRoute(route);
   // A real category URL stays canonical. Hashes may narrow its subcategory;
@@ -74,7 +75,15 @@ function render() {
     location.replace('/' + location.search + location.hash);
     return;
   }
-  if (library && location.hash !== library.hash && !(categoryPage && !rawRoute)) history.replaceState(null, '', library.hash);
+  if (indexPage && (!library || library.category)) {
+    const target = library?.category
+      ? categoryPageHref(library.category.id) + location.search + (library.tag ? library.hash : '')
+      : '/' + location.search + location.hash;
+    location.replace(target);
+    return;
+  }
+  if (indexPage && rawRoute) history.replaceState(null, '', '/games' + location.search);
+  else if (library && location.hash !== library.hash && !((categoryPage || indexPage) && !rawRoute)) history.replaceState(null, '', library.hash);
   let active = 'home';
   let title = 'Home';
   let markup;
@@ -124,7 +133,7 @@ function render() {
   mountGuestHome();
   mountLibrary(library);
   if (active === 'profile' || route === 'settings') updateProfileIdentity();
-  if (!categoryPage) document.title = `Disco Games · ${title}`;
+  if (!categoryPage && !indexPage) document.title = `Disco Games · ${title}`;
   navLinks.forEach(link => {
     if (link.dataset.nav === active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');

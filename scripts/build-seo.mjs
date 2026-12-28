@@ -113,7 +113,7 @@ export function categoryPaths(source) {
 export function generate() {
   const source = read('mobile-shell/catalog.js');
   const games = gamePaths(source);
-  const structure = categoryPaths(source);
+  const structure = ['/games', ...categoryPaths(source)];
   const paths = [...games, ...structure].sort();
   if (new Set(paths).size !== paths.length) throw Error('Duplicate canonical URL');
   const config = JSON.parse(read('vercel.json'));

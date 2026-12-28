@@ -194,10 +194,10 @@ document.addEventListener('click', event => {
 }, true);
 
 // Home and Games share the exact same daily banner and visual status states.
-function dailyBoxMarkup(prefix) {
+function dailyBoxMarkup(prefix, cards = '') {
   return `<section class="library-daily-box" aria-labelledby="${prefix}-daily-title">
       <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2></div></div>
-      ${dailyCarouselMarkup('library-grid', `data-${prefix}-day-cards`)}
+      ${dailyCarouselMarkup('library-grid', `data-${prefix}-day-cards`, cards)}
     </section>`;
 }
 

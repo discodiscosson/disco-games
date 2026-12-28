@@ -137,14 +137,15 @@ assert.ok(staticHome.initialPlayLinks > 0);
 assert.equal(staticHome.links, paths.length - 1);
 console.log("Verified prerendered guest homepage and complete no-JS catalogue.");
 
-const {checkCategories, categoryPlan} = await import('./build-seo-categories.mjs');
+const {checkCategories, categoryPlan, libraryPlan, checkLibrary} = await import('./build-seo-categories.mjs');
 const categoryPages = categoryPlan();
-assert.equal(checkCategories(), structurePaths.length);
-assert.deepEqual(categoryPages.map(p => p.path).sort(), structurePaths);
+const categoryOnlyPaths = structurePaths.filter(p=>p!=='/games');
+assert.equal(checkCategories(), categoryOnlyPaths.length);
+assert.deepEqual(categoryPages.map(p => p.path).sort(), categoryOnlyPaths);
 assert.deepEqual([...new Set(categoryPages.flatMap(p => p.items.map(g => g.primary)))].sort(), paths.filter(p => p !== '/' && p !== '/play/mumla-eng'));
-const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries(categoryPages.map(p => [p.path, {title:p.title,description:p.description}]))};
+const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries([libraryPlan(),...categoryPages].map(p => [p.path, {title:p.title,description:p.description}]))};
 validateMetadataConfig(allPaths, combinedMetadata);
-console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + structurePaths.length + ' category pages.');
+console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + categoryOnlyPaths.length + ' category pages and complete library.');
 
 const {checkInternalLinks, anchorPaths, distances} = await import('./check-internal-links.mjs');
 const links = checkInternalLinks();
@@ -155,3 +156,7 @@ assert.ok(links.maxDepth<=2);
 assert.deepEqual(anchorPaths('<a href="/careers">Career</a><a href="/#games">Hash</a><a href="https://other.example/">External</a><noscript><a href="/hidden">Fallback</a></noscript><dialog><a href="/flags">Flag</a></dialog>','/',{visibleOnly:true}), ['/careers']);
 assert.equal(distances(new Map([['/',new Set(['/games/sport'])],['/games/sport',new Set(['/careers'])]])).get('/careers'),2);
 console.log('Verified internal links: '+links.reachable+' canonical URLs within '+links.maxDepth+' clicks, '+links.backlinks+' category backlinks and '+links.related+' related game links.');
+
+const libraryCheck = checkLibrary();
+assert.equal(libraryCheck.games, staticHome.games);
+console.log('Verified complete searchable library: '+libraryCheck.games+' games, '+libraryCheck.links+' unique game and guide links; real search queries passed.');

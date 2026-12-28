@@ -34,7 +34,7 @@ function guestHomeMarkup(initial = false) {
       </div>
       <p>Sport, maps, words and history. Start in seconds, no account needed.</p>
       <div class="guest-home-actions">
-        <a class="guest-home-button" href="#games">Play a game</a>
+        <a class="guest-home-button" href="/games">Play a game</a>
       </div>
       <ul class="guest-home-benefits"><li>✓ Free</li><li>✓ No ads</li><li>✓ No download</li></ul>
     </section>

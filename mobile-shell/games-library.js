@@ -9,7 +9,7 @@ function libraryHref(category, tag) {
 }
 
 function categoryPageHref(category) {
-  return category ? '/games/' + category : '/#games';
+  return category ? '/games/' + category : '/games';
 }
 
 function availableSubcategories(category, items) {
@@ -27,7 +27,7 @@ function libraryRoute(route) {
   return { category, tag, hash: libraryHref(category?.id, tag?.id) };
 }
 
-function libraryMarkup(categoryPage = null, intro = '', initialResults = '', guideLinks = '') {
+function libraryMarkup(categoryPage = null, intro = '', initialResults = '', guideLinks = '', initialIndex = false) {
   const count = categoryPage ? games.filter(game => game.category === categoryPage.id).length : games.length;
   const title = categoryPage ? escapeRankingText(categoryPage.name) + ' games' : 'Games';
   return `<div class="games-library">
@@ -37,7 +37,7 @@ function libraryMarkup(categoryPage = null, intro = '', initialResults = '', gui
         <input id="library-search" type="search" aria-label="Search games" placeholder="Search games, e.g. flags, NHL, movies" autocomplete="off"></div>
       <nav class="library-categories" aria-label="Game categories">
         ${[{ id: '', name: 'All' }, ...libraryCategoryOrder.map(id => categories.find(item => item.id === id))].map(item =>
-          `<a href="${item.id || categoryPage ? categoryPageHref(item.id) : libraryHref()}" data-library-category="${item.id}"${categoryPage?.id === item.id ? ' aria-current="page"' : ''}>${item.name}
+          `<a href="${categoryPageHref(item.id)}" data-library-category="${item.id}"${(categoryPage?.id || '') === item.id ? ' aria-current="page"' : ''}>${item.name}
             <span>${games.filter(game => !item.id || game.category === item.id).length}</span></a>`).join('')}
       </nav>
       <nav class="library-subcategories" aria-label="Game subcategories" hidden></nav>
@@ -48,8 +48,8 @@ function libraryMarkup(categoryPage = null, intro = '', initialResults = '', gui
         <button type="button" data-library-daily-filter aria-pressed="false">Daily</button>
       </div>
     </div>
-    ${dailyBoxMarkup('library').replace('<section ', categoryPage ? '<section hidden ' : '<section ')}
-    ${weeklyBoxMarkup().replace('<section ', categoryPage ? '<section hidden ' : '<section ')}
+    ${dailyBoxMarkup('library', initialIndex ? homeCarouselGames.map(id => dailyCard(games.find(g => g.id === id), 'Open game', false, false)).join('') : '').replace('<section ', categoryPage ? '<section hidden ' : '<section ')}
+    ${weeklyBoxMarkup(initialIndex ? libraryWeeklyGames.map(id => dailyCard(games.find(g => g.id === id), 'Open game', false, false)).join('') : '').replace('<section ', categoryPage ? '<section hidden ' : '<section ')}
     <p class="library-announcement" role="status" data-library-announcement></p>
     <div class="library-results" data-library-results>${initialResults}</div>
     ${guideLinks}
@@ -325,8 +325,8 @@ document.addEventListener('click', event => {
     state.notPlayed = false;
     state.dailyOnly = false;
     state.sort = 'default';
-    if (document.body.dataset.libraryCategoryPage) { location.assign('/#games'); return; }
-    if (location.hash !== '#games') location.hash = '#games';
+    if (document.body.dataset.libraryCategoryPage) { location.assign('/games'); return; }
+    if (!document.body.hasAttribute('data-library-index-page') && location.hash !== '#games') location.hash = '#games';
     search.focus();
   } else return;
   renderLibrary(state);
