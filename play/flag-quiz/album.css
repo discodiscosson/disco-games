@@ -28,3 +28,52 @@
 #album .regions button+button { border-top:1px solid var(--line) }
 #album .regions .expand { display:block; font:inherit; font-size:.83rem; text-decoration:underline; text-align:center; cursor:pointer }
 #album .regions.collapsed .button:nth-child(n+5) { display:none }
+.flag-game { align-content:start; }
+.flag-game.playing { height:100dvh; grid-template-rows:auto minmax(0,1fr); align-content:stretch; }
+.flag-game.playing > .game-header .back { font-size:0; gap:0; width:38px; justify-content:center }
+#round-head { flex:1; min-width:0 }
+#round-head > div { display:flex; align-items:center; justify-content:space-between; gap:5px }
+#round-head strong { font-size:clamp(.9rem,4vw,1.3rem); overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+#position { flex:none; font-size:.75rem; font-weight:800 }
+#marks { margin-top:5px }
+#marks i { flex:1; height:6px; border-radius:10px; background:var(--line) }
+#marks .current { background:var(--ink) }
+#marks :is(.correct,.revealed,.already_completed) { background:#259751 }
+#marks :is(.wrong,.skipped) { background:#e94444 }
+#play { grid-row:2; grid-column:1; display:grid; min-height:0; gap:10px; grid-template-rows:minmax(0,1fr) auto }
+#play .quiz-card { grid-template-rows:auto minmax(0,1fr) auto; border:2px solid var(--ink); overflow:hidden }
+#play .quiz-question { background:#79d8ee; border-radius:0 }
+#play .quiz-question h2 { font-size:clamp(.73rem,3.55vw,.91rem) }
+#play #capital-streak { display:flex; gap:4px; white-space:nowrap; align-items:center; border:1.5px solid #17131f }
+#play .flag-frame { aspect-ratio:auto; max-height:none; min-height:0; margin:4px auto }
+#flag { padding:8px; filter:drop-shadow(0 1px 2px #17131f33) }
+#proportions { position:absolute; bottom:0; right:0; border-radius:20px; font-size:.65rem; padding:3px 6px; background:var(--paper); color:var(--muted); font-weight:700 }
+.flag-frame:has(#proportions:not([hidden])) #flag { padding-bottom:23px }
+#clues { display:flex; gap:6px; padding:7px; align-items:center; border-top:1px dashed var(--line); flex-wrap:wrap }
+#clues :is(button,span) { font-size:clamp(.69rem,3vw,.82rem); font-weight:800; padding:5px 7px; border-radius:10px; min-height:32px }
+#clues button { border:1.5px dashed var(--ink) }
+#clues span { background:var(--paper); display:flex; align-items:center }
+#skip { border:0; background:none; color:var(--muted); text-decoration:underline; font:inherit; font-weight:800; cursor:pointer }
+#notice { display:flex; gap:6px; align-items:center; flex-wrap:wrap; font-size:.85rem; padding:6px }
+#feedback { flex:1 }
+.playing #notice { grid-row:2; grid-column:1; z-index:4; place-self:center; border-radius:16px; background:var(--paper); padding:12px }
+#summary { margin:auto 0 }
+#summary button { margin:10px 0 0; width:100% }
+#summary #again { background:#17131f; color:white }
+#map { max-width:min(94%,500px); text-align:center; padding:12px; border-radius:20px }
+#map img { width:100%; max-height:72dvh; object-fit:contain; display:block; margin-bottom:12px }
+#capital-result { color:var(--ink) }
+#capital-result #result-art { display:block; width:90%; height:min(22dvh,165px); margin:0 auto 12px; object-fit:contain; filter:drop-shadow(0 1px 2px #17131f33) }
+#capital-result .capital-result-card { text-align:center }
+#reveal { margin-bottom:10px; color:var(--ink) }
+#filters #reward { color:#17131f }
+#resume { background:var(--lime); color:#17131f }
+@media(max-height:600px) {
+  #play { gap:5px }
+  #clues { padding:4px; gap:4px }
+  #clues :is(button,span) { min-height:27px; padding:3px 4px }
+}
+#back-album { margin-right:auto }
+#capital-result #capital-next { color:white; background:#17131f }
+#capital-result[open] { width:min(100%,520px) }
+#summary button:disabled { opacity:.62 }

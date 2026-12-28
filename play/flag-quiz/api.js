@@ -46,13 +46,13 @@ function writeStored(value) {
 }
 const publicRPCs = new Set(['get_flag_list', 'get_flag_svg', 'all_flag_names']);
 const privateRPCs = new Set(['get_my_flag_rewards']);
-const playRPCs = new Set(['flag_start_round', 'submit_flag_guess', 'use_free_flag']);
+
 
 export function createFlagApi({ live = false } = {}) {
   let session;
   let user;
   let storedSession;
-  let startedFlag;
+
 
   function isCurrentAccount() {
     return Boolean(user && storedSession === readStored() && (live || session.expires_at > Date.now() / 1000));
@@ -93,7 +93,7 @@ export function createFlagApi({ live = false } = {}) {
 
   async function account({ refresh = false } = {}) {
     user = null;
-    startedFlag = null;
+
     let raw = readStored();
     if (!raw) return null;
     session = JSON.parse(raw);
@@ -111,7 +111,7 @@ export function createFlagApi({ live = false } = {}) {
     if (verified.id !== session.user.id || readStored() !== raw) throw new Error('Session changed');
     user = verified;
     storedSession = raw;
-    return { guest: Boolean(user.is_anonymous) };
+    return { id: user.id, guest: Boolean(user.is_anonymous) };
   }
 
   async function refreshIfNeeded() {
@@ -126,8 +126,18 @@ export function createFlagApi({ live = false } = {}) {
   return {
     account,
     refreshIfNeeded,
+    async album(action, turn, guess) {
+      if (!live || !isCurrentAccount()) throw Error('Inactive session');
+      await refreshIfNeeded();
+      if (!isCurrentAccount()) throw Error('Session changed');
+      const data = await request('/rest/v1/rpc/flag_album', {}, session.access_token, {
+        p_action: action, p_flag_id: turn?.id, p_token: turn?.token, p_guess: guess
+      });
+      if (!isCurrentAccount()) throw Error('Session changed');
+      return data;
+    },
     async deck(ids, previous) {
-      if (!productionPlay || !live || !isCurrentAccount()) throw new Error('Deck session unavailable');
+      if (!live || !isCurrentAccount()) throw new Error('Deck session unavailable');
       await refreshIfNeeded();
       if (!isCurrentAccount()) throw new Error('Session changed');
       const result = await request('/rest/v1/rpc/quiz_deck_next', {}, session.access_token, {
@@ -173,16 +183,6 @@ export function createFlagApi({ live = false } = {}) {
       const path = '/rest/v1/rpc/' + name;
       if (publicRPCs.has(name)) return request(path, params);
       if (privateRPCs.has(name) && isCurrentAccount()) { await refreshIfNeeded(); return request(path, params, session.access_token); }
-      if (live && playRPCs.has(name) && isCurrentAccount()) {
-        const flagId = params?.p_flag_id;
-        if (name !== 'flag_start_round' && startedFlag !== flagId) throw new Error('Round is no longer active');
-        startedFlag = null;
-        await refreshIfNeeded();
-        if (!isCurrentAccount()) throw new Error('Session changed');
-        const result = await request(path, {}, session.access_token, params);
-        if (name === 'flag_start_round' && isCurrentAccount()) startedFlag = flagId;
-        return result;
-      }
       throw new Error('RPC is unavailable for this session');
     }
   };
@@ -229,6 +229,18 @@ export function createMockFlagApi(registered) {
   return {
     account: async () => account,
     completed: async () => [...completed],
+    async album(action, turn, guess) {
+      const flag = sampleFlags.find(item => item.id === turn?.id);
+      if (action === 'state') return {...counters(),missed:[]};
+      if (action === 'letter') return {letter:flag.name[0]};
+      if (action === 'start') {
+        if (current !== flag.id) await this.rpc('flag_start_round',{p_flag_id:flag.id});
+        return {svg:sampleArt(flag),streak};
+      }
+      if (action === 'skip') { current=null; streak=0; return {status:'skipped',display_name:flag.name,streak}; }
+      const result=await this.rpc(action==='free'?'use_free_flag':'submit_flag_guess',{p_flag_id:flag.id,p_guess:guess});
+      return {...result,display_name:flag.name};
+    },
     async ensureGuest() {
       account ||= { guest: true };
       return account;
