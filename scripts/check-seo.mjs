@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { generate, gamePaths, sitemapXml, validatePage, landingPairs, validateLandingPair, SITE } from './build-seo.mjs';
 import { applyMetadata, validateMetadataConfig, checkMetadata } from './build-seo-metadata.mjs';
+import { applySocial, sharePlan, checkShareCards } from './build-seo-share.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -64,3 +65,21 @@ assert.throws(() => validateLandingPair(pair, landingFixture.replace('href="/pla
 assert.throws(() => validateLandingPair(pair, landingFixture, playFixture.replace('noindex,follow','index,follow'), ['/test']), /noindex/);
 assert.throws(() => validateLandingPair(pair, landingFixture, playFixture.replace('</head>', '<link rel="canonical" href="' + SITE + '/play/test"></head>'), ['/test']), /canonical/);
 console.log('Verified ' + pairs.length + ' information/gameplay pairs, including generated playoff pages.');
+
+const share = await checkShareCards();
+assert.equal(share.pages, paths.length + pairs.length);
+assert.equal(share.images, paths.length);
+const socialPages = sharePlan();
+for (const pair of pairs) {
+  const landingPage = socialPages.find(p => p.path === pair.primary);
+  const playPage = socialPages.find(p => p.path === pair.play);
+  assert.equal(landingPage.image, playPage.image);
+  assert.equal(playPage.primary, pair.primary);
+}
+const social = applySocial(fixture, {...metadata, path:'/play/test', image:'share/test.png', alt:'Test', lang:'en'});
+assert.ok(social.includes('property="og:url" content="' + SITE + '/play/test"'));
+assert.ok(social.includes('property="og:image" content="' + SITE + '/share/test.png"'));
+assert.equal(social.match(/property="og:title"/g).length, 1);
+assert.equal(social.split('</head>')[1], fixture.split('</head>')[1]);
+assert.equal(applySocial(social, {...metadata, path:'/play/test', image:'share/test.png', alt:'Test', lang:'en'}), social);
+console.log('Verified ' + share.pages + ' social metadata sets and ' + share.images + ' unique 1200×630 PNGs.');
