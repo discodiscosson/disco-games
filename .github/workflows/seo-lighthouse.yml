@@ -6,6 +6,12 @@ on:
       - 'scripts/check-lighthouse.mjs'
       - 'scripts/check-crux.mjs'
       - '.github/workflows/seo-lighthouse.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'mobile-shell/**'
+      - 'index.html'
+      - '.github/workflows/seo-lighthouse.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -28,6 +34,35 @@ jobs:
         run: |
           google-chrome --version
           echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Verify the new production version before measuring
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const origin='https://www.disco.games';
+          const html=readFileSync('index.html','utf8');
+          const assets=[...html.matchAll(/(?:src|href)="(\/mobile-shell\/(?:shell|home|guest-home)\.(?:js|css)\?v=[^"]+)"/g)].map(m=>m[1]);
+          if(assets.length<4)throw Error('Missing versioned shell asset references');
+          for(let attempt=0;attempt<24;attempt++){
+            try{
+              const response=await fetch(origin+'/',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+              const body=await response.text();
+              if(response.ok&&assets.every(a=>body.includes(a))){
+                const matches=await Promise.all(assets.map(async asset=>{
+                  const res=await fetch(origin+asset,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+                  return res.ok&&Buffer.from(await res.arrayBuffer()).equals(readFileSync(asset.split('?')[0].slice(1)));
+                }));
+                if(matches.every(Boolean)){
+                  console.log('Production asset contents match this commit: '+assets.join(', '));
+                  process.exit(0);
+                }
+              }
+            }catch(error){console.log('Version check: '+error.message);}
+            if(attempt<23)await delay(10000);
+          }
+          throw Error('New production version could not be verified; refusing stale Lighthouse scores');
+          JS
       - name: Repeat production baseline
         env:
           SEO_AUDIT_FOCUS: home
