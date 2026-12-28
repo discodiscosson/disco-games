@@ -31,7 +31,7 @@
 #hints button:disabled { background: var(--paper); border: 1px solid var(--line); opacity: 1; color: var(--ink); cursor: default; }
 .country-answer-area { position: relative; }
 #suggestion-mount { position: absolute; inset: auto 0 calc(100% + 4px); z-index: 3; box-shadow: 0 3px 16px #0002; border-radius: 12px; }
-.game.car-plates #keyboard { grid-template-rows: auto auto; outline: none; }
+.game.car-plates #keyboard { grid-template-rows: auto auto !important; outline: none; }
 .game.car-plates #keyboard .disco-answer { display: flex; align-items: center; gap: 6px; min-height: clamp(40px, 6dvh, 52px); border: 2px solid var(--ink); }
 #keyboard .disco-answer-value { flex: 1; min-width: 0; overflow: hidden; text-align: left; }
 #skip { background: none; border: 0; color: var(--muted); font: inherit; font-size: .82rem; font-weight: 800; text-decoration: underline; cursor: pointer; }
