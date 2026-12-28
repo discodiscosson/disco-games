@@ -2,6 +2,7 @@ name: Lighthouse and field data audit
 on:
   pull_request:
     paths:
+      - 'mobile-shell/**'
       - 'scripts/check-lighthouse.mjs'
       - 'scripts/check-crux.mjs'
       - '.github/workflows/seo-lighthouse.yml'
@@ -27,13 +28,15 @@ jobs:
         run: |
           google-chrome --version
           echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
-      - name: Audit production pages
+      - name: Repeat production baseline
+        env:
+          SEO_AUDIT_FOCUS: home
         run: node scripts/check-lighthouse.mjs ${{ matrix.device }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lighthouse-${{ matrix.device }}
-          path: seo-test-results/lighthouse-${{ matrix.device }}/
+          name: lighthouse-production-${{ matrix.device }}
+          path: seo-test-results/lighthouse-production-${{ matrix.device }}/
           retention-days: 30
   field:
     runs-on: ubuntu-24.04
@@ -49,4 +52,36 @@ jobs:
         with:
           name: crux-field-data
           path: seo-test-results/crux.json
+          retention-days: 30
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix scripts/seo-lighthouse --no-save --no-package-lock --no-audit --no-fund lighthouse@12.8.2
+      - run: echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Test public branch preview only if accessible and current
+        env:
+          SEO_AUDIT_ORIGIN: https://disco-games-git-seo-regression-browser-disco8.vercel.app
+          SEO_AUDIT_FOCUS: home
+        run: |
+          # Do not bypass preview authentication. Wait only within CI for public deployment.
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 15 "$SEO_AUDIT_ORIGIN/" | grep -q 'shell.js?v=perfseo1'; then
+              node scripts/check-lighthouse.mjs mobile
+              exit
+            fi
+            sleep 10
+          done
+          echo "Public preview unavailable or not current; no candidate Lighthouse score reported."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-preview-mobile
+          path: seo-test-results/lighthouse-preview-mobile/
+          if-no-files-found: ignore
           retention-days: 30

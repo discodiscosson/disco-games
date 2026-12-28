@@ -146,7 +146,11 @@ function mountGuestHome() {
   if (previous?.root !== root) dailyInitialStart(dailyTrack);
   guestHomeState = { root, user: shellAuth.user, offset: 0 };
   const state = guestHomeState;
-  paintWeeklyBox({ ...state, loading: true });
+  // A prerendered Weekly carousel already has usable links. Do not replace it
+  // with temporary loading cards just before the snapshot replaces them again.
+  const weeklyTrack = root.querySelector('[data-library-weekly-cards]');
+  if (weeklyTrack.children.length) dailyInitialStart(weeklyTrack);
+  else paintWeeklyBox({ ...state, loading: true });
   updateGuestHomeControls();
   readGuestHome(guestHomeState);
 }

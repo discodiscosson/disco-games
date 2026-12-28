@@ -143,3 +143,15 @@ body:has([data-home-kind="loading"]) .masthead > .disco-guest-google { display: 
 .guest-home .profile-policy-links { margin-block: 0; }
 
 
+
+/* Keep the compact cards, but use legible small labels on narrow screens. */
+@media (max-width: 600px) {
+  .guest-home .home-label,
+  .guest-home .home-featured-badge,
+  .guest-home-benefits,
+  .guest-home-category span,
+  .guest-home-category p,
+  .guest-home-language small:not([hidden]),
+  .guest-home .library-daily-link small,
+  .guest-home-leaders li { font-size: .8rem; }
+}

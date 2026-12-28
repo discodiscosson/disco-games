@@ -211,8 +211,8 @@ function dailyStatusContent(label, pending = false) {
     `<small${pending ? ' aria-busy="true"' : ''}>${label}</small>`;
 }
 function dailyCard(game, label, complete, pending) {
-  return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${game.url}" aria-label="${game.name}, ${label}">
-    ${graphic(game.art, 'sticker')}<span class="daily-card-copy"><strong>${game.name}</strong>${dailyStatusContent(label,pending)}</span>${label === 'Solved' ? dailyCompletionCheck() : ''}</a>`;
+  return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${game.url}" ${label === 'Solved' || label === 'Not solved today' ? `aria-label="${escapeRankingText(game.name + ', ' + label)}"` : ''}>
+    ${graphic(game.art, 'sticker')}<span class="daily-card-copy"><strong>${game.name}</strong> ${dailyStatusContent(label,pending)}</span>${label === 'Solved' ? dailyCompletionCheck() : ''}</a>`;
 }
 function dailyBoxCards(daily, loading, keepStreak = false) {
   return homeCarouselGames.map(id => {

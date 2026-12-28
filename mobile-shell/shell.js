@@ -142,7 +142,13 @@ function render() {
     // Keep the prerendered public homepage while authentication is resolved.
     // Other routes (including OAuth returns) keep their existing behavior.
     if (kind === 'loading' && (!route || route === 'home') && view.querySelector('[data-static-home]')) return;
-    markup = kind === 'registered' ? home() : kind === 'guest' ? guestHomeMarkup()
+    const initialGuest = view.querySelector('[data-static-home]');
+    // The guest DOM is already the correct shared template. Activate it in place
+    // instead of parsing the same HTML again after the account check.
+    if (kind === 'guest' && initialGuest) {
+      initialGuest.dataset.homeKind = 'guest';
+      initialGuest.removeAttribute('data-static-home');
+    } else markup = kind === 'registered' ? home() : kind === 'guest' ? guestHomeMarkup()
       : '<p class="guest-home-loading" data-home-kind="loading" role="status">Loading Disco Games…</p>';
   }
 

@@ -118,8 +118,23 @@ try{
     const p=await c.newPage();
     const errors=[];
     p.on('pageerror',e=>errors.push(e.message));
+    // Capture the original server-rendered element before deferred scripts run.
+    await p.addInitScript(() => {
+      const observer = new MutationObserver(() => {
+        const node = document.querySelector('[data-static-home]');
+        if (node) { window.__initialGuest = node; observer.disconnect(); }
+      });
+      observer.observe(document,{subtree:true,childList:true});
+    });
     await go(p,'/');
     await wait(p,'[data-home-kind="guest"]');
+    assert.ok(await p.evaluate(()=>window.__initialGuest===document.querySelector('.guest-home')), 'Guest hydration replaced static DOM');
+    const weekly = p.locator('[data-library-weekly-cards] a');
+    assert.equal(await weekly.count(),7,'Weekly game links preserved');
+    assert.ok(await p.locator('.guest-home-button[href="/games"]').isVisible());
+    const overflow = await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
+    assert.ok(overflow<=2,'Home horizontal overflow '+device+': '+overflow);
+    await screenshot(p,device+'-home');
     await href(p,'.guest-home-button[href="/games"]','/games');
     await p.locator('.guest-home-button[href="/games"]').click();
     await p.waitForURL(origin+'/games');
