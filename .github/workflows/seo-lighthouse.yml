@@ -1,0 +1,52 @@
+name: Lighthouse and field data audit
+on:
+  pull_request:
+    paths:
+      - 'scripts/check-lighthouse.mjs'
+      - 'scripts/check-crux.mjs'
+      - '.github/workflows/seo-lighthouse.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [mobile, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated Lighthouse CLI
+        run: npm install --prefix scripts/seo-lighthouse --no-save --no-package-lock --no-audit --no-fund lighthouse@12.8.2
+      - name: Confirm Chrome
+        run: |
+          google-chrome --version
+          echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Audit production pages
+        run: node scripts/check-lighthouse.mjs ${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-${{ matrix.device }}
+          path: seo-test-results/lighthouse-${{ matrix.device }}/
+          retention-days: 30
+  field:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-crux.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crux-field-data
+          path: seo-test-results/crux.json
+          retention-days: 30
