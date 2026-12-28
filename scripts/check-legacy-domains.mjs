@@ -64,7 +64,7 @@ async function inspectPrototype(){
   const robots=[...html.matchAll(/<meta\b[^>]*name=["'](?:robots|googlebot)["'][^>]*content=["']([^"']+)["']/gi)].map(m=>m[1]);
   const header=response.headers.get('x-robots-tag');
   const noindex=[...robots,header||''].some(v=>/\b(noindex|none)\b/i.test(v));
-  return {url,status:response.status,robots,header,noindex,pass:response.status===200&&noindex};
+  return {url,status:response.status,robots,header,noindex,pass:response.status===200&&robots.some(v=>/\bnoindex\b/i.test(v))&&/\bnoindex\b/i.test(header||'')};
  }catch(e){return {url,error:String(e.message||e),pass:false};}
 }
 const prototype=await inspectPrototype();
@@ -77,5 +77,6 @@ mkdirSync('seo-test-results',{recursive:true});
 writeFileSync('seo-test-results/legacy-domains.json',JSON.stringify({checkedAt:new Date().toISOString(),results,candidateResults,prototype},null,2));
 console.log('LEGACY SUMMARY '+JSON.stringify({passed:results.filter(x=>x.pass).length,total:results.length}));
 
-// Optional release gate. Only confirmed hosts count; candidates remain diagnostic.
-if(process.argv.includes('--strict')&&results.some(row=>!row.pass))process.exitCode=1;
+// Release gate checks confirmed migrations and both prototype noindex directives.
+// Unverified candidate hosts remain diagnostic only.
+if(process.argv.includes('--strict')&&(results.some(row=>!row.pass)||!prototype.pass))process.exitCode=1;

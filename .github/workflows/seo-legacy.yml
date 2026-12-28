@@ -4,6 +4,11 @@ on:
     paths:
       - 'scripts/check-legacy-domains.mjs'
       - '.github/workflows/seo-legacy.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/check-legacy-domains.mjs'
+      - '.github/workflows/seo-legacy.yml'
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,7 +21,13 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node scripts/check-legacy-domains.mjs
+      - name: Audit public legacy URLs
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            node scripts/check-legacy-domains.mjs
+          else
+            node scripts/check-legacy-domains.mjs --strict
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
