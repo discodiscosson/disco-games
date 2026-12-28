@@ -5,13 +5,13 @@ import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=de
 import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=album1';
 import { guestChallenge } from './turnstile.js';
 
+import {album, groupKey, groupName, continentOrder} from './album.js?v=album1';
 const query = new URLSearchParams(location.search);
 const readOnly = !productionPlay && query.get('mode') === 'read';
 const live = productionPlay || ['play', 'live'].includes(query.get('mode'));
 const usesRealData = readOnly || live;
 const registered = query.get('account') === 'registered';
 const api = usesRealData ? createFlagApi({ live }) : createMockFlagApi(registered);
-import {album, groupKey, groupName, continentOrder} from './album.js?v=album1';
 
 const categories = [['countries','Countries'],['regions','States & regions'],['coat_of_arms','Coats of arms']];
 const byId = id => document.getElementById(id);
@@ -85,8 +85,11 @@ function restore() {
   if (!live || !account) return;
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey()));
-    if (Array.isArray(saved?.groups) && Array.isArray(saved.outcomes) && saved.limit <= 10 &&
-        saved.limit > saved.outcomes.length && (!saved.turn || catalog.some(f=>f.id===saved.turn.id))) round = saved;
+    const groups = new Set(catalog.map(groupKey));
+    if (Array.isArray(saved?.groups) && saved.groups.every(k=>groups.has(k)) &&
+        Array.isArray(saved.outcomes) && saved.outcomes.every(o=>o?.id && typeof o.status==='string') &&
+        Number.isInteger(saved.limit) && saved.limit <= 10 && saved.limit > saved.outcomes.length &&
+        (!saved.turn || catalog.some(f=>f.id===saved.turn.id))) round = saved;
   } catch { /* Ignore damaged storage. */ }
 }
 function showAlbum() {
@@ -98,8 +101,12 @@ function showAlbum() {
   byId('resume').hidden = !round;
   const gate = live && !account;
   byId('start-guest').hidden = byId('pilot-profile').hidden = !gate;
-  if (gate) for (const button of byId('album').querySelectorAll('.button:not(:disabled)')) button.onclick = () => byId('start-guest').focus();
-  if (gate) status('Sign in or play as guest to collect flags.');
+  if (gate) {
+    status('Sign in or play as guest to collect flags.');
+    for (const button of byId('album').querySelectorAll('.button:not(:disabled)')) {
+      button.onclick = () => byId('start-guest').focus();
+    }
+  }
   if (!usesRealData) status('Preview · Sample flags');
 }
 function begin(items, practice = false) {
