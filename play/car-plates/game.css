@@ -1,5 +1,49 @@
 @import url('../countries/game.css');
 
+.game.car-plates {
+  grid-template-rows: auto auto minmax(0, 1fr) auto;
+  --frame-suggestion-cap: calc(3 * var(--frame-suggestion-row) + 2px);
+  gap: clamp(6px, 1.2dvh, 12px);
+}
+.summary { flex: 1; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 5px; }
+.summary h1 { font-size: clamp(1.05rem, 5vw, 1.35rem); letter-spacing: -.05em; font-weight: 900; }
+.summary .metrics { font-size: clamp(.65rem, 2.85vw, .8rem); font-weight: 800; color: var(--ink); }
+#plate-progress { grid-column: 1/-1; width: 100%; height: 6px; border: 0; border-radius: 8px; overflow: hidden; appearance: none; background: var(--line); }
+#plate-progress::-webkit-progress-bar { background: var(--line); }
+#plate-progress::-webkit-progress-value { background: var(--ink); border-radius: 8px; }
+#plate-progress::-moz-progress-bar { background: var(--ink); }
+.regions, #hints { display: flex; gap: 6px; }
+.regions button, #hints button {
+  font: inherit; font-size: clamp(.71rem, 3.2vw, .84rem); font-weight: 800;
+  padding: 7px clamp(8px, 2.6vw, 14px); border-radius: 30px;
+  background: var(--theme-surface, white); border: 1px solid var(--line); cursor: pointer;
+}
+.regions [aria-pressed=true] { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.game.car-plates .quiz-card { grid-template-rows: auto minmax(0, 1fr) auto; border: 2px solid var(--ink); border-radius: 20px; }
 .game.car-plates .quiz-card > .quiz-question { background: var(--geography); }
-.game.car-plates .map-stage { min-height: clamp(120px, 24dvh, 220px); }
-.game.car-plates .map-stage img { object-fit: contain; width: min(94%, 520px); height: clamp(108px, 22dvh, 200px); }
+.game.car-plates .quiz-card > .quiz-question h2 { font-size: clamp(.77rem, 3.4vw, .95rem); }
+#capital-streak { display: inline-flex; gap: 4px; white-space: nowrap; align-items: center; border: 2px solid #17131f; }
+.game.car-plates .quiz-card .map-stage { position: relative; margin: 10px; padding: 0; background: var(--theme-raised, #ecebe7); border-radius: 13px; overflow: auto; }
+#map { position: absolute; inset: 5% 3%; height: 90%; width: 94%; object-fit: contain; }
+#map, #result-art { filter: drop-shadow(0 3px 2px #0003); }
+#hints { padding: 9px 10px; border-top: 2px dashed var(--line); }
+#hints button { border: 1.5px dashed var(--ink); border-radius: 10px; }
+#hints button:disabled { background: var(--paper); border: 1px solid var(--line); opacity: 1; color: var(--ink); cursor: default; }
+.country-answer-area { position: relative; }
+#suggestion-mount { position: absolute; inset: auto 0 calc(100% + 4px); z-index: 3; box-shadow: 0 3px 16px #0002; border-radius: 12px; }
+.game.car-plates #keyboard { grid-template-rows: auto auto !important; outline: none; }
+.game.car-plates #keyboard .disco-answer { display: flex; align-items: center; gap: 6px; min-height: clamp(40px, 6dvh, 52px); border: 2px solid var(--ink); }
+#keyboard .disco-answer-value { flex: 1; min-width: 0; overflow: hidden; text-align: left; }
+#skip { background: none; border: 0; color: var(--muted); font: inherit; font-size: .82rem; font-weight: 800; text-decoration: underline; cursor: pointer; }
+#capital-result { color: var(--ink); }
+#result-art { display: block; width: 92%; max-height: 23dvh; margin: 2px auto 16px; object-fit: contain; }
+#capital-result .capital-result-card p { font-size: .94rem; font-weight: 500; line-height: 1.4; }
+#capital-result #capital-next { width: 100%; background: #17131f; color: white; border: 1px solid var(--line); padding: 14px; border-radius: 28px; font-weight: 850; }
+#quiz-settings .quiz-settings-content { display: grid; gap: 12px; }
+@media (max-height: 640px) {
+  .game.car-plates .quiz-card .map-stage { margin: 5px; }
+  .game.car-plates .quiz-card > .quiz-question, #hints { padding: 5px 8px; }
+  .regions button, #hints button { padding-block: 5px; }
+  .country-intro { padding: 4px; }
+  .country-intro h2 { display: none; }
+}

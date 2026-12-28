@@ -26,7 +26,9 @@ for (const [, id, dir] of catalog) {
   const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const validCompact = compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
+  const plateLayout = id === 'car-plates' && header?.includes('id="plate-progress"') &&
+    header.includes('id="open-settings"') && !link?.length && page.includes('href="/#rankings/car-plates"');
+  const validCompact = plateLayout || compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
   const validGridPuzzle = gridPuzzle && header && !link?.length && !page.includes('href="/#rankings/' + id + '"') &&
     page.includes('/play/shared/puzzle-frame.css?v=') && page.includes('class="puzzle-heading"') &&
@@ -54,7 +56,8 @@ for (const [, id, dir] of catalog) {
     }
   }
   if (quiz && (!/\/play\/shared\/quiz-settings\.css\?v=[\w-]+"/.test(page) ||
-      !page.includes('id="quiz-show-answers"') ||
+      (id === 'car-plates' ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
+        page.includes('id="quiz-show-answers"') : !page.includes('id="quiz-show-answers"')) ||
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
 }
@@ -104,7 +107,7 @@ for (const dir of customKeys) {
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['flag-quiz/game.js','daily-flags/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js','cities/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['flag-quiz/game.js','daily-flags/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js','cities/game.js','car-plates/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
