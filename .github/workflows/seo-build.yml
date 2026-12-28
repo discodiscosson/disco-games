@@ -1,0 +1,31 @@
+name: SEO build verification
+
+on:
+  pull_request:
+    paths:
+      - 'seo/**'
+      - 'scripts/**'
+      - 'mobile-shell/catalog.js'
+      - 'mobile-shell/stickers.svg'
+      - 'mobile-shell/logo-v2.webp'
+      - 'share/**'
+      - '**/*.html'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'vercel.json'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --include=optional --no-audit --no-fund
+      - name: Run same build as Vercel
+        run: node -e "require('node:child_process').execSync(require('./vercel.json').buildCommand, {stdio:'inherit'})"
