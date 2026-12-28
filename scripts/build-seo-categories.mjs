@@ -118,7 +118,7 @@ export function checkLibrary() {
   validatePage(page.path,html,JSON.parse(read('vercel.json')).redirects);
   if (html!==htmlFor(page,read('index.html'),renderer)) throw Error('Stale full library page');
   const index=html.match(/<details class="library-guide-links library-full-index">([\s\S]*?)<\/details>/)?.[1]||'';
-  const hrefs=new Set([...index.matchAll(/<a href="([^"]+)"/g)].map(m=>m[1]));
+  const hrefs=new Set([...index.matchAll(/<a\b[^>]*\bhref="([^"]+)"/g)].map(m=>m[1]));
   for (const game of page.items) {
     if (!hrefs.has(game.url)||!hrefs.has(game.primary)) throw Error('Missing complete index link: '+game.id);
   }
