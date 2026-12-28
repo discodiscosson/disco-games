@@ -130,3 +130,9 @@ assert.ok(guideHtml.includes('<details class="disco-game-guide">'));
 assert.equal(applyGuide(guideHtml, guidePage, guideConfig[guidePage.path], guidePages), guideHtml);
 assert.throws(() => applyGuide(guideFixture.replace('id="sudoku-settings"','id="other"'), guidePage, guideConfig[guidePage.path], guidePages), /slot/);
 console.log('Verified unique game descriptions, instructions, tips and related canonical links.');
+
+const { checkStaticHome } = await import("./build-static-home.mjs");
+const staticHome = checkStaticHome();
+assert.ok(staticHome.initialPlayLinks > 0);
+assert.equal(staticHome.links, paths.length - 1);
+console.log("Verified prerendered guest homepage and complete no-JS catalogue.");

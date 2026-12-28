@@ -100,6 +100,9 @@ function render() {
     markup = informationPage(route);
   } else {
     const kind = homeViewKind();
+    // Keep the prerendered public homepage while authentication is resolved.
+    // Other routes (including OAuth returns) keep their existing behavior.
+    if (kind === 'loading' && (!route || route === 'home') && view.querySelector('[data-static-home]')) return;
     markup = kind === 'registered' ? home() : kind === 'guest' ? guestHomeMarkup()
       : '<p class="guest-home-loading" data-home-kind="loading" role="status">Loading Disco Games…</p>';
   }
@@ -124,6 +127,7 @@ function render() {
   loadPublicPlayer();
 }
 
+// Browser-only boot and event handlers (static homepage build stops here).
 window.addEventListener('hashchange', () => {
   if (location.hash === '#view') return;
   render();

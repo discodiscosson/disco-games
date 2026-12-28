@@ -247,10 +247,10 @@ function homeFooter() {
 }
 
 const libraryWeeklyGames = ['sudoku', 'killer-sudoku', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink'];
-function weeklyBoxMarkup() {
+function weeklyBoxMarkup(cards = '') {
   return `<section class="library-daily-box library-weekly-box" aria-labelledby="library-weekly-title">
     <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2></div></div>
-    ${dailyCarouselMarkup('library-grid','data-library-weekly-cards','','weekly')}
+    ${dailyCarouselMarkup('library-grid','data-library-weekly-cards',cards,'weekly')}
   </section>`;
 }
 function libraryWeeklyReset(now) {

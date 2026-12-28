@@ -25,8 +25,8 @@ function guestDailyLink(id, language) {
     <small data-guest-daily-status="${id}" hidden></small></span>${dailyCompletionCheck(true)}</a>`;
 }
 
-function guestHomeMarkup() {
-  return `<div class="guest-home" data-home-kind="guest">
+function guestHomeMarkup(initial = false) {
+  return `<div class="guest-home" data-home-kind="guest"${initial ? ' data-static-home' : ''}>
     <section class="guest-home-hero" aria-labelledby="guest-home-title">
       <div class="guest-home-hero-heading">
         <h1 id="guest-home-title">${games.length} free quiz games.</h1>
@@ -47,7 +47,7 @@ function guestHomeMarkup() {
       </div>
       ${dailyCarouselMarkup('guest-home-grid', '', homeCarouselGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily','daily-flags':'Daily Flags'})[id])).join(''))}
     </section>
-    ${weeklyBoxMarkup()}
+    ${weeklyBoxMarkup(initial ? libraryWeeklyGames.map(id => dailyCard(games.find(game => game.id === id), 'Open game', false, false)).join('') : '')}
     <section aria-labelledby="guest-home-categories-title">
       <h2 id="guest-home-categories-title">Pick a category</h2>
       <div class="guest-home-grid">${guestCategoryOrder.map(id => {
@@ -62,7 +62,7 @@ function guestHomeMarkup() {
       <div data-guest-week aria-live="polite"><p class="guest-home-week-status">Loading this week’s leaderboard…</p></div>
       <div class="guest-home-race"><strong>Sign in to join the race.</strong>
         <p>Save your progress, build streaks and join the weekly leaderboard.</p></div>
-      <button type="button" class="guest-home-button guest-home-google" data-guest-home-google>
+      <button type="button" class="guest-home-button guest-home-google" data-guest-home-google${initial ? ' disabled' : ''}>
         <svg class="icon" aria-hidden="true"><use href="/mobile-shell/stickers.svg?v=guesthome1#google-color"></use></svg> Sign in with Google</button>
       <p class="guest-home-auth-status" data-guest-home-auth-status role="status" hidden></p>
     </section>
