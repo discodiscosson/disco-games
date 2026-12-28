@@ -66,3 +66,10 @@
 #airport-progress::-moz-progress-bar { background: var(--theme-ink,#17131f); }
 #airport-streak:not([hidden]) { border: 2px solid #17131f; white-space: nowrap; font-size: .75rem; font-weight: 850; border-radius: 999px; background: #ffb56c; color: #17131f; padding: 4px 8px; }
 .game.airport-game .airport-read-controls[hidden], .game.airport-game #airport-streak[hidden] { display: none; }
+
+/* Airports has separate title and progress rows, unlike Careers. Give the
+   runway card the flexible space; keep the keyboard and header intrinsic.
+   A short viewport may scroll rather than collapse the actual question. */
+.game.career-game.airport-game { display: flex; flex-direction: column; }
+.game.career-game.airport-game > :not(.airport-round) { flex: 0 0 auto; }
+.game.career-game.airport-game > .airport-round { flex: 1 0 128px; min-height: 128px; }
