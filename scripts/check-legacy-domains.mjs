@@ -5,7 +5,10 @@ const expected={
  'flagquiz.disco.games':'/flags',
  'airports.disco.games':'/airports',
  'mumla.disco.games':'/play/mumla',
- 'guess-the-career.vercel.app':'/careers'
+ 'guess-the-career.vercel.app':'/careers',
+ 'flagquiz.vercel.app':'/flags',
+ 'airport.vercel.app':'/airports',
+ 'mumla.vercel.app':'/play/mumla'
 };
 const allowed=new Set([...Object.keys(expected),'www.disco.games','disco.games']);
 async function inspect(input){
