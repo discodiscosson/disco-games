@@ -70,12 +70,13 @@ function fixture() {
       case 'get_flag_svg': return '<svg xmlns="http://www.w3.org/2000/svg" width="60" height="40"><rect width="60" height="40" fill="#397daa"/></svg>';
       case 'get_my_flag_rewards': return {};
       case 'quiz_deck_next': return { id: body.p_ids.find(id => id !== body.p_previous) };
-      case 'flag_start_round': return {};
-      case 'submit_flag_guess': {
+      case 'flag_album': {
+        if (body.p_action === 'state') return {missed:[]};
+        if (body.p_action === 'start') return {streak:0};
         const status = flagOutcome;
         if (status === 'correct') solvedFlag = body.p_flag_id;
         flagOutcome = status === 'wrong' ? 'correct' : 'timeout';
-        return { status };
+        return { status, display_name: body.p_flag_id, streak: status==='correct'?1:0 };
       }
     }
     if (!/^mumla_(?:eng_)?/.test(key)) return undefined;
@@ -143,7 +144,8 @@ async function playoffs(page) {
 async function flagQuiz(page) {
   await page.goto(origin + '/play/flags');
   const enter = page.locator('.disco-enter');
-  const result = page.locator('.disco-answer-result');
+  const result = page.locator('#capital-result-title');
+  await page.locator('#album .album-hero button').first().click();
   const enterGuess = async () => {
     for (const letter of 'FRANCE') await page.locator('[data-key="' + letter + '"]').click();
   };
@@ -165,11 +167,13 @@ async function flagQuiz(page) {
     await enter.click();
     await result.getByText(label, { exact: true }).waitFor();
     await contrast(result);
-    await result.getByText(label, { exact: true }).waitFor({ state: 'hidden' });
+    await contrast(page.locator('#capital-next'));
+    await page.locator('#capital-next').click();
+    await result.waitFor({state:'hidden'});
   }
   await enterGuess();
   await enter.click();
-  await page.getByText('Round unavailable. Reload progress before continuing.', { exact: true }).waitFor();
+  await page.getByText('Could not confirm your answer. Reload this flag.', { exact: true }).waitFor();
   await contrast(page.locator('#feedback'));
 }
 
@@ -283,6 +287,7 @@ async function shellStates(page) {
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       for (const run of [playoffs, flagQuiz, mumla, gameFixtures, shellStates]) {
+        if (process.argv.includes('--flags-only') && run !== flagQuiz) continue;
         await run(page);
         console.log(engine, width, run.name, 'PASS');
       }

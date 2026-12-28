@@ -1,335 +1,305 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=shorturls1';
+import { shouldShowAnswers } from '../shared/quiz-settings.js?v=shorturls1';
 import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { createSuggestions } from '../shared/suggestions.js';
 import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=deck1';
-import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=shorturls1';
+import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=album1';
 import { guestChallenge } from './turnstile.js';
 
+import {album, groupKey, groupName, continentOrder} from './album.js?v=album1';
 const query = new URLSearchParams(location.search);
 const readOnly = !productionPlay && query.get('mode') === 'read';
 const live = productionPlay || ['play', 'live'].includes(query.get('mode'));
 const usesRealData = readOnly || live;
 const registered = query.get('account') === 'registered';
 const api = usesRealData ? createFlagApi({ live }) : createMockFlagApi(registered);
-const categories = [
-  ['countries', 'Countries'], ['regions', 'Regions/Provinces'], ['coat_of_arms', 'Coat of Arms'],
-  ['organizations', 'Organizations'], ['historical', 'Historical Flags']
-];
-const continentOrder = ['Europe', 'Asia', 'Africa', 'North America', 'South America', 'Oceania'];
+
+const categories = [['countries','Countries'],['regions','States & regions'],['coat_of_arms','Coats of arms']];
 const byId = id => document.getElementById(id);
-let flag = byId('flag');
-const feedback = byId('feedback');
-const metrics = byId('metrics');
-const progressDetails = byId('progress-details');
+const main = document.querySelector('main');
+const back = main.querySelector('.back');
 const filterDialog = byId('filters');
 const filterGroups = byId('filter-groups');
-const rewardButton = byId('reward');
-const browseButton = byId('browse-catalog');
-const retryButton = byId('retry');
-const filterButton = byId('open-filters');
-const guestButton = byId('start-guest');
-const profileLink = byId('pilot-profile');
-if (productionPlay) profileLink.href = '/#profile';
+const result = byId('capital-result');
+const flag = byId('flag');
+const notice = byId('notice');
+const feedback = byId('feedback');
 const guestDialog = byId('guest-check');
-
-let catalog = [];
-let completed = new Set();
-let selected = new Set();
-let account;
-let accountReadFailed = false;
-let current;
-let generation = 0;
-let active = false;
-let nextRoundTimer;
-let nextRoundPending = false;
-let pool;
-let counters = {};
-let suggest = () => [];
-const art = new Map();
-const nameLists = new Map();
 const keyboardContainer = byId('answer-keyboard');
+const nameLists = new Map();
+let suggest = () => [];
+let account, catalog = [], counters = {}, completed = new Set(), missed = new Set();
+let round, current, selected = new Set(), active = false, busy = false, generation = 0;
 const keyboard = createDiscoKeyboard(keyboardContainer, {
-  submitOnSuggestion: true,
-  suggestionLimit: 3,
-  scrollAllSuggestions: true,
-  hideEmptySuggestions: true,
+  submitOnSuggestion: true, suggestionLimit: 3, scrollAllSuggestions: true, hideEmptySuggestions: true,
   suggest: text => suggest(text),
-  placeholder: 'Type a country or region',
-  onSubmit: guess => submit('submit_flag_guess', guess),
-  onSkip() {
-    if (!active) return;
-    pool.retry(current);
-    counters.streak = 0;
-    void startNext();
-  }
+  placeholder: 'Country or region…',
+  onSubmit: guess => submit('guess',guess),
+  onSkip: () => submit('skip')
 });
+const skip = document.createElement('button');
+skip.id = 'skip';
+skip.textContent = 'Skip';
+skip.onclick = () => submit('skip');
+keyboardContainer.querySelector('.disco-answer').append(skip);
 
-const answerField = keyboardContainer.querySelector('.disco-answer');
-const answerResult = document.createElement('span');
-answerResult.className = 'disco-answer-result';
-answerResult.setAttribute('role', 'status');
-answerField.append(answerResult);
-
-const groupName = item => item.category === 'countries' ? item.continent : item.subcategory;
-const groupKey = item => JSON.stringify([item.category, groupName(item) ?? null]);
-const matchesSelection = item => !selected.size || selected.has(groupKey(item));
-
-function updateMetrics() {
-  const values = [];
-  if (account || !usesRealData) {
-    values.push(`${completed.size} / ${catalog.length} flags found`);
-  } else {
-    values.push(accountReadFailed ? 'Could not verify session' : 'Sign in to see progress');
-  }
-  metrics.textContent = values.join(' · ');
-
-  const details = [];
-  if (Number.isInteger(counters.play_days)) details.push(`${counters.play_days % 5 || (counters.play_days ? 5 : 0)}/5 reward days`);
-  if (Number.isInteger(counters.free_players)) details.push(`${counters.free_players} free flags`);
-  progressDetails.textContent = details.join(' · ');
-  progressDetails.hidden = !details.length;
-  rewardButton.hidden = readOnly || !active || !counters.free_players;
-  if (live) {
-    const status = account ? (account.guest ? 'Guest' : 'Signed in') : '';
-    const modeLabel = byId('mode-label');
-    modeLabel.textContent = [status, !productionPlay && 'Preview'].filter(Boolean).join(' · ');
-    modeLabel.hidden = !modeLabel.textContent;
-  }
+function controls(enabled) {
+  active = enabled;
+  keyboard.setEnabled(enabled);
+  skip.disabled = byId('letter').disabled = byId('map-hint').disabled = !enabled;
+  byId('reward').hidden = !enabled || !counters.free_players;
+  byId('open-filters').disabled = busy || !catalog.length;
 }
-
-function stopInput({ pending = false } = {}) {
-  active = false;
-  clearTimeout(nextRoundTimer);
-  nextRoundPending = false;
-  keyboardContainer.toggleAttribute('data-pending', pending);
-  keyboard.setEnabled(false, { preserveSuggestions: pending });
-  rewardButton.disabled = pending;
-  if (!pending) rewardButton.hidden = true;
+function status(text = '', retry) {
+  feedback.textContent = text;
+  notice.hidden = !text;
+  byId('retry').hidden = !retry;
+  byId('retry').onclick = retry || null;
 }
-
-function getCached(cache, key, read) {
-  if (!cache.has(key)) {
-    cache.set(key, read().catch(error => {
-      cache.delete(key);
-      throw error;
-    }));
+function checkSession() {
+  if (usesRealData && (account ? !api.isCurrentAccount() : live && api.hasStoredAccount())) {
+    location.reload();
+    return false;
   }
-  return cache.get(key);
+  return true;
 }
-
-async function namesForSelection() {
-  const groups = new Map();
-  for (const item of catalog.filter(matchesSelection)) {
-    const subcategory = item.category === 'countries' ? null : item.subcategory;
-    groups.set(JSON.stringify([item.category, subcategory]), { p_category: item.category, p_subcategory: subcategory });
+function view(id) {
+  for (const key of ['album','play','summary']) byId(key).hidden = key !== id;
+  main.classList.toggle('playing',id === 'play');
+  byId('round-head').hidden = id !== 'play';
+  main.querySelector('.game-leaderboard').hidden = id === 'play';
+  back.hidden = id !== 'album';
+  byId('back-album').hidden = !back.hidden;
+  byId('resume').hidden = true;
+  status();
+  window.scrollTo(0,0);
+}
+const storageKey = () => 'disco.flags.round.1.'+account.id;
+function persist() {
+  if (!live || !account) return;
+  try {
+    if (round) localStorage.setItem(storageKey(),JSON.stringify(round));
+    else localStorage.removeItem(storageKey());
+  } catch { /* Server completions and misses are independent of device storage. */ }
+}
+function restore() {
+  if (!live || !account) return;
+  try {
+    const saved = JSON.parse(localStorage.getItem(storageKey()));
+    const groups = new Set(catalog.map(groupKey));
+    if (Array.isArray(saved?.groups) && saved.groups.every(k=>groups.has(k)) &&
+        Array.isArray(saved.outcomes) && saved.outcomes.every(o=>o?.id && typeof o.status==='string') &&
+        Number.isInteger(saved.limit) && saved.limit <= 10 && saved.limit > saved.outcomes.length &&
+        (!saved.turn || catalog.some(f=>f.id===saved.turn.id))) round = saved;
+  } catch { /* Ignore damaged storage. */ }
+}
+function showAlbum() {
+  ++generation;
+  busy = false;
+  controls(false);
+  view('album');
+  album(byId('album'),catalog,completed,missed,begin,byId('album').querySelector('.expand')?.ariaExpanded === 'true');
+  byId('resume').hidden = !round;
+  const gate = live && !account;
+  byId('start-guest').hidden = byId('pilot-profile').hidden = !gate;
+  if (gate) {
+    status('Sign in or play as guest to collect flags.');
+    for (const button of byId('album').querySelectorAll('.button:not(:disabled)')) {
+      button.onclick = () => byId('start-guest').focus();
+    }
   }
-  const lists = await Promise.all([...groups].map(([key, params]) =>
-    getCached(nameLists, key, () => api.rpc('all_flag_names', params))));
-  return lists.flat();
+  if (!usesRealData) status('Preview · Sample flags');
 }
-
-async function startNext() {
+function begin(items, practice = false) {
+  if (busy || !checkSession() || (live && !account)) return;
+  const eligible = items.filter(item => !completed.has(item.id));
+  if (!eligible.length) return showAlbum();
+  round = {groups:[...new Set(items.map(groupKey))],practice,limit:Math.min(10,eligible.length),outcomes:[]};
+  persist();
+  void next();
+}
+function eligible() {
+  return catalog.filter(f=>round.groups.includes(groupKey(f)) && !completed.has(f.id) &&
+    (!round.practice || missed.has(f.id)) && !round.outcomes.some(o=>o.id===f.id));
+}
+function header() {
+  const pos = round.outcomes.length;
+  byId('collection').textContent = round.practice ? 'Missed' : round.groups.length === 1 ? groupName(current)
+    : round.groups.every(k=>JSON.parse(k)[0]==='countries') ? 'Country flags' : 'Flags';
+  byId('position').textContent = 'Flag '+(pos+1)+' of '+round.limit;
+  byId('marks').replaceChildren(...Array.from({length:round.limit},(_,i)=>{
+    const mark = document.createElement('i');
+    mark.className = round.outcomes[i]?.status || (pos === i ? 'current' : '');
+    return mark;
+  }));
+  byId('capital-streak').hidden = !counters.streak;
+  byId('capital-streak-text').textContent = counters.streak+' in a row';
+}
+async function loadNames(item) {
+  const params = {p_category:item.category,p_subcategory:item.category==='countries'?null:item.subcategory};
+  const key = JSON.stringify(params);
+  if (!nameLists.has(key)) nameLists.set(key,await api.rpc('all_flag_names',params));
+  return createSuggestions(nameLists.get(key));
+}
+async function next() {
+  if (busy || !checkSession()) return;
   const run = ++generation;
-  stopInput();
-  feedback.textContent = '';
-  retryButton.hidden = true;
-  browseButton.hidden = true;
-  filterButton.disabled = true;
-  guestButton.hidden = true;
-  profileLink.hidden = true;
-  if (live && (!account || !api.isCurrentAccount())) {
-    account = null;
-    completed.clear();
-    counters = {};
-    current = null;
-    clearAnswer();
-    flag.hidden = true;
-    const canCreateGuest = !accountReadFailed && !api.hasStoredAccount();
-    guestButton.hidden = !canCreateGuest;
-    profileLink.hidden = false;
-    retryButton.hidden = canCreateGuest;
-    feedback.textContent = canCreateGuest ? 'Sign in to continue or start as a guest.' : 'Could not verify your session. Try again or open Profile.';
-    updateMetrics();
-    return;
-  }
-  let target;
-  try {
-    current = await pool.next();
-    if (run !== generation) return;
-    if (live && !api.isCurrentAccount()) { clearStaleProgress(); return; }
-
-  if (!current) {
-    clearAnswer();
-    flag.hidden = true;
-    const finished = 'No flags left in this selection. Try another filter.';
-    feedback.textContent = finished;
-    filterButton.disabled = false;
-    updateMetrics();
-    return;
-  }
-    target = current;
-    const svg = await getCached(art, target.id, () => api.rpc('get_flag_svg', { p_flag_id: target.id }));
-    if (run !== generation) return;
-    if (typeof svg !== 'string' || !svg.includes('<svg')) throw new Error('Missing flag artwork');
-    const nextFlag = flag.cloneNode(false);
-    nextFlag.hidden = false;
-    nextFlag.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    await nextFlag.decode();
-    if (run !== generation) return;
-
-    if (!readOnly) {
-      if (live && !api.isCurrentAccount()) {
-        clearStaleProgress();
-        return;
-      }
-      if (live && api.needsRefresh()) {
-        await api.refreshIfNeeded();
-        if (run !== generation) return;
-      }
-      if (account) await api.rpc('flag_start_round', { p_flag_id: target.id });
-      if (run !== generation) return;
-      if (live && !api.isCurrentAccount()) {
-        clearStaleProgress();
-        return;
-      }
-    }
-
-    flag.replaceWith(nextFlag);
-    flag = nextFlag;
-    clearAnswer();
-    byId('question').textContent = target.category === 'regions' ? 'Which region is this?'
-      : target.category === 'coat_of_arms' ? 'Whose coat of arms is this?' : 'Which flag is this?';
-    if (readOnly) {
-      updateMetrics();
-      browseButton.hidden = false;
-      filterButton.disabled = false;
-      feedback.textContent = 'Catalog preview · no progress is saved here.';
-      return;
-    }
-    keyboard.setEnabled(true);
-    active = true;
-    filterButton.disabled = false;
-    updateMetrics();
-    feedback.textContent = '';
-
-    const next = pool.peek();
-    if (next) getCached(art, next.id, () => api.rpc('get_flag_svg', { p_flag_id: next.id })).catch(() => {});
-  } catch {
-    if (run !== generation) return;
-    if (target) pool.retry(target);
-    feedback.textContent = 'Could not load this round. Try again.';
-    retryButton.hidden = false;
-  }
-}
-
-let nextRoundDelay = 500;
-function finishRound(status, message, retry, resetStreak, { label = message, revealedAnswer } = {}) {
-  stopInput();
-  if (retry && current) pool.retry(current);
-  if (resetStreak) counters.streak = 0;
-  nextRoundDelay = status === 'wrong' && revealedAnswer ? 1400 : 500;
-  if (revealedAnswer && status !== 'wrong') keyboard.setAnswer(revealedAnswer);
-  if (status === 'error') feedback.textContent = message;
-  else showRoundResult(status, label, message);
-  filterButton.disabled = true;
-  updateMetrics();
-  nextRoundPending = true;
-  queueNextRound();
-}
-
-function showRoundResult(status, label, description = label) {
-  answerField.dataset.result = status;
-  answerResult.textContent = label;
-  answerResult.title = description;
-}
-
-function clearAnswer() {
+  busy = true;
+  controls(false);
   keyboard.reset();
-  answerField.removeAttribute('data-result');
-  answerResult.textContent = '';
-  answerResult.removeAttribute('title');
-}
-
-function queueNextRound() {
-  if (!nextRoundPending || filterDialog.open) return;
-  const run = generation;
-  clearTimeout(nextRoundTimer);
-  nextRoundTimer = setTimeout(() => {
-    if (run === generation && nextRoundPending && !filterDialog.open) void startNext();
-  }, nextRoundDelay);
-}
-
-async function submit(rpc, guess) {
-  if (readOnly || !active) return;
-  const run = generation;
-  const target = current;
-  stopInput({ pending: true });
-  filterButton.disabled = true;
+  view('play');
+  byId('browse-catalog').hidden = true;
+  byId('play').style.visibility = 'hidden';
+  status('Loading flag…');
   try {
-    if (!account) {
-      account = await api.ensureGuest();
-      await api.rpc('flag_start_round', { p_flag_id: target.id });
+    if (!account && !usesRealData) account = await api.ensureGuest();
+    if (!round.turn) {
+      const items = eligible();
+      if (!items.length || round.outcomes.length >= round.limit) return finish();
+      const pool = live ? createServerRoundPool(items,{
+        choose:(ids)=>api.deck(ids,round.outcomes.at(-1)?.id ?? null),
+        isEligible:item=>!completed.has(item.id)
+      }) : createRoundPool(items);
+      const item = await pool.next();
+      if (run !== generation) return;
+      if (!item) return finish();
+      round.turn = {id:item.id, token:crypto.randomUUID()};
+      persist();
     }
-    const result = await api.rpc(rpc, { p_flag_id: target.id, ...(guess === undefined ? {} : { p_guess: guess }) });
-    if (run !== generation) return;
-    if (live && !api.isCurrentAccount()) {
-      clearStaleProgress();
+    const turn = round.turn;
+    current = catalog.find(f=>f.id===turn.id);
+    const [data, names] = await Promise.all([
+      readOnly ? {} : api.album('start',turn),
+      readOnly ? null : loadNames(current)
+    ]);
+    if (run !== generation || !checkSession()) return;
+    if (data.status === 'changed') {
+      delete round.turn;
+      persist();
+      busy = false;
+      status('This round changed on another device.',next);
       return;
     }
-    Object.assign(counters, result);
-    const earned = result.earned_free_player ? ' · Free flag earned' : '';
-    switch (result.status) {
-      case 'correct':
-      case 'revealed':
-      case 'already_completed':
-        if (live && result.status !== 'already_completed') {
-          if (result.status === 'correct') showRoundResult('correct', 'Correct');
-          let confirmed = false;
-          try { confirmed = await api.verifyCompleted(target.id); } catch { /* Do not retry a write. */ }
-          if (run !== generation) return;
-          if (!api.isCurrentAccount()) {
-            clearStaleProgress();
-            return;
-          }
-          if (!confirmed) {
-            recoverAfterWrite('Could not confirm saved progress. Reload progress before continuing.');
-            return;
-          }
-        }
-        completed.add(target.id);
-        finishRound('correct', result.status === 'correct' ? `Correct${live ? ' · Progress saved' : ''}${earned}`
-          : result.status === 'revealed' ? 'Free flag used' : 'Already completed', false, false, {
-          label: result.status === 'correct' ? 'Correct' : result.status === 'revealed' ? 'Free flag' : 'Already found',
-          revealedAnswer: result.status === 'revealed' ? result.display_name : undefined
-        });
-        break;
-      case 'wrong':
-        { const reveal = typeof guess === 'string' && guess.trim() ? wrongAnswer(result) : '';
-        finishRound('wrong', 'Incorrect' + earned, true, true, { label: reveal || 'Incorrect', revealedAnswer: reveal }); }
-
-        break;
-      case 'timeout':
-        recoverAfterWrite('Round unavailable. Reload progress before continuing.');
-        break;
-      default:
-        finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
+    if (data.status === 'collected') {
+      completed.add(turn.id);
+      missed.delete(turn.id);
+      delete round.turn;
+      round.limit = Math.min(round.limit,round.outcomes.length+eligible().length);
+      persist();
+      busy = false;
+      return next();
     }
+    const svg = data.svg || await api.rpc('get_flag_svg',{p_flag_id:turn.id});
+    if (run !== generation || !svg?.includes('<svg')) throw Error();
+    flag.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+    await flag.decode();
+    if (run !== generation || !checkSession()) return;
+    suggest = names;
+    counters.streak = data.streak ?? counters.streak;
+    header();
+    const country = current.category === 'countries';
+    byId('question').textContent = country ? 'Which flag is this?' : current.category === 'regions' ? 'Which region is this?' : 'Whose coat of arms?';
+    byId('proportions').hidden = !data.checked;
+    byId('continent').hidden = !country;
+    byId('continent').textContent = country ? current.continent : '';
+    byId('map-hint').hidden = !country || !data.map;
+    byId('letter').hidden = readOnly;
+    byId('letter').textContent = '+ First letter';
+    keyboardContainer.hidden = readOnly;
+    byId('browse-catalog').hidden = !readOnly;
+    flag.hidden = false;
+    byId('play').style.visibility = '';
+    status();
+    busy = false;
+    if (data.receipt) return await answered(data.receipt);
+    controls(!readOnly);
   } catch {
     if (run !== generation) return;
-    if (live) recoverAfterWrite('Connection lost. Reload progress before continuing.');
-    else finishRound('error', 'Could not submit the answer. Try again on the next round.', true, true);
+    busy = false;
+    controls(false);
+    status('Could not load this flag.',next);
   }
 }
-
-function recoverAfterWrite(message) {
-  stopInput();
-  pool = null;
-  clearAnswer();
-  feedback.textContent = message;
-  retryButton.textContent = 'Reload progress';
-  retryButton.hidden = false;
+async function submit(action, guess) {
+  if (!active || busy || !checkSession()) return;
+  const run = generation;
+  busy = true;
+  controls(false);
+  status('Saving…');
+  round.turn.guess = guess;
+  persist();
+  try {
+    const response = await api.album(action,round.turn,guess);
+    if (run !== generation || !checkSession()) return;
+    await answered(response);
+  } catch {
+    if (run !== generation) return;
+    busy = false;
+    controls(false);
+    status('Could not confirm your answer. Reload this flag.',next);
+  }
 }
-
+async function answered(response) {
+  const {status:outcome,display_name:name} = response;
+  const found = ['correct','revealed','already_completed'].includes(outcome);
+  if (!name || (!found && !['wrong','skipped'].includes(outcome))) throw Error();
+  if (found && live && !await api.verifyCompleted(current.id)) throw Error();
+  if (!checkSession()) return;
+  if (found) {
+    completed.add(current.id);
+    missed.delete(current.id);
+  } else missed.add(current.id);
+  Object.assign(counters,response);
+  busy = false;
+  controls(false);
+  status();
+  const subset = catalog.filter(f=>groupKey(f)===groupKey(current));
+  const title = {correct:'Correct',wrong:'Incorrect',skipped:'Skipped',revealed:'Free flag',already_completed:'Already collected'};
+  result.dataset.result = found ? 'correct' : 'wrong';
+  byId('capital-result-title').textContent = title[outcome];
+  const earned = outcome === 'correct' || outcome === 'revealed';
+  byId('capital-result-streak').textContent = [earned?'+1 point':'0 points',counters.streak+' in a row',response.earned_free_player?'Free flag earned':''].filter(Boolean).join(' · ');
+  byId('result-art').src = flag.src;
+  const answer = byId('capital-result-answer');
+  answer.textContent = name;
+  answer.hidden = !found && !shouldShowAnswers();
+  byId('reveal').hidden = !answer.hidden;
+  byId('marks').children[round.outcomes.length].className = outcome;
+  byId('progress').textContent = groupName(current)+' · '+subset.filter(f=>completed.has(f.id)).length+' / '+subset.length;
+  const guess = byId('capital-result-guess');
+  guess.hidden = outcome !== 'wrong';
+  guess.textContent = guess.hidden ? '' : 'You guessed '+(round.turn.guess || '—');
+  byId('capital-next').onclick = () => {
+    result.close();
+    advance(outcome);
+  };
+  result.showModal();
+}
+function advance(outcome) {
+  round.outcomes.push({id:current.id,status:outcome});
+  delete round.turn;
+  persist();
+  void next();
+}
+function finish() {
+  busy = false;
+  controls(false);
+  view('summary');
+  const previous = round;
+  const outcomes = previous.outcomes.map(o=>o.status);
+  const right = outcomes.filter(s=>s==='correct').length;
+  const wrong = outcomes.filter(s=>s==='wrong').length;
+  const skipped = outcomes.filter(s=>s==='skipped').length;
+  const found = right + outcomes.filter(s=>s==='revealed').length;
+  byId('score').textContent = right+' correct · '+wrong+' wrong · '+skipped+' skipped';
+  byId('points').textContent = found+' newly collected · '+found+(found===1?' point':' points');
+  const items = catalog.filter(f=>previous.groups.includes(groupKey(f)) && (!previous.practice || missed.has(f.id)));
+  byId('again').disabled = !items.some(f=>!completed.has(f.id));
+  byId('again').onclick = () => begin(items,previous.practice);
+  byId('practice').disabled = !missed.size;
+  byId('practice').onclick = () => begin(catalog.filter(f=>missed.has(f.id)),true);
+  round = null;
+  persist();
+}
 function showFilters() {
   filterGroups.replaceChildren();
   for (const [id, label] of categories) {
@@ -342,11 +312,8 @@ function showFilters() {
     const groups = [...new Set(items.map(item => groupName(item) ?? null))];
     groups.sort((a, b) => id === 'countries' ? continentOrder.indexOf(a) - continentOrder.indexOf(b)
       : String(a ?? '').localeCompare(String(b ?? ''), 'en'));
-    if (!groups.length) {
-      const empty = document.createElement('small');
-      empty.textContent = 'Coming soon';
-      fieldset.append(empty);
-    } else {
+    if (!groups.length) continue;
+    {
       const toggle = document.createElement('button');
       toggle.type = 'button';
       toggle.className = 'button';
@@ -374,159 +341,90 @@ function showFilters() {
   }
   filterDialog.showModal();
 }
-
-async function rebuild(message = '') {
-  ++generation;
-  stopInput();
-  filterButton.disabled = true;
-  browseButton.hidden = true;
-  retryButton.hidden = true;
-  feedback.textContent = message || 'Loading selection…';
+byId('open-filters').onclick = () => {
+  const values = [];
+  if (Number.isInteger(counters.play_days)) values.push((counters.play_days%5 || (counters.play_days?5:0))+'/5 reward days');
+  if (Number.isInteger(counters.free_players)) values.push(counters.free_players+' free flags');
+  byId('progress-details').hidden = !values.length;
+  byId('progress-details').textContent = values.join(' · ');
+  selected = new Set(round?.groups);
+  showFilters();
+};
+byId('reset-filters').onclick = () => {
+  for (const input of filterGroups.querySelectorAll('input')) input.checked = true;
+};
+byId('apply-filters').onclick = () => {
+  selected = new Set([...filterGroups.querySelectorAll('input:checked')].map(input=>input.value));
+  filterDialog.close();
+  begin(catalog.filter(f=>selected.has(groupKey(f))));
+};
+byId('reward').onclick = () => { filterDialog.close(); void submit('free'); };
+byId('reveal').onclick = () => { byId('capital-result-answer').hidden = false; byId('reveal').hidden = true; };
+result.oncancel = event => event.preventDefault();
+byId('home').onclick = showAlbum;
+byId('resume').onclick = next;
+byId('browse-catalog').onclick = () => advance('viewed');
+byId('back-album').onclick = () => { if (!busy) showAlbum(); };
+async function hint(action) {
+  const turn = round?.turn;
+  if (!active || !turn) return;
   try {
-    suggest = createSuggestions(await namesForSelection());
-    const eligible = catalog.filter(item => (readOnly || !completed.has(item.id)) && matchesSelection(item));
-    pool = productionPlay && live && account ? createServerRoundPool(eligible, {
-      choose: (ids, previous) => api.deck(ids, previous),
-      isEligible: item => !completed.has(item.id)
-    }) : createRoundPool(eligible);
-    counters.streak = account && !readOnly ? 0 : counters.streak;
-    feedback.textContent = message;
-    updateMetrics();
-    await startNext();
+    const data = await api.album(action,turn);
+    if (!active || turn !== round?.turn || !checkSession()) return;
+    if (action === 'letter') byId('letter').textContent = 'First letter · '+data.letter;
+    else {
+      byId('map').querySelector('img').src = 'data:image/webp;base64,'+data.image;
+      byId('map').showModal();
+    }
+    status();
   } catch {
-    feedback.textContent = 'Could not load this selection. Try again.';
-    pool = null;
-    retryButton.hidden = false;
-  } finally {
-    if (!live) filterButton.disabled = false;
+    if (active && turn === round?.turn) status('Hint unavailable. Try again.');
   }
 }
-
-byId('mode-label').hidden = productionPlay;
-byId('mode-label').textContent = live ? 'Preview' : readOnly ? 'Read-only data' : registered ? 'Simulated account' : 'Simulated guest';
-const footer = byId('mode-links');
-footer.replaceChildren();
-for (const [href, label] of productionPlay ? [] : usesRealData
-  ? [['/play/flags', 'Back to simulated play'], ['/mobile-shell#profile', 'Preview Profile']]
-  : [['/play/flags?mode=play', 'Play in Preview'], ['/play/flags?mode=read', 'Real catalog & my progress'],
-     [registered ? '/play/flags' : '/play/flags?account=registered', registered ? 'Try guest mode' : 'Try registered mode']]) {
-  const link = document.createElement('a');
-  link.href = href;
-  link.textContent = label;
-  footer.append(link);
-}
-filterButton.disabled = true;
-filterButton.addEventListener('click', showFilters);
-filterDialog.addEventListener('close', queueNextRound);
-byId('reset-filters').addEventListener('click', () => {
-  for (const checkbox of filterGroups.querySelectorAll('input')) checkbox.checked = true;
-});
-byId('apply-filters').addEventListener('click', () => {
-  selected = new Set([...filterGroups.querySelectorAll('input:checked')].map(input => input.value));
-  filterDialog.close();
-  filterButton.blur();
-  void rebuild();
-});
-rewardButton.addEventListener('click', () => submit('use_free_flag'));
-browseButton.addEventListener('click', () => {
-  if (readOnly && !browseButton.hidden) void startNext();
-});
-retryButton.addEventListener('click', () => {
-  retryButton.textContent = 'Try again';
-  if (pool && (!live || api.isCurrentAccount())) void startNext();
-  else if (!live && catalog.length) void rebuild();
-  else void initialise();
-});
-byId('cancel-guest').addEventListener('click', () => guestDialog.close());
-guestButton.addEventListener('click', async () => {
-  guestButton.disabled = true;
-  profileLink.hidden = true;
-  feedback.textContent = 'Opening guest verification…';
+byId('letter').onclick = e => { if (e.detail) e.currentTarget.blur(); void hint('letter'); };
+byId('map').onclose = () => byId('map-hint').blur();
+filterDialog.onclose = () => byId('open-filters').blur();
+byId('map-hint').onclick = () => hint('map');
+byId('map').querySelector('button').onclick = () => {
+  byId('map').close();
+  byId('map-hint').blur();
+};
+byId('cancel-guest').onclick = () => guestDialog.close();
+byId('start-guest').onclick = async () => {
+  byId('start-guest').disabled = true;
   try {
-    await api.createGuest(await guestChallenge(guestDialog, byId('turnstile-widget')));
+    await api.createGuest(await guestChallenge(guestDialog,byId('turnstile-widget')));
     await initialise();
   } catch {
-    if (api.hasStoredAccount()) await initialise();
-    else {
-      feedback.textContent = 'Guest verification could not finish. Try again or sign in.';
-      profileLink.hidden = false;
-    }
-  } finally {
-    guestButton.disabled = false;
-  }
-});
-
-function clearStaleProgress() {
-  if (!usesRealData || !account || api.isCurrentAccount()) return;
-  account = null;
-  completed.clear();
-  counters = {};
-  if (filterDialog.open) filterDialog.close();
-  if (live) {
-    ++generation;
-    stopInput();
-    flag.hidden = true;
-    browseButton.hidden = true;
-    clearAnswer();
-    filterButton.disabled = true;
-    profileLink.hidden = false;
-    retryButton.hidden = false;
-    pool = null;
-    feedback.textContent = 'Session changed. Open Profile to sign in again.';
-  }
-  updateMetrics();
-}
-
-if (usesRealData) {
-  window.addEventListener('pageshow', event => {
-    if (live && event.persisted) location.reload();
-    else clearStaleProgress();
-  });
-  if (live) window.addEventListener('pagehide', () => {
-    ++generation;
-    stopInput();
-  });
-  window.addEventListener('focus', clearStaleProgress);
-}
-
+    if (api.hasStoredAccount()) location.reload();
+    else status('Guest verification failed. Try again or sign in.');
+  } finally { byId('start-guest').disabled = false; }
+};
 async function initialise() {
-  if (readOnly) {
-    byId('answer-keyboard').hidden = true;
-  }
-  stopInput();
-  flag.hidden = true;
-  filterButton.disabled = true;
-  guestButton.hidden = true;
-  retryButton.hidden = true;
-  profileLink.hidden = true;
-  clearAnswer();
-  feedback.textContent = 'Loading flags…';
+  busy = true;
+  controls(false);
+  status('Loading flags…');
   try {
-    const firstLoad = !catalog.length;
     catalog = await api.rpc('get_flag_list');
-    if (!Array.isArray(catalog) || !catalog.length) throw new Error('Missing catalog');
-    if (firstLoad) selected = new Set(catalog.filter(item => item.category === 'countries').map(groupKey));
-    accountReadFailed = false;
-    completed.clear();
-    counters = {};
-    try {
-      account = await api.account({ refresh: live });
-      if (account) {
-        const [progress, reward] = await Promise.all([api.completed(), api.rpc('get_my_flag_rewards')]);
-        if (!api.isCurrentAccount || api.isCurrentAccount()) {
-          completed = new Set(progress);
-          counters = reward || {};
-        } else account = null;
-      }
-    } catch {
-      account = null;
-      accountReadFailed = true;
+    if (!catalog?.length) throw Error();
+    account = await api.account({refresh:live});
+    if (account) {
+      const [progress,state] = await Promise.all([api.completed(),live?api.album('state'):api.rpc('get_my_flag_rewards')]);
+      if (!checkSession()) return;
+      completed = new Set(progress);
+      counters = state;
+      missed = new Set(catalog.filter(f=>!completed.has(f.id) && state.missed?.includes(f.id)).map(f=>f.id));
+      restore();
     }
-    await rebuild(usesRealData ? '' : 'Test rounds only · real progression is untouched.');
+    showAlbum();
   } catch {
-    feedback.textContent = 'Could not load flags. Try again.';
-    retryButton.hidden = false;
+    status('Could not load your album.',initialise);
+    byId('pilot-profile').hidden = false;
   }
 }
-
+if (live) {
+  window.addEventListener('focus',()=>{ if (catalog.length && !busy) checkSession(); });
+  window.addEventListener('pageshow',e=>{ if (e.persisted) location.reload(); });
+  document.addEventListener('visibilitychange',()=>{ if (!document.hidden && !busy) checkSession(); });
+}
 void initialise();

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "flags-album": false,
       "add-slitherlink": false,
       "add-battleships": false,
       "add-discodoku": false,
