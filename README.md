@@ -1,6 +1,6 @@
 # disco.games
 
-Statisk HTML, CSS och JavaScript. Vercel kör byggskripten i vercel.json.
+Statisk HTML, CSS och JavaScript. Vercel kör `node scripts/build.mjs`, som kör alla byggsteg i rätt ordning. Samma kommando används av GitHub Actions.
 
 - `mobile-shell/catalog.js` – den publika spelkatalogen.
 - `index.html` – startsidan.
@@ -16,7 +16,7 @@ Sitemap genereras automatiskt vid varje Vercel-build; redigera den inte för han
 Vid nya spel: lägg till spelet i katalogen, skapa en indexerbar sida med korrekt canonical, titel och metabeskrivning och lägg till dess SEO-post i `seo/games.json`.
 Elva äldre spel behåller sina etablerade informationssidor som SEO-adresser, och Mumla har två språkversioner.
 Ändra en SEO-override endast som del av en medveten URL-migration.
-Kör `node scripts/build-seo.mjs && node scripts/build-seo-metadata.mjs && node scripts/build-seo-share.mjs && node scripts/check-seo.mjs` lokalt och committa den genererade sitemap.xml.
+Kör `node scripts/build.mjs` lokalt och committa den genererade sitemap.xml.
 Bygget stoppar vid saknad sida, fel canonical, noindex, saknad titel/beskrivning, duplicerad sitemap-adress eller duplicerad titel/beskrivning mellan kanoniska sidor.
 Kontrollen gäller statiska HTML-filer och exakta ovillkorliga redirect-regler, inte live HTTP-status, dynamiska redirects eller externa domäner.
 

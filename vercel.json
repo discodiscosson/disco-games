@@ -248,6 +248,6 @@
       ]
     }
   ],
-  "buildCommand": "node scripts/build-playoffs-pages.mjs && node scripts/build-guest-google.mjs && node scripts/build-game-favicons.mjs && node scripts/check-game-frame.mjs && node scripts/build-seo.mjs && node scripts/build-seo-metadata.mjs && node scripts/build-seo-share.mjs && node scripts/check-seo.mjs",
+  "buildCommand": "node scripts/build.mjs",
   "outputDirectory": "."
 }

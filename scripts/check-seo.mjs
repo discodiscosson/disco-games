@@ -83,3 +83,5 @@ assert.equal(social.match(/property="og:title"/g).length, 1);
 assert.equal(social.split('</head>')[1], fixture.split('</head>')[1]);
 assert.equal(applySocial(social, {...metadata, path:'/play/test', image:'share/test.png', alt:'Test', lang:'en'}), social);
 console.log('Verified ' + share.pages + ' social metadata sets and ' + share.images + ' unique 1200×630 PNGs.');
+
+assert.ok(typeof routing.buildCommand === 'string' && routing.buildCommand.length <= 256, 'Vercel buildCommand exceeds 256 characters');
