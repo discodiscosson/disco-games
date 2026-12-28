@@ -10,6 +10,7 @@ const steps = [
   "scripts/build-seo.mjs",
   "scripts/build-seo-metadata.mjs",
   "scripts/build-seo-share.mjs",
+  "scripts/build-seo-guides.mjs",
   "scripts/build-seo-structured-data.mjs",
   "scripts/check-seo.mjs"
 ];

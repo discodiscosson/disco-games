@@ -4,6 +4,7 @@ import { generate, gamePaths, sitemapXml, validatePage, landingPairs, validateLa
 import { applyMetadata, validateMetadataConfig, checkMetadata } from './build-seo-metadata.mjs';
 import { applySocial, sharePlan, checkShareCards } from './build-seo-share.mjs';
 import { schemaPlan, structuredData, applyStructuredData, checkStructuredData } from './build-seo-structured-data.mjs';
+import { applyGuide, validateGuides, checkGuides } from './build-seo-guides.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = p => readFileSync(new URL(p, root), 'utf8');
@@ -115,3 +116,17 @@ assert.ok(schemaHtml.includes('<script src="/theme.js"></script>'));
 assert.equal(schemaHtml.split('</head>')[1], oldSchema.split('</head>')[1]);
 assert.equal(applyStructuredData(schemaHtml, replacement), schemaHtml);
 console.log('Verified JSON-LD coverage, game identities, language, image links, escaping and idempotence.');
+
+assert.equal(checkGuides(), paths.length - 1);
+const guidePages = sharePlan().filter(p => p.path === p.primary && p.path !== '/');
+const guideConfig = JSON.parse(read('seo/guides.json'));
+validateGuides(guidePages, guideConfig);
+const guidePage = guidePages.find(p=>p.path==='/play/sudoku');
+const guideFixture = '<head><title>Test</title></head><body><main>Original game</main><dialog id="sudoku-settings"><div class="quiz-settings-content"><label>Existing settings</label></div><footer>Close</footer></dialog></body>';
+const guideHtml = applyGuide(guideFixture, guidePage, guideConfig[guidePage.path], guidePages);
+assert.ok(guideHtml.includes('<main>Original game</main>'));
+assert.ok(guideHtml.includes('<label>Existing settings</label>'));
+assert.ok(guideHtml.includes('<details class="disco-game-guide">'));
+assert.equal(applyGuide(guideHtml, guidePage, guideConfig[guidePage.path], guidePages), guideHtml);
+assert.throws(() => applyGuide(guideFixture.replace('id="sudoku-settings"','id="other"'), guidePage, guideConfig[guidePage.path], guidePages), /slot/);
+console.log('Verified unique game descriptions, instructions, tips and related canonical links.');
