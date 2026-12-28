@@ -70,3 +70,5 @@ Efter merge av ändringar i shell/startsida körs Lighthouse även på main. Job
 
 ## Gamla speldomäner
 `node scripts/check-legacy-domains.mjs` granskar gamla värdnamn och index.html-varianter med publika GET-anrop, inklusive hela redirectkedjan, slutstatus, canonical och noindex. Rapporten är diagnostisk eftersom gamla domäner deployas från separata repositories. Inga ändringar av DNS eller domänalias från huvudrepot. Kör `Legacy domain SEO audit` manuellt efter publicering i respektive gammalt repo. Den gamla Vercel-adressen granskas också men hanteras separat.
+
+Den verifierade gamla produktionsadressen `guess-the-career.vercel.app` hanteras tillsammans med Careers gamla subdomän i det separata repot. Övriga Vercel-namn är endast kandidater: ett liknande domännamn är inte bevis på ägarskap. Teamalias som leder till Vercel SSO klassas som skyddade utan att följa inloggningslänken. `node scripts/check-legacy-domains.mjs --strict` ger felkod om någon av de tio bekräftade URL:erna inte når rätt indexerbara canonical via permanenta redirects. Kandidater påverkar inte felkoden. Kör efter att alla fyra gamla projekt har publicerats.

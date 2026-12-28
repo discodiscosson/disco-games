@@ -24,6 +24,13 @@ async function inspect(input){
   for(let i=0;i<8;i++){
    const r=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'DiscoGames-SEO-Verification/1.0'}});
    const location=r.headers.get('location');
+   const destination=location?new URL(location,url):null;
+   // Deployment protection is evidence of a gated response, not an indexable game.
+   // Do not follow the SSO endpoint or record its transient authentication parameters.
+   if([301,302,303,307,308].includes(r.status)&&destination?.hostname==='vercel.com'&&destination.pathname==='/sso-api'){
+    hops.push({url,status:r.status,location:'https://vercel.com/sso-api'});
+    return {input,hops,protected:true,pass:false};
+   }
    hops.push({url,status:r.status,location});
    if([301,302,303,307,308].includes(r.status)&&location){
     url=new URL(location,url).href;
@@ -53,3 +60,6 @@ for(const row of results)console.log('LEGACY '+JSON.stringify(row));
 mkdirSync('seo-test-results',{recursive:true});
 writeFileSync('seo-test-results/legacy-domains.json',JSON.stringify({checkedAt:new Date().toISOString(),results,candidateResults},null,2));
 console.log('LEGACY SUMMARY '+JSON.stringify({passed:results.filter(x=>x.pass).length,total:results.length}));
+
+// Optional release gate. Only confirmed hosts count; candidates remain diagnostic.
+if(process.argv.includes('--strict')&&results.some(row=>!row.pass))process.exitCode=1;
