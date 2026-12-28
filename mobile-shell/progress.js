@@ -34,7 +34,7 @@ async function careerStreak(client, userId, signal) {
   return progressCount(data?.longest_streak);
 }
 
-function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'airport', 'capitals', 'countries', 'war', 'mumla', 'elections', 'f1', 'us-states', 'team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums', 'cities']) {
+function progressMarkup(graphic, ids = ['basketball-play-offs', 'hockey-play-offs', 'football-play-offs', 'career', 'flag', 'daily-flags', 'airport', 'capitals', 'countries', 'war', 'mumla', 'elections', 'f1', 'us-states', 'team-colors', 'elements', 'mlb-ballparks', 'movie', 'artist', 'football-kits', 'football-stadiums', 'cities']) {
   return `<section class="section" id="profile-progress" aria-labelledby="progress-title">
     <h2 id="progress-title">Game stats</h2>
     <ul class="profile-stats" tabindex="0" aria-labelledby="progress-title">${ids.filter(id => games.some(game => game.id === id)).map(id => {
@@ -127,6 +127,10 @@ function loadProfileProgress(onlyGame) {
     }],
     career: ['Players identified', () => countCompleted(privateClient, 'completed_players', 'player_id', user.id, signal),
       () => careerStreak(privateClient, user.id, signal)],
+    'daily-flags': ['Perfect rounds', async () => {
+      const data = await progressRPC(privateClient, 'disco_daily_flags_stats', signal);
+      return {count:progressCount(data.solved),current:progressCount(data.current_streak),streak:progressCount(data.best_streak)};
+    }],
     flag: ['Flags identified', () => countCompleted(privateClient, 'flag_completed', 'flag_id', user.id, signal),
       async () => progressCount((await progressRPC(privateClient, 'get_my_flag_rewards', signal)).longest_streak)],
     'football-play-offs': playOffProgress('fpo_my_progress'),

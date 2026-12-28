@@ -1,4 +1,4 @@
-const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'killer-sudoku-daily', 'sudoku-daily'];
+const homeDailyGames = ['queens-star-battle', 'tango', 'mumla', 'zip', 'minesweeper', 'hashi', 'skyscrapers', 'akari', 'killer-sudoku-daily', 'sudoku-daily', 'daily-flags'];
 // Keep catalogue membership and daily progress separate from promotional visibility.
 const homeUnpromotedGames = new Set(['killer-sudoku-daily','sudoku-daily']);
 const homeCarouselGames = homeDailyGames.filter(id => !homeUnpromotedGames.has(id));
@@ -53,7 +53,7 @@ const homeDiscoverStorage = 'disco-home-discover-rotation-v2:';
 const homeDiscoverMemory = new Map();
 
 function homeDailyStatus(daily, loading = true, id) {
-  if (dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard || id === hashiHard || id === skyscrapersHard || id === akariHard || id === killerDailyHard || id === sudokuDailyHard) {
+  if (id === 'daily-flags' || dualDailyGames.includes(id) || id === queensHard || id === tangoHard || id === zipHard || id === minesweeperHard || id === hashiHard || id === skyscrapersHard || id === akariHard || id === killerDailyHard || id === sudokuDailyHard) {
     const pending = !daily && loading;
     const known = daily?.available === true && typeof daily.done === 'boolean';
     const complete = known && daily.done;
@@ -384,6 +384,7 @@ const homeDiscoveryCopy = {
   va: 'Kluriga svenska ord, fem alternativ.',
   career: 'Follow the clubs. Name the player.',
   flag: 'Spot the flag. Name the country.',
+  'daily-flags': 'Ten flags. One perfect daily challenge.',
   capitals: 'Match the capital to its country.',
   airport: 'Can you recognize the runway?',
   war: 'Two opposing sides. Name the war.',
@@ -587,7 +588,7 @@ function homeClockText(daily, now) {
     return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
   };
   if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
+  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily','daily-flags':'Daily Flags'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
 }
 
 async function homeRead(client, rpc, args, signal) {
