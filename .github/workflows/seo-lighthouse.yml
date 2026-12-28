@@ -1,0 +1,122 @@
+name: Lighthouse and field data audit
+on:
+  pull_request:
+    paths:
+      - 'mobile-shell/**'
+      - 'scripts/check-lighthouse.mjs'
+      - 'scripts/check-crux.mjs'
+      - '.github/workflows/seo-lighthouse.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'mobile-shell/**'
+      - 'index.html'
+      - '.github/workflows/seo-lighthouse.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lighthouse:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [mobile, desktop]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated Lighthouse CLI
+        run: npm install --prefix scripts/seo-lighthouse --no-save --no-package-lock --no-audit --no-fund lighthouse@12.8.2
+      - name: Confirm Chrome
+        run: |
+          google-chrome --version
+          echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Verify the new production version before measuring
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+        run: |
+          node --input-type=module <<'JS'
+          import {readFileSync} from 'node:fs';
+          import {setTimeout as delay} from 'node:timers/promises';
+          const origin='https://www.disco.games';
+          const html=readFileSync('index.html','utf8');
+          const assets=[...html.matchAll(/(?:src|href)="(\/mobile-shell\/(?:shell|home|guest-home)\.(?:js|css)\?v=[^"]+)"/g)].map(m=>m[1]);
+          if(assets.length<4)throw Error('Missing versioned shell asset references');
+          for(let attempt=0;attempt<24;attempt++){
+            try{
+              const response=await fetch(origin+'/',{cache:'no-store',signal:AbortSignal.timeout(15000)});
+              const body=await response.text();
+              if(response.ok&&assets.every(a=>body.includes(a))){
+                const matches=await Promise.all(assets.map(async asset=>{
+                  const res=await fetch(origin+asset,{cache:'no-store',signal:AbortSignal.timeout(15000)});
+                  return res.ok&&Buffer.from(await res.arrayBuffer()).equals(readFileSync(asset.split('?')[0].slice(1)));
+                }));
+                if(matches.every(Boolean)){
+                  console.log('Production asset contents match this commit: '+assets.join(', '));
+                  process.exit(0);
+                }
+              }
+            }catch(error){console.log('Version check: '+error.message);}
+            if(attempt<23)await delay(10000);
+          }
+          throw Error('New production version could not be verified; refusing stale Lighthouse scores');
+          JS
+      - name: Repeat production baseline
+        env:
+          SEO_AUDIT_FOCUS: home
+        run: node scripts/check-lighthouse.mjs ${{ matrix.device }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-production-${{ matrix.device }}
+          path: seo-test-results/lighthouse-production-${{ matrix.device }}/
+          retention-days: 30
+  field:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node scripts/check-crux.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: crux-field-data
+          path: seo-test-results/crux.json
+          retention-days: 30
+  preview:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --prefix scripts/seo-lighthouse --no-save --no-package-lock --no-audit --no-fund lighthouse@12.8.2
+      - run: echo "CHROME_PATH=$(command -v google-chrome)" >> "$GITHUB_ENV"
+      - name: Test public branch preview only if accessible and current
+        env:
+          SEO_AUDIT_ORIGIN: https://disco-games-git-seo-regression-browser-disco8.vercel.app
+          SEO_AUDIT_FOCUS: home
+        run: |
+          # Do not bypass preview authentication. Wait only within CI for public deployment.
+          for attempt in 1 2 3 4 5 6; do
+            if curl -fsS --max-time 15 "$SEO_AUDIT_ORIGIN/" | grep -q 'shell.js?v=perfseo1'; then
+              node scripts/check-lighthouse.mjs mobile
+              exit
+            fi
+            sleep 10
+          done
+          echo "Public preview unavailable or not current; no candidate Lighthouse score reported."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-preview-mobile
+          path: seo-test-results/lighthouse-preview-mobile/
+          if-no-files-found: ignore
+          retention-days: 30

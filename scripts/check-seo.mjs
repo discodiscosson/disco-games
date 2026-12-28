@@ -162,3 +162,15 @@ console.log('Verified internal links: '+links.reachable+' canonical URLs within 
 const libraryCheck = checkLibrary();
 assert.equal(libraryCheck.games, staticHome.games);
 console.log('Verified complete searchable library: '+libraryCheck.games+' games, '+libraryCheck.links+' unique game and guide links; real search queries passed.');
+
+assert.ok(/^Sitemap:\s*https:\/\/www\.disco\.games\/sitemap\.xml\s*$/mi.test(read('robots.txt')), 'Missing canonical sitemap declaration');
+assert.ok(!/^Disallow:\s*\/\s*$/mi.test(read('robots.txt')), 'robots.txt blocks entire site');
+for (const [path,lang] of [['/play/mumla','sv'],['/play/mumla-eng','en']]) {
+  const page = read(path.slice(1)+'/index.html');
+  assert.ok(page.includes('lang="'+lang+'"'),path);
+  for (const [code,target] of [['sv','/play/mumla'],['en','/play/mumla-eng']]) {
+    assert.ok(page.includes('hreflang="'+code+'" href="'+SITE+target+'"'),path+' hreflang '+code);
+  }
+}
+assert.match(read('404.html'), /<meta name="robots" content="noindex">/);
+console.log('Verified robots sitemap declaration, reciprocal Mumla hreflang, and 404 noindex.');

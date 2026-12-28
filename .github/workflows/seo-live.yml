@@ -1,0 +1,26 @@
+name: Live SEO HTTP verification
+on:
+  pull_request:
+    paths:
+      - 'scripts/check-seo-live.mjs'
+      - '.github/workflows/seo-live.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit public production URLs (read-only GET)
+        run: node scripts/check-seo-live.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: live-seo-http
+          path: seo-test-results/live-http.json
+          retention-days: 7
