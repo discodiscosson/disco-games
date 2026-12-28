@@ -132,7 +132,6 @@ function readGuestHome(state) {
 function mountGuestHome() {
   const previous = guestHomeState;
   clearTimeout(guestHomeState?.weeklyTimer);
-  clearInterval(guestHomeState?.weeklyClock);
   guestHomeState?.request?.abort();
   guestHomeState = null;
   const root = document.querySelector('.guest-home');
@@ -148,11 +147,6 @@ function mountGuestHome() {
   guestHomeState = { root, user: shellAuth.user, offset: 0 };
   const state = guestHomeState;
   paintWeeklyBox({ ...state, loading: true });
-  state.weeklyClock = setInterval(() => {
-    if (guestHomeState === state && root.isConnected && !document.hidden) {
-      root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(Date.now() + state.offset);
-    }
-  }, 1000);
   updateGuestHomeControls();
   readGuestHome(guestHomeState);
 }

@@ -84,9 +84,7 @@ function libraryGameCard(game, data) {
 }
 
 function libraryDaily(state) {
-  const now = Date.now() + state.offset;
   const root = state.root;
-  root.querySelector('[data-library-clock]').textContent = homeClockText(state.daily, now);
   dailyPaint(root.querySelector('[data-library-day-cards]'), dailyBoxCards(state.daily, state.loading));
   paintWeeklyBox(state);
 }
@@ -253,9 +251,6 @@ function libraryTick(state) {
   if (crossed.length || weekCrossed) {
     for (const id of crossed) delete state.daily[id];
     readLibrary(state, true);
-  } else {
-    state.root.querySelector('[data-library-clock]').textContent = homeClockText(state.daily, now);
-    state.root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(now);
   }
 }
 

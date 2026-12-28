@@ -196,7 +196,7 @@ document.addEventListener('click', event => {
 // Home and Games share the exact same daily banner and visual status states.
 function dailyBoxMarkup(prefix) {
   return `<section class="library-daily-box" aria-labelledby="${prefix}-daily-title">
-      <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2><p data-${prefix}-clock></p></div></div>
+      <div class="library-section-heading"><div><h2 id="${prefix}-daily-title">Daily</h2></div></div>
       ${dailyCarouselMarkup('library-grid', `data-${prefix}-day-cards`)}
     </section>`;
 }
@@ -249,19 +249,13 @@ function homeFooter() {
 const libraryWeeklyGames = ['sudoku', 'killer-sudoku', 'nonogram', 'kakuro', 'discodoku', 'battleships', 'slitherlink'];
 function weeklyBoxMarkup() {
   return `<section class="library-daily-box library-weekly-box" aria-labelledby="library-weekly-title">
-    <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2><p data-library-weekly-clock></p></div></div>
+    <div class="library-section-heading"><div><h2 id="library-weekly-title">Weekly</h2></div></div>
     ${dailyCarouselMarkup('library-grid','data-library-weekly-cards','','weekly')}
   </section>`;
 }
 function libraryWeeklyReset(now) {
   const date = new Date(now);
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate() + (8 - date.getUTCDay()) % 7 + (date.getUTCDay() === 1 ? 7 : 0));
-}
-function libraryWeeklyClock(now) {
-  const minutes = Math.ceil((libraryWeeklyReset(now) - now) / 60000);
-  const days = Math.floor(minutes / 1440);
-  const hours = Math.floor(minutes % 1440 / 60);
-  return 'New puzzles in ' + (days ? days + 'd ' + hours + 'h' : hours ? hours + 'h ' + minutes % 60 + ' min' : minutes + ' min');
 }
 function weeklyBoxStatus(normal, hard, loading) {
   if (normal === 'solved' && hard === 'solved') return 'Solved';
@@ -271,8 +265,6 @@ function weeklyBoxStatus(normal, hard, loading) {
 }
 function paintWeeklyBox(state) {
   const root = state.root;
-  const now = Date.now() + (state.offset || 0);
-  root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(now);
   const status = id => state.weekly?.[id]?.status;
   dailyPaint(root.querySelector('[data-library-weekly-cards]'), libraryWeeklyGames.map(id => {
     const game = games.find(item => item.id === id);
@@ -578,19 +570,6 @@ function renderHomeSummary(state) {
   root.querySelector('[data-home-intro]').textContent = summary.join(' ') || 'Pick a game and give it a go.';
 }
 
-function homeClockText(daily, now) {
-  const clockIds = [...homeCarouselGames,'mumla-eng'];
-  const clocks = clockIds.map(id => daily?.[id] ?? (dualDailyGames.includes(id) ? daily?.[id+'-hard'] : null));
-  const stamps = clocks.map(clock => Date.parse(clock?.reset_at));
-  const available = clocks.map((clock, i) => clock?.next_available === true && stamps[i] > now ? stamps[i] : null);
-  const format = reset => {
-    const minutes = Math.ceil((reset - now) / 60000);
-    return minutes >= 60 ? `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, '0')} min` : `${minutes} min`;
-  };
-  if (available[0] && available.every(t => t === available[0])) return `New puzzles in ${format(available[0])}`;
-  return available.map((stamp, i) => stamp ? `${({mumla:'Swe','mumla-eng':'Eng','queens-star-battle':'Queens',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily','daily-flags':'Daily Flags'})[clockIds[i]]} in ${format(stamp)}` : '').filter(Boolean).join(' · ');
-}
-
 async function homeRead(client, rpc, args, signal) {
   if (!client) return null;
   try {
@@ -603,8 +582,6 @@ function homeTick(state, refresh = true) {
   if (homeState !== state || !state.root.isConnected) return;
   const now = Date.now() + state.clockOffset;
   const daily = state.snapshot?.daily;
-  state.root.querySelector('[data-home-clock]').textContent = homeClockText(daily, now);
-  state.root.querySelector('[data-library-weekly-clock]').textContent = libraryWeeklyClock(now);
   const weekCrossed = state.weeklyReset != null && now >= state.weeklyReset;
   if (weekCrossed) {
     state.weeklyReset = null;
@@ -718,7 +695,6 @@ function updateHome() {
   homeState = state;
   renderHomeGames(state);
   renderHomeDaily(state);
-  root.querySelector('[data-home-clock]').textContent = '';
   state.timer = setInterval(() => { if (!document.hidden) homeTick(state); }, 1000);
   refreshHome(state);
 }
