@@ -5,7 +5,7 @@ import { createRoundPool, createServerRoundPool } from '../shared/rounds.js?v=de
 import { createMockFlagApi, createFlagApi, productionPlay } from './api.js?v=album1';
 import { guestChallenge } from './turnstile.js';
 
-import {album, groupKey, groupName, continentOrder} from './album.js?v=album1';
+import {album, groupKey, groupName} from './album.js?v=continuous1';
 const query = new URLSearchParams(location.search);
 const readOnly = !productionPlay && query.get('mode') === 'read';
 const live = productionPlay || ['play', 'live'].includes(query.get('mode'));
@@ -13,12 +13,10 @@ const usesRealData = readOnly || live;
 const registered = query.get('account') === 'registered';
 const api = usesRealData ? createFlagApi({ live }) : createMockFlagApi(registered);
 
-const categories = [['countries','Countries'],['regions','States & regions'],['coat_of_arms','Coats of arms']];
 const byId = id => document.getElementById(id);
 const main = document.querySelector('main');
 const back = main.querySelector('.back');
 const filterDialog = byId('filters');
-const filterGroups = byId('filter-groups');
 const result = byId('capital-result');
 const flag = byId('flag');
 const notice = byId('notice');
@@ -28,7 +26,7 @@ const keyboardContainer = byId('answer-keyboard');
 const nameLists = new Map();
 let suggest = () => [];
 let account, catalog = [], counters = {}, completed = new Set(), missed = new Set();
-let round, current, selected = new Set(), active = false, busy = false, generation = 0;
+let round, current, active = false, busy = false, generation = 0;
 const keyboard = createDiscoKeyboard(keyboardContainer, {
   submitOnSuggestion: true, suggestionLimit: 3, scrollAllSuggestions: true, hideEmptySuggestions: true,
   suggest: text => suggest(text),
@@ -88,8 +86,12 @@ function restore() {
     const groups = new Set(catalog.map(groupKey));
     if (Array.isArray(saved?.groups) && saved.groups.every(k=>groups.has(k)) &&
         Array.isArray(saved.outcomes) && saved.outcomes.every(o=>o?.id && typeof o.status==='string') &&
-        Number.isInteger(saved.limit) && saved.limit <= 10 && saved.limit > saved.outcomes.length &&
-        (!saved.turn || catalog.some(f=>f.id===saved.turn.id))) round = saved;
+        saved.groups.length > 0 &&
+        (!saved.turn || catalog.some(f=>f.id===saved.turn.id))) {
+      // Existing ten-question checkpoints become continuous sessions.
+      delete saved.limit;
+      round = saved;
+    }
   } catch { /* Ignore damaged storage. */ }
 }
 function showAlbum() {
@@ -113,24 +115,31 @@ function begin(items, practice = false) {
   if (busy || !checkSession() || (live && !account)) return;
   const eligible = items.filter(item => !completed.has(item.id));
   if (!eligible.length) return showAlbum();
-  round = {groups:[...new Set(items.map(groupKey))],practice,limit:Math.min(10,eligible.length),outcomes:[]};
+  round = {groups:[...new Set(items.map(groupKey))],practice,outcomes:[]};
   persist();
   void next();
 }
+function selectionItems() {
+  return catalog.filter(f=>round.groups.includes(groupKey(f)));
+}
 function eligible() {
-  return catalog.filter(f=>round.groups.includes(groupKey(f)) && !completed.has(f.id) &&
-    (!round.practice || missed.has(f.id)) && !round.outcomes.some(o=>o.id===f.id));
+  const remaining = selectionItems().filter(f=>!completed.has(f.id) &&
+    (!round.practice || missed.has(f.id)));
+  const attempted = new Set(round.outcomes.map(o=>o.id));
+  const fresh = remaining.filter(f=>!attempted.has(f.id));
+  if (fresh.length) return fresh;
+  // Misses return after the other remaining flags have been tried.
+  // Never stop simply because ten questions have been answered.
+  const previous = round.outcomes.at(-1)?.id;
+  return remaining.length > 1 ? remaining.filter(f=>f.id!==previous) : remaining;
 }
 function header() {
-  const pos = round.outcomes.length;
+  const items = selectionItems();
   byId('collection').textContent = round.practice ? 'Missed' : round.groups.length === 1 ? groupName(current)
     : round.groups.every(k=>JSON.parse(k)[0]==='countries') ? 'Country flags' : 'Flags';
-  byId('position').textContent = 'Flag '+(pos+1)+' of '+round.limit;
-  byId('marks').replaceChildren(...Array.from({length:round.limit},(_,i)=>{
-    const mark = document.createElement('i');
-    mark.className = round.outcomes[i]?.status || (pos === i ? 'current' : '');
-    return mark;
-  }));
+  byId('position').textContent = round.practice
+    ? items.filter(f=>missed.has(f.id)&&!completed.has(f.id)).length+' remaining'
+    : items.filter(f=>completed.has(f.id)).length+' / '+items.length+' collected';
   byId('capital-streak').hidden = !counters.streak;
   byId('capital-streak-text').textContent = counters.streak+' in a row';
 }
@@ -154,7 +163,7 @@ async function next() {
     if (!account && !usesRealData) account = await api.ensureGuest();
     if (!round.turn) {
       const items = eligible();
-      if (!items.length || round.outcomes.length >= round.limit) return finish();
+      if (!items.length) return finish();
       const pool = live ? createServerRoundPool(items,{
         choose:(ids)=>api.deck(ids,round.outcomes.at(-1)?.id ?? null),
         isEligible:item=>!completed.has(item.id)
@@ -183,7 +192,6 @@ async function next() {
       completed.add(turn.id);
       missed.delete(turn.id);
       delete round.turn;
-      round.limit = Math.min(round.limit,round.outcomes.length+eligible().length);
       persist();
       busy = false;
       return next();
@@ -263,7 +271,7 @@ async function answered(response) {
   answer.textContent = name;
   answer.hidden = !found && !shouldShowAnswers();
   byId('reveal').hidden = !answer.hidden;
-  byId('marks').children[round.outcomes.length].className = outcome;
+  header();
   byId('progress').textContent = groupName(current)+' · '+subset.filter(f=>completed.has(f.id)).length+' / '+subset.length;
   const guess = byId('capital-result-guess');
   guess.hidden = outcome !== 'wrong';
@@ -300,64 +308,15 @@ function finish() {
   round = null;
   persist();
 }
-function showFilters() {
-  filterGroups.replaceChildren();
-  for (const [id, label] of categories) {
-    const fieldset = document.createElement('fieldset');
-    fieldset.className = 'filter-group';
-    const legend = document.createElement('legend');
-    legend.textContent = label;
-    fieldset.append(legend);
-    const items = catalog.filter(item => item.category === id);
-    const groups = [...new Set(items.map(item => groupName(item) ?? null))];
-    groups.sort((a, b) => id === 'countries' ? continentOrder.indexOf(a) - continentOrder.indexOf(b)
-      : String(a ?? '').localeCompare(String(b ?? ''), 'en'));
-    if (!groups.length) continue;
-    {
-      const toggle = document.createElement('button');
-      toggle.type = 'button';
-      toggle.className = 'button';
-      toggle.textContent = 'Toggle group';
-      toggle.setAttribute('aria-label', 'Toggle ' + label);
-      toggle.addEventListener('click', () => {
-        const groupInputs = [...fieldset.querySelectorAll('input')];
-        const check = groupInputs.some(input => !input.checked);
-        for (const input of groupInputs) input.checked = check;
-      });
-      fieldset.append(toggle);
-    }
-    for (const group of groups) {
-      const row = document.createElement('label');
-      const checkbox = document.createElement('input');
-      checkbox.type = 'checkbox';
-      checkbox.value = JSON.stringify([id, group]);
-      checkbox.checked = !selected.size || selected.has(checkbox.value);
-      const subset = items.filter(item => (groupName(item) ?? null) === group);
-      const count = subset.filter(item => completed.has(item.id)).length;
-      row.append(checkbox, document.createTextNode(`${group ?? label} · ${count}/${subset.length}`));
-      fieldset.append(row);
-    }
-    filterGroups.append(fieldset);
-  }
-  filterDialog.showModal();
-}
 byId('open-filters').onclick = () => {
   const values = [];
   if (Number.isInteger(counters.play_days)) values.push((counters.play_days%5 || (counters.play_days?5:0))+'/5 reward days');
   if (Number.isInteger(counters.free_players)) values.push(counters.free_players+' free flags');
   byId('progress-details').hidden = !values.length;
   byId('progress-details').textContent = values.join(' · ');
-  selected = new Set(round?.groups);
-  showFilters();
+  filterDialog.showModal();
 };
-byId('reset-filters').onclick = () => {
-  for (const input of filterGroups.querySelectorAll('input')) input.checked = true;
-};
-byId('apply-filters').onclick = () => {
-  selected = new Set([...filterGroups.querySelectorAll('input:checked')].map(input=>input.value));
-  filterDialog.close();
-  begin(catalog.filter(f=>selected.has(groupKey(f))));
-};
+byId('apply-filters').onclick = () => filterDialog.close();
 byId('reward').onclick = () => { filterDialog.close(); void submit('free'); };
 byId('reveal').onclick = () => { byId('capital-result-answer').hidden = false; byId('reveal').hidden = true; };
 result.oncancel = event => event.preventDefault();

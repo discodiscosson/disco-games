@@ -30,7 +30,7 @@ export function album(root, catalog, collected, missed, play, expanded) {
   hero.className = 'album-hero';
   hero.innerHTML = '<svg aria-hidden="true"><use href="/mobile-shell/stickers.svg#flag"/></svg><h1>Your flag album</h1>';
   const actions = element('div','');
-  actions.append(button(remaining ? 'Play '+Math.min(10,remaining)+' country '+(remaining===1?'flag':'flags') : 'Countries complete', countries),
+  actions.append(button(remaining ? 'Play country flags' : 'Countries complete', countries),
     button('Missed ('+missed.size+')',catalog.filter(item => missed.has(item.id)),true));
   hero.append(element('p',count(catalog)+' of '+catalog.length+' flags collected'),meter(catalog),actions);
   root.replaceChildren(hero);
