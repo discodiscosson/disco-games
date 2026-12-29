@@ -251,7 +251,7 @@
     "steps": [
       "Read the cast list or plot clue.",
       "Enter the movie title.",
-      "Use Flip to switch the clue type when available."
+      "Choose Show synopsis to switch from the cast to the plot clue."
     ],
     "tip": "Try connecting two actors who appeared together, instead of guessing from a single familiar name.",
     "related": [
