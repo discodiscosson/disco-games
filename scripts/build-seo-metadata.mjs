@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { generate, validatePage } from './build-seo.mjs';
+import {readMetadata} from './seo-metadata-config.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
@@ -64,7 +65,7 @@ export function applyMetadata(html, metadata) {
 
 function preparedPages() {
   const { gamePaths: paths } = generate();
-  const config = JSON.parse(read('seo/games.json'));
+  const config = readMetadata();
   validateMetadataConfig(paths, config);
   return paths.map(path => {
     const file = pageFile(path), original = read(file);

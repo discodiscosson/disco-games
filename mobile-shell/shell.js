@@ -1,3 +1,5 @@
+// Keep the build-generated title when returning to the homepage.
+const shellHomeTitle = document.title;
 const view = document.getElementById('view');
 const navLinks = document.querySelectorAll('[data-nav]');
 // Add future releases to this ordered list. Cards inherit their category colour.
@@ -161,7 +163,7 @@ function render() {
   mountGuestHome();
   mountLibrary(library);
   if (active === 'profile' || route === 'settings') updateProfileIdentity();
-  if (!categoryPage && !indexPage) document.title = `Disco Games · ${title}`;
+  if (!categoryPage && !indexPage) document.title = title === 'Home' ? shellHomeTitle : `Disco Games · ${title}`;
   navLinks.forEach(link => {
     if (link.dataset.nav === active) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');

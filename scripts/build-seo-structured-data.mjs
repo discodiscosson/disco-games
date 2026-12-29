@@ -44,7 +44,7 @@ export function structuredData(page) {
     },
     {
       '@type': 'WebSite', '@id': website, url: SITE + '/',
-      name: 'Disco Games', inLanguage: ['en', 'sv'], publisher: ref(org)
+      name: 'Disco Games', alternateName: 'disco.games', inLanguage: ['en', 'sv'], publisher: ref(org)
     },
     {
       '@type': 'WebPage', '@id': pageId, url,
