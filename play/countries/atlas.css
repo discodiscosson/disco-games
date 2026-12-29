@@ -1,0 +1,37 @@
+.game.country-atlas { width:min(100%,620px); min-height:520px; }
+.country-atlas .regions { overflow-x:auto; scrollbar-width:none; }
+.regions::-webkit-scrollbar { display:none; }
+.regions button { flex:none; white-space:nowrap; }
+.game.country-atlas .quiz-card .map-stage { margin:0; border:0; border-radius:0; overflow:hidden; }
+.country-atlas .country-round { gap:0; }
+#map, #comparison { background:#bee6f5; --land:#fff; }
+[data-theme=dark] :is(#map,#comparison) { background:#427794; --land:#aec6ce; }
+.country-atlas #map { inset:0; width:100%; height:100%; filter:none; }
+.land { fill:var(--land); stroke:#191421; stroke-width:1; stroke-linejoin:round; }
+.target { paint-order:stroke; fill:#ff65ae; stroke-width:1.9; }
+.solved { fill:#dafa55; }
+.guessed { fill:url(#stripes); stroke-width:1.6; stroke-dasharray:3 2; }
+.ring { fill:none; stroke:#17131f; stroke-width:1.6; stroke-dasharray:4 3; }
+.legend { display:flex; gap:9px; position:absolute; bottom:7px; left:7px; background:#fffe; color:#17131f; font-size:.65rem; font-weight:800; padding:4px 7px; border-radius:8px; }
+#map[hidden] + .legend { display:none; }
+.legend span::before, #capital-result:has(.compared) #capital-result-guess::before { content:''; display:inline-block; vertical-align:middle; width:11px; height:11px; margin-right:4px; background:white; border:1px solid #17131f; border-radius:3px; }
+[data-theme=dark] .legend span:last-child::before { background:#aec6ce; }
+.legend span:first-child::before { background:#dafa55; }
+#capital-result:has(.compared) #capital-result-guess::before { background:repeating-linear-gradient(130deg,#ff65ae 0 3px,white 3px 6px); }
+#hints { align-items:center; justify-content:center; min-height:50px; }
+#continent,#hints button { font-size:clamp(.65rem,2.95vw,.82rem); padding:6px; font-weight:800; line-height:1.1; }
+#continent { background:var(--theme-raised,#efece6); border-radius:8px; }
+#hints button { min-width:0; overflow-wrap:anywhere; }
+#suggestion-mount .disco-suggestions { max-height:calc(3 * var(--frame-suggestion-row) + 2px) !important; }
+.identity { display:flex; align-items:center; gap:10px; padding:0 12px 8px; }
+#flag { max-width:18%; max-height:42px; object-fit:contain; filter:drop-shadow(0 1px 2px #0003); }
+#capital-result-answer { font-size:clamp(1.25rem,5vw,1.8rem); line-height:1.08; overflow-wrap:anywhere; }
+#capital-result .capital-result-card p { font-size:.82rem; font-weight:700; }
+#comparison { height:clamp(120px,24dvh,230px); border-top:2px solid #17131f; }
+@media(max-height:670px) {
+  .game.country-atlas { gap:4px; --frame-keys-height:33px; }
+  .game.country-atlas #keyboard .disco-answer { min-height:38px; }
+  .regions button { padding:5px 8px; }
+  #hints { min-height:38px; gap:4px; padding:4px; }
+  .capital-result-inner { gap:6px; padding:10px; }
+}
