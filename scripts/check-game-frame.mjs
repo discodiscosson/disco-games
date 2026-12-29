@@ -320,6 +320,7 @@ const moviePage = read('play/guess-the-movie/index.html');
 if ((moviePage.match(/data-filter=/g)||[]).length !== 12 || (moviePage.match(/data-hint=/g)||[]).length !== 1 ||
     !moviePage.includes('data-hint="director"') || !moviePage.includes('id="flip"') ||
     !read('play/guess-the-movie/game.js').includes('shared/atlas-game.js?v=2')) throw Error('Missing movie controls');
+if (!/#map \.synopsis:not\(\[hidden\]\)\s*\{[^}]*min-height:\s*100%;[^}]*align-content:\s*center;[^}]*text-align:\s*center;/.test(read('play/guess-the-movie/game.css'))) throw Error('Movie synopsis must be centered without overriding hidden state');
 
 const artistPage = read('play/guess-the-artist/index.html');
 if ((artistPage.match(/data-filter=/g)||[]).length !== 24 || (artistPage.match(/data-hint=/g)||[]).length !== 1 ||
