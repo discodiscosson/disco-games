@@ -56,7 +56,6 @@ playAtlas({
   selection:{initial:'Modern', parameter:'p_filter', key:'disco.elections.era.', complete:'Choose another era to keep playing.'},
   onProgress:timeline,
   clues:{
-    decade:{label:'+ Decade', show:card => card.decade},
     states:{label:'+ Number of states', show:card => card.states+' voting states'}
   }
 });
