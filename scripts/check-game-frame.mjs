@@ -175,7 +175,7 @@ if (!statePage.includes('id="zoom"') || !statePage.includes('id="suggestion-moun
   throw Error('State atlas or shared geography controls missing');
 }
 const elections = read('play/us-elections/index.html');
-if ((elections.match(/data-filter=/g)||[]).length!==3 || (elections.match(/data-hint=/g)||[]).length!==2 ||
+if ((elections.match(/data-filter=/g)||[]).length!==3 || (elections.match(/data-hint=/g)||[]).length!==1 || !elections.includes('data-hint="states"') || elections.includes('data-hint="decade"') ||
     !elections.includes('id="timeline"') || !read('play/us-elections/game.js').includes('shared/atlas-game.js?v=2') ||
     !read('play/us-elections/map.js').includes('us-states/map.js?v=2')) throw Error('Election atlas controls missing');
 // All filter panels start collapsed, without removing their existing controls.
