@@ -30,12 +30,16 @@ function participants(host, card, result) {
     column.append(element('h3','Side ' + String.fromCharCode(65+i)));
     for (const {name,flag} of side) {
       const row = element('div');
-      if (flag && /^[\w.-]+\.(?:svg|png)$/i.test(flag)) {
+      const placeholder = () => element('span','–');
+      if (typeof flag === 'string' && /^[a-z0-9][a-z0-9_.-]*\.(?:svg|png|gif|jpe?g|webp)$/i.test(flag)) {
         const image = element('img');
         image.alt = '';
-        image.src = '/play/guess-the-war/flags/' + flag;
+        image.loading = 'lazy';
+        image.decoding = 'async';
+        image.addEventListener('error', () => image.replaceWith(placeholder()), {once:true});
+        image.src = '/play/guess-the-war/flags/' + encodeURIComponent(flag);
         row.append(image);
-      } else row.append(element('span','–'));
+      } else row.append(placeholder());
       row.append(document.createTextNode(name));
       column.append(row);
     }
@@ -43,7 +47,7 @@ function participants(host, card, result) {
   });
   host.replaceChildren(grid);
   host.scrollTop = 0;
-  host.setAttribute('aria-label','Main participants');
+  host.setAttribute('aria-label','Participants');
 }
 
 playAtlas({
