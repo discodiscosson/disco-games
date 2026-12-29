@@ -53,6 +53,8 @@ jobs:
         run: scripts/seo-browser/node_modules/.bin/playwright install --with-deps ${{ matrix.engine }}
       - name: Browser SEO regression checks
         run: node scripts/seo-browser/check.mjs ${{ matrix.engine }}
+      - name: Consent and analytics privacy regression checks
+        run: node scripts/seo-browser/analytics.mjs ${{ matrix.engine }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

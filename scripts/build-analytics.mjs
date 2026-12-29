@@ -7,7 +7,7 @@ const read=p=>readFileSync(new URL(p,root),'utf8');
 const write=(p,s)=>writeFileSync(new URL(p,root),s,'utf8');
 const paths=sharePlan().map(({path,file})=>({path,file}));
 for(const path of generate().structurePaths)paths.push({path,file:path.slice(1)+'.html'});
-for(const path of ['/privacy','/terms','/credits','/car-plates-credits','/play/elements/credits','/play/f1-tracks/credits','/play/mlb-ballparks/credits','/play/us-elections/credits','/play/us-states/credits']){
+for(const path of ['/privacy','/terms','/credits','/play/elements/credits','/play/f1-tracks/credits','/play/mlb-ballparks/credits','/play/us-states/credits']){
  const file=path.slice(1)+'.html';
  if(existsSync(new URL(file,root)))paths.push({path,file});
 }
