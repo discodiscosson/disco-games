@@ -26,7 +26,7 @@ for (const [, id, dir] of catalog) {
   const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const albumLayout = ['car-plates','airport','countries','us-states','elections'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
+  const albumLayout = ['car-plates','airport','countries','us-states','elections','war'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
     header.includes('id="open-settings"') && !link?.length && page.includes('href="/#rankings/'+id+'"');
   const validCompact = albumLayout || !airport && compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
@@ -56,7 +56,7 @@ for (const [, id, dir] of catalog) {
     }
   }
   if (quiz && (!/\/play\/shared\/quiz-settings\.css\?v=[\w-]+"/.test(page) ||
-      (['car-plates','airport','countries','us-states','elections'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
+      (['car-plates','airport','countries','us-states','elections','war'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
         page.includes('id="quiz-show-answers"') : !page.includes('id="quiz-show-answers"')) ||
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
@@ -310,3 +310,8 @@ for (const [legacy, slug, api] of [['flag-quiz','flags','api.js'],['guess-the-ca
 const flagSuggestionsCode = read('play/flag-quiz/game.js');
 if (!flagSuggestionsCode.includes('suggestionLimit: 3') || !flagSuggestionsCode.includes('scrollAllSuggestions: true')) throw Error('Flags must expose all matches in a three-row list');
 if (!read('play/flag-quiz/game.css').includes('max-height: calc(3 * var(--frame-suggestion-row) + 2px) !important')) throw Error('Unbounded Flags suggestions');
+
+const war = read('play/guess-the-war/index.html');
+if ((war.match(/data-filter=/g)||[]).length !== 6 || (war.match(/data-hint=/g)||[]).length !== 1 ||
+    !war.includes('data-hint="region"') || !war.includes('id="century"') ||
+    !read('play/guess-the-war/game.js').includes('shared/atlas-game.js?v=2')) throw Error('War atlas controls missing');
