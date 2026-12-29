@@ -26,7 +26,7 @@ for (const [, id, dir] of catalog) {
   const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const albumLayout = ['car-plates','airport','countries','us-states','elections','war','movie'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
+  const albumLayout = ['car-plates','airport','countries','us-states','elections','war','movie','artist'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
     header.includes('id="open-settings"') && !link?.length && page.includes('href="/#rankings/'+id+'"');
   const validCompact = albumLayout || !airport && compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
@@ -56,7 +56,7 @@ for (const [, id, dir] of catalog) {
     }
   }
   if (quiz && (!/\/play\/shared\/quiz-settings\.css\?v=[\w-]+"/.test(page) ||
-      (['car-plates','airport','countries','us-states','elections','war','movie'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
+      (['car-plates','airport','countries','us-states','elections','war','movie','artist'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
         page.includes('id="quiz-show-answers"') : !page.includes('id="quiz-show-answers"')) ||
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
@@ -320,3 +320,8 @@ const moviePage = read('play/guess-the-movie/index.html');
 if ((moviePage.match(/data-filter=/g)||[]).length !== 12 || (moviePage.match(/data-hint=/g)||[]).length !== 1 ||
     !moviePage.includes('data-hint="director"') || !moviePage.includes('id="flip"') ||
     !read('play/guess-the-movie/game.js').includes('shared/atlas-game.js?v=2')) throw Error('Missing movie controls');
+
+const artistPage = read('play/guess-the-artist/index.html');
+if ((artistPage.match(/data-filter=/g)||[]).length !== 24 || (artistPage.match(/data-hint=/g)||[]).length !== 1 ||
+    !artistPage.includes('data-hint="country"') || !artistPage.includes('id="genre"') ||
+    !read('play/guess-the-artist/game.js').includes('shared/atlas-game.js?v=2')) throw Error('Missing artist controls');

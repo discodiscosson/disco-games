@@ -7,11 +7,115 @@
   <meta property="og:description" content="Identify artists and bands from their album titles and release years. Play the music quiz and build your streak.">
   <meta property="og:url" content="https://www.disco.games/play/guess-the-artist"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self'; img-src 'self'; connect-src 'self' https://hnsldcynysirhrwahaif.supabase.co https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'">
   <script src="/theme.js?v=1"></script>
-  <link rel="stylesheet" href="/theme.css?v=1"><title>Guess the Artist – Music and Album Quiz | Disco Games</title><link rel="icon" href="/favicon.ico?v=disco1"><link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1"><link rel="stylesheet" href="/play/guess-the-artist/game.css?v=theme1"><script type="module" src="/play/guess-the-artist/game.js?v=cancelsettings1"></script>  <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
+  <link rel="stylesheet" href="/theme.css?v=1"><title>Guess the Artist – Music and Album Quiz | Disco Games</title><link rel="icon" href="/favicon.ico?v=disco1" sizes="16x16 32x32 48x48">
+<link rel="icon" href="/favicon.svg?v=disco1" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
+  <link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css?v=theme1">
+  <link rel="stylesheet" href="/play/capitals/game.css?v=ticket2">
+  <script type="module" src="/play/guess-the-artist/game.js?v=media1"></script>
+  <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
-</head><body><main class="game"><header class="top"><a class="pill back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a><a class="pill game-leaderboard" href="/#rankings/artist">Leaderboard</a><button class="button quiz-settings-button" id="open-settings" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.5-2 .9-2.2-1.3-2.4 4.1 2.1 1.7v2.2l-2.1 1.7 2.4 4.1 2.2-1.3 2 .9.6 2.5h5l.6-2.5 2-.9 2.2 1.3 2.4-4.1-2.1-1.7v-2.2l2.1-1.7-2.4-4.1-2.2 1.3-2-.9-.6-2.5z"/></svg></button></header><section class="heading"><h1>Guess the Artist</h1><p class="metrics"><span><strong id="found">0</strong> / 293 artists found</span></p></section><section class="stage"><div class="cast-card quiz-card"><header class="cast-head quiz-question"><h2>Which artist is this?</h2><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="#34313b" stroke="#17131f" stroke-width="2.5"/><circle cx="20" cy="20" r="13" fill="none" stroke="#76717e" stroke-width="1"/><circle cx="20" cy="20" r="9" fill="#f3e0b5" stroke="#17131f" stroke-width="1.5"/><circle cx="20" cy="20" r="2" fill="#17131f"/><path d="M7 16Q9 9 15 7" fill="none" stroke="#fffdf5" stroke-width="2" stroke-linecap="round"/></svg></header><div class="album-columns" id="album-columns" hidden><span>Year</span><span>Album</span></div><ul id="cast" class="cast-list" aria-label="Albums" tabindex="0" hidden></ul><div id="gate" class="complete"><h2 id="gate-title">Connecting…</h2><p id="gate-text"></p><a id="profile-link" class="pill" href="/#profile" hidden>Go to Profile</a><button id="guest" class="pill" type="button" hidden>Play as guest</button><button id="retry" class="pill" type="button" hidden>Try again</button></div><div id="complete" class="complete" hidden><span class="star">★</span><h2>All artists found!</h2></div></div><div id="suggestion-mount"></div></section><section class="answer-area" id="keyboard"></section></main><dialog id="guest-check"><h2>Guest verification</h2><div id="turnstile"></div><button id="cancel-guest" class="pill" type="button">Cancel</button></dialog><dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title"><header><h2 id="quiz-settings-title">Settings</h2></header><div class="quiz-settings-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label></div><footer><button class="button" id="cancel-settings" type="button">Cancel</button><button type="button" class="button primary" id="close-settings">Apply</button></footer></dialog>
-</body></html>
+  <link rel="stylesheet" href="/play/car-plates/game.css?v=album1">
+  <link rel="stylesheet" href="/play/countries/atlas.css?v=atlas1">
+
+  <link rel="stylesheet" href="/play/guess-the-artist/game.css?v=media1">
+</head>
+<body>
+  <main class="game countries car-plates country-atlas media-atlas">
+    <header class="game-header">
+      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+
+      <div class="summary">
+        <h1>Guess the Artist</h1><span class="metrics" id="metrics"></span>
+        <progress id="plate-progress" aria-label="Guess the Artist found" value="0" max="1"></progress>
+      </div>
+      <button class="button quiz-settings-button" type="button" id="open-settings" aria-haspopup="dialog" disabled aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    </header>
+    <div class="collection">
+      <div class="regions" role="group" aria-label="Genre">
+        <button data-filter="All">All</button>
+        <button data-filter="Pop">Pop</button>
+        <button data-filter="Rock">Rock</button>
+        <button data-filter="Hip-hop">Hip-hop</button>
+        <button data-filter="Electronic">Electronic</button>
+        <button data-filter="Afrobeat">Afrobeat</button>
+        <button data-filter="Afrobeats">Afrobeats</button>
+        <button data-filter="Afropop">Afropop</button>
+        <button data-filter="Arabic music">Arabic music</button>
+        <button data-filter="Blues">Blues</button>
+        <button data-filter="Classical">Classical</button>
+        <button data-filter="Country">Country</button>
+        <button data-filter="Film music">Film music</button>
+        <button data-filter="Folk">Folk</button>
+        <button data-filter="J-pop">J-pop</button>
+        <button data-filter="Jazz">Jazz</button>
+        <button data-filter="K-pop">K-pop</button>
+        <button data-filter="Latin">Latin</button>
+        <button data-filter="Mbalax">Mbalax</button>
+        <button data-filter="Metal">Metal</button>
+        <button data-filter="New age">New age</button>
+        <button data-filter="Qawwali">Qawwali</button>
+        <button data-filter="R&B">R&B</button>
+        <button data-filter="Reggae">Reggae</button>
+      </div>
+    </div>
+    <section class="country-round quiz-card" aria-labelledby="question">
+      <header class="quiz-question"><h2 id="question">Which artist is this?</h2><span id="capital-streak" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2c1 5 7 7 7 13a7 7 0 1 1-14 0c0-3 2-6 4-8 0 3 1 4 2 4 2-3 2-6 1-9Z"/></svg><span id="capital-streak-text"></span></span></header>
+      <div class="map-stage">
+        <div class="country-intro" id="intro">
+          <h2 id="intro-title">Guess the Artist</h2>
+          <p id="notice" role="status">Connecting…</p>
+          <div class="country-actions">
+            <a class="button" id="profile-link" href="/#profile" hidden>Go to Profile</a>
+            <button class="button primary" id="guest" type="button" hidden>Play as guest</button>
+            <button class="button" id="retry" type="button" hidden>Try again</button>
+          </div>
+        </div>
+        <div id="map" role="group" aria-label="Studio albums" hidden></div>
+      </div>
+      <div id="hints" hidden>
+        <span id="genre"></span><button data-hint="country">+ Country</button>
+      </div>
+    </section>
+    <div class="country-answer-area">
+      <div id="suggestion-mount"></div>
+      <div id="keyboard"></div>
+    </div>
+  </main>
+  <dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title">
+    <header class="quiz-settings-header"><h2 id="quiz-settings-title">Settings</h2></header>
+    <div class="quiz-settings-content">
+      <p id="best"></p>
+      <p>Identify the artist from studio albums in release order. Reveal more records or the country for free. Each new artist earns one point. Genre collections can overlap.</p>
+      <a href="/#rankings/artist">Leaderboard</a>
+    </div>
+    <footer><button class="button" id="cancel-settings" type="button">Close</button></footer>
+  </dialog>
+  <dialog id="capital-result" aria-labelledby="capital-result-title">
+    <div class="capital-result-inner">
+      <div class="capital-result-handle"></div>
+      <h2 id="capital-result-title"></h2>
+      <p id="capital-result-streak"></p>
+      <div class="capital-result-card">
+        <div class="identity"><strong id="capital-result-answer"></strong></div>
+        <p id="location"></p>
+
+        <div id="comparison" role="group"></div>
+
+      </div>
+      <p id="capital-result-guess" hidden></p>
+      <button class="button primary" id="capital-next">Next artist →</button>
+    </div>
+  </dialog>
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <h2 id="guest-title">Guest verification</h2>
+    <div id="guest-turnstile-widget"></div>
+    <button class="button" id="cancel-guest" type="button">Cancel</button>
+  </dialog>
+</body>
+</html>
