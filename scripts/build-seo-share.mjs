@@ -4,6 +4,7 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 import { generate, landingPairs, SITE } from './build-seo.mjs';
+import {readMetadata} from './seo-metadata-config.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = path => readFileSync(new URL(path, root), 'utf8');
@@ -31,7 +32,7 @@ export function sharePlan() {
   const source = read('mobile-shell/catalog.js');
   const games = runInNewContext(source + '\n;games;', Object.create(null), { timeout: 1000 });
   const pairs = landingPairs(source);
-  const metadata = JSON.parse(read('seo/games.json'));
+  const metadata = readMetadata(source);
   const { gamePaths: paths } = generate();
   const routing = JSON.parse(read('vercel.json'));
   const pages = [];

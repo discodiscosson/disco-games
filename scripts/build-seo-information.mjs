@@ -22,7 +22,7 @@ function graph(page){
   const url=SITE+page.path, org=SITE+'/#organization',site=SITE+'/#website';
   return {'@context':'https://schema.org','@graph':[
     {'@type':'Organization','@id':org,name:'Disco Games',url:SITE+'/',logo:{'@type':'ImageObject',url:SITE+'/mobile-shell/logo-v2.webp'},email:'info@disco.games'},
-    {'@type':'WebSite','@id':site,name:'Disco Games',url:SITE+'/',publisher:{'@id':org},inLanguage:['en','sv']},
+    {'@type':'WebSite','@id':site,name:'Disco Games',alternateName:'disco.games',url:SITE+'/',publisher:{'@id':org},inLanguage:['en','sv']},
     {'@type':page.path==='/about'?'AboutPage':page.path==='/contact'?'ContactPage':'WebPage','@id':url+'#webpage',url,name:page.title,description:page.description,inLanguage:'en',isPartOf:{'@id':site},about:{'@id':org}}
   ]};
 }

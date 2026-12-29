@@ -76,12 +76,21 @@ try{
   const staticContext=await context({javaScriptEnabled:false,viewport:{width:390,height:844}});
   const page=await staticContext.newPage();
   const social=sharePlan();
+  const homeMeta=social.find(p=>p.path==='/');
+  const gameCount=social.filter(p=>p.path===p.primary&&p.path!=='/'&&p.path!=='/play/mumla-eng').length;
   for(const path of paths){
     await go(page,path);
     assert.equal(await page.locator('head script[src="/play/shared/analytics.js?v=2"]').count(),1,path);
     assert.equal(await page.locator('head link[rel="canonical"]').count(),1,path);
     await href(page,'head link[rel="canonical"]',SITE+path);
     assert.ok((await page.title()).trim(),path);
+    if(path==='/'){
+      assert.equal(await page.title(),homeMeta.title);
+      assert.equal(await page.locator('#guest-home-title').textContent(),"Free games. Daily puzzles.");
+      assert.ok((await page.locator('.guest-home-hero > p').textContent()).includes('Discover '+gameCount+' free games on Disco Games.'));
+      assert.equal(await page.locator('meta[name="description"]').getAttribute('content'),homeMeta.description);
+      assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'),homeMeta.title);
+    }
     assert.ok((await page.locator('head meta[name="description"]').getAttribute('content')).trim(),path);
     const robots=await page.locator('head meta[name="robots"],head meta[name="googlebot"]').evaluateAll(nodes=>nodes.map(n=>n.content));
     assert.ok(!robots.some(v=>/\b(noindex|none)\b/i.test(v)),path);
@@ -129,6 +138,8 @@ try{
     });
     await go(p,'/');
     await wait(p,'[data-home-kind="guest"]');
+    assert.equal(await p.title(),homeMeta.title,'Hydration must preserve homepage SEO title');
+    assert.equal(await p.locator('#guest-home-title').textContent(),"Free games. Daily puzzles.");
     assert.equal(await p.locator('script[src="/_vercel/insights/script.js"]').count(),0,'No SDK on local test origin');
     assert.equal(await p.locator('.disco-analytics-choice').count(),0,'No tracking prompt on test origin');
     assert.ok(await p.evaluate(()=>window.__initialGuest===document.querySelector('.guest-home')), 'Guest hydration replaced static DOM');
@@ -138,6 +149,12 @@ try{
     const overflow = await p.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth);
     assert.ok(overflow<=2,'Home horizontal overflow '+device+': '+overflow);
     await screenshot(p,device+'-home');
+    await p.evaluate(()=>{location.hash='faq';});
+    await p.waitForFunction(()=>document.title==='Disco Games · FAQ');
+    await p.evaluate(()=>{location.hash='home';});
+    await p.waitForFunction(t=>document.title===t,homeMeta.title);
+    await wait(p,'[data-home-kind="guest"]');
+    assert.equal(await p.locator('#guest-home-title').textContent(),'Free games. Daily puzzles.');
     await href(p,'.guest-home-button[href="/games"]','/games');
     await p.locator('.guest-home-button[href="/games"]').click();
     await p.waitForURL(origin+'/games');

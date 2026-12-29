@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readMetadata} from './seo-metadata-config.mjs';
 import { readFileSync } from 'node:fs';
 import { generate, gamePaths, sitemapXml, validatePage, landingPairs, validateLandingPair, SITE } from './build-seo.mjs';
 import { applyMetadata, validateMetadataConfig, checkMetadata } from './build-seo-metadata.mjs';
@@ -36,6 +37,10 @@ assert.equal(sitemapXml(allPaths), xml);
 console.log('SEO checks passed: ' + paths.length + ' URLs, automatic catalogue additions and invalid URL/metadata regression cases.');
 
 assert.equal(checkMetadata(), paths.length);
+const homepageMeta = readMetadata()['/'];
+assert.equal(homepageMeta.title, "Disco Games – Free Online Games & Daily Puzzles");
+assert.match(homepageMeta.description, /^Play \d+ free online games/);
+assert.equal(readMetadata(source+'\ngames.push({id:"seo-count-test"});')['/'].description, homepageMeta.description.replace(/Play (\d+)/,(_,n)=>'Play '+(Number(n)+1)));
 const metadata = { title: 'A & B | Disco Games', description: 'Try "A & B" today.' };
 const fixture = '<head><title>Old</title><meta content="Old" name="description"><meta property="og:title" content="Old"><meta name="twitter:description" content="Old"><link rel="canonical" href="https://www.disco.games/play/test"></head><body><h1>Original game</h1></body>';
 const changed = applyMetadata(fixture, metadata);
@@ -93,6 +98,10 @@ const schemaPages = schemaPlan();
 assert.deepEqual(schemaPages.map(p => p.path).sort(), paths);
 const homeSchema = structuredData(schemaPages.find(p => p.path === '/'));
 assert.deepEqual(homeSchema['@graph'].map(n => n['@type']), ['Organization','WebSite','WebPage']);
+assert.equal(homeSchema['@graph'][1].name,'Disco Games');
+assert.equal(homeSchema['@graph'][1].alternateName,'disco.games');
+assert.equal(homeSchema['@graph'][2].name,homepageMeta.title);
+assert.equal(homeSchema['@graph'][2].description,homepageMeta.description);
 for (const page of schemaPages.filter(p => p.path !== '/')) {
   const data = structuredData(page);
   const game = data['@graph'].find(n => Array.isArray(n['@type']) && n['@type'].includes('VideoGame'));
@@ -145,7 +154,7 @@ const categoryOnlyPaths = structurePaths.filter(p=>p.startsWith('/games/'));
 assert.equal(checkCategories(), categoryOnlyPaths.length);
 assert.deepEqual(categoryPages.map(p => p.path).sort(), categoryOnlyPaths);
 assert.deepEqual([...new Set(categoryPages.flatMap(p => p.items.map(g => g.primary)))].sort(), paths.filter(p => p !== '/' && p !== '/play/mumla-eng'));
-const combinedMetadata = {...JSON.parse(read('seo/games.json')), ...Object.fromEntries([libraryPlan(),...categoryPages,...informationPlan()].map(p => [p.path, {title:p.title,description:p.description}]))};
+const combinedMetadata = {...readMetadata(), ...Object.fromEntries([libraryPlan(),...categoryPages,...informationPlan()].map(p => [p.path, {title:p.title,description:p.description}]))};
 validateMetadataConfig(allPaths, combinedMetadata);
 console.log('Verified all ' + allPaths.length + ' canonical sitemap URLs including ' + categoryOnlyPaths.length + ' category pages, complete library and information pages.');
 

@@ -29,10 +29,10 @@ function guestHomeMarkup(initial = false) {
   return `<div class="guest-home" data-home-kind="${initial ? 'loading' : 'guest'}"${initial ? ' data-static-home' : ''}>
     <section class="guest-home-hero" aria-labelledby="guest-home-title">
       <div class="guest-home-hero-heading">
-        <h1 id="guest-home-title">${games.length} free quiz games.</h1>
+        <h1 id="guest-home-title">Free games. Daily puzzles.</h1>
         <div class="guest-home-hero-art" aria-hidden="true"><span>${graphic('flag', 'sticker')}</span><span>${graphic('mumla', 'sticker')}</span></div>
       </div>
-      <p>Sport, maps, words and history. Start in seconds, no account needed.</p>
+      <p>Discover ${games.length} free games on Disco Games. Sports, geography, logic, words and more.</p>
       <div class="guest-home-actions">
         <a class="guest-home-button" href="/games">Play a game</a>
       </div>

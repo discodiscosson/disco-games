@@ -42,7 +42,7 @@ function schema(page) {
   const site = SITE + '/#website', org = SITE + '/#organization';
   return {'@context':'https://schema.org','@graph':[
     {'@type':'Organization','@id':org,name:'Disco Games',url:SITE+'/',logo:SITE+'/mobile-shell/logo-v2.webp'},
-    {'@type':'WebSite','@id':site,name:'Disco Games',url:SITE+'/',publisher:{'@id':org},inLanguage:['en','sv']},
+    {'@type':'WebSite','@id':site,name:'Disco Games',alternateName:'disco.games',url:SITE+'/',publisher:{'@id':org},inLanguage:['en','sv']},
     {'@type':'CollectionPage','@id':url+'#webpage',url,name:page.title,description:page.description,inLanguage:'en',
       isPartOf:{'@id':site},primaryImageOfPage:{'@type':'ImageObject',url:SITE+'/'+page.image},mainEntity:{'@id':url+'#games'}},
     {'@type':'ItemList','@id':url+'#games',name:page.name,numberOfItems:page.items.length,
