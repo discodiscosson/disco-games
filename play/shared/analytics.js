@@ -1,5 +1,5 @@
-/* Vercel Web Analytics, deliberately limited to consented public page views.
-   The same-origin Vercel HTML SDK is loaded only after opt-in. No custom events. */
+/* Vercel Web Analytics and Speed Insights: optional, production-only telemetry.
+   Both same-origin SDKs load after explicit consent, with public URL filters. */
 (() => {
   'use strict';
   const origin='https://www.disco.games';
@@ -8,7 +8,10 @@
   const key='disco-analytics-choice-v1';
   const ttl=180*86400000;
   const swedish=document.documentElement.lang==='sv';
-  let sdk=null, lastPath=null, panel=null;
+  let sdk=null, speedSdk=null, lastPath=null, panel=null;
+  // Speed Insights measures document loads, not private or hash-based app views.
+  const initialSpeedPath=publicPath(location.href);
+  let speedEligible=!!initialSpeedPath;
   function browserOptOut(){
     return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||navigator.doNotTrack==='yes'||window.doNotTrack==='1';
   }
@@ -51,7 +54,30 @@
     if(!current||!path||current!==path)return null;
     return {...event,url:origin+path};
   }
+  function beforeSpeedSend(event){
+    // Once the document has entered a private route, discard its remaining metrics.
+    // The URL and route are normalized before any supported vital event is sent.
+    if(!speedEligible||choice()!=='yes'||event?.type!=='vital'||!permittedReferrer())return null;
+    const current=publicPath(location.href), path=publicPath(event.url);
+    if(!current||current!==initialSpeedPath||path!==initialSpeedPath)return null;
+    if(event.route!=null&&event.route!==initialSpeedPath)return null;
+    return {...event,url:origin+initialSpeedPath,route:initialSpeedPath};
+  }
+  function trackSpeed(){
+    if(publicPath(location.href)!==initialSpeedPath||(speedSdk&&choice()!=='yes'))speedEligible=false;
+    if(!speedEligible||choice()!=='yes'||!permittedReferrer()||speedSdk)return;
+    window.si=window.si||function(){(window.siq=window.siq||[]).push(arguments);};
+    window.si('beforeSend',beforeSpeedSend);
+    speedSdk=document.createElement('script');
+    speedSdk.src='/_vercel/speed-insights/script.js';
+    speedSdk.dataset.route=initialSpeedPath;
+    speedSdk.referrerPolicy='no-referrer';
+    speedSdk.async=true;
+    speedSdk.onerror=()=>{speedSdk?.remove();speedSdk=null;window.siq=[];};
+    document.head.append(speedSdk);
+  }
   function track(){
+    trackSpeed();
     const path=publicPath(location.href);
     if(choice()!=='yes'||!path||!permittedReferrer()){lastPath=null;return;}
     if(!sdk){
@@ -72,6 +98,8 @@
   }
   function closePanel(){panel?.remove();panel=null;}
   function save(value){
+    // Withdrawal also disqualifies vitals buffered in this document.
+    if(value==='no'&&speedSdk)speedEligible=false;
     try{
       localStorage.setItem(key,JSON.stringify({value,expires:Date.now()+ttl}));
       if(choice()!==value&&!(browserOptOut()&&value==='no'))throw Error('Preference not saved');
@@ -83,9 +111,9 @@
     }
   }
   const copy=swedish?{
-    title:'Frivillig besöksstatistik',description:'Hjälp oss förstå vilka spel som används. Vercel Analytics mäter sidvisningar utan analyskakor. Ditt val påverkar inte spelen.',yes:'Tillåt',no:'Nej tack',policy:'Integritet',statusYes:'Besöksstatistik: tillåten',statusNo:'Besöksstatistik: avstängd',statusUnset:'Besöksstatistik: inget val gjort'
+    title:'Frivillig besöksstatistik',description:'Hjälp oss förstå vilka spel som används. Vercel mäter sidvisningar och hur snabbt sidorna fungerar, utan analyskakor. Ditt val påverkar inte spelen.',yes:'Tillåt',no:'Nej tack',policy:'Integritet',statusYes:'Besöksstatistik: tillåten',statusNo:'Besöksstatistik: avstängd',statusUnset:'Besöksstatistik: inget val gjort'
   }:{
-    title:'Optional website analytics',description:'Help us understand which games people play. Vercel Analytics measures page views without analytics cookies. Your choice does not affect the games.',yes:'Allow',no:'No thanks',policy:'Privacy',statusYes:'Analytics: allowed',statusNo:'Analytics: off',statusUnset:'Analytics: no choice yet'
+    title:'Optional website analytics',description:'Help us understand which games people play. Vercel measures page views and site performance without analytics cookies. Your choice does not affect the games.',yes:'Allow',no:'No thanks',policy:'Privacy',statusYes:'Analytics: allowed',statusNo:'Analytics: off',statusUnset:'Analytics: no choice yet'
   };
   function updatePreference(){
     const status=document.querySelector('[data-analytics-status]');
