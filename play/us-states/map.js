@@ -34,9 +34,7 @@ export function drawMap(host, card, result) {
     pattern.append(svg('rect',{width:10,height:10,fill:'white'}), svg('rect',{width:4,height:10,fill:'#ff62ab'}));
     image.append(pattern);
   }
-  for (const [x,y,width,height] of [[1,473,219,159],[227,550,126,84]]) {
-    image.append(svg('rect',{x,y,width,height,rx:11,class:'inset'}));
-  }
+  addInsets(image);
   const keys = Object.keys(atlas).filter(k => k!==tile && k!==guess);
   if (guess) keys.push(guess);
   keys.push(tile);
@@ -91,4 +89,11 @@ export function drawMap(host, card, result) {
   observers.set(host,observer);
   observer.observe(host);
   render();
+}
+
+export { atlas, full, northeast, svg };
+export function addInsets(image) {
+  for (const [x,y,width,height] of [[1,473,219,159],[227,550,126,84]]) {
+    image.append(svg('rect',{x,y,width,height,rx:11,class:'inset'}));
+  }
 }

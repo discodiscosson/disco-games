@@ -1,0 +1,35 @@
+.game.election-atlas { --geography:#ffc99b; grid-template-rows:auto auto minmax(0,1fr) auto; gap:clamp(4px,1dvh,9px); }
+.election-atlas .summary h1 { font-size:clamp(.92rem,4.4vw,1.3rem); white-space:nowrap; }
+#timeline { display:grid; grid-template-columns:repeat(60,1fr); gap:2px; }
+#timeline span { height:10px; background:var(--line); border-radius:3px; }
+#timeline .found { background:#dafa55; box-shadow:0 0 0 1px #191421; }
+.years { display:flex; justify-content:space-between; color:var(--muted); font-size:.65rem; font-weight:800; margin:3px 0 6px; }
+.election-atlas .regions button { padding:6px 9px; font-size:clamp(.68rem,3vw,.84rem); }
+.district { stroke:#17131f; stroke-width:.9; vector-effect:non-scaling-stroke; cursor:pointer; }
+#parties { display:flex; gap:7px; overflow:auto; max-height:34px; font-size:clamp(.62rem,2.7vw,.76rem); font-weight:750; scrollbar-width:none; }
+#parties span, #candidates div { display:flex; align-items:center; gap:4px; }
+#parties svg, #candidates svg { flex:none; }
+#zoom { flex:none; margin-left:5px; }
+#vote-bar { margin:0 12px 8px; border:1.5px solid #17131f; border-radius:8px; overflow:hidden; }
+#vote-bar svg { display:block; }
+#candidates { display:grid; gap:4px; font-size:.78rem; padding:0 12px 10px; }
+#candidates strong { margin-left:auto; }
+#capital-result #breakdown,#capital-result #difference { padding:6px 12px; font-size:.75rem; }
+#comparison text { paint-order:stroke; stroke:#fff9; stroke-width:2px; }
+@media(max-height:660px) {
+  .game.election-atlas { gap:3px; }
+  .election-atlas #hints { min-height:32px; padding:3px; }
+  .election-atlas #hints button { padding:4px 8px; }
+  .years { margin:0; }
+  #timeline span { height:6px; }
+  .election-atlas .regions button { padding:4px 7px; }
+}
+
+#parties { flex-wrap:wrap; gap:2px 6px; }
+#parties span { white-space:nowrap; }
+#map .district:focus-visible, #comparison .district:focus-visible { stroke-width:2; stroke:#17131f; }
+#capital-result .capital-result-inner { gap:8px; }
+#capital-result .capital-result-card { background:#ffc99b; }
+#capital-result #comparison { height:clamp(125px,25dvh,260px); }
+#capital-result #capital-next { position:sticky; bottom:0; }
+#capital-result #location { font-weight:700; font-size:.8rem; }

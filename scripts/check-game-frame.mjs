@@ -26,7 +26,7 @@ for (const [, id, dir] of catalog) {
   const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const albumLayout = ['car-plates','airport','countries','us-states'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
+  const albumLayout = ['car-plates','airport','countries','us-states','elections'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
     header.includes('id="open-settings"') && !link?.length && page.includes('href="/#rankings/'+id+'"');
   const validCompact = albumLayout || !airport && compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
@@ -56,7 +56,7 @@ for (const [, id, dir] of catalog) {
     }
   }
   if (quiz && (!/\/play\/shared\/quiz-settings\.css\?v=[\w-]+"/.test(page) ||
-      (['car-plates','airport','countries','us-states'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
+      (['car-plates','airport','countries','us-states','elections'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
         page.includes('id="quiz-show-answers"') : !page.includes('id="quiz-show-answers"')) ||
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
@@ -88,7 +88,7 @@ const scripts = [
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
   'guess-the-war/game.js','mlb-ballparks/game.js','mlb-ballparks/live-api.js','mlb-ballparks/preview.js','mumla/mode.js','mumla/game.js','mumla-eng/game.js',
-  'team-colors-shared/game.js','us-elections/game.js','us-states/game.js','shared/playoffs/game.js',
+  'team-colors-shared/game.js','us-elections/game.js','us-elections/map.js','us-states/game.js','shared/playoffs/game.js',
   'shared/vocabulary/game.js','sudoku/game.js','killer-sudoku/cages.js','queens-star-battle/game.js','tango/game.js','nonogram/game.js','zip/game.js','minesweeper/game.js','hashi/game.js','skyscrapers/game.js','akari/game.js','kakuro/game.js','discodoku/game.js','battleships/game.js','slitherlink/game.js','car-plates/game.js','cities/game.js'
 ];
 for (const script of scripts) {
@@ -100,7 +100,7 @@ console.log('Verified shared game frame for ' + count + ' games and syntax for '
 // All typed-answer quiz keyboards have the same permanent number row.
 const sharedKeyboard = read('play/shared/keyboard.js');
 if (!sharedKeyboard.includes("Array.from('1234567890'") || !sharedKeyboard.includes('disco-key-row disco-number-row">') || /numberToggle|data-number-toggle|disco-number-row" hidden/.test(sharedKeyboard)) throw Error('Shared keyboard must show digits without a toggle');
-const customKeys = ['elements','us-elections','team-colors-shared'];
+const customKeys = ['elements','team-colors-shared'];
 for (const dir of customKeys) {
   const code = read('play/' + dir + '/game.js');
   if (!code.includes('1234567890') || !code.includes('disco-number-row')) throw Error('Missing number row: ' + dir);
@@ -174,6 +174,10 @@ if (!statePage.includes('id="zoom"') || !statePage.includes('id="suggestion-moun
     !['countries','us-states'].every(dir=>read('play/'+dir+'/game.js').includes('shared/atlas-game.js?v=1'))) {
   throw Error('State atlas or shared geography controls missing');
 }
+const elections = read('play/us-elections/index.html');
+if ((elections.match(/data-filter=/g)||[]).length!==3 || (elections.match(/data-hint=/g)||[]).length!==2 ||
+    !elections.includes('id="timeline"') || !read('play/us-elections/game.js').includes('shared/atlas-game.js?v=2') ||
+    !read('play/us-elections/map.js').includes('us-states/map.js?v=2')) throw Error('Election atlas controls missing');
 // All filter panels start collapsed, without removing their existing controls.
 for (const dir of ['football-stadiums','football-kits','guess-the-career']) {
   const page = read('play/'+(({ 'guess-the-airport': 'airports', 'flag-quiz': 'flags', 'guess-the-career': 'careers' })[dir] ?? dir)+'/index.html');
