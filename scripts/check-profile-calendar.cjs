@@ -15,7 +15,7 @@ const payload = {
 
 async function test(browser, engine, width, theme) {
   const mobile = width === 320;
-  const context = await browser.newContext({ viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,
+  const context = await browser.newContext({ viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block',
     ...(mobile && engine==='webkit' ? {userAgent:playwright.devices['iPhone 14'].userAgent} : {}) });
   await context.addInitScript(theme=>localStorage.setItem('disco-games-theme',theme),theme);
   await context.route('**/*',async route=>{
@@ -58,6 +58,7 @@ async function test(browser, engine, width, theme) {
     const user={id:'fixture',is_anonymous:false};
     window.calendarFixture=data;
     window.profileStatsReads=[];
+    window.profileDayReads=[];
     Object.assign(shellAuth,{user,loading:false,privateClient:{rpc(name,args) {
       if (/^(mumla(?:_eng)?_my_stats|disco_(?:queens|tango|sudoku|killer)(?:_hard)?_stats)$/.test(name)) window.profileStatsReads.push(name);
       if (name==='mumla_my_stats'||name==='mumla_eng_my_stats') return {abortSignal:async()=>({data:{wins:name==='mumla_my_stats'?7:9,streak:1,best:2}})};
@@ -69,6 +70,13 @@ async function test(browser, engine, width, theme) {
         return {abortSignal:async()=>({data:{solved:hard?3:12,current_streak:hard?1:4,best_streak:hard?2:8}})};
       }
       if (name==='disco_mumla_snapshot') return {data:{games:[...games.map(game=>({game:game.id,tried:true,score:1,...(game.id==='mumla'?{counted_attempt:true}:{})})),{game:'mumla-eng',tried:true,score:1,counted_attempt:true}]},error:null};
+      if (name==='disco_profile_day_games') {
+        if (!args || Object.keys(args).length!==1 || typeof args.p_day!=='string') throw new Error('Day request must be account-bound');
+        window.profileDayReads.push(args.p_day);
+        return {data:{day:args.p_day,games:args.p_day==='2026-12-17' ? [
+          {game_id:'flag',points:12340},{game_id:'mumla',points:2},{game_id:'mumla-eng',points:3}
+        ] : []},error:null};
+      }
       if (name==='disco_profile_activity') {
         if (args!==undefined) throw new Error('The calendar request must be account-bound');
         return {data:window.calendarFixture,error:null};
@@ -129,8 +137,65 @@ async function test(browser, engine, width, theme) {
   assert.match(await cells.nth(5).getAttribute('aria-label'),/December 6, 2026.*Played.*Point total unavailable/);
   assert.match(await cells.nth(16).getAttribute('aria-label'),/December 17, 2026.*12,345 points/);
   assert.match(await cells.nth(11).getAttribute('aria-label'),/No play.*No points earned/);
-  assert.equal(await page.locator('[data-profile-day-detail],.profile-calendar-cell[title],.profile-calendar-grid button').count(),0);
-  if (!mobile) await cells.nth(16).hover();
+  assert.equal(await page.locator('[data-profile-day-detail],.profile-calendar-cell[title]').count(),0);
+  assert.equal(await page.locator('.profile-calendar-grid button.profile-calendar-cell').count(),7);
+  assert.equal(await page.locator('.profile-calendar-grid span.profile-calendar-cell').count(),21);
+  assert.equal(await page.locator('.profile-calendar-cell[data-state="idle"]:is(button),.profile-calendar-cell[data-state="unknown"]:is(button)').count(),0);
+  const dayCell=cells.nth(16);
+  assert.equal(await dayCell.getAttribute('aria-expanded'),'false');
+  const popup=page.locator('.profile-day-popup');
+  if (!mobile) {
+    // Scrolling into view and hovering are separate operations: the real app
+    // deliberately closes day popups on scroll. Wait for a stable viewport
+    // before sending the real pointer event. Do not disable app handlers.
+    await page.mouse.move(1,1);
+    await dayCell.scrollIntoViewIfNeeded();
+    await page.evaluate(async () => {
+      let previous = '', stable = 0;
+      for (let i=0; i<120 && stable<4; i++) {
+        await new Promise(resolve=>requestAnimationFrame(resolve));
+        const cell=document.querySelectorAll('.profile-calendar-grid .profile-calendar-cell')[16];
+        const r=cell.getBoundingClientRect();
+        const now=[window.scrollX,window.scrollY,r.left,r.top,r.width,r.height].join(',');
+        stable=now===previous?stable+1:0;
+        previous=now;
+      }
+      if(stable<4) throw Error('Calendar viewport did not settle');
+      const cell=document.querySelectorAll('.profile-calendar-grid .profile-calendar-cell')[16];
+      window.calendarHoverProbe={enters:0,leaves:0,scrolls:0};
+      cell.addEventListener('pointerenter',()=>window.calendarHoverProbe.enters++);
+      cell.addEventListener('pointerleave',()=>window.calendarHoverProbe.leaves++);
+      document.addEventListener('scroll',()=>window.calendarHoverProbe.scrolls++,true);
+    });
+    await dayCell.hover();
+    try {
+      await popup.waitFor();
+      await popup.getByText('Total: 12,345 pts',{exact:true}).waitFor();
+    } catch (error) {
+      const probe=await dayCell.evaluate(cell=>{
+        const r=cell.getBoundingClientRect();
+        const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);
+        return { ...window.calendarHoverProbe, hovered:cell.matches(':hover'),
+          hitInside:!!hit&&cell.contains(hit), expanded:cell.getAttribute('aria-expanded'),
+          popups:document.querySelectorAll('.profile-day-popup').length,
+          dayReads:window.profileDayReads.length };
+      });
+      console.log('HOVER-DIAG:',JSON.stringify(probe));
+      throw error;
+    }
+    await page.keyboard.press('Escape');
+    await popup.waitFor({state:'detached'});
+  }
+  await dayCell.click();
+  await popup.getByText('Total: 12,345 pts',{exact:true}).waitFor();
+  assert.equal(await dayCell.getAttribute('aria-expanded'),'true');
+  assert.equal(await dayCell.getAttribute('aria-controls'),await popup.getAttribute('id'));
+  assert.deepEqual(await popup.locator('dt').allTextContents(),['Flags','Mumla']);
+  assert.deepEqual(await popup.locator('dd').allTextContents(),['+12,340','+5']);
+  assert.ok(await page.evaluate(()=>window.profileDayReads.includes('2026-12-17')));
+  await page.keyboard.press('Escape');
+  await popup.waitFor({state:'detached'});
+  assert.equal(await dayCell.getAttribute('aria-expanded'),'false');
   assert.equal(await page.locator('.profile-calendar-detail').count(),0);
   assert.match(await cells.nth(2).getAttribute('aria-label'),/At least 18 points/);
 

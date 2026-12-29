@@ -18,7 +18,7 @@ const fixture = Array.from({ length: 28 }, (_, index) => ({
 async function test(browser, engine, width, theme) {
   const mobile = width === 320;
   const context = await browser.newContext({
-    viewport: { width, height: mobile ? 740 : 960 }, isMobile: mobile, hasTouch: mobile,
+    viewport: { width, height: mobile ? 740 : 960 }, isMobile: mobile, hasTouch: mobile, serviceWorkers: 'block',
     ...(mobile && engine === 'webkit' ? { userAgent: playwright.devices['iPhone 14'].userAgent } : {})
   });
   await context.addInitScript(theme => {
@@ -53,9 +53,9 @@ async function test(browser, engine, width, theme) {
         return { async abortSignal() {
           if (name === 'disco_public_player_card') {
             f.pickerCalls = (f.pickerCalls || 0) + 1;
-            return { data: { profile_id: args.p_profile_id, games: games.map(game => ({
-              game_id: game.id, completed: { countries: 180, elements: 100, flag: 90, sudoku: 1, 'killer-sudoku': 1 }[game.id] || 0
-            })) }};
+            return { data: { profile_id: args.p_profile_id, games: [...games.map(game => ({
+              game_id: game.id, completed: { countries: 180, elements: 100, flag: 90, sudoku: 1, 'killer-sudoku': 1, mumla: 2 }[game.id] || 0
+            })), { game_id: 'mumla-eng', completed: 1 }] }};
           }
           if (name !== 'disco_leaderboard_page') return { error: 'Unused in fixture' };
           if (args.p_limit !== 1) f.calls.push(args);
@@ -103,7 +103,9 @@ async function test(browser, engine, width, theme) {
   const ready = () => results.locator('.boards-podium, .boards-list, .boards-status:not(:has-text("Loading leaderboard"))').first().waitFor();
   await hub.locator('.boards-podium').waitFor();
   await page.waitForFunction(()=>document.querySelector('.boards-picker [data-board-game]:nth-child(2)')?.dataset.boardGame==='countries');
-  assert.deepEqual((await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','cities']);
+  assert.equal(await page.evaluate(()=>boardPickerSession?.points?.get('mumla')),3);
+  assert.equal(await page.evaluate(()=>boardPickerPoints(games.map(game=>({game_id:game.id,completed:0})),boardPickerGames(games))),null);
+  assert.deepEqual((await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,8),['overall','countries','elements','flag','mumla','killer-sudoku','sudoku','cities']);
   assert.ok(await widthFits());
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
   assert.equal(await hub.locator('.boards-own').count(), 1);
@@ -135,7 +137,12 @@ async function test(browser, engine, width, theme) {
   await assertTopTen();
   const assertPicker = async () => {
     assert.equal(await hub.locator('.boards-picker:visible').count(),1);
-    assert.equal(await hub.locator('.boards-picker a').count(),29);
+    const expectedIds = await page.evaluate(()=>['overall',...games.map(game=>game.id)]);
+    const actualIds = await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame));
+    assert.deepEqual([...actualIds].sort(),[...expectedIds].sort());
+    assert.equal(new Set(actualIds).size,actualIds.length);
+    assert.equal(await hub.locator('.boards-picker [data-board-game=mumla]').count(),1);
+    assert.equal(await hub.locator('.boards-picker [data-board-game=mumla-eng]').count(),0);
     assert.equal(await hub.locator('.boards-picker [data-board-game=killer-sudoku]').count(),1);
     assert.equal(await hub.locator('.boards-picker [aria-current="page"]').innerText(),'Overall');
     assert.equal(await hub.locator('.boards-scope,[data-board-country],[data-board-picker]').count(),0);
@@ -275,7 +282,7 @@ async function test(browser, engine, width, theme) {
   if (screens && engine === 'chromium') await page.screenshot({ path: path.join(screens, `flag-${width}-${theme}.png`) });
   await chooseWithoutJump('Football Play-offs');
   assert.equal(await page.evaluate(()=>window.boardFixture.pickerCalls),1);
-  assert.deepEqual((await picker.locator('[data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,7),['overall','countries','elements','flag','killer-sudoku','sudoku','cities']);
+  assert.deepEqual((await picker.locator('[data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,8),['overall','countries','elements','flag','mumla','killer-sudoku','sudoku','cities']);
   await hub.getByRole('heading', { name: 'Football Play-offs' }).waitFor();
   const beforeRefresh=await picker.evaluate(el=>el.scrollLeft);
   await state('normal');
