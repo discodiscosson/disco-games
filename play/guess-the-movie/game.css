@@ -22,7 +22,9 @@
 .credits strong { color:#dafa55; font-size:.72rem; text-transform:uppercase; letter-spacing:.12em; }
 #map .credits span { font-size:clamp(.9rem,2.1dvh,1.23rem); width:100%; border-bottom:1px solid #ffffff36; padding:clamp(5px,1.2dvh,13px) 0; font-weight:850; }
 #map .credits button { background:none; color:#dafa55; border:1.5px dashed; padding:7px 12px; margin-top:10px; border-radius:22px; font-size:.8rem; }
-#map .synopsis { color:white; margin:0; padding:14px 0; font-size:.92rem; font-weight:650; line-height:1.4; }
+#map .synopsis { color:white; margin:0; padding:14px 0; font-size:.92rem; font-weight:650; line-height:1.4; overflow-wrap:anywhere; }
+/* Center short synopses within the stage; long ones can grow and scroll. */
+#map .synopsis:not([hidden]) { display:grid; min-height:100%; box-sizing:border-box; align-content:center; text-align:center; }
 #comparison .credits { padding:12px; flex-flow:row wrap; gap:6px; justify-content:flex-start; }
 #comparison span { background:#ffffff20; padding:5px 9px; border-radius:22px; font-size:.8rem; font-weight:800; }
 #comparison .shared { background:#dafa55; color:#17131f; }
