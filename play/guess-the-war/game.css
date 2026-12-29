@@ -25,3 +25,8 @@
   .sides { padding:5px; }
   .sides section div { padding:4px; font-size:.7rem; }
 }
+
+/* Long restored participant lists remain scrollable, with both sides visible from the top. */
+.sides.compact:has(b) { align-items:start; }
+.war-atlas #map { overflow-y:auto; overscroll-behavior:contain; }
+#capital-result #comparison { max-height:38dvh; overflow-y:auto; }
