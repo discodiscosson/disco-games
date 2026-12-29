@@ -1,0 +1,21 @@
+.game.states-atlas { grid-template-rows:auto minmax(0,1fr) auto; }
+.game.states-atlas .quiz-card .map-stage { overflow:hidden; }
+.states-atlas #map { height:calc(100% - 36px); }
+.map-tools { display:flex; align-items:center; justify-content:space-between; position:absolute; inset:auto 0 0; height:36px; padding:0 7px; }
+.map-tools .legend { position:static; color:inherit; background:none; padding:0; gap:7px; }
+#zoom { font:inherit; font-size:clamp(.62rem,2.7vw,.74rem); color:var(--ink); background:var(--paper); border:1.5px solid var(--ink); padding:5px 8px; border-radius:20px; font-weight:800; cursor:pointer; }
+.inset { fill:none; stroke:#17131f; stroke-width:1; stroke-dasharray:4 3; }
+.land, .ring, .inset { vector-effect:non-scaling-stroke; }
+.land { stroke-width:.9; }
+.land.target { stroke-width:1.8; }
+.land.guessed { stroke-width:1.6; }
+svg text { fill:#17131f; font-weight:850; font-family:system-ui,sans-serif; }
+#comparison { height:clamp(144px,30dvh,310px); }
+#comparison svg, #map svg { display:block; }
+#capital-result-answer { padding-bottom:2px; }
+#hints { min-height:48px; }
+@media(max-width:350px) {
+  .map-tools .legend { font-size:.58rem; }
+  .map-tools { padding:0 4px; }
+  #zoom { padding:5px; }
+}
