@@ -1,186 +1,185 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
 import { createDiscoRpcClient } from '../shared/disco-rpc.js?v=1';
-import { createDiscoKeyboard } from '../shared/keyboard.js?v=alwaysdigits1';
-import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
+import { createDiscoKeyboard } from '../shared/keyboard.js?v=scrollall1';
 import { countrySuggestions } from './answers.js?v=1';
+import { drawMap, loadMap } from './map.js?v=atlas1';
+import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 
 const api = createDiscoRpcClient();
 const byId = id => document.getElementById(id);
-const continents = ['All', 'Africa', 'Asia', 'Europe', 'North America', 'South America', 'Oceania'];
-const selectionKey = 'disco-countries-continent';
-const saved = localStorage.getItem(selectionKey);
-let continent = continents.includes(saved) ? saved : 'All';
-let progress;
 let round;
+const filters = [...document.querySelectorAll('[data-filter]')];
+const hints = [...document.querySelectorAll('[data-hint]')];
+const result = byId('capital-result');
+const labels = new Map(filters.map(b => [b.dataset.filter, b.textContent]));
+let filter = 'All';
+let card;
+let storageKey;
 let busy = false;
+let ready = false;
 let suggest = () => [];
-const keyboardHost = byId('keyboard');
-const keyboard = createDiscoKeyboard(keyboardHost, {
+byId('keyboard').tabIndex = -1;
+const keyboard = createDiscoKeyboard(byId('keyboard'), {
   suggest: value => suggest(value), onSubmit: submit, onSkip: () => submit(null),
-  submitOnSuggestion: true, suggestionLimit: 30, hideEmptySuggestions: true,
+  submitOnSuggestion: true, suggestionLimit: 3, scrollAllSuggestions: true, hideEmptySuggestions: true,
   suggestionMount: byId('suggestion-mount'), placeholder: 'Country name…'
 });
-const answer = keyboardHost.querySelector('.disco-answer');
-const verdict = document.createElement('span');
-verdict.className = 'disco-answer-result';
-verdict.setAttribute('role', 'status');
-answer.append(verdict);
-
-function setBusy(next) {
-  busy = next;
-  keyboardHost.toggleAttribute('data-pending', next && !byId('map').hidden);
-  keyboard.setEnabled(!next && Boolean(round));
-  for (const id of ['guest', 'retry', 'show-all']) byId(id).disabled = next;
-  byId('open-filters').disabled = next || !progress;
-}
+const skip = document.createElement('button');
+skip.id = 'skip';
+skip.textContent = 'Skip';
+skip.onclick = () => submit(null);
+byId('keyboard').querySelector('.disco-answer').append(skip);
 
 function intro(title, text, actions = []) {
   round = null;
   byId('intro').hidden = false;
   byId('map').hidden = true;
-  byId('map').removeAttribute('src');
   byId('intro-title').textContent = title;
   byId('notice').textContent = text;
-  for (const id of ['profile-link', 'guest', 'retry', 'show-all']) byId(id).hidden = !actions.includes(id);
-  clearAnswer();
-}
-
-function clearAnswer() {
+  for (const id of ['profile-link', 'guest', 'retry']) byId(id).hidden = !actions.includes(id);
   keyboard.reset();
-  delete answer.dataset.result;
-  verdict.textContent = '';
 }
 
-function updateProgress(data) {
-  if (data?.total !== 197 || !Number.isInteger(data.completed) ||
-      !Number.isInteger(data.current_streak) || !Number.isInteger(data.best_streak) ||
-      !continents.every(name => Number.isInteger(data.filters?.[name]?.total) &&
-        Number.isInteger(data.filters[name].completed))) throw Error('Invalid progress');
-  progress = data;
-  byId('metrics').textContent = `${data.completed} / 197 countries found`;
+function progress(data) {
+  const { completed, total } = data.filters[filter];
+  if (data.total !== 197 || !Number.isInteger(data.current_streak) ||
+      completed > total || data.filters.All.completed !== data.completed) throw Error('Invalid progress');
+  for (const button of filters) {
+    const key = button.dataset.filter;
+    const counts = data.filters[key];
+    button.setAttribute('aria-pressed', String(key === filter));
+    button.textContent = labels.get(key) + ' ' + counts.completed + '/' + counts.total;
+    button.title = counts.completed + ' / ' + counts.total + ' found';
+  }
+  byId('metrics').textContent = completed + ' / ' + total + ' found';
+  byId('plate-progress').max = total;
+  byId('plate-progress').value = completed;
+  byId('best').textContent = 'Best streak · ' + data.best_streak;
+  byId('capital-streak').hidden = false;
+  byId('capital-streak-text').textContent = data.current_streak + ' in a row';
 }
 
-async function start(hold = 0) {
-  const [next] = await Promise.all([
-    (async () => {
-      const data = await api.rpc('countries_start_round', { p_continent: continent });
-      if (data.done === true) return { data };
-      if (typeof data.round_id !== 'string' || typeof data.image !== 'string' ||
-          !/^data:image\/webp;base64,[A-Za-z0-9+/=]+$/.test(data.image)) throw Error('Invalid map');
-      const image = new Image();
-      image.src = data.image;
-      await image.decode();
-      return { data, image };
-    })(),
-    new Promise(resolve => setTimeout(resolve, hold))
-  ]);
-  const { data, image } = next;
-  updateProgress(data);
+async function start() {
+  const data = await api.rpc('countries_atlas_start', { p_continent: filter, p_options: !card });
+  if (data.options) {
+    if (data.options.length !== 197) throw Error('Invalid options');
+    suggest = countrySuggestions(data.options);
+  }
+  progress(data);
+  keyboard.reset();
   if (data.done) {
-    intro(continent === 'All' ? 'All 197 countries identified!' : `${continent} complete!`,
-      continent === 'All' ? 'You completed Countries.' : 'Choose another region to keep playing.',
-      continent === 'All' ? [] : ['show-all']);
+    intro('Collection complete!', data.completed === data.total
+      ? 'You found every country!' : 'Choose another continent to keep playing.');
     return;
   }
-  const old = byId('map');
-  image.id = old.id;
-  image.alt = old.alt;
-  old.replaceWith(image);
+  if (!data.round_id || !data.tile) throw Error('Invalid round');
+  await loadMap();
+  card = data;
+  byId('map').hidden = false;
   byId('intro').hidden = true;
+  drawMap(byId('map'), card);
   round = data.round_id;
-  clearAnswer();
+  byId('continent').textContent = data.continent;
+  for (const button of hints) {
+    button.hidden = !card[button.dataset.hint];
+    button.textContent = button.dataset.hint === 'letter' ? '+ Capital’s first letter' : '+ Neighbours';
+    button.disabled = false;
+  }
+  byId('keyboard').focus({ preventScroll: true });
 }
 
 async function run(action) {
   if (busy) return;
-  setBusy(true);
-  try {
-    await action();
-  } catch {
+  busy = true;
+  keyboard.setEnabled(false);
+  for (const button of [...filters, skip, byId('guest'), byId('retry'), byId('open-settings')]) button.disabled = true;
+  try { await action(); }
+  catch {
     intro('Could not connect', 'Try again to resume with your saved progress.', ['retry', 'profile-link']);
   } finally {
-    setBusy(false);
+    busy = false;
+    for (const button of [...filters, byId('open-settings')]) button.disabled = !ready;
+    byId('guest').disabled = byId('retry').disabled = false;
+    byId('hints').hidden = !round;
+    skip.disabled = !round;
+    keyboard.setEnabled(Boolean(round));
   }
 }
 
 function submit(value) {
   if (!round || busy) return;
-  const id = round;
   return run(async () => {
+    const data = await api.rpc('countries_atlas_guess', { p_round_id: round, p_guess: value });
     round = null;
-    const data = await api.rpc('countries_submit_guess', { p_round_id: id, p_guess: value });
-    if (!['correct', 'wrong', 'skip'].includes(data?.status)) throw Error('Invalid result');
-    updateProgress(data);
-    const reveal = value?.trim() ? wrongAnswer(data) : '';
-    if (data.status !== 'skip') {
-      answer.dataset.result = data.status;
-      keyboard.setAnswer(value);
-      verdict.textContent = reveal || (data.status === 'correct' ? 'Correct' : 'Incorrect');
-    }
-    await start(data.status === 'skip' ? 0 : reveal ? 1400 : 500);
+    if (!['correct', 'wrong', 'skip'].includes(data.status) || !data.answer) throw Error('Invalid result');
+    progress(data);
+    const counts = data.filters[card.continent];
+    byId('location').textContent = 'Capital · ' + data.capital + '   ·   ' +
+      card.continent + ' ' + counts.completed + '/' + counts.total;
+    byId('flag').src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(data.flag);
+    result.dataset.result = data.status;
+    byId('capital-result-title').textContent = data.status === 'correct' ? 'Correct!' : 'Not quite';
+    byId('capital-result-streak').textContent = (data.point ? '+1 point · ' : '') +
+      data.current_streak + ' in a row';
+    byId('capital-result-answer').textContent = data.answer;
+    byId('capital-result-guess').hidden = data.status !== 'wrong';
+    byId('capital-result-guess').textContent = value ? 'You guessed ' + value : '';
+    result.showModal();
+    byId('comparison').setAttribute('aria-label', data.answer + ' highlighted');
+    drawMap(byId('comparison'), card, data);
+    result.scrollTop = 0;
   });
 }
 
+result.oncancel = event => event.preventDefault();
+byId('capital-next').onclick = () => {
+  result.close();
+  void run(start);
+};
+byId('open-settings').onclick = () => byId('quiz-settings').showModal();
+byId('cancel-settings').onclick = () => byId('quiz-settings').close();
+
+for (const button of filters) button.onclick = () => {
+  if (button.dataset.filter === filter) return;
+  filter = button.dataset.filter;
+  button.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  try { localStorage.setItem(storageKey, filter); } catch {}
+  void run(start);
+};
+for (const button of hints) button.onclick = () => {
+  if (!round || busy) return;
+  button.textContent = button.dataset.hint === 'letter' ? 'Capital · ' + card.letter : 'Borders ' + card.neighbour;
+  button.disabled = true;
+  byId('keyboard').focus({ preventScroll: true });
+};
+
 async function connect() {
-  if (!await api.account()) {
-    intro('Ready to explore?', 'Sign in or play as a guest to save your progress.', ['profile-link', 'guest']);
+  ready = false;
+  const user = await api.account();
+  if (!user) {
+    intro('Countries', 'Sign in or play as a guest to save your progress.', ['profile-link', 'guest']);
     return;
   }
-  const names = await api.rpc('countries_all_names', {});
-  if (!Array.isArray(names) || names.length !== 197) throw Error('Country catalog unavailable');
-  suggest = countrySuggestions(names);
+  storageKey = 'disco.countries.region.' + user.id;
+  let saved;
+  try { saved = localStorage.getItem(storageKey) ?? localStorage.getItem('disco-countries-continent'); } catch {}
+  filter = labels.has(saved) ? saved : 'All';
+  filters.find(b => b.dataset.filter === filter).scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  card = null;
+  byId('capital-streak').hidden = true;
+  ready = true;
   await start();
 }
 
-function applyContinent(next) {
-  if (busy || next === continent) return;
-  continent = next;
-  localStorage.setItem(selectionKey, next);
-  round = null;
-  clearAnswer();
-  void run(() => start());
-}
-
-const filters = byId('filters');
-byId('open-filters').onclick = () => {
-  const fieldset = byId('continents');
-  fieldset.querySelectorAll('label').forEach(label => label.remove());
-  for (const name of continents) {
-    const label = document.createElement('label');
-    const radio = document.createElement('input');
-    const counter = document.createElement('small');
-    radio.type = 'radio';
-    radio.name = 'continent';
-    radio.value = name;
-    radio.checked = name === continent;
-    const counts = progress.filters[name];
-    counter.textContent = `${counts.completed}/${counts.total}`;
-    label.append(radio, name, counter);
-    fieldset.append(label);
-  }
-  filters.showModal();
-};
-byId('apply-filters').onclick = () => {
-  const selected = byId('continents').querySelector('input:checked')?.value;
-  filters.close();
-  if (selected) applyContinent(selected);
-};
-byId('reset-filters').onclick = () => {
-  const all = byId('continents').querySelector('input[value="All"]');
-  if (all) all.checked = true;
-};
-byId('show-all').onclick = () => applyContinent('All');
 byId('retry').onclick = () => void run(connect);
 byId('cancel-guest').onclick = () => byId('guest-check').close();
 byId('guest').onclick = () => void run(async () => {
   try {
     if (!await api.account()) {
-      const challenge = await guestChallenge(byId('guest-check'), byId('guest-turnstile-widget'));
-      await api.createGuest(challenge);
+      await api.createGuest(await guestChallenge(byId('guest-check'), byId('guest-turnstile-widget')));
     }
   } catch {
     if (!await api.account()) {
-      intro('Guest verification incomplete', 'Try again or sign in via Profile.', ['guest', 'profile-link']);
+      intro('Guest verification', 'Could not verify this guest. Try again.', ['profile-link', 'guest']);
       return;
     }
   }

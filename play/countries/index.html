@@ -11,27 +11,39 @@
   <link rel="icon" href="/favicon.svg?v=disco1" type="image/svg+xml">
   <link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1">
   <link rel="stylesheet" href="/play/flag-quiz/game.css?v=theme1">
-  <link rel="stylesheet" href="/play/countries/game.css?v=layout1">
-  <script type="module" src="/play/countries/game.js?v=layout1"></script>
+  <link rel="stylesheet" href="/play/capitals/game.css?v=ticket2">
+  <script type="module" src="/play/countries/game.js?v=atlas1"></script>
   <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
+  <link rel="stylesheet" href="/play/car-plates/game.css?v=album1">
+  <link rel="stylesheet" href="/play/countries/atlas.css?v=atlas1">
 </head>
 <body>
-  <main class="game countries">
+  <main class="game countries car-plates country-atlas">
     <header class="game-header">
       <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
-      
-    <a class="button game-leaderboard" href="/#rankings/countries">Leaderboard</a><button class="button quiz-settings-button" id="open-filters" aria-haspopup="dialog" type="button" disabled aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.5-2 .9-2.2-1.3-2.4 4.1 2.1 1.7v2.2l-2.1 1.7 2.4 4.1 2.2-1.3 2 .9.6 2.5h5l.6-2.5 2-.9 2.2 1.3 2.4-4.1-2.1-1.7v-2.2l2.1-1.7-2.4-4.1-2.2 1.3-2-.9-.6-2.5z"/></svg></button></header>
-    <div class="game-title"><h1>Countries</h1></div>
-    <p class="metrics" id="metrics"></p>
+
+      <div class="summary">
+        <h1>Countries</h1><span class="metrics" id="metrics"></span>
+        <progress id="plate-progress" aria-label="Countries found" value="0" max="1"></progress>
+      </div>
+      <button class="button quiz-settings-button" type="button" id="open-settings" aria-haspopup="dialog" disabled aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    </header>
+    <div class="regions" role="group" aria-label="Collection">
+      <button data-filter="All">All</button>
+      <button data-filter="Europe">Europe</button>
+      <button data-filter="Africa">Africa</button>
+      <button data-filter="Asia">Asia</button>
+      <button data-filter="North America">North America</button>
+      <button data-filter="South America">South America</button>
+      <button data-filter="Oceania">Oceania</button>
+    </div>
     <section class="country-round quiz-card" aria-labelledby="question">
-      <header class="country-question quiz-question">
-        <h2 id="question">Which country is highlighted?</h2>
-      </header>
+      <header class="quiz-question"><h2 id="question">Which country is this?</h2><span id="capital-streak" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2c1 5 7 7 7 13a7 7 0 1 1-14 0c0-3 2-6 4-8 0 3 1 4 2 4 2-3 2-6 1-9Z"/></svg><span id="capital-streak-text"></span></span></header>
       <div class="map-stage">
         <div class="country-intro" id="intro">
           <h2 id="intro-title">Countries</h2>
@@ -40,10 +52,15 @@
             <a class="button" id="profile-link" href="/#profile" hidden>Go to Profile</a>
             <button class="button primary" id="guest" type="button" hidden>Play as guest</button>
             <button class="button" id="retry" type="button" hidden>Try again</button>
-            <button class="button primary" id="show-all" type="button" hidden>Show all countries</button>
           </div>
         </div>
-        <img id="map" alt="Map with the country to identify highlighted in blue" hidden>
+        <div id="map" role="img" aria-label="Identify the country in pink" hidden></div>
+        <div class="legend"><span>Found</span><span>To find</span></div>
+      </div>
+      <div id="hints" hidden>
+        <span id="continent"></span>
+        <button data-hint="letter">+ Capital’s first letter</button>
+        <button data-hint="neighbour">+ Neighbours</button>
       </div>
     </section>
     <div class="country-answer-area">
@@ -51,13 +68,29 @@
       <div id="keyboard"></div>
     </div>
   </main>
-  <dialog id="filters" aria-labelledby="filters-title">
-    <header class="filter-header"><h2 id="filters-title">Settings</h2></header>
-    <div class="filter-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label><details class="quiz-filter-disclosure" id="quiz-filter-disclosure"><summary>Filters</summary><div class="quiz-filter-body"><fieldset id="continents" class="filter-group"><legend>Choose a region</legend></fieldset></div></details><p class="country-credits"><a href="/credits#countries">Map credits</a></p></div>
-    <footer class="filter-actions"><button class="button" id="cancel-settings" type="button">Cancel</button>
-      <button class="button" id="reset-filters" type="button">Show all</button>
-      <button class="button primary" id="apply-filters" type="button">Apply</button>
-    </footer>
+  <dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title">
+    <header class="quiz-settings-header"><h2 id="quiz-settings-title">Settings</h2></header>
+    <div class="quiz-settings-content">
+      <p id="best"></p>
+      <p>Find the country in pink. Hints are free. Each new country earns one point.</p>
+      <a href="/#rankings/countries">Leaderboard</a>
+      <p class="country-credits"><a href="/credits#countries">Credits</a></p>
+    </div>
+    <footer><button class="button" id="cancel-settings" type="button">Close</button></footer>
+  </dialog>
+  <dialog id="capital-result" aria-labelledby="capital-result-title">
+    <div class="capital-result-inner">
+      <div class="capital-result-handle"></div>
+      <h2 id="capital-result-title"></h2>
+      <p id="capital-result-streak"></p>
+      <div class="capital-result-card">
+        <div class="identity"><img id="flag" alt=""><strong id="capital-result-answer"></strong></div>
+        <p id="location"></p>
+        <div id="comparison" role="img"></div>
+      </div>
+      <p id="capital-result-guess" hidden></p>
+      <button class="button primary" id="capital-next">Next country →</button>
+    </div>
   </dialog>
   <dialog id="guest-check" aria-labelledby="guest-title">
     <h2 id="guest-title">Guest verification</h2>
