@@ -16,7 +16,8 @@ const steps = [
   "scripts/build-seo-guides.mjs",
   "scripts/build-seo-structured-data.mjs",
   "scripts/build-seo-categories.mjs",
-  "scripts/check-seo.mjs"
+  "scripts/check-seo.mjs",
+  "scripts/build-analytics.mjs"
 ];
 
 // Run all build steps in the original order; stop on the first failure.
