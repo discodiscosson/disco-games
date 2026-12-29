@@ -78,6 +78,7 @@ try{
   const social=sharePlan();
   for(const path of paths){
     await go(page,path);
+    assert.equal(await page.locator('head script[src="/play/shared/analytics.js?v=1"]').count(),1,path);
     assert.equal(await page.locator('head link[rel="canonical"]').count(),1,path);
     await href(page,'head link[rel="canonical"]',SITE+path);
     assert.ok((await page.title()).trim(),path);
@@ -128,6 +129,8 @@ try{
     });
     await go(p,'/');
     await wait(p,'[data-home-kind="guest"]');
+    assert.equal(await p.locator('script[src="/_vercel/insights/script.js"]').count(),0,'No SDK on local test origin');
+    assert.equal(await p.locator('.disco-analytics-choice').count(),0,'No tracking prompt on test origin');
     assert.ok(await p.evaluate(()=>window.__initialGuest===document.querySelector('.guest-home')), 'Guest hydration replaced static DOM');
     const weekly = p.locator('[data-library-weekly-cards] a');
     assert.equal(await weekly.count(),7,'Weekly game links preserved');

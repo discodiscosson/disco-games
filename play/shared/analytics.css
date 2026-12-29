@@ -1,0 +1,33 @@
+.disco-analytics-choice {
+  position: fixed;
+  z-index: 20;
+  inset: auto 12px calc(76px + env(safe-area-inset-bottom)) 12px;
+  max-width: 420px;
+  margin-inline: auto;
+  padding: 12px 14px;
+  border: 1px solid var(--theme-border, #d7d1ca);
+  border-radius: 16px;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-ink, #17131f);
+  box-shadow: 0 3px 16px #0002;
+  font: 14px/1.4 system-ui, sans-serif;
+  text-align: left;
+}
+.disco-analytics-choice strong { font-size: 15px; }
+.disco-analytics-choice p { margin: 4px 0 8px; }
+.disco-analytics-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.disco-analytics-actions button, [data-analytics-controls] button {
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: var(--theme-surface, #fff);
+  color: var(--theme-ink, #17131f);
+  font: inherit;
+  font-weight: 650;
+  cursor: pointer;
+}
+.disco-analytics-actions a { text-decoration: underline; padding: 6px; color: inherit; }
+[data-analytics-controls] { margin-block: 8px; }
+[data-analytics-controls] button { margin: 4px 8px 4px 0; }
+@media (max-height: 480px) { .disco-analytics-choice { position: static; margin: 12px auto; } }
