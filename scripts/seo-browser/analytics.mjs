@@ -11,11 +11,13 @@ const load=p=>readFile(new URL('../../'+p,import.meta.url),'utf8');
 const assets=Object.fromEntries(await Promise.all(['analytics.js','analytics-paths.js','analytics.css'].map(async name=>['/play/shared/'+name,await load('play/shared/'+name)])));
 const mockSdk='(()=>{window.mockAnalyticsEvents=[];window.mockBeforeSend=null;const queued=window.vaq||[];window.va=function(type,data){if(type==="beforeSend")window.mockBeforeSend=data;if(type==="pageview"){const result=window.mockBeforeSend?.({type:"pageview",url:new URL(data.path,location.origin).href});if(result)window.mockAnalyticsEvents.push(result);}};for(const entry of queued)window.va(...entry);})();';
 const mockSpeedSdk='(()=>{window.mockSpeedBeforeSend=null;const queued=window.siq||[];window.si=function(type,data){if(type==="beforeSend")window.mockSpeedBeforeSend=data;};for(const entry of queued)window.si(...entry);})();';
-const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'self\';style-src \'self\';connect-src \'self\'"><link rel="stylesheet" href="/play/shared/analytics.css"><script defer src="/play/shared/analytics-paths.js"></script><script defer src="/play/shared/analytics.js"></script></head><body><main><h1>Test fixture</h1><div data-analytics-controls hidden><p data-analytics-status></p><button data-analytics-preferences>Change preference</button><button data-analytics-reject>Turn off</button></div></main></body></html>';
+const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'self\';style-src \'self\';connect-src \'self\'"><link rel="stylesheet" href="/play/shared/analytics.css"><script defer src="/play/shared/analytics-paths.js"></script><script defer src="/play/shared/analytics.js"></script></head><body><main><h1>Test fixture</h1><div data-analytics-controls hidden><p data-analytics-status></p><button data-analytics-preferences>Allow analytics and performance measurement</button><button data-analytics-reject>Turn off</button></div></main></body></html>';
 const report={engine,checks:[]};
-async function setup({gpc=false}={}){
+async function setup({gpc=false,dnt=false,storageBlocked=false}={}){
  const context=await browser.newContext({viewport:{width:390,height:844}});
  if(gpc)await context.addInitScript(()=>Object.defineProperty(navigator,'globalPrivacyControl',{value:true,configurable:true}));
+ if(dnt)await context.addInitScript(()=>Object.defineProperty(navigator,'doNotTrack',{value:'1',configurable:true}));
+ if(storageBlocked)await context.addInitScript(()=>{Storage.prototype.setItem=function(){throw new DOMException('Storage denied','SecurityError');};});
  let loads=0,speedLoads=0;const errors=[];
  await context.route('**/*',async route=>{
   const u=new URL(route.request().url());
@@ -23,7 +25,7 @@ async function setup({gpc=false}={}){
   if(Object.hasOwn(assets,u.pathname))return route.fulfill({status:200,contentType:u.pathname.endsWith('.css')?'text/css':'application/javascript',body:assets[u.pathname]});
   if(u.pathname==='/_vercel/insights/script.js'){loads++;return route.fulfill({status:200,contentType:'application/javascript',body:mockSdk});}
   if(u.pathname==='/_vercel/speed-insights/script.js'){speedLoads++;return route.fulfill({status:200,contentType:'application/javascript',body:mockSpeedSdk});}
-  if(route.request().resourceType()==='document')return route.fulfill({status:200,contentType:'text/html',body:html});
+  if(route.request().resourceType()==='document')return route.fulfill({status:200,contentType:'text/html',body:u.pathname==='/privacy'?html:html.replace(/<div data-analytics-controls hidden>[\s\S]*?<\/div>/,'')});
   return route.abort();
  });
  const page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
@@ -41,8 +43,10 @@ try{
  assert.equal(a.loads(),0);assert.equal(a.speedLoads(),0);assert.equal(await a.page.locator('.disco-analytics-choice').count(),0);
  report.checks.push('No collection before consent; rejection persists across pages');
  await go(a.page,'/privacy#analytics');
+ assert.equal(await a.page.locator('.disco-analytics-choice').count(),0);
  await a.page.locator('[data-analytics-preferences]').click();
- await a.page.locator('[data-analytics-choice="yes"]').click();
+ assert.equal(await a.page.locator('[data-analytics-status]').textContent(),'Analytics: allowed');
+ assert.equal(await a.page.locator('[data-analytics-preferences]').isDisabled(),true);
  await a.page.waitForFunction(()=>window.mockAnalyticsEvents?.length===1);
  assert.equal(a.loads(),1);
  await a.page.waitForFunction(()=>typeof window.mockSpeedBeforeSend==='function');
@@ -94,7 +98,25 @@ try{
  const b=await setup({gpc:true});
  await b.context.addInitScript(k=>localStorage.setItem(k,JSON.stringify({value:'yes',expires:Date.now()+86400000})),key);
  await go(b.page,'/');assert.equal(b.loads(),0);assert.equal(b.speedLoads(),0);assert.equal(await b.page.locator('.disco-analytics-choice').count(),0);
+ await go(b.page,'/privacy#analytics');
+ assert.match(await b.page.locator('[data-analytics-status]').textContent(),/Global Privacy Control/);
+ assert.equal(await b.page.locator('[data-analytics-preferences]').isDisabled(),true);
+ assert.equal(b.loads(),0);assert.equal(b.speedLoads(),0);
+ await b.page.locator('[data-analytics-reject]').click();
+ assert.equal(await b.page.evaluate(k=>JSON.parse(localStorage.getItem(k)).value,key),'no');
  assert.deepEqual(b.errors,[]);await b.context.close();
- report.checks.push('Global Privacy Control overrides saved consent');
+ const d=await setup({dnt:true});
+ await go(d.page,'/privacy#analytics');
+ assert.match(await d.page.locator('[data-analytics-status]').textContent(),/Do Not Track/);
+ assert.equal(await d.page.locator('[data-analytics-preferences]').isDisabled(),true);
+ assert.equal(d.loads(),0);assert.equal(d.speedLoads(),0);
+ await d.context.close();
+ const c=await setup({storageBlocked:true});
+ await go(c.page,'/privacy#analytics');
+ await c.page.locator('[data-analytics-preferences]').click();
+ assert.match(await c.page.locator('[data-analytics-status]').textContent(),/Could not save/);
+ assert.equal(c.loads(),0);assert.equal(c.speedLoads(),0);
+ await c.context.close();
+ report.checks.push('GPC and DNT explain why consent is blocked; storage failure stays off');
  console.log('ANALYTICS TEST '+JSON.stringify(report));
 }finally{await browser.close();}

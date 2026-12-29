@@ -8,19 +8,24 @@
   const key='disco-analytics-choice-v1';
   const ttl=180*86400000;
   const swedish=document.documentElement.lang==='sv';
-  let sdk=null, speedSdk=null, lastPath=null, panel=null;
+  let sdk=null, speedSdk=null, lastPath=null, panel=null, saveError=false, withdrawn=false;
   // Speed Insights measures document loads, not private or hash-based app views.
   const initialSpeedPath=publicPath(location.href);
   let speedEligible=!!initialSpeedPath;
-  function browserOptOut(){
-    return navigator.globalPrivacyControl===true||navigator.doNotTrack==='1'||navigator.doNotTrack==='yes'||window.doNotTrack==='1';
+  function privacySignal(){
+    if(navigator.globalPrivacyControl===true)return 'Global Privacy Control';
+    if(navigator.doNotTrack==='1'||navigator.doNotTrack==='yes'||window.doNotTrack==='1')return 'Do Not Track';
+    return null;
   }
-  function choice(){
-    if(browserOptOut())return 'no';
+  function browserOptOut(){return privacySignal()!==null;}
+  function storedChoice(){
     try{
       const data=JSON.parse(localStorage.getItem(key));
       return ['yes','no'].includes(data?.value)&&Number.isFinite(data.expires)&&data.expires>Date.now()?data.value:null;
     }catch{return null;}
+  }
+  function choice(){
+    return browserOptOut()||withdrawn?'no':storedChoice();
   }
   function publicPath(value){
     try{
@@ -98,31 +103,44 @@
   }
   function closePanel(){panel?.remove();panel=null;}
   function save(value){
-    // Withdrawal also disqualifies vitals buffered in this document.
-    if(value==='no'&&speedSdk)speedEligible=false;
+    if(value==='yes'&&browserOptOut()){updatePreference();return;}
+    saveError=false;
+    if(value==='no'){
+      withdrawn=true;
+      if(speedSdk)speedEligible=false;
+    }
     try{
       localStorage.setItem(key,JSON.stringify({value,expires:Date.now()+ttl}));
-      if(choice()!==value&&!(browserOptOut()&&value==='no'))throw Error('Preference not saved');
+      if(storedChoice()!==value)throw Error('Preference not saved');
+      withdrawn=value==='no';
       closePanel();lastPath=null;track();updatePreference();
     }catch{
-      closePanel();
-      // Storage restrictions must never cause implicit opt-in.
+      // Never resume collection because writing a preference failed.
+      withdrawn=true;saveError=true;
+      if(speedSdk)speedEligible=false;
       updatePreference();
+      const p=panel?.querySelector('[data-analytics-panel-status]');
+      if(p)p.textContent=copy.saveError;
     }
   }
   const copy=swedish?{
-    title:'Frivillig besöksstatistik',description:'Hjälp oss förstå vilka spel som används. Vercel mäter sidvisningar och hur snabbt sidorna fungerar, utan analyskakor. Ditt val påverkar inte spelen.',yes:'Tillåt',no:'Nej tack',policy:'Integritet',statusYes:'Besöksstatistik: tillåten',statusNo:'Besöksstatistik: avstängd',statusUnset:'Besöksstatistik: inget val gjort'
+    title:'Frivillig besöksstatistik',description:'Hjälp oss förstå vilka spel som används. Vercel mäter sidvisningar och hur snabbt sidorna fungerar, utan analyskakor. Ditt val påverkar inte spelen.',yes:'Tillåt',no:'Nej tack',policy:'Integritet',statusYes:'Besöksstatistik: tillåten',statusNo:'Besöksstatistik: avstängd',statusUnset:'Besöksstatistik: inget val gjort',blocked:signal=>'Besöksstatistik: avstängd av webbläsarens '+signal+'. Du kan behålla det skyddet; inget samtycke behövs för att spela.',saveError:'Kunde inte spara valet i webbläsaren. Besöksstatistik är avstängd på denna sida.'
   }:{
-    title:'Optional website analytics',description:'Help us understand which games people play. Vercel measures page views and site performance without analytics cookies. Your choice does not affect the games.',yes:'Allow',no:'No thanks',policy:'Privacy',statusYes:'Analytics: allowed',statusNo:'Analytics: off',statusUnset:'Analytics: no choice yet'
+    title:'Optional website analytics',description:'Help us understand which games people play. Vercel measures page views and site performance without analytics cookies. Your choice does not affect the games.',yes:'Allow',no:'No thanks',policy:'Privacy',statusYes:'Analytics: allowed',statusNo:'Analytics: off',statusUnset:'Analytics: no choice yet',blocked:signal=>'Analytics: off because your browser sends '+signal+'. You can keep this protection; consent is not required to play.',saveError:'Could not save your preference in this browser. Analytics is off on this page.'
   };
   function updatePreference(){
     const status=document.querySelector('[data-analytics-status]');
-    if(status)status.textContent=choice()==='yes'?copy.statusYes:choice()==='no'?copy.statusNo:copy.statusUnset;
+    const signal=privacySignal(), current=choice();
+    if(status)status.textContent=signal?copy.blocked(signal):saveError?copy.saveError:current==='yes'?copy.statusYes:current==='no'?copy.statusNo:copy.statusUnset;
     const controls=document.querySelector('[data-analytics-controls]');
     if(controls)controls.hidden=false;
+    const allow=document.querySelector('[data-analytics-preferences]');
+    if(allow)allow.disabled=!!signal||current==='yes';
+    const reject=document.querySelector('[data-analytics-reject]');
+    if(reject)reject.disabled=storedChoice()==='no'&&!saveError;
   }
   function showPanel(force=false){
-    if(panel||browserOptOut()||!publicPath(location.href)||(!force&&choice()))return;
+    if(panel||browserOptOut()||!publicPath(location.href)||document.querySelector('[data-analytics-controls]')||(!force&&choice()))return;
     panel=document.createElement('aside');
     panel.className='disco-analytics-choice';
     panel.setAttribute('aria-label',copy.title);
@@ -134,17 +152,18 @@
       button.addEventListener('click',()=>save(value));row.append(button);
     }
     const link=document.createElement('a');link.href='/privacy#analytics';link.textContent=copy.policy;row.append(link);
-    panel.append(heading,p,row);document.body.append(panel);
+    const status=document.createElement('p');status.dataset.analyticsPanelStatus='';status.setAttribute('role','status');
+    panel.append(heading,p,row,status);document.body.append(panel);
   }
   function refresh(){
     if(!publicPath(location.href)||choice())closePanel();
     track();updatePreference();showPanel();
   }
-  document.querySelector('[data-analytics-preferences]')?.addEventListener('click',()=>showPanel(true));
+  document.querySelector('[data-analytics-preferences]')?.addEventListener('click',()=>save('yes'));
   document.querySelector('[data-analytics-reject]')?.addEventListener('click',()=>save('no'));
   window.addEventListener('hashchange',refresh);
   window.addEventListener('popstate',refresh);
-  window.addEventListener('storage',e=>{if(e.key===key||e.key===null)refresh();});
+  window.addEventListener('storage',e=>{if(e.key===key||e.key===null){if(!saveError)withdrawn=false;refresh();}});
   window.addEventListener('pageshow',refresh);
   refresh();
 })();
