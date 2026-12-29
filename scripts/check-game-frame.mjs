@@ -26,7 +26,7 @@ for (const [, id, dir] of catalog) {
   const compact = airport ? page.includes('id="airport-progress"') : career ? page.includes('id="career-progress"') : kitLayout ? header?.includes('id="stadium-progress"') :
     id === 'team-colors' ? page.includes('id="team-leagues"') :
     ['football-stadiums','capitals'].includes(id) && header?.includes('id="flip"');
-  const albumLayout = ['car-plates','airport','countries'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
+  const albumLayout = ['car-plates','airport','countries','us-states'].includes(id) && header?.includes(airport ? 'id="airport-progress"' : 'id="plate-progress"') &&
     header.includes('id="open-settings"') && !link?.length && page.includes('href="/#rankings/'+id+'"');
   const validCompact = albumLayout || !airport && compact && header?.includes(kitLayout || career || airport || id === 'football-stadiums' ? 'id="open-filters"' : 'id="open-settings"')
     && !link?.length && !page.includes('href="/#rankings/'+id+'"') && (airport || page.includes('data-hide-answers-setting="true"')) && (!(kitLayout || career) || (!page.includes('href="/credits') && !page.includes('id="clubs"')));
@@ -56,7 +56,7 @@ for (const [, id, dir] of catalog) {
     }
   }
   if (quiz && (!/\/play\/shared\/quiz-settings\.css\?v=[\w-]+"/.test(page) ||
-      (['car-plates','airport','countries'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
+      (['car-plates','airport','countries','us-states'].includes(id) ? !page.includes('id="capital-result"') || !page.includes('id="capital-next"') ||
         page.includes('id="quiz-show-answers"') : !page.includes('id="quiz-show-answers"')) ||
       !page.includes(id === 'va' ? 'aria-label="Inställningar"' : 'aria-label="Settings"') || !page.includes('id="cancel-settings"'))) throw Error('Missing quiz settings: ' + path);
   count++;
@@ -83,7 +83,7 @@ for (const dir of ['mumla', 'mumla-eng']) {
 }
 if (!count || count !== catalog.length - 1) throw Error('Game frame coverage mismatch');
 const scripts = [
-  'capitals/game.js','countries/game.js','countries/map.js','elements/game.js','f1-tracks/game.js','f1-tracks/live-api.js','f1-tracks/preview.js',
+  'capitals/game.js','countries/game.js','countries/map.js','shared/atlas-game.js','us-states/map.js','elements/game.js','f1-tracks/game.js','f1-tracks/live-api.js','f1-tracks/preview.js',
   'flag-quiz/game.js','daily-flags/game.js','football-kits/game.js','football-kits/live-api.js','football-kits/preview.js','football-stadiums/game.js',
   'guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-airport/read-preview.js',
   'guess-the-artist/game.js','guess-the-career/game.js','guess-the-movie/game.js',
@@ -100,14 +100,14 @@ console.log('Verified shared game frame for ' + count + ' games and syntax for '
 // All typed-answer quiz keyboards have the same permanent number row.
 const sharedKeyboard = read('play/shared/keyboard.js');
 if (!sharedKeyboard.includes("Array.from('1234567890'") || !sharedKeyboard.includes('disco-key-row disco-number-row">') || /numberToggle|data-number-toggle|disco-number-row" hidden/.test(sharedKeyboard)) throw Error('Shared keyboard must show digits without a toggle');
-const customKeys = ['elements','us-states','us-elections','team-colors-shared'];
+const customKeys = ['elements','us-elections','team-colors-shared'];
 for (const dir of customKeys) {
   const code = read('play/' + dir + '/game.js');
   if (!code.includes('1234567890') || !code.includes('disco-number-row')) throw Error('Missing number row: ' + dir);
 }
 for (const script of scripts) {
   const source = read('play/' + script);
-  const keyboardVersion = ['countries/game.js','flag-quiz/game.js','daily-flags/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js','cities/game.js','car-plates/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
+  const keyboardVersion = ['shared/atlas-game.js','flag-quiz/game.js','daily-flags/game.js','guess-the-airport/game.js','guess-the-airport/live-game.js','guess-the-career/game.js','football-kits/game.js','mlb-ballparks/game.js','f1-tracks/game.js','cities/game.js','car-plates/game.js'].includes(script) ? 'scrollall1' : 'alwaysdigits1';
   if (source.includes('shared/keyboard.js') && !source.includes('shared/keyboard.js?v=' + keyboardVersion)) throw Error('Stale shared keyboard import: ' + script);
 }
 const keyboardSyntax = spawnSync(process.execPath, ['--input-type=module','--check'], {input:sharedKeyboard,encoding:'utf8'});
@@ -162,12 +162,18 @@ if (!countryCard || countryCard.includes('suggestion-mount') || countryCard.incl
     !countryPage.includes('class="country-credits"><a href="/credits#countries">')) {
   throw Error('Countries map, suggestions or credits layout regressed');
 }
-if (read('play/countries/game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
+if (read('play/shared/atlas-game.js').includes("byId('selection')")) throw Error('Countries references removed progress badge');
 const countrySettings = countryPage.match(/<dialog id="quiz-settings"[\s\S]*?<\/dialog>/)?.[0];
 if (!countrySettings || /data-filter|quiz-show-answers/.test(countrySettings) ||
     (countryPage.match(/data-filter="/g) || []).length !== 7 ||
     (countryPage.match(/href="\/#rankings\/countries"/g) || []).length !== 1 ||
     !countryPage.includes('id="comparison"') || !countryPage.includes('id="flag"')) throw Error('Countries album controls missing');
+const statePage = read('play/us-states/index.html');
+if (!statePage.includes('id="zoom"') || !statePage.includes('id="suggestion-mount"') ||
+    statePage.includes('data-filter') || Object.keys(JSON.parse(read('play/us-states/atlas.json'))).length !== 50 ||
+    !['countries','us-states'].every(dir=>read('play/'+dir+'/game.js').includes('shared/atlas-game.js?v=1'))) {
+  throw Error('State atlas or shared geography controls missing');
+}
 // All filter panels start collapsed, without removing their existing controls.
 for (const dir of ['football-stadiums','football-kits','guess-the-career']) {
   const page = read('play/'+(({ 'guess-the-airport': 'airports', 'flag-quiz': 'flags', 'guess-the-career': 'careers' })[dir] ?? dir)+'/index.html');
