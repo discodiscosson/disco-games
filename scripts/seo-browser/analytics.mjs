@@ -73,11 +73,12 @@ try{
  await a.page.waitForURL('**/#player/**');
  await a.page.waitForFunction(()=>typeof window.mockSpeedBeforeSend==='function');
  assert.equal(await a.page.evaluate(()=>window.mockSpeedBeforeSend({type:'vital',url:location.origin+'/'})),null);
+ assert.equal(await a.page.evaluate(()=>window.mockBeforeSend({type:'pageview',url:location.origin+'/'})),null);
+ assert.equal(await count(a.page),1);
  await a.page.evaluate(()=>{location.hash='home';});
  await a.page.waitForURL('**/#home');
+ await a.page.waitForFunction(()=>window.mockAnalyticsEvents?.length===2);
  assert.equal(await a.page.evaluate(()=>window.mockSpeedBeforeSend({type:'vital',url:location.origin+'/'})),null,'Private-route document metrics must remain blocked');
- assert.equal(await a.page.evaluate(()=>window.mockBeforeSend({type:'pageview',url:location.origin+'/'})),null);
- assert.ok(await count(a.page)>=1);
  report.checks.push('Query strings, OAuth, account routes, player IDs and custom events excluded');
  await go(a.page,'/privacy#analytics');
  await a.page.waitForFunction(()=>window.mockAnalyticsEvents?.length===1);
