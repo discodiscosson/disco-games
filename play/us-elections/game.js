@@ -1,24 +1,62 @@
-import { wrongAnswer } from '../shared/quiz-settings.js?v=3';
-import { createElectionApi } from './live-api.js';
-import { guestChallenge } from '../flag-quiz/turnstile.js';
-const api=createElectionApi(), $=id=>document.getElementById(id);
-let indexed=[], current=null, accountId=null, active=false, value='',matches=[],selected=-1,advance=null,roundToken=0,busy=false;
-const field=document.querySelector('.disco-answer'),suggestionList=document.createElement('div');suggestionList.className='disco-suggestions';suggestionList.setAttribute('role','group');suggestionList.setAttribute('aria-label','Answer suggestions');$('suggestions').append(suggestionList);
-function norm(x){return String(x).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim()}
-function suggest(q){const prefix=norm(q);if(!prefix)return [];const words=prefix.split(' ');return indexed.filter(x=>x.normalized.startsWith(prefix)||words.every(w=>x.terms.some(t=>t.startsWith(w)))).sort((a,b)=>a.label.localeCompare(b.label,'en'));}
-function metrics(data){if(!['current_streak','completed','total','best_streak'].every(k=>Number.isSafeInteger(data[k])&&data[k]>=0))throw Error('Invalid progress');$('metrics').textContent=`${data.completed} / ${data.total} elections found`;}
-function keyButton(label,key,cls=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.key=key;if(cls)b.className=cls;return b}
-function makeKeys(){const host=$('keys');host.replaceChildren();const rows=['1234567890','QWERTYUIOP','ASDFGHJKL','ZXCVBNM'];for(const row of rows){const line=document.createElement('div');line.className='disco-key-row'+(row==='1234567890'?' disco-number-row':'');for(const c of row)line.append(keyButton(c,c));if(row==='ZXCVBNM')line.append(keyButton('⌫','Backspace','disco-action'));host.append(line)}const controls=document.createElement('div');controls.className='disco-key-row disco-controls';controls.append(keyButton('-','-'),keyButton("'","'"),keyButton('SPACE',' ','disco-space'),keyButton('ENTER','Enter','disco-enter'));host.append(controls);render();}
-function render(){const a=$('answer-value');a.textContent=value||'Election year or candidate…';a.classList.toggle('is-placeholder',!value);field.setAttribute('aria-label',value?'Your answer: '+value:'Your answer: empty');for(const b of $('keys').querySelectorAll('button'))b.disabled=!active||(b.dataset.key==='Backspace'&&!value);suggestionList.hidden=!active||!matches.length;suggestionList.replaceChildren();if(active)matches.forEach((x,i)=>{const b=document.createElement('button');b.type='button';b.textContent=x.label;b.classList.toggle('is-selected',i===selected);b.onclick=()=>{value=x.label;finish(x.label)};suggestionList.append(b)});}
-function update(v){value=v;selected=-1;matches=active?suggest(v):[];render();suggestionList.scrollTop=0;}
+import { playAtlas } from '../shared/atlas-game.js?v=2';
+import { drawMap, loadMap, palette, partyName, swatch } from './map.js?v=1';
+import { svg } from '../us-states/map.js?v=2';
 
-function stop(){active=false;clearTimeout(advance);roundToken++;}
-function gate(title,message,{guest=false,profile=false,retry=true}={}){stop();current=null;value='';matches=[];selected=-1;field.removeAttribute('data-result');$('verdict').textContent='';$('round-answer').textContent='';$('map').hidden=true;$('map').removeAttribute('src');$('intro').hidden=false;$('intro-title').textContent=title;$('intro-text').textContent=message;$('start').hidden=!retry;$('profile-link').hidden=!profile;$('guest').hidden=!guest;$('notice').textContent='';render();}
-async function begin(){stop();const token=roundToken;value='';matches=[];selected=-1;field.removeAttribute('data-result');$('verdict').textContent='';$('round-answer').textContent='';if(api.needsRefresh()){const user=await api.account();if(user?.id!==accountId)throw Error('Account changed');}const data=await api.start();if(token!==roundToken)return;metrics(data);if(data.done){gate('All elections identified!','You completed all 60 elections.',{retry:false});return;}current=data.round_id;$('intro').hidden=true;$('map').hidden=false;render();$('map').onload=()=>{if(token===roundToken){active=true;render();}};$('map').onerror=()=>{if(token===roundToken)gate('Map unavailable','Try again to reload the map.');};$('map').src=data.image;}
-async function finish(guess){if(!active||busy)return;stop();busy=true;const token=roundToken;matches=[];selected=-1;render();try{if(api.needsRefresh()){const user=await api.account();if(user?.id!==accountId)throw Error('Account changed');const resumed=await api.start();if(resumed.round_id!==current)throw Error('Round changed');}const data=await api.guess(current,guess);if(token!==roundToken)return;metrics(data);if(!['correct','wrong','skip'].includes(data?.status))throw Error('Invalid response');field.dataset.result=data.status;$('verdict').textContent={correct:'Correct',wrong:'Incorrect',skip:''}[data.status];const reveal=typeof guess==='string'&&guess.trim()?wrongAnswer(data):'';if(data.status!=='skip')value=guess;if(reveal){$('verdict').textContent=reveal;}$('round-answer').textContent=data.status==='correct'&&typeof data.answer==='string'?data.answer:'';render();advance=setTimeout(()=>{if(token===roundToken)begin().catch(fail);},data.status==='skip'?0:reveal?1400:500);}catch(e){fail(e);}finally{busy=false;}}
-function fail(){gate('Could not connect','Check your connection or sign in again.',{profile:true});}
-async function connect(){if(busy)return;busy=true;try{const user=await api.account();if(!user){gate('60 elections','Sign in or play as a guest.',{guest:true,profile:true,retry:false});return;}accountId=user.id;const names=await api.names();if(!Array.isArray(names)||names.length!==60)throw Error('Election data not ready');indexed=names.map(x=>({...x,terms:norm(x.search).split(' '),normalized:norm(x.label)}));$('notice').textContent='';await begin();}catch(e){fail(e);}finally{busy=false;}}
-function press(key){if(!active)return;if(key==='Backspace'){update(Array.from(value).slice(0,-1).join(''));return}if(key==='Enter'){if(selected>=0&&matches[selected]){const x=matches[selected];value=x.label;finish(x.label);return}const q=norm(value);const exact=indexed.filter(x=>x.normalized===q||norm(x.search.split(' ')[0])===q);finish(exact.length===1?exact[0].label:value.trim()||null);return}update(value+key.toLowerCase());}
-$('keys').addEventListener('click',e=>{const b=e.target.closest('button[data-key]');if(!b)return;if(e.detail>0)b.blur();press(b.dataset.key)});
-document.addEventListener('keydown',e=>{if(!active||e.defaultPrevented||e.isComposing||e.altKey||e.ctrlKey||e.metaKey||e.target.closest('input,textarea,select,dialog')||e.target.isContentEditable)return;if((e.key==='Enter'||e.key===' ')&&e.target.closest('button,a,summary'))return;if((e.key==='ArrowDown'||e.key==='ArrowUp')&&matches.length){e.preventDefault();selected=Math.max(0,Math.min(matches.length-1,selected+(e.key==='ArrowDown'?1:-1)));render();suggestionList.children[selected]?.scrollIntoView({block:'nearest'});return}if(e.key==='Escape'){matches=[];selected=-1;render();return}if(e.key==='Enter'||e.key==='Backspace'||/^[\p{L}\p{M}0-9 '\-’]$/u.test(e.key)){e.preventDefault();if(e.key==='Enter'&&e.repeat)return;press(e.key)}});
-$('start').onclick=()=>{ $('start').blur();void connect(); };$('restart').onclick=()=>void connect();$('cancel-guest').onclick=()=>$('guest-check').close();$('guest').onclick=async()=>{if(busy)return;busy=true;try{const token=await guestChallenge($('guest-check'),$('turnstile'));await api.createGuest(token);}catch(e){gate('Guest sign-in unavailable','Try again or sign in.',{guest:true,profile:true,retry:false});return;}finally{busy=false;}await connect();};makeKeys();void connect();
+const normalize = text => text.normalize('NFD').replace(/\p{M}/gu,'').toLowerCase()
+  .replace(/[’']/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+
+function suggestions(options) {
+  const index = options.map(({label,search}) => ({
+    label, terms:normalize(search + (label.startsWith('1788') ? ' 1789' : '')).split(' ')
+  }));
+  return value => {
+    const words = normalize(value).split(' ');
+    return index.filter(o => words.every(w => o.terms.some(term => term.startsWith(w)))).map(o => o.label);
+  };
+}
+
+function timeline(data) {
+  const host = document.getElementById('timeline');
+  if (data.timeline.length!==60 || data.timeline.filter(Boolean).length!==data.completed) throw Error('Invalid timeline');
+  host.setAttribute('aria-label',data.completed+' of 60 elections found');
+  host.replaceChildren(...data.timeline.map(found => {
+    const mark = document.createElement('span');
+    mark.classList.toggle('found',found);
+    return mark;
+  }));
+}
+
+function describe(data, card, byId) {
+  const winner = data.candidates[data.winner][0];
+  const house = ['1800','1824'].includes(data.answer);
+  byId('location').textContent = (house ? 'Elected by the House · ' : 'Winner · ') +
+    winner + ' · ' + card.states + ' voting states' + (card.doubleVote ? ' · Two votes per elector' : '');
+  const total = data.candidates.reduce((sum,c) => sum+c[2],0);
+  const bar = svg('svg',{viewBox:'0 0 '+total+' 1',preserveAspectRatio:'none',width:'100%',height:16});
+  let x=0;
+  const rows = data.candidates.map(([name,party,count],i) => {
+    const color = palette(card.parties,i);
+    bar.append(svg('rect',{x,width:count,height:1,fill:color}));
+    x+=count;
+    const row = document.createElement('div');
+    const label = document.createElement('span');
+    label.textContent = name + ' · ' + partyName(party);
+    const votes = document.createElement('strong');
+    votes.textContent = count;
+    row.append(swatch(color),label,votes);
+    return row;
+  });
+  byId('vote-bar').replaceChildren(bar);
+  byId('candidates').replaceChildren(...rows);
+}
+
+playAtlas({
+  title:'US Elections', size:60, noun:'Election', rpc:'ue_atlas',
+  placeholder:'Election year or candidate…', suggestions, drawMap, loadMap, describe,
+  selection:{initial:'Modern', parameter:'p_filter', key:'disco.elections.era.', complete:'Choose another era to keep playing.'},
+  onProgress:timeline,
+  clues:{
+    decade:{label:'+ Decade', show:card => card.decade},
+    states:{label:'+ Number of states', show:card => card.states+' voting states'}
+  }
+});

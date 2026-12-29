@@ -9,16 +9,102 @@
   <link rel="stylesheet" href="/theme.css?v=1"><title>US Elections – Presidential Election Map Quiz | Disco Games</title>
 <link rel="icon" href="/favicon.ico?v=disco1" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon.svg?v=disco1" type="image/svg+xml" sizes="any">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180"><link rel="stylesheet" href="/play/us-elections/game.css?v=theme1"><script type="module" src="/play/us-elections/game.js?v=cancelsettings1"></script>  <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=disco1" sizes="180x180">
+  <link rel="stylesheet" href="/play/shared/keyboard.css?v=theme1">
+  <link rel="stylesheet" href="/play/flag-quiz/game.css?v=theme1">
+  <link rel="stylesheet" href="/play/capitals/game.css?v=ticket2">
+  <script type="module" src="/play/us-elections/game.js?v=atlas1"></script>
+  <link rel="stylesheet" href="/play/shared/game-leaderboard.css?v=1">
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
-</head><body><main class="game">
-<header class="game-header"><a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a><button class="button" id="restart" hidden>Try again</button><a class="button game-leaderboard" href="/#rankings/elections">Leaderboard</a><button class="button quiz-settings-button" id="open-settings" type="button" aria-label="Settings" title="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.5-2 .9-2.2-1.3-2.4 4.1 2.1 1.7v2.2l-2.1 1.7 2.4 4.1 2.2-1.3 2 .9.6 2.5h5l.6-2.5 2-.9 2.2 1.3 2.4-4.1-2.1-1.7v-2.2l2.1-1.7-2.4-4.1-2.2 1.3-2-.9-.6-2.5z"/></svg></button></header>
-<div class="game-title"><h1>US Elections</h1></div><p class="metrics" id="metrics"></p><p class="notice" id="notice">Connecting…</p>
-<section class="flag-card quiz-card" aria-labelledby="question"><div class="flag-meta quiz-question"><h2 id="question">Which election is this?</h2></div><div class="workspace"><div class="map-stage"><div class="intro" id="intro"><h2 id="intro-title">60 elections</h2><p id="intro-text">Identify the election from the map.</p><button class="button primary" id="start">Try again</button><a class="button" id="profile-link" href="/#profile" hidden>Go to Profile</a><button class="button primary" id="guest" hidden>Play as guest</button></div><img id="map" alt="Historical electoral map showing state colors and electoral vote counts" hidden></div><div id="suggestions"></div></div></section>
-<div id="answer-keyboard" class="answer-area disco-keyboard"><div class="disco-answer" role="group" aria-label="Your answer"><span class="disco-answer-value is-placeholder" id="answer-value">Election year or candidate…</span><span class="disco-answer-result" id="verdict" role="status"></span></div><div class="disco-keys" id="keys" role="group" aria-label="On-screen keyboard"></div></div>
-<p class="round-answer" id="round-answer" aria-live="polite"></p></main><footer><a href="/play/us-elections/credits">Credits &amp; licenses (spoilers)</a></footer><dialog id="guest-check"><h2>Guest verification</h2><div id="turnstile"></div><button class="button" id="cancel-guest">Cancel</button></dialog><dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title"><header><h2 id="quiz-settings-title">Settings</h2></header><div class="quiz-settings-content"><label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label></div><footer><button class="button" id="cancel-settings" type="button">Cancel</button><button type="button" class="button primary" id="close-settings">Apply</button></footer></dialog>
-</body></html>
+  <link rel="stylesheet" href="/play/car-plates/game.css?v=album1">
+  <link rel="stylesheet" href="/play/countries/atlas.css?v=atlas1">
+  <link rel="stylesheet" href="/play/us-states/atlas.css?v=1">
+  <link rel="stylesheet" href="/play/us-elections/atlas.css?v=1">
+</head>
+<body>
+  <main class="game countries car-plates country-atlas states-atlas election-atlas">
+    <header class="game-header">
+      <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
+
+      <div class="summary">
+        <h1>US Elections</h1><span class="metrics" id="metrics"></span>
+        <progress id="plate-progress" aria-label="US Elections found" value="0" max="1"></progress>
+      </div>
+      <button class="button quiz-settings-button" type="button" id="open-settings" aria-haspopup="dialog" disabled aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h11m4 0h3M3 17h3m4 0h11"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+    </header>
+    <div class="collection">
+      <div id="timeline" role="img" aria-label="Election progress"></div>
+      <div class="years"><span>1788</span><span>1900</span><span>2024</span></div>
+      <div class="regions" role="group" aria-label="Era">
+        <button data-filter="Modern">Modern</button>
+        <button data-filter="Historic">Historic</button>
+        <button data-filter="All">All</button>
+      </div>
+    </div>
+    <section class="country-round quiz-card" aria-labelledby="question">
+      <header class="quiz-question"><h2 id="question">Which election is this?</h2><span id="capital-streak" hidden><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 2c1 5 7 7 7 13a7 7 0 1 1-14 0c0-3 2-6 4-8 0 3 1 4 2 4 2-3 2-6 1-9Z"/></svg><span id="capital-streak-text"></span></span></header>
+      <div class="map-stage">
+        <div class="country-intro" id="intro">
+          <h2 id="intro-title">US Elections</h2>
+          <p id="notice" role="status">Connecting…</p>
+          <div class="country-actions">
+            <a class="button" id="profile-link" href="/#profile" hidden>Go to Profile</a>
+            <button class="button primary" id="guest" type="button" hidden>Play as guest</button>
+            <button class="button" id="retry" type="button" hidden>Try again</button>
+          </div>
+        </div>
+        <div id="map" role="group" aria-label="Electoral votes by state" hidden></div>
+        <div class="map-tools" hidden>
+          <div id="parties" aria-live="polite"></div>
+          <button id="zoom" type="button" aria-pressed="false">Northeast</button>
+        </div>
+      </div>
+      <div id="hints" hidden>
+        <button data-hint="decade">+ Decade</button>
+        <button data-hint="states">+ Number of states</button>
+      </div>
+    </section>
+    <div class="country-answer-area">
+      <div id="suggestion-mount"></div>
+      <div id="keyboard"></div>
+    </div>
+  </main>
+  <dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title">
+    <header class="quiz-settings-header"><h2 id="quiz-settings-title">Settings</h2></header>
+    <div class="quiz-settings-content">
+      <p id="best"></p>
+      <p>Modern starts in 1932. Tap a state for its vote split. The map uses today’s boundaries. State counts exclude DC and states with no counted votes.</p>
+      <p>Enter a year or search for a candidate and pick an election. Each new election earns one point. Hints are free.</p>
+      <a href="/#rankings/elections">Leaderboard</a>
+      <p class="country-credits"><a href="/play/us-elections/credits">Credits</a></p>
+    </div>
+    <footer><button class="button" id="cancel-settings" type="button">Close</button></footer>
+  </dialog>
+  <dialog id="capital-result" aria-labelledby="capital-result-title">
+    <div class="capital-result-inner">
+      <div class="capital-result-handle"></div>
+      <h2 id="capital-result-title"></h2>
+      <p id="capital-result-streak"></p>
+      <div class="capital-result-card">
+        <div class="identity"><strong id="capital-result-answer"></strong></div>
+        <p id="location"></p>
+        <div id="vote-bar"></div><div id="candidates"></div>
+        <div id="comparison" role="group"></div>
+        <p id="breakdown" aria-live="polite"></p>
+        <p id="difference" hidden></p>
+      </div>
+      <p id="capital-result-guess" hidden></p>
+      <button class="button primary" id="capital-next">Next election →</button>
+    </div>
+  </dialog>
+  <dialog id="guest-check" aria-labelledby="guest-title">
+    <h2 id="guest-title">Guest verification</h2>
+    <div id="guest-turnstile-widget"></div>
+    <button class="button" id="cancel-guest" type="button">Cancel</button>
+  </dialog>
+</body>
+</html>
