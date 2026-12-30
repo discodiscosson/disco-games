@@ -7,6 +7,7 @@ const steps = [
   "scripts/build-guest-google.mjs",
   "scripts/build-game-favicons.mjs",
   "scripts/check-game-frame.mjs",
+  "scripts/check-elements.mjs",
   "scripts/build-static-home.mjs",
   "scripts/build-seo-categories.mjs",
   "scripts/build-seo-information.mjs",

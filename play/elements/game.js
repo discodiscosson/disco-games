@@ -48,7 +48,7 @@ function metrics(data){
   $('streak').textContent=(data.practice?'Practice · ':'')+data.current_streak+' in a row';
 }
 const modes=['symbol','number','clues'];
-const labels={group:'Group',letter:'First letter',fact:'Everyday use',symbol:'Symbol',number:'Atomic no.'};
+const labels={group:'Group',letter:'First letter',fact:'Fact',symbol:'Symbol',number:'Atomic no.'};
 async function begin(next=chosen){
   if(busy)return;
   busy=true; active=false;update('');
@@ -74,13 +74,14 @@ async function begin(next=chosen){
     if(q.category)hints.append(node('b',q.category));
     for(const key of ['group','number','letter','symbol','fact']){
       if((key==='group'&&q.category)||q[key]||(key==='fact'&&q.clues))continue;
-      const b=node('button','+ '+labels[key]);
+      const label=key==='fact'&&q.everyday?'Everyday use':labels[key];
+      const b=node('button','+ '+label);
       b.onclick=async()=>{
         if(busy||!active)return;
-        const id=current;b.disabled=true;
+        const id=current;b.blur();b.disabled=true;
         try{
           const hint=await api.hint(id,key);
-          if(id===current&&active)b.textContent=labels[key]+' · '+hint;
+          if(id===current&&active)b.textContent=label+' · '+hint;
         }catch{b.disabled=false;b.textContent='Retry '+labels[key]}
       };
       hints.append(b);
@@ -105,7 +106,7 @@ async function finish(guess){
   try{
     const result=await api.guess(current,guess);
     metrics(result);
-    const {card,other,earned,practice,completed,current_streak}=result;
+    const {card,other,earned,completed,current_streak}=result;
     const correct=result.status==='correct';
     const done=earned&&completed===118;
     $('capital-result-title').textContent=correct?'✓ Correct!':'× Not quite';
