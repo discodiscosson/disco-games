@@ -17,6 +17,11 @@ const candidates={
  'airport-disco8.vercel.app':'/airports',
  'mumla-disco8.vercel.app':'/play/mumla'
 };
+// These two retired projects also served legal pages outside the game.
+const legalTargets=new Map();
+for(const host of ['guessthecareer.disco.games','guess-the-career.vercel.app','mumla.disco.games']){
+ for(const path of ['/terms','/privacy'])legalTargets.set('https://'+host+path+'.html',path);
+}
 const allowed=new Set([...Object.keys(expected),...Object.keys(candidates),'www.disco.games','disco.games']);
 async function inspect(input){
  const hops=[];let url=input;
@@ -43,16 +48,17 @@ async function inspect(input){
    if(r.headers.has('x-robots-tag'))robots.push(r.headers.get('x-robots-tag'));
    const noindex=robots.some(v=>/\b(noindex|none)\b/i.test(v));
    const host=new URL(input).hostname;
-   const target='https://www.disco.games'+(expected[host]||candidates[host]);
+   const target='https://www.disco.games'+(legalTargets.get(input)||expected[host]||candidates[host]);
    const title=html.match(/<title\b[^>]*>([^<]*)<\/title>/i)?.[1]?.trim().slice(0,160)||null;
    const projectMarker=html.includes('hnsldcynysirhrwahaif');
    const discoBrand=/disco\.games|Disco Games/i.test(html);
-   return {input,hops,final:url,canonical,robots,noindex,title,projectMarker,discoBrand,target,pass:r.status===200&&url===target&&canonical===target&&!noindex&&hops.slice(0,-1).length>0&&hops.slice(0,-1).every(h=>[301,308].includes(h.status))};
+   return {input,hops,final:url,canonical,robots,noindex,title,projectMarker,discoBrand,target,pass:(!legalTargets.has(input)||hops.length===2)&&r.status===200&&url===target&&canonical===target&&!noindex&&hops.slice(0,-1).length>0&&hops.slice(0,-1).every(h=>[301,308].includes(h.status))};
   }
   throw Error('Too many redirects');
  }catch(e){return {input,hops,error:String(e.message||e),pass:false};}
 }
 const inputs=Object.keys(expected).flatMap(host=>['https://'+host+'/','https://'+host+'/index.html']);
+inputs.push(...legalTargets.keys());
 const results=await Promise.all(inputs.map(inspect));
 
 // Separate unreleased prototype: do not count it as a migrated game.
