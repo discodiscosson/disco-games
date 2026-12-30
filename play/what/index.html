@@ -14,24 +14,29 @@
   <link rel="stylesheet" href="/play/shared/game-frame.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-card.css?v=theme1">
   <link rel="stylesheet" href="/play/shared/quiz-settings.css?v=theme1">
-  <link rel="stylesheet" href="/play/shared/vocabulary/game.css?v=streaks1">
-  <script type="module" src="/play/shared/vocabulary/game.js?v=streaks1"></script>
+  <link rel="stylesheet" href="/play/shared/vocabulary/game.css?v=words2">
+  <script type="module" src="/play/shared/vocabulary/game.js?v=words2"></script>
 <link rel="stylesheet" href="/play/shared/guest-google.css?v=theme1">
 <script src="/play/shared/guest-google.js?v=2" defer></script>
 </head>
 <body>
-  <main class="game vocabulary" data-game="what">
+  <main class="game vocabulary" data-show-answers-default="true" data-game="what">
     <header class="game-header">
       <a class="button back" href="/#games"><span class="back-chevron" aria-hidden="true"></span>Games</a>
       <a class="button game-leaderboard" href="/#rankings/what">Leaderboard</a>
       <button class="button quiz-settings-button" id="open-settings" type="button" aria-label="Settings" aria-haspopup="dialog"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7Z"/><path d="m9.5 3-.6 2.5-2 .9-2.2-1.3-2.4 4.1 2.1 1.7v2.2l-2.1 1.7 2.4 4.1 2.2-1.3 2 .9.6 2.5h5l.6-2.5 2-.9 2.2 1.3 2.4-4.1-2.1-1.7v-2.2l2.1-1.7-2.4-4.1-2.2 1.3-2-.9-.6-2.5z"/></svg></button>
     </header>
-    <div class="game-title"><h1>What?</h1></div>
-    <p class="metrics" id="metrics"></p>
+    <div class="game-title"><h1>What?</h1><p class="metrics" id="metrics"></p></div>
+    <progress id="progress" aria-label="Words found" hidden></progress>
     <section class="quiz-card quiz-text-card" aria-labelledby="question">
-      <header class="quiz-question"><h2 id="question">What does this word mean?</h2></header>
+      <header class="quiz-question"><h2 id="question">What does it mean?</h2><span id="part" hidden></span></header>
       <div class="quiz-text-body">
         <p id="word" aria-live="polite" hidden></p>
+        <div id="extras" hidden>
+          <button type="button" id="hint" aria-expanded="false" aria-controls="example">Use it in a sentence</button>
+          <span id="topic" hidden></span>
+        </div>
+        <p id="example" hidden></p>
         <div id="gate">
           <p id="message" role="status">Connecting…</p>
           <div class="vocabulary-actions">
@@ -44,10 +49,22 @@
     </section>
     <section id="choices" aria-labelledby="question" hidden>
       <div id="answers"></div>
-      <button id="skip" class="button" type="button" aria-keyshortcuts="Enter">Skip</button>
+      <button id="skip" class="button" type="button" aria-keyshortcuts="Enter">I don’t know</button>
+      <button class="button" id="review" hidden>Show result</button>
     </section>
     <p id="feedback" role="status" class="vocabulary-feedback"></p>
   </main>
+  <dialog id="result" aria-labelledby="outcome">
+    <header><h2 id="outcome"></h2><strong id="earned" hidden>+1 word</strong>
+      <button id="close" aria-label="Review choices">×</button></header>
+    <div id="result-body">
+      <div id="solution"><h3 id="term"></h3><p id="definition"></p><p id="usage"></p></div>
+      <button class="button" id="reveal">Reveal answer</button>
+      <p id="picked"></p>
+      <p id="standings"></p>
+    </div>
+    <button class="button" id="next">Next word →</button>
+  </dialog>
   <dialog id="guest-check" aria-labelledby="guest-title">
     <h2 id="guest-title">Guest verification</h2><div id="turnstile"></div>
     <button class="button" id="cancel-guest" type="button">Cancel</button>
@@ -55,7 +72,7 @@
   <dialog id="quiz-settings" class="quiz-settings-dialog" aria-labelledby="quiz-settings-title">
     <header><h2 id="quiz-settings-title">Settings</h2></header>
     <div class="quiz-settings-content">
-      <label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label>
+      <label class="quiz-setting-row"><span><strong>Show answers</strong><small>Reveal the correct answer after a wrong guess or a pass.</small></span><input id="quiz-show-answers" class="quiz-switch" type="checkbox" role="switch"></label>
     </div>
     <footer><button class="button" id="cancel-settings" type="button">Cancel</button><button type="button" class="button primary" id="close-settings">Apply</button></footer>
   </dialog>
