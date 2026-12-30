@@ -4,8 +4,8 @@ import { shouldShowAnswers } from '../quiz-settings.js?v=vocabulary1';
 
 const copy = {
   what: {
-    progress: (n, total) => `Words found ${n} / ${total}`,
-    streak: 'Streak', best: 'Best run',
+    progress: (n, total) => `${n} / ${total}`,
+    streak: "in a row", best: 'Best run',
     guest: 'Sign in or play as a guest to save your progress.',
     retry: 'Could not connect. Try again to resume.',
     captcha: 'Guest verification did not finish. Try again.',
@@ -14,8 +14,8 @@ const copy = {
     parts:{a:'adjective',n:'noun',v:'verb'}, complete: 'All words found!'
   },
   va: {
-    progress: (n, total) => `Ord hittade ${n} / ${total}`,
-    streak: 'Svit', best: 'Bästa svit',
+    progress: (n, total) => `${n} / ${total}`,
+    streak: "i rad", best: 'Bästa svit',
     guest: 'Logga in eller spela som gäst för att spara dina framsteg.',
     retry: 'Anslutningen misslyckades. Försök igen för att fortsätta.',
     captcha: 'Gästverifieringen slutfördes inte. Försök igen.',
@@ -69,7 +69,7 @@ function progress(round) {
   const progress = [strings.progress(round.completed, round.total)];
   if (Number.isSafeInteger(round.current_streak) && Number.isSafeInteger(round.best_streak) &&
       round.current_streak >= 0 && round.best_streak >= round.current_streak) {
-    progress.push(strings.streak + ' ' + round.current_streak, strings.best + ' ' + round.best_streak);
+    progress.push(round.current_streak + " " + strings.streak, strings.best + ' ' + round.best_streak);
   }
   byId('metrics').replaceChildren(...progress.map(value => {
     const stat = document.createElement('span');
@@ -95,6 +95,7 @@ function display(round) {
   byId('word').tabIndex = byId('message').tabIndex = -1;
   byId('skip').hidden = false;
   byId('review').hidden = byId('example').hidden = true;
+  byId('hint').disabled = false;
   byId('part').textContent = strings.parts[round.part] || '';
   byId('part').hidden = !strings.parts[round.part];
   byId('extras').hidden = !round.topic && !round.example;
@@ -173,6 +174,7 @@ function submit(index) {
     progress(result.next);
     current = null;
     pending = result.next;
+    byId('hint').disabled = true;
     byId('review').hidden = false;
     byId('skip').hidden = true;
     byId('outcome').textContent = strings[result.status];

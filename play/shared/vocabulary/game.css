@@ -95,3 +95,7 @@
  .choice{padding:5px 8px;font-size:.88rem;grid-template-columns:25px 1fr}
  .vocabulary #choices{gap:10px}
 }
+@media(max-width:500px){
+  .vocabulary .metrics span:nth-child(3){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;border:0}
+}
+#term{font-size:clamp(16px,5vw,24px)}
