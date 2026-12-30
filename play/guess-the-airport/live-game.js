@@ -6,6 +6,7 @@ import { guestChallenge } from '../flag-quiz/turnstile.js?v=guestfix2';
 const api = createDiscoRpcClient();
 const byId = id => document.getElementById(id);
 let round;
+let analytics;
 const filters = [...document.querySelectorAll('[data-filter]')];
 const hints = [...document.querySelectorAll('[data-hint]')];
 const result = byId('capital-result');
@@ -95,6 +96,7 @@ async function start() {
   byId('map').replaceWith(image);
   byId('intro').hidden = true;
   round = data.round_id;
+  analytics = window.discoGameAnalytics?.('airports');
   for (const button of hints) {
     button.textContent = button.dataset.hint === 'letter' ? '+ First letter of city' : '+ Country';
     button.disabled = false;
@@ -122,6 +124,7 @@ async function run(action) {
 
 function submit(value) {
   if (!round || busy) return;
+  analytics?.start();
   return run(async () => {
     const data = await api.rpc('ap_atlas_guess', { p_id: currentId, p_round: round, p_guess: value });
     if (data.status === 'rate_limited') {
@@ -151,6 +154,7 @@ function submit(value) {
     byId('capital-result-guess').hidden = data.status !== 'wrong';
     byId('capital-result-guess').textContent = value ? 'You guessed ' + value : '';
     result.showModal();
+    analytics?.complete();
     result.scrollTop = 0;
   });
 }
@@ -172,6 +176,7 @@ for (const button of filters) button.onclick = () => {
 };
 for (const button of hints) button.onclick = async () => {
   if (!round || busy) return;
+  analytics?.start();
   const token = round;
   button.disabled = true;
   try {

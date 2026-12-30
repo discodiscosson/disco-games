@@ -18,12 +18,13 @@
     return null;
   }
   function browserOptOut(){return privacySignal()!==null;}
-  function storedChoice(){
+  function preference(){
     try{
       const data=JSON.parse(localStorage.getItem(key));
-      return ['yes','no'].includes(data?.value)&&Number.isFinite(data.expires)&&data.expires>Date.now()?data.value:null;
+      return ['yes','no'].includes(data?.value)&&Number.isFinite(data.expires)&&data.expires>Date.now()?data:null;
     }catch{return null;}
   }
+  function storedChoice(){return preference()?.value??null;}
   function choice(){
     return browserOptOut()||withdrawn?'no':storedChoice();
   }
@@ -53,7 +54,50 @@
       return !ref.search&&!ref.hash&&(ref.origin===origin?publicPath(ref.href)!==null:ref.pathname==='/');
     }catch{return false;}
   }
+  // A new opt-in covers product events. Never extend an older page-view choice.
+  const pilots=new Map([['airports','/play/airports']]);
+  let sdkReady=false, pending=null;
+  function eligible(game){
+    const path=pilots.get(game);
+    return !!path && sdkReady && choice()==='yes' && preference()?.games===true &&
+      initialSpeedPath===path && publicPath(location.href)===path && permittedReferrer();
+  }
+  function emit(game,name){
+    try{
+      // Do not queue gameplay for a later consent state or retry failed events.
+      if(!eligible(game))return false;
+      pending={game,name};
+      window.va('event',{name,data:{game}});
+      return true;
+    }catch{return false;}
+    finally{pending=null;}
+  }
+  // One handle per newly playable question. No round or player IDs.
+  window.discoGameAnalytics=game=>{
+    if(!pilots.has(game))return;
+    let started=false, counted=false, finished=false;
+    return {
+      start(){
+        if(started||finished)return;
+        started=true;
+        counted=emit(game,'game_start');
+      },
+      complete(){
+        if(finished)return;
+        finished=true;
+        if(counted)emit(game,'game_complete');
+      }
+    };
+  };
   function beforeSend(event){
+    if(event?.type==='event'){
+      if(!pending)return null;
+      const {game,name}=pending;
+      pending=null;
+      if(!eligible(game)||publicPath(event.url)!==pilots.get(game)||
+         event.payload?.name!==name||event.payload?.data?.game!==game)return null;
+      return {type:'event',url:origin+pilots.get(game),payload:{name,data:{game}}};
+    }
     if(choice()!=='yes'||event?.type!=='pageview'||!permittedReferrer())return null;
     const current=publicPath(location.href), path=publicPath(event.url);
     if(!current||!path||current!==path)return null;
@@ -93,6 +137,7 @@
       sdk.dataset.disableAutoTrack='1';
       sdk.referrerPolicy='no-referrer';
       sdk.async=true;
+      sdk.onload=()=>{sdkReady=true;};
       sdk.onerror=()=>{sdk?.remove();sdk=null;lastPath=null;window.vaq=[];};
       document.head.append(sdk);
     }
@@ -110,7 +155,7 @@
       if(speedSdk)speedEligible=false;
     }
     try{
-      localStorage.setItem(key,JSON.stringify({value,expires:Date.now()+ttl}));
+      localStorage.setItem(key,JSON.stringify({value,games:value==='yes',expires:Date.now()+ttl}));
       if(storedChoice()!==value)throw Error('Preference not saved');
       withdrawn=value==='no';
       closePanel();lastPath=null;track();updatePreference();
@@ -124,9 +169,9 @@
     }
   }
   const copy=swedish?{
-    title:'Frivillig besöksstatistik',description:'Hjälp oss förstå vilka spel som används. Vercel mäter sidvisningar och hur snabbt sidorna fungerar, utan analyskakor. Ditt val påverkar inte spelen.',yes:'Tillåt',no:'Nej tack',policy:'Integritet',statusYes:'Besöksstatistik: tillåten',statusNo:'Besöksstatistik: avstängd',statusUnset:'Besöksstatistik: inget val gjort',blocked:signal=>'Besöksstatistik: avstängd av webbläsarens '+signal+'. Du kan behålla det skyddet; inget samtycke behövs för att spela.',saveError:'Kunde inte spara valet i webbläsaren. Besöksstatistik är avstängd på denna sida.'
+    title:'Frivillig besöksstatistik',description:'Hjälp oss förstå vilka spel som används. Vercel mäter sidvisningar, sidprestanda samt startade och avslutade omgångar i Airports utan analyskakor. Ditt val påverkar inte spelen.',yes:'Tillåt',no:'Nej tack',policy:'Integritet',statusYes:'Besöksstatistik: tillåten',statusNo:'Besöksstatistik: avstängd',statusUnset:'Besöksstatistik: inget val gjort',blocked:signal=>'Besöksstatistik: avstängd av webbläsarens '+signal+'. Du kan behålla det skyddet; inget samtycke behövs för att spela.',saveError:'Kunde inte spara valet i webbläsaren. Besöksstatistik är avstängd på denna sida.'
   }:{
-    title:'Optional website analytics',description:'Help us understand which games people play. Vercel measures page views and site performance without analytics cookies. Your choice does not affect the games.',yes:'Allow',no:'No thanks',policy:'Privacy',statusYes:'Analytics: allowed',statusNo:'Analytics: off',statusUnset:'Analytics: no choice yet',blocked:signal=>'Analytics: off because your browser sends '+signal+'. You can keep this protection; consent is not required to play.',saveError:'Could not save your preference in this browser. Analytics is off on this page.'
+    title:'Optional website analytics',description:'Help us understand which games people play. Vercel measures page views, site performance and rounds started and finished in Airports without analytics cookies. Your choice does not affect the games.',yes:'Allow',no:'No thanks',policy:'Privacy',statusYes:'Analytics: allowed',statusNo:'Analytics: off',statusUnset:'Analytics: no choice yet',blocked:signal=>'Analytics: off because your browser sends '+signal+'. You can keep this protection; consent is not required to play.',saveError:'Could not save your preference in this browser. Analytics is off on this page.'
   };
   function updatePreference(){
     const status=document.querySelector('[data-analytics-status]');
@@ -135,7 +180,7 @@
     const controls=document.querySelector('[data-analytics-controls]');
     if(controls)controls.hidden=false;
     const allow=document.querySelector('[data-analytics-preferences]');
-    if(allow)allow.disabled=!!signal||current==='yes';
+    if(allow)allow.disabled=!!signal||(current==='yes'&&preference()?.games===true);
     const reject=document.querySelector('[data-analytics-reject]');
     if(reject)reject.disabled=storedChoice()==='no'&&!saveError;
   }

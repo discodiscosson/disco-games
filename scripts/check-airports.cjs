@@ -15,6 +15,8 @@ async function test(browser, engine, width, theme) {
   });
   const guest = { id:'airport-fixture', is_anonymous:width===320 || width===1024 };
   const id = require('../play/guess-the-airport/airports.json').airports[0].id;
+  const built = (await fs.readFile(path.join(root,'play/airports/index.html'),'utf8')).includes('data-disco-analytics');
+  await context.addInitScript(()=>localStorage.setItem('disco-analytics-choice-v1',JSON.stringify({value:'yes',games:true,expires:Date.now()+60000})));
   let starts = 0;
   let guesses = 0;
   let completed = 0;
@@ -61,6 +63,20 @@ async function test(browser, engine, width, theme) {
       return route.fulfill({json:{...progress(),status,answer:'Sample airport 0',code:'ZY0',city:'City',country:'Test country',rows:[['01','19',2700]],tip:'One runway.'}});
     }
     if (target.origin!==origin) return route.abort();
+    if (target.pathname==='/_vercel/insights/script.js') return route.fulfill({contentType:'application/javascript',body:`
+      const queue=window.vaq;
+      let filter;
+      window.va=(type,payload)=>{
+        if(type==='beforeSend')filter=payload;
+        if(type==='event'){
+          const event=filter({type,url:location.href,payload});
+          if(event)window.airportEvents.push(event.payload);
+        }
+      };
+      window.airportEvents=[];
+      for(const entry of queue)window.va(...entry);
+    `});
+    if (target.pathname==='/_vercel/speed-insights/script.js') return route.fulfill({contentType:'application/javascript',body:''});
     try {
       const file = path.join(root,target.pathname==='/play/airports'?'/play/airports/index.html':target.pathname);
       return route.fulfill({path:file,contentType:mime[path.extname(file)]||'text/html'});
@@ -121,6 +137,10 @@ async function test(browser, engine, width, theme) {
   await next.click();await wait();
   await page.locator('#skip').click();await next.click();await wait();
   assert.equal(guesses,4);
+  if (built) {
+    const pair = ['game_start','game_complete'].map(name=>({name,data:{game:'airports'}}));
+    assert.deepEqual(await page.evaluate(()=>window.airportEvents),Array(4).fill(pair).flat());
+  }
   await page.reload();await wait();
   assert.equal(await page.locator('[aria-pressed=true]').textContent(),'Europe · 84');
   await page.locator('[data-filter=all]').click();await wait();
@@ -134,6 +154,7 @@ async function test(browser, engine, width, theme) {
   await page.locator('#open-settings').click();
   await page.getByRole('link',{name:'Leaderboard'}).waitFor();
   await page.locator('#cancel-settings').click();
+  if (built) assert.deepEqual(await page.evaluate(()=>window.airportEvents),[]);
   assert.deepEqual(exceptions,[]);
   await context.close();
   console.log(engine,width,theme,'PASS');
