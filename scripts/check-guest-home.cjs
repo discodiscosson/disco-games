@@ -11,6 +11,7 @@ const screens = process.env.DISCO_GUEST_HOME_SCREENSHOTS;
 async function test(browser, engine, width, theme) {
   const mobile = width === 320;
   const context = await browser.newContext({
+    serviceWorkers: 'block',
     viewport:{width,height:mobile ? 840 : 960},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',
     ...(mobile && engine === 'webkit' ? {userAgent:playwright.devices['iPhone 14'].userAgent} : {})
   });
@@ -123,7 +124,7 @@ async function test(browser, engine, width, theme) {
     });
     if (url.origin!==origin) return route.abort();
     if (route.request().method()!=='GET') throw new Error('Unexpected network modification');
-    const pathname=url.pathname==='/'?'/index.html':url.pathname;
+    const pathname=url.pathname==='/'?'/index.html':url.pathname==='/games'?'/games.html':url.pathname;
     const file=path.join(root,pathname);
     try {
       if ((await fs.stat(file)).isDirectory()) return route.fulfill({path:path.join(file,'index.html'),contentType:'text/html'});
@@ -133,6 +134,7 @@ async function test(browser, engine, width, theme) {
       return route.fulfill({status:404});
     }
   });
+  await require('./fixture-analytics.cjs')(context);
   const page=await context.newPage();
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(origin+'/');
@@ -145,10 +147,11 @@ async function test(browser, engine, width, theme) {
     await page.screenshot({path:path.join(screens,`${label}-${width}-${theme}.png`)});
     await page.setViewportSize(viewport);
   };
-  await page.getByText('Loading Disco Games…').waitFor();
-  assert.equal(await page.locator('.guest-home,.home-returning').count(),0);
+  await page.locator('[data-static-home][data-home-kind="loading"]').waitFor();
+  assert.equal(await page.locator('.home-returning').count(),0);
   await page.evaluate(()=>window.guestFixture.setUser(null,'INITIAL_SESSION'));
-  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();
+  await page.locator('.guest-home[data-home-kind=guest]:not([data-static-home])').waitFor();
   await app.getByText('Ari N.',{exact:true}).waitFor();
   assert.deepEqual(await app.locator('.guest-home-leaders li').evaluateAll(rows=>rows.map(row=>row.value)),[1,1,3]);
   assert.equal(await app.getByRole('link',{name:'Ari N.'}).getAttribute('href'),'#player/'+'d'.repeat(32));
@@ -156,8 +159,8 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await app.locator('footer a').count(),6);
   assert.equal(await app.locator('.guest-home-category').count(),7);
-  assert.match(await app.locator('.guest-home-category[href="#games/words"]').innerText(),/3 games/);
-  assert.match(await app.locator('.guest-home-category[href="#games/logic"]').innerText(),/5 games/);
+  assert.match(await app.locator('.guest-home-category[href="/games/words"]').innerText(),/3 games/);
+  assert.match(await app.locator('.guest-home-category[href="/games/logic"]').innerText(),/16 games/);
   const featured = app.locator('.home-featured');
   assert.equal(await featured.count(),1);
   const spotlight = await page.evaluate(()=>featuredGames.find(g=>g.id===homeFeaturedGame.id) ?? featuredGames[0]);
@@ -176,16 +179,18 @@ async function test(browser, engine, width, theme) {
     await track.evaluate(el=>{el.scrollTop=0;});
     assert.equal(await app.locator('.home-daily-panel .daily-carousel').count(),0);
   }
-  const randomTargets=await page.evaluate(()=>{
+  const eligible = await page.evaluate(()=>games.filter(g=>!['killer-sudoku-daily','sudoku-daily'].includes(g.id)).map(g=>g.url));
+  const randomTargets=await page.evaluate(count=>{
     const previous=Math.random;
     try {
-      return Array.from({length:29},(_,i)=>{
-        Math.random=()=> (i+0.5)/29;
+      return Array.from({length:count},(_,i)=>{
+        Math.random=()=> (i+0.5)/count;
         return guestRandomGame()?.url;
       });
     } finally {Math.random=previous;}
-  });
-  assert.equal(new Set(randomTargets).size,29);
+  },eligible.length);
+  assert.equal(new Set(randomTargets).size,eligible.length);
+  assert.deepEqual(randomTargets,eligible);
   for (const url of randomTargets) {
     const localPath=path.join(root,url);
     const candidates=[path.join(localPath,'index.html'),path.join(root,'play/shared/playoffs/pages',url.split('/').pop().split('-')[0]+'.html')];
@@ -212,7 +217,7 @@ async function test(browser, engine, width, theme) {
   await page.waitForFunction(()=>window.guestFixture.rollover === 2);
   assert.equal(await page.evaluate(()=>weeklyBoxStatus('solved','solved',false)),'Solved');
   const play = app.getByRole('link',{name:'Play a game',exact:true});
-  assert.equal(await play.getAttribute('href'),'#games');
+  assert.equal(await play.getAttribute('href'),'/games');
   assert.equal(await app.getByRole('button',{name:"Today's Mumla"}).count(),0);
   assert.equal(await app.getByRole('button',{name:'Play a random game'}).count(),0);
   assert.ok(await play.evaluate(el=>getComputedStyle(el).backgroundColor==='rgb(255, 255, 255)'));
@@ -225,7 +230,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(new URL(page.url()).hash,'#rankings/overall/week');
   await page.getByRole('heading',{name:'Leaderboard',exact:true}).waitFor();
   await page.goBack();
-  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();
 
   for (const [status,text] of [['unavailable','Weekly ranking unavailable'],['error','Could not load'],['ok','No scores']]) {
     await page.evaluate(status=>{
@@ -270,7 +275,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await personal.getByText('Solved in 3/6',{exact:true}).count(),0);
   await shot('registered');
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();
   assert.equal(await page.evaluate(()=>storedAccountId()),null);
   assert.equal(await app.locator('.home-daily-square[data-state="guest"]').count(),11);
 
@@ -282,7 +287,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-attempt')).returnToHome),true);
   assert.equal(new URL(page.url()).hash,'');
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();
   await page.evaluate(()=>{
     const f=window.guestFixture;
     f.setUser(f.guest,'SIGNED_IN');
@@ -302,10 +307,10 @@ async function test(browser, engine, width, theme) {
   await personal.locator('[data-home-day-cards] [data-home-daily-game="mumla"]').getByText('Continue',{exact:true}).waitFor();
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
-  await app.getByRole('heading',{name:'29 free quiz games.'}).waitFor();
+  await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();
   await app.getByRole('link',{name:'Play a game',exact:true}).click();
   await page.locator('.games-library').getByRole('heading',{name:'Games',exact:true}).waitFor();
-  assert.equal(new URL(page.url()).hash,'#games');
+  assert.equal(new URL(page.url()).pathname,'/games');
   assert.equal(await page.locator('[data-nav="games"]').getAttribute('aria-current'),'page');
   for (const slug of ['tango','queens-star-battle',theme==='dark'?'killer-sudoku':'sudoku']) {
     await page.route(origin+'/play/'+slug,route=>route.fulfill({contentType:'text/html',body:'<h1>Sudoku</h1>'}));

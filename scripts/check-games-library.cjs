@@ -11,6 +11,7 @@ const screens = process.env.DISCO_LIBRARY_SCREENSHOTS;
 async function test(browser, engine, width, theme) {
   const mobile = width < 500;
   const context = await browser.newContext({
+    serviceWorkers: 'block',
     viewport:{width,height:mobile ? 840 : 960},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',
     ...(mobile && engine==='webkit' ? {userAgent:playwright.devices['iPhone 14'].userAgent} : {})
   });
@@ -28,6 +29,7 @@ async function test(browser, engine, width, theme) {
       return route.fulfill({status:404});
     }
   });
+  await require('./fixture-analytics.cjs')(context);
   const page=await context.newPage();
   const exceptions=[];
   page.on('pageerror',error=>exceptions.push(error.message));
@@ -107,6 +109,24 @@ async function test(browser, engine, width, theme) {
   const weeklyBox=library.locator('.library-weekly-box');
   const sw=dailyBox.locator('a[href="/play/mumla"]');
   const card=id=>results.locator(`[data-library-game="${id}"]`);
+  // Keep the synthetic account on the same document. SEO browser tests cover
+  // full navigation. Check canonical targets and legacy hash routing here.
+  const category = async id=>{
+    const link=library.locator('[data-library-category="'+id+'"]');
+    assert.equal(await link.getAttribute('href'),id?'/games/'+id:'/games');
+    await page.evaluate(id=>{location.hash=id?'games/'+id:'games'},id);
+    await page.waitForFunction(id=>document.querySelector('[data-library-category][aria-current]')?.dataset.libraryCategory===id,id);
+  };
+  const assertNoProgress = async ()=>{
+    assert.equal(await library.locator('.library-progress').count(),0);
+    const badges = await library.locator('.library-badge').evaluateAll(nodes=>nodes.map(n=>n.textContent.trim()));
+    assert.ok(badges.every(text=>text==='New'));
+  };
+  const assertLogicPreview = async ()=>{
+    assert.deepEqual(await results.locator('#library-grid-logic a').evaluateAll(nodes=>nodes.map(n=>n.dataset.libraryGame)),
+      await page.evaluate(()=>games.filter(g=>g.category==='logic').slice(0,4).map(g=>g.id)));
+    assert.equal(await weeklyBox.locator('a[href="/play/sudoku"]').count(),1);
+  };
   const selectAccount=mode=>page.evaluate(mode=>window.libraryFixture.select(mode),mode);
   const shot=async label=>{
     if (!screens || engine!=='chromium' || width===320) return;
@@ -118,15 +138,15 @@ async function test(browser, engine, width, theme) {
     await page.setViewportSize(viewport);
   };
 
-  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),3);
-  assert.equal(await weeklyBox.getByText('Loading…',{exact:true}).count(),3);
+  assert.equal(await dailyBox.getByText('Loading…',{exact:true}).count(),9);
+  assert.equal(await weeklyBox.getByText('Loading…',{exact:true}).count(),7);
   assert.equal(await library.getByText('Open game',{exact:true}).count(),0);
   assert.equal(await library.locator('.library-grid#library-grid-sport a').count(),4);
   assert.equal(await library.locator('.library-grid#library-grid-geography a').count(),4);
   assert.equal(await library.locator('.library-category-row').count(),4);
-  assert.equal(await library.locator('.library-category-row[href="#games/logic"]').count(),0);
+  assert.equal(await library.locator('.library-category-row[href="/games/logic"]').count(),0);
   assert.equal(await library.locator('#library-grid-logic a').count(),4);
-  assert.equal(await card('sudoku').count(),1);
+  await assertLogicPreview();
   assert.equal(await library.locator('#library-heading-logic').count(),1);
   assert.equal(await library.locator('.library-categories a').count(),8);
   const assertHiddenScrollbar = async selector => {
@@ -149,8 +169,8 @@ async function test(browser, engine, width, theme) {
     assert.ok(await track.evaluate(el => {
       const cards = [...el.children];
       const firstTop = cards[0].getBoundingClientRect().top;
-      return cards.length === 8 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
-        && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
+      return cards.length === 9 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
+        && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'hidden' && getComputedStyle(el).touchAction === 'pan-y'
         && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
     }), 'Daily carousel must be one row with hidden scrollbar');
     const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
@@ -177,9 +197,16 @@ async function test(browser, engine, width, theme) {
       const n = (original.length-i) % original.length;
       assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
     }
+    // The track now wraps by rotating cards on pointer input, not native scrolling.
+    for (const dx of [-60,60]) {
+      await track.dispatchEvent('pointerdown',{pointerType:'touch',pointerId:5,clientX:100,clientY:20});
+      await track.dispatchEvent('pointerup',{pointerType:'touch',pointerId:5,clientX:100+dx,clientY:20});
+      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
+      assert.deepEqual(await order(),dx<0?[...original.slice(1),original[0]]:original);
+    }
     assert.equal(await track.evaluate(el=>Math.abs(el.scrollLeft)<=1), true);
   }
-  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 29');
+  assert.equal(await library.locator('.library-categories [aria-current]').textContent().then(s=>s.trim().replace(/\s+/g,' ')),'All 41');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).getByRole('link',{name:'Games'}).getAttribute('aria-current'),'page');
   assert.equal(await page.getByRole('navigation',{name:'Main navigation'}).count(),1);
   assert.equal(await page.locator('.dock .dock-icon-active:visible').count(),1);
@@ -192,9 +219,9 @@ async function test(browser, engine, width, theme) {
   assert.equal(await dailyBox.isVisible(),true);
   assert.equal(await library.locator('[data-library-done],[data-library-weekly-done]').count(),0);
   assert.equal(await sort.getByText('Progress',{exact:true}).count(),0);
-  assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
+  await assertNoProgress();
   await shot('signed-out');
-  for (const [id,total] of [['sport',9],['geography',7],['logic',14]]) {
+  for (const [id,total] of [['sport',9],['geography',8],['logic',16]]) {
     await library.getByRole('button',{name:`Show ${total-4} more ${id} games`}).click();
     assert.equal(await library.locator(`#library-grid-${id} a`).count(),total);
     for (const other of ['sport','geography','logic'].filter(c=>c!==id)) {
@@ -206,7 +233,7 @@ async function test(browser, engine, width, theme) {
 
   await sort.selectOption('alphabetical');
   assert.equal(await library.locator('a[href="/play/queens-star-battle"]:visible').count(),1);
-  assert.equal(await results.locator('[data-library-game]').count(),29);
+  assert.equal(await results.locator('[data-library-game]').count(),41);
   const catalogue=await page.evaluate(()=>games.map(game=>({id:game.id,url:game.url,art:game.art,name:game.name})));
   const rendered=await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>({
     id:row.dataset.libraryGame,url:row.getAttribute('href'),art:row.querySelector('use').getAttribute('href').split('#').at(-1),
@@ -228,7 +255,7 @@ async function test(browser, engine, width, theme) {
     assert.equal(await card('team-colors').count(),1);
   }
   assert.equal(await dailyBox.isVisible(),false);
-  await library.locator('[data-library-category="geography"]').click();
+  await category('geography');
   await library.getByRole('heading',{name:'No games match'}).waitFor();
   await library.getByRole('button',{name:'Clear filters'}).click();
   await library.locator('#library-grid-sport a').first().waitFor();
@@ -237,7 +264,7 @@ async function test(browser, engine, width, theme) {
   await search.fill('Sudoku');
   await card('sudoku').waitFor();
   await card('killer-sudoku').waitFor();
-  assert.equal(await results.locator('[data-library-game]').count(),2);
+  assert.equal(await results.locator('[data-library-game]').count(),4);
   await search.fill('movies');
   await card('movie').waitFor();
   await search.fill('Swedish Mumla');
@@ -246,12 +273,12 @@ async function test(browser, engine, width, theme) {
   await search.fill('');
 
   await library.getByRole('button',{name:'Daily',exact:true}).click();
-  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),['queens-star-battle','tango','mumla']);
+  assert.deepEqual(await results.locator('[data-library-game]').evaluateAll(rows=>rows.map(row=>row.dataset.libraryGame)),await page.evaluate(()=>games.filter(g=>homeDailyGames.includes(g.id)).map(g=>g.id)));
   assert.equal(await dailyBox.isVisible(),false);
   await library.getByRole('button',{name:'Daily',exact:true}).click();
   assert.equal(await dailyBox.isVisible(),true);
   assert.equal(await sw.getAttribute('href'),'/play/mumla');
-  await library.locator('[data-library-category="logic"]').click();
+  await category('logic');
   await page.waitForURL('**/#games/logic');
   await dailyBox.waitFor({state:'hidden'});
   await card('sudoku').waitFor();
@@ -260,7 +287,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await card('tango').count(),1);
   await page.goBack();
   await library.getByRole('heading',{name:'More categories'}).waitFor();
-  assert.equal(await card('sudoku').count(),1);
+  await assertLogicPreview();
   await page.evaluate(()=>{location.hash='sport/football'});
   await page.waitForURL('**/#games/sport/football');
   assert.equal(await card('football-play-offs').count(),1);
@@ -299,19 +326,22 @@ async function test(browser, engine, width, theme) {
 
   await selectAccount('new');
   await sw.getByText('Play',{exact:true}).waitFor();
-  assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
+  await assertNoProgress();
   await page.evaluate(()=>{
     const f=window.libraryFixture;
     f.sw={available:true,attempts:2,done:false,won:false,next_available:true};
     f.en={available:true,attempts:4,done:true,won:true,next_available:true};
   });
   await selectAccount('returning');
+  await library.locator('[data-library-more=geography]').click();
+  await library.locator('[data-library-more=sport]').click();
   await card('countries').getByText('71 / 197 countries').waitFor();
   assert.equal(await card('countries').locator('progress').getAttribute('max'),'197');
   assert.equal(await card('us-states').getByText('Complete',{exact:true}).count(),1);
   assert.equal(await card('football-stadiums').getByText('Played',{exact:true}).count(),1);
   assert.equal(await card('hockey-play-offs').locator('.library-badge').count(),0);
-  assert.match(await library.locator('[data-library-untried]').innerText(),/20 you haven't tried/);
+  // 41 games minus 12 attempts plus three duplicate leagues and one duplicate language.
+  assert.match(await library.locator('[data-library-untried]').innerText(),/33 you haven't tried/);
   await shot('registered');
   if (screens && engine==='chromium' && width===390 && theme==='light') {
     await library.getByRole('heading',{name:'More categories'}).scrollIntoViewIfNeeded();
@@ -329,10 +359,10 @@ async function test(browser, engine, width, theme) {
   await card('va').getByText('3 / 417 words').waitFor();
   await card('va').getByText('Match uncommon Swedish words to their meanings.').waitFor();
   await sort.selectOption('default');
-  await library.locator('[data-library-category="words"]').click();
+  await category('words');
   await card('mumla').getByText('20 words',{exact:true}).waitFor();
   assert.equal(await card('mumla').locator('progress').count(),0);
-  await library.locator('[data-library-category=""]').click();
+  await category('');
 
   await page.evaluate(()=>{
     const f=window.libraryFixture;
@@ -342,7 +372,7 @@ async function test(browser, engine, width, theme) {
     f.release();
   });
   await sw.getByText('Play',{exact:true}).waitFor();
-  assert.equal(await library.locator('.library-progress,.library-badge').count(),0);
+  await assertNoProgress();
   assert.equal(await library.locator('[data-library-untried]').innerText(),'');
   assert.equal(await library.getByRole('button',{name:'Not played',exact:true}).count(),0);
 

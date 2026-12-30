@@ -15,7 +15,6 @@ function checkStarts(home, catalogue, guest) {
   const order=t=>t.children.map(c=>c.getAttribute('href'));
   function setup(t,ids){t.children=urls(ids).map(href=>({getAttribute:()=>href,getBoundingClientRect:()=>({left:order(t).indexOf(href)*100})}));}
   // Mock layout for freshly repainted cards, not just initial markup.
-  const realPaint=api.dailyPaint;
   for(const [ids,isWeekly] of [[daily,false],[weekly,true]]){
     const t=make(isWeekly);setup(t,ids);
     api.dailyRandomize(t,()=>.999999);
@@ -43,7 +42,9 @@ function checkStarts(home, catalogue, guest) {
   painter.dailySlide(t,1);const after=order(t);
   painter.dailyPaint(t,markup+'|solved');assert.deepEqual(order(t),after);
   assert.match(home,/if \(event.persisted\) document.querySelectorAll\('\.daily-carousel-track'\)/);
-  assert.match(guest,/dailyInitialStart\(dailyTrack\)/);
+  // The guest daily panel is a fixed grid. Only its weekly strip rotates.
+  assert.match(guest,/homeDailyPanelMarkup\('guest'/);
+  assert.match(guest,/dailyInitialStart\(weeklyTrack\)/);
   assert.match(home,/carryPuzzleStarts\(root, homeState\?\.root\)/);
   return 'Carousel start PASS: independent Daily/Weekly, different starts, full roster, both arrows, BFcache, auth repaint, loading and status refresh';
 }
