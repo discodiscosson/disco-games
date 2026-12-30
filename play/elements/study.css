@@ -1,5 +1,5 @@
 #game.home{height:auto;min-height:0;display:block;max-width:780px;width:100%}
-#game.home>:not(header,#album),#game:not(.home) #album,.home #open-table{display:none!important}
+#game.home>:not(header,#album),#game:not(.home) #album{display:none!important}
 #album{display:grid;gap:12px;padding:12px 0 30px}
 .hero,.board,#info{border:2px solid var(--ink);border-radius:24px;padding:16px;background:var(--theme-surface,white)}
 .hero{background:#ffc99b;color:#191421;border-color:currentColor}
@@ -96,3 +96,8 @@
  #game.playing .game-header{gap:3px}
  #game.playing #streak{max-width:85px}
 }
+
+#open-table{width:100%;margin:12px 0;text-align:left;font:inherit;color:var(--ink);min-height:44px}
+#open-table:disabled{opacity:.55;cursor:default}
+#table-error:empty{display:none}
+#table-error{margin:0 0 12px;font-size:.85rem;color:var(--ink)}
