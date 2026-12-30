@@ -307,12 +307,11 @@
   font-weight: 750;
   margin: 0;
 }
-.home-daily-squares { display: grid; grid-template-columns: repeat(11,minmax(0,1fr)); gap: clamp(3px,1vw,6px); }
+.home-daily-squares { display: grid; width: 100%; max-width: 478px; grid-template-columns: repeat(11,minmax(0,1fr)); gap: clamp(3px,1vw,6px); }
 .home-daily-square {
   display: grid;
   place-items: center;
   aspect-ratio: 1;
-  max-height: 38px;
   min-width: 0;
   border: 1.5px solid #17131f;
   border-radius: 5px;
