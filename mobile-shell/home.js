@@ -269,11 +269,12 @@ function homeDailyTile(entry) {
   const {id,game,modes,state,complete,action,href} = entry;
   const modeText = modes.length > 1 ? modes.map(m => {
     const v = homeDailyStates[m.state];
-    return `<span class="home-daily-mode" data-mode-state="${m.state}" title="${m.label}: ${v.label}" aria-label="${m.label}: ${v.label}">${m.label} <span aria-hidden="true">${v.mark}</span></span>`;
+    const language = id === 'mumla';
+    return `<span class="home-daily-mode${language?' is-language':''}" data-mode-state="${m.state}" role="img" title="${m.label}: ${v.label}" aria-label="${m.label}: ${v.label}">${language?m.label+' ':''}<span aria-hidden="true">${v.mark}</span></span>`;
   }).join('') : '<span class="home-daily-mode">10 flags</span>';
   return `<a class="library-daily-link home-daily-tile${complete?' is-done':''}${state==='loading'?' is-loading':''}" data-home-daily-game="${id}" data-state="${state}" href="${href}">
     <span class="home-daily-tile-top">${graphic(game.art,'sticker')}<small>${action}</small></span>
-    <strong>${escapeRankingText(game.name)}</strong><span class="home-daily-modes">${modeText}</span></a>`;
+    <span class="home-daily-tile-bottom"><strong>${escapeRankingText(game.name)}</strong><span class="home-daily-modes">${modeText}</span></span></a>`;
 }
 function homeDailyPanelParts(daily, loading, personal) {
   const entries = homeDailyPanelEntries(daily,loading,personal);

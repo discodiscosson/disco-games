@@ -131,7 +131,7 @@ async function test(browser, engine, width, theme) {
   await home.locator('.library-weekly-box a[href="/play/sudoku"]').getByText('Continue',{exact:true}).waitFor();
   assert.ok(await sw.evaluate(card => {
     const icon=card.querySelector('svg').getBoundingClientRect(),name=card.querySelector('strong').getBoundingClientRect(),bounds=card.getBoundingClientRect();
-    return name.top>=icon.bottom && name.right<=bounds.right && card.querySelectorAll('.home-daily-mode').length===2;
+    return name.top>=icon.bottom && name.right<=bounds.right && card.querySelectorAll('.home-daily-mode').length===2 && card.querySelector('.home-daily-tile-bottom').contains(name);
   }), 'Daily tile contains sticker, title, and individual mode status');
   assert.deepEqual(await page.evaluate(()=>{
     const fresh={available:true,done:false,started:false,attempts:0};

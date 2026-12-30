@@ -29,6 +29,12 @@ function checkPanel(home,catalogue,guest,css,html) {
   assert.equal(es.find(e=>e.id==='mumla').modes[1].state,'progress');
   assert.equal(es.find(e=>e.id==='tango').state,'lost');
   assert.equal(links(mixed.cards).length,11);assert.equal(links(mixed.cards)[0],'mumla');
+  assert.match(mixed.cards,/title="Normal: Solved" aria-label="Normal: Solved"><span aria-hidden="true">✓/);
+  assert.match(mixed.cards,/title="Hard: In progress"|title="Hard: Not started"/);
+  assert.doesNotMatch(mixed.cards,/>Normal <span|>Hard <span/);
+  assert.match(mixed.cards,/>Swe <span/);assert.match(mixed.cards,/>Eng <span/);
+  assert.match(mixed.cards,/class="home-daily-tile-bottom"/);
+  assert.match(css,/\.home-daily-panel \.home-daily-tile \{[^}]*min-height: 76px;[^}]*background: #fff5c3;/);
   assert.match(mixed.cards,/<details class="home-daily-done"><summary>Done today · 3/);
   const all=parts(Object.fromEntries(dailyPuzzles.map(id=>[id,solved])),false,true);
   assert.equal(all.allDone,true);assert.match(all.summary,/11\/11 done · 11 solved/);
@@ -51,7 +57,7 @@ function checkPanel(home,catalogue,guest,css,html) {
   const staticPanel=html.match(/<section class="library-daily-box home-daily-panel guest-home-daily"[\s\S]*?<\/section>/)?.[0];
   assert.ok(staticPanel);assert.equal(links(staticPanel).length,11);
   assert.ok(staticPanel.includes('/play/sudoku-daily')&&staticPanel.includes('/play/killer-sudoku-daily'));
-  assert.doesNotMatch(staticPanel,/daily-carousel-track/);
+  assert.doesNotMatch(staticPanel,/daily-carousel-track|>Normal <span|>Hard <span/);
   return 'Daily 1.5 PASS: 11 games, 21 modes, fresh/mixed/finished/unknown/loading/guest, language link, scroll layout, static links';
 }
 const root=path.join(__dirname,'..');
