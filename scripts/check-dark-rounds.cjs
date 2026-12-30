@@ -80,7 +80,7 @@ function fixture() {
       }
     }
     if (!/^mumla_(?:eng_)?/.test(key)) return undefined;
-    if (key.endsWith('_puzzle_day')) { guesses = 0; return { available: true, day: '2026-12-19', number: 10 }; }
+    if (key.endsWith('_puzzle_day')) { guesses = 0; return { available: true, day: new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Stockholm' }).format(new Date()), number: 10 }; }
     if (key.endsWith('_my_play')) return { guesses: ['skala', 'stark'].slice(0, guesses), results: results.slice(0, guesses), done: guesses === 2, won: guesses === 2 };
     if (key.endsWith('_check_guess')) return { status: 'ok', result: results[guesses++] };
     if (key.endsWith('_word_details')) return { word: 'stark', word_class: 'adj', forklaring_sv: 'Som har stor kraft.', definition: 'Having great strength.', example: 'Hon är stark.' };
@@ -267,7 +267,8 @@ async function shellStates(page) {
   }
 }
 
-(async () => {
+module.exports = { serve, contrast, session, origin };
+if (require.main === module) (async () => {
   const engine = process.argv[2] || 'chromium';
   const launch = process.env.DISCO_BROWSER_PATH ? { executablePath: process.env.DISCO_BROWSER_PATH } : {};
   const browser = await playwright[engine].launch(launch);
@@ -287,6 +288,7 @@ async function shellStates(page) {
       const page = await context.newPage();
       page.setDefaultTimeout(5000);
       for (const run of [playoffs, flagQuiz, mumla, gameFixtures, shellStates]) {
+        if (process.argv.includes("--mumla-only") && run !== mumla) continue;
         if (process.argv.includes('--flags-only') && run !== flagQuiz) continue;
         await run(page);
         console.log(engine, width, run.name, 'PASS');
