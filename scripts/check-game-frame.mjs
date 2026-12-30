@@ -12,7 +12,7 @@ for (const [, id, dir] of catalog) {
     : 'play/' + dir + '/index.html';
   const page = read(path);
   const header = page.match(/<(header|nav)\b[^>]*class="(?:game-header|top)"[^>]*>[\s\S]*?<\/\1>/)?.[0];
-  const leaderboardLabel = 'Leaderboard';
+  const leaderboardLabel = id === 'va' ? 'Topplista' : 'Leaderboard';
   const linkPattern = `<a\\b[^>]*\\bgame-leaderboard\\b[^>]*>${leaderboardLabel}</a>`;
   const link = header?.match(new RegExp(linkPattern, 'g'));
   const gridPuzzle = ['sudoku','sudoku-daily','killer-sudoku','killer-sudoku-daily','queens-star-battle','tango','nonogram','zip','minesweeper','hashi','skyscrapers','akari','kakuro','discodoku','battleships','slitherlink'].includes(id);
