@@ -223,6 +223,117 @@ function dailyBoxCards(daily, loading, keepStreak = false) {
   }).join('');
 }
 
+
+/* Home Daily 1.5: fixed catalogue, existing read-only snapshot, no new routine or scoring. */
+const homeDailyPanelOrder = ['daily-flags', 'mumla', ...homeDailyGames.filter(id => id !== 'daily-flags' && id !== 'mumla')];
+const homeDailyStates = {
+  solved: {mark:'✓', label:'Solved'}, lost:{mark:'×',label:'Not solved'},
+  progress:{mark:'◐',label:'In progress'}, open:{mark:'·',label:'Not started'},
+  unknown:{mark:'?',label:'Status unknown'}, loading:{mark:'…',label:'Loading'},
+  unavailable:{mark:'–',label:'Unavailable'}, guest:{mark:'·',label:'Play'}
+};
+function homeDailyMode(row, id, loading, personal) {
+  if (!personal) return 'guest';
+  if (row?.available === false) return 'unavailable';
+  if (row?.available !== true || typeof row.done !== 'boolean') return loading ? 'loading' : 'unknown';
+  if (id === 'mumla' || id === 'mumla-eng') {
+    if (!Number.isSafeInteger(row.attempts) || row.attempts < 0 || row.attempts > 6 || typeof row.won !== 'boolean') return loading ? 'loading' : 'unknown';
+  }
+  if (row.done) return row.won === false ? 'lost' : 'solved';
+  return row.started || row.attempts > 0 ? 'progress' : 'open';
+}
+function homeDailyPanelEntries(daily, loading, personal) {
+  const terminal = s => s === 'solved' || s === 'lost';
+  return homeDailyPanelOrder.map(id => {
+    const game = games.find(g => g.id === id);
+    const variants = id === 'mumla' ? [[id,'Swe'],['mumla-eng','Eng']]
+      : dualDailyGames.includes(id) ? [[id,'Normal'],[id+'-hard','Hard']] : [[id,'']];
+    const modes = variants.map(([key,label]) => ({key,label,state:homeDailyMode(daily?.[key],key,loading,personal)}));
+    const states = modes.map(m => m.state);
+    const complete = states.every(terminal);
+    const hasOpen = states.some(s => s === 'open' || s === 'progress');
+    const started = states.some(s => s === 'progress' || terminal(s));
+    const state = !personal ? 'guest' : complete ? (states.every(s=>s==='solved')?'solved':'lost')
+      : hasOpen ? (started?'progress':'open') : states.includes('loading')?'loading'
+      : states.every(s=>s==='unavailable')?'unavailable':'unknown';
+    const action = state === 'progress' ? 'Continue' : state === 'open' ? 'Play' : state === 'guest' ? 'Play'
+      : state === 'solved' ? 'Solved' : state === 'lost' ? 'Not solved today'
+      : state === 'loading' ? 'Loading…' : state === 'unavailable' ? 'Unavailable' : 'Open game';
+    // Keep the existing game entry points. Mumla's two languages have verified routes.
+    const preferred = modes.find(m => m.state === 'progress') || modes.find(m => m.state === 'open');
+    const href = id === 'mumla' && preferred?.key === 'mumla-eng' ? '/play/mumla-eng' : game.url;
+    return {id,game,modes,state,complete,action,href};
+  });
+}
+function homeDailyTile(entry) {
+  const {id,game,modes,state,complete,action,href} = entry;
+  const modeText = modes.length > 1 ? modes.map(m => {
+    const v = homeDailyStates[m.state];
+    return `<span class="home-daily-mode" data-mode-state="${m.state}" title="${m.label}: ${v.label}" aria-label="${m.label}: ${v.label}">${m.label} <span aria-hidden="true">${v.mark}</span></span>`;
+  }).join('') : '<span class="home-daily-mode">10 flags</span>';
+  return `<a class="library-daily-link home-daily-tile${complete?' is-done':''}${state==='loading'?' is-loading':''}" data-home-daily-game="${id}" data-state="${state}" href="${href}">
+    <span class="home-daily-tile-top">${graphic(game.art,'sticker')}<small>${action}</small></span>
+    <strong>${escapeRankingText(game.name)}</strong><span class="home-daily-modes">${modeText}</span></a>`;
+}
+function homeDailyPanelParts(daily, loading, personal) {
+  const entries = homeDailyPanelEntries(daily,loading,personal);
+  const completed = entries.filter(e=>e.complete), solved = completed.filter(e=>e.state==='solved').length;
+  const left = entries.filter(e=>e.state==='open'||e.state==='progress');
+  const unknown = entries.length-completed.length-left.length;
+  const priority = {progress:0,open:1,guest:1,loading:2,unknown:2,unavailable:3};
+  const remaining = entries.filter(e=>!e.complete).sort((a,b)=>priority[a.state]-priority[b.state]);
+  const allDone = completed.length===entries.length;
+  const next = remaining.find(e=>e.state==='progress') || remaining.find(e=>e.state==='open')
+    || remaining.find(e=>e.state==='guest') || remaining.find(e=>e.state==='unknown'||e.state==='loading');
+  const headline = !personal ? entries.length+' games to play' : allDone ? 'You’re all caught up!'
+    : unknown ? (left.length ? left.length+' games ready to play' : loading?'Loading daily progress…':'Daily challenges')
+    : left.length+' '+(left.length===1?'game':'games')+' left today';
+  const summary = !personal ? dailyPuzzles.length+' daily challenges · no account needed'
+    : completed.length+'/'+entries.length+' done · '+solved+' solved · '+(completed.length-solved)+' not solved'
+      +(unknown?' · '+unknown+(loading?' awaiting status':' status unavailable'):'');
+  const squares = entries.map(e => {
+    const v = homeDailyStates[e.state];
+    return `<span class="home-daily-square" data-state="${e.state}" title="${escapeRankingText(e.game.name+': '+v.label)}" role="img" aria-label="${escapeRankingText(e.game.name+': '+v.label)}">${v.mark}</span>`;
+  }).join('');
+  const cta = next ? `<a class="home-daily-cta" data-home-daily-cta href="${next.href}">${next.state==='progress'?'Continue':next.state==='guest'||next.state==='open'?'Start':'Open'} ${escapeRankingText(next.game.name)} →</a>` : '';
+  return {allDone,completed:completed.length,summary:`<h3>${headline}</h3><div class="home-daily-squares" aria-label="Daily progress, one square per game">${squares}</div><p class="home-daily-summary" role="status">${summary}</p>${cta}`,
+    cards:`${remaining.length?`<p class="home-daily-list-heading">${personal?'To play / check status':'All daily games'} · ${remaining.length}</p><div class="home-daily-grid">${remaining.map(homeDailyTile).join('')}</div>`:''}
+      ${completed.length?`<details class="home-daily-done"${allDone?' open':''}><summary>Done today · ${completed.length}<span aria-hidden="true">⌄</span></summary><div class="home-daily-grid">${completed.map(homeDailyTile).join('')}</div></details>`:''}`};
+}
+function homeDailyPanelMarkup(prefix, personal=false, loading=false) {
+  const p = homeDailyPanelParts(null,loading,personal);
+  const guest = prefix==='guest';
+  return `<section class="library-daily-box home-daily-panel${guest?' guest-home-daily':''}"${guest?' id="guest-home-mumla" tabindex="-1"':''} data-home-daily-panel aria-labelledby="${prefix}-daily-title">
+    <div class="library-section-heading"><h2 id="${prefix}-daily-title">Daily</h2><span>${homeDailyPanelOrder.length} games</span></div>
+    <div class="home-daily-header" data-home-daily-summary>${p.summary}</div>
+    <p class="home-daily-scroll-hint" id="${prefix}-daily-scroll-hint">Scroll to browse all ${homeDailyPanelOrder.length} games ↓</p>
+    <div class="home-daily-scroll" data-${prefix}-day-cards tabindex="0" role="region" aria-label="Daily games" aria-describedby="${prefix}-daily-scroll-hint">${p.cards}</div>
+  </section>`;
+}
+function paintHomeDailyPanel(root, prefix, daily, loading, personal) {
+  const panel = root.querySelector('[data-home-daily-panel]');
+  if (!panel) return;
+  const header = panel.querySelector('[data-home-daily-summary]');
+  const track = panel.querySelector('[data-'+prefix+'-day-cards]');
+  const p = homeDailyPanelParts(daily,loading,personal);
+  const focus = document.activeElement;
+  const activeKey = track.contains(focus) ? focus.closest('[data-home-daily-game]')?.dataset.homeDailyGame : null;
+  const focusedDone = track.contains(focus) && focus.matches('summary');
+  const focusedCTA = header.contains(focus) && focus.matches('[data-home-daily-cta]');
+  const oldDone = track.querySelector('details');
+  const wasOpen = oldDone?.open;
+  const top = track.scrollTop;
+  homePaint(header,p.summary);
+  homePaint(track,p.cards);
+  const done = track.querySelector('details');
+  if (done && wasOpen !== undefined && !p.allDone) done.open = wasOpen;
+  if (activeKey && done?.querySelector('[data-home-daily-game="'+activeKey+'"]')) done.open = true;
+  track.scrollTop = top;
+  if (activeKey) track.querySelector('[data-home-daily-game="'+activeKey+'"]')?.focus({preventScroll:true});
+  else if (focusedDone) done?.querySelector('summary')?.focus({preventScroll:true});
+  else if (focusedCTA) (header.querySelector('[data-home-daily-cta]') || track).focus({preventScroll:true});
+}
+
 function homeDescription(game) {
   return game.id === 'va' ? 'Match uncommon Swedish words to their meanings.' : game.description;
 }
@@ -279,7 +390,7 @@ function home() {
   return `<div class="home-returning">
     <section aria-labelledby="home-greeting"><h1 id="home-greeting">${homeGreeting(new Date().getHours())}</h1>
       <p class="home-intro" data-home-intro>Pick a game and give it a go.</p></section>
-    ${dailyBoxMarkup('home')}
+    ${homeDailyPanelMarkup('home',true,true)}
     ${weeklyBoxMarkup()}
     <section aria-labelledby="home-continue"><h2 id="home-continue">Continue</h2><div class="home-continue" data-home-continue></div></section>
     ${homeFeatured()}
@@ -603,7 +714,7 @@ function homeTick(state, refresh = true) {
 function renderHomeDaily(state) {
   paintWeeklyBox({ root: state.root, weekly: state.snapshot?.weekly, offset: state.clockOffset, user: state.user, loading: state.dailyLoading });
   const daily = state.snapshot?.daily;
-  dailyPaint(state.root.querySelector('[data-home-day-cards]'), dailyBoxCards(daily, state.dailyLoading, true));
+  paintHomeDailyPanel(state.root,'home',daily,state.dailyLoading,true);
   renderHomeSummary(state);
 }
 

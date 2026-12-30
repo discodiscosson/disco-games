@@ -17,7 +17,7 @@ function checkCards(home,guest,css){
  assert.equal(api.dailyGameStatus({'killer-sudoku-daily':solved,'killer-sudoku-daily-hard':solved},false,'killer-sudoku-daily').complete,true);
  assert.equal(card('sudoku-daily',api.dailyBoxCards({...daily,'sudoku-daily':solved,'sudoku-daily-hard':solved},false)),'');
  assert.equal(api.dailyGameStatus({'sudoku-daily':solved,'sudoku-daily-hard':solved},false,'sudoku-daily').complete,true);
- assert.match(guest,/homeCarouselGames\.map\(id => guestDailyLink/);
+ assert.match(guest,/homeDailyPanelMarkup\('guest'/);
  assert.match(card('daily-flags',api.dailyBoxCards({...daily,'daily-flags':{...solved,attempts:10}},false)),/daily-completion-check/);
  assert.match(card('daily-flags',api.dailyBoxCards({...daily,'daily-flags':{...lost,attempts:10}},false)),/Not solved today/);
  assert.match(card('daily-flags',api.dailyBoxCards({...daily,'daily-flags':{...fresh,started:true,attempts:8}},false)),/Continue/);
@@ -39,7 +39,7 @@ function checkCards(home,guest,css){
  assert.match(card('slitherlink',weeklyMarkupForBoth),/daily-completion-check/);assert.doesNotMatch(card('slitherlink',weeklyMarkupForBoth),/<small/);
  api.paintWeeklyBox({root:{querySelector:()=>({})},weekly:{slitherlink:{status:'solved'},'slitherlink-hard':{status:'continue'}}});
  assert.doesNotMatch(card('slitherlink',weeklyMarkup),/daily-completion-check/);assert.match(card('slitherlink',weeklyMarkup),/<small>Continue<\/small>/);
- assert.match(guest,/dailyCompletionCheck\(true\)/);assert.match(guest,/toggleAttribute\('hidden',status !== 'Solved'\)/);assert.match(guest,/label.textContent = terminal \? '' : status/);
+ assert.match(guest,/paintHomeDailyPanel\(state.root,'guest'/);
  assert.match(css,/@media \(max-width: 480px\)\s*\{\s*\.daily-carousel-track > a \{ flex-basis: 100%; \}/);
  assert.match(css,/\.daily-completion-check\[hidden\] \{ display: none; \}/);
  assert.doesNotMatch(css,/\.daily-carousel-track > a span \{[^}]*overflow-wrap: anywhere/);

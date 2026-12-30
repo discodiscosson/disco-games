@@ -105,7 +105,7 @@ async function test(browser, engine, width, theme) {
   });
 
   const home = page.locator('.home-returning');
-  const sw = home.locator('[data-home-day-cards] a[href="/play/mumla"]');
+  const sw = home.locator('[data-home-day-cards] [data-home-daily-game="mumla"]');
   const set = fields => page.evaluate(fields => { Object.assign(window.homeFixture, fields); refreshHome(homeState); },fields);
   const empty = home.locator('[data-home-discover]');
   const checkWidth = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
@@ -119,9 +119,9 @@ async function test(browser, engine, width, theme) {
     }
   };
   await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').first().waitFor();
-  assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),3);
+  assert.equal(await home.locator('.home-daily-panel .library-daily-link.is-loading').count(),11);
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link').getByText('Open game',{exact:true}).count(),0);
-  assert.deepEqual(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link small').allTextContents(),['Loading…','Loading…','Loading…']);
+  assert.deepEqual(await home.locator('.home-daily-panel .library-daily-link small').allTextContents(),Array(11).fill('Loading…'));
   await page.evaluate(() => {
     const f=window.homeFixture;
     f.delay=false;
@@ -130,13 +130,9 @@ async function test(browser, engine, width, theme) {
   await sw.getByText('Continue', {exact:true}).waitFor();
   await home.locator('.library-weekly-box a[href="/play/sudoku"]').getByText('Continue',{exact:true}).waitFor();
   assert.ok(await sw.evaluate(card => {
-    const icon = card.querySelector('svg').getBoundingClientRect();
-    const status = card.querySelector('small').getBoundingClientRect();
-    const name = card.querySelector('strong').getBoundingClientRect();
-    const bounds = card.getBoundingClientRect();
-    return name.left >= icon.right && status.left >= icon.right &&
-      status.top >= name.bottom && status.right <= bounds.right && bounds.height < 100;
-  }), 'Daily card uses the compact Games layout');
+    const icon=card.querySelector('svg').getBoundingClientRect(),name=card.querySelector('strong').getBoundingClientRect(),bounds=card.getBoundingClientRect();
+    return name.top>=icon.bottom && name.right<=bounds.right && card.querySelectorAll('.home-daily-mode').length===2;
+  }), 'Daily tile contains sticker, title, and individual mode status');
   assert.deepEqual(await page.evaluate(()=>{
     const fresh={available:true,done:false,started:false,attempts:0};
     const solved={...fresh,done:true};
@@ -154,42 +150,16 @@ async function test(browser, engine, width, theme) {
     await home.evaluate(el=>{const sample=document.createElement('span');sample.style.backgroundColor='var(--yellow)';el.append(sample);const color=getComputedStyle(sample).backgroundColor;sample.remove();return color;}));
   assert.ok(await checkWidth());
 
-  // Daily cards stay on one row, and both carousel controls move the strip.
+  // Home has an independently scrollable two-column grid; all eleven games remain reachable.
   {
-    const carousel = home.locator('.library-daily-box:not(.library-weekly-box) .daily-carousel');
-    const track = carousel.locator('.daily-carousel-track');
-    assert.ok(await track.evaluate(el => {
-      const cards = [...el.children];
-      const firstTop = cards[0].getBoundingClientRect().top;
-      return cards.length === 8 && cards.every(card => Math.abs(card.getBoundingClientRect().top - firstTop) < 1)
-        && el.scrollWidth > el.clientWidth && getComputedStyle(el).overflowX === 'auto'
-        && (getComputedStyle(el).scrollbarWidth === 'none' || getComputedStyle(el, '::-webkit-scrollbar').display === 'none');
-    }), 'Daily carousel must be one row with hidden scrollbar');
-    const order = () => track.locator('a').evaluateAll(links => links.map(a => a.pathname));
-    const original = await order();
-    assert.deepEqual([...original].sort(), (await page.evaluate(() => homeCarouselGames.map(id => games.find(g => g.id === id).url))).sort());
-    const previous = carousel.getByRole('button', {name:'Previous daily games'});
-    const next = carousel.getByRole('button', {name:'Next daily games'});
-    // First click left goes directly to the last card, not to the start.
-    await previous.click();
-    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
-    assert.deepEqual(await order(), [original.at(-1), ...original.slice(0,-1)]);
-    await next.click();
-    await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
-    assert.deepEqual(await order(), original);
-    for (let i=1; i<=original.length; i++) {
-      await next.click();
-      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
-      const n = i % original.length;
-      assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
-    }
-    for (let i=1; i<=original.length; i++) {
-      await previous.click();
-      await page.waitForFunction(() => !document.querySelector('.daily-carousel-track[data-sliding]'));
-      const n = (original.length-i) % original.length;
-      assert.deepEqual(await order(), [...original.slice(n), ...original.slice(0,n)]);
-    }
-    assert.equal(await track.evaluate(el=>Math.abs(el.scrollLeft)<=1), true);
+    const track=home.locator('[data-home-day-cards]');
+    assert.equal(await home.locator('.home-daily-square').count(),11);
+    assert.deepEqual((await track.locator('[data-home-daily-game]').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeDailyGame))).sort(),(await page.evaluate(()=>[...homeDailyPanelOrder])).sort());
+    assert.ok(await track.evaluate(el=>el.scrollHeight>el.clientHeight&&getComputedStyle(el).overflowY==='auto'&&el.scrollWidth<=el.clientWidth+1));
+    await track.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    assert.ok(await track.evaluate(el=>el.scrollTop>0));
+    assert.equal(await home.locator('.home-daily-panel .daily-carousel').count(),0);
+    await track.evaluate(el=>{el.scrollTop=0;});
   }
   await home.getByText('66 flags to match the leader').waitFor();
   assert.equal(await home.locator('.home-continue progress').first().getAttribute('max'),'145');
@@ -255,7 +225,7 @@ async function test(browser, engine, width, theme) {
   await page.getByRole('heading',{name:'Leaderboard',exact:true}).waitFor();
   await page.getByRole('heading',{name:'This week'}).waitFor();
   await page.goBack();
-  await home.getByText('Play · keep streak').waitFor();
+  await home.locator('.home-daily-panel').getByText('Continue',{exact:true}).first().waitFor();
   await empty.locator('a').last().waitFor();
   await assertDiscover();
   const secondDiscover = await discoverIds();
@@ -322,7 +292,7 @@ async function test(browser, engine, width, theme) {
     homeState.snapshot.daily.mumla.reset_at = new Date(Date.now() - 60000).toISOString();
     homeTick(homeState);
   });
-  await sw.getByText('Play · keep streak',{exact:true}).waitFor();
+  await sw.getByText('Play',{exact:true}).waitFor();
 
   await page.evaluate(() => {
     window.homeFixture.sudokuStatus = 'play';
@@ -368,7 +338,7 @@ async function test(browser, engine, width, theme) {
   });
   await home.locator('.home-week').waitFor({state:'hidden'});
   await page.waitForFunction(()=>[...document.querySelectorAll('.home-returning [data-home-day-cards] .library-daily-link small')]
-    .filter(x=>x.textContent==='Open game').length===homeCarouselGames.length);
+    .filter(x=>x.textContent==='Open game').length===homeDailyPanelOrder.length);
   assert.equal(await home.locator('.library-daily-box:not(.library-weekly-box) .library-daily-link.is-loading').count(),0);
   assert.equal(await home.locator('.home-featured a').count(),0);
   assert.deepEqual(exceptions,[]);
