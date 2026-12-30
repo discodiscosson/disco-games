@@ -175,3 +175,65 @@
 .mumla-game #flip[aria-pressed="true"] span:last-child {
   background:var(--theme-surface,white); color:var(--theme-ink,#17131f); font-weight:850;
 }
+
+/* Shared Mumla board and result sheet */
+.mumla-game, .mumla-game *, body dialog, body dialog * {
+  font-family: system-ui, sans-serif !important;
+  font-weight: 400;
+}
+.mumla-game button, .mumla-game .tile, .mumla-game #flip span,
+body dialog button, #panel dd { font-weight: 500 !important; }
+.game.mumla-game .puzzle-heading h1, body dialog :is(h2,h3,h4,strong) {
+  font-weight: 600 !important;
+  letter-spacing: -.025em;
+}
+.game.mumla-game .puzzle-heading h1 { font-size: clamp(24px, 3.8dvh, 32px); }
+.mumla-game #flip span { font-size: .88rem; gap: 4px; }
+.mumla-game #flip span[data-state="2"] { color: var(--theme-ink); }
+.mumla-game .tile { border-radius: 20%; font-size: min(8cqh, 9cqw, 32px); }
+.tile.active, .tile:not([data-score=""]) { border-color: #191523; }
+.tile.active { border-color: var(--ink); }
+.mumla-game .mumla-keys button { font-size: clamp(14px, 4vw, 18px); border-radius: 10px; }
+.mumla-game .mumla-keys .disco-enter { font-size: clamp(11px,3vw,14px); background: #daf955; color: #17131f; }
+.mumla-game [data-score="miss"] { color: #111321; }
+.mumla-game .feedback.invalid {
+  position: fixed; top: 16%; left: 50%; transform: translateX(-50%);
+  color: white; background: #17131f; padding: 9px 14px; border-radius: 14px;
+  width: max-content; max-width: 95vw; z-index: 3; pointer-events: none;
+}
+.mumla-game:has(#word-details[hidden]) { grid-template-rows: auto auto minmax(0,1fr) 0; }
+#word-details { background: #ffe950; color: #17131f; }
+#panel.word-details-panel {
+  margin: auto auto 0; width: min(100%, 520px); max-width: 100%;
+  max-height: 88dvh; border: 2px solid var(--ink); border-bottom: 0;
+  border-radius: 28px 28px 0 0; padding-bottom: env(safe-area-inset-bottom);
+}
+#panel::backdrop { background: rgb(20 16 28 / .35); }
+@media (prefers-reduced-motion:no-preference) {
+  #panel[open] { animation: mumla-in .2s ease-out; }
+  @keyframes mumla-in { from { transform: translateY(100%); } }
+}
+#panel header span, #panel button {
+  background: var(--theme-surface, white); color: var(--ink); font-size: .94rem;
+  padding: 9px 12px; border: 1.5px solid var(--ink); border-radius: 18px;
+}
+#panel button { min-height: 42px; cursor: pointer; }
+#panel header span, #panel #close-panel { background: #dbfa57; color: #17131f; border-color: #17131f; }
+#panel #panel-content { display: grid; gap: 10px; align-content: start; padding: 8px 16px; }
+#panel :is(p,h3,h4,pre) { margin: 0; }
+#panel .word-details-card {
+  background: #ffe954; color: #17131f; border: 1.5px solid #17131f;
+  border-radius: 18px; padding: 14px; gap: 6px;
+}
+#panel .word-details-card :is(.word-class,.word-gloss,dt,strong) { color: inherit; }
+#panel .word-class { font-weight: 500; }
+#panel .word-example { padding: 0; background: transparent; font-style: italic; }
+#panel .word-forms > div { padding: 3px 0; border-color: #17131f33; }
+#panel .distribution { display: grid; grid-template-columns: auto 1fr auto; gap: 2px 8px; align-items: center; font-size: .86rem; }
+#panel progress { width: 100%; accent-color: #3166c2; }
+#panel .share-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+#panel .share-actions button { flex: auto; }
+#panel pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.mumla-game .puzzle-heading #round-description { font-size: clamp(.8rem, 3.6vw, .95rem); font-weight: 500; }
+#panel .filter-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+#panel .filter-header span { white-space: nowrap; }

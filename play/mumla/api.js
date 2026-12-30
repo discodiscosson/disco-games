@@ -151,12 +151,12 @@ export async function redeemLegacyGuest(ticket) {
 }
 
 let day;
-async function rpc(name, args = {}, personal = false) {
+async function rpc(name, args = {}, personal = false, prefix = 'mumla_') {
   const session = await sessionForRequest();
   if (personal && !session?.access_token) throw new Error('Sign in required');
   const headers = { apikey: SUPABASE_ANON_KEY, 'Content-Type': 'application/json' };
   if (session?.access_token) headers.Authorization = 'Bearer ' + session.access_token;
-  const response = await fetch(new URL('/rest/v1/rpc/mumla_' + name, SUPABASE_URL), {
+  const response = await fetch(new URL('/rest/v1/rpc/' + prefix + name, SUPABASE_URL), {
     method: 'POST', headers, body: JSON.stringify(args), credentials: 'omit',
     redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(10000)
   });
@@ -172,8 +172,9 @@ const liveApi = {
     const result = await rpc('puzzle_day');
     if (!result.available) throw new Error('Puzzle unavailable');
     day = result.day;
-    return { label: 'Dagens ord · Nr ' + result.number };
+    return { day, number: result.number, label: 'Dagens ord · #' + result.number };
   },
+  otherPlay: () => rpc('my_play', { p_day: day }, true, 'mumla_eng_'),
   async myPlay() {
     return await rpc('my_play', {}, true) ?? { guesses: [], results: [], done: false, won: false };
   },
@@ -187,4 +188,4 @@ const liveApi = {
   playerStats: id => rpc('player_stats', { p_public_id: id })
 };
 
-export const api = live ? liveApi : (await import('./preview-api.js?v=1')).api;
+export const api = live ? liveApi : (await import('./preview-api.js?v=result1')).api;

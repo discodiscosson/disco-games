@@ -121,12 +121,12 @@ export async function playAsGuest(dialog, widget) {
 
 export const hasGuest = () => Boolean(live && readSession()?.user?.is_anonymous);
 let day;
-async function rpc(name,args={},personal=false) {
+async function rpc(name,args={},personal=false,prefix='mumla_eng_') {
   const session=await sessionForRequest();
   if(personal&&!session?.access_token) throw Error('Sign in required');
   const headers={apikey:SUPABASE_ANON_KEY,'Content-Type':'application/json'};
   if(session?.access_token) headers.Authorization='Bearer '+session.access_token;
-  const response=await fetch(new URL('/rest/v1/rpc/mumla_eng_'+name,SUPABASE_URL),{
+  const response=await fetch(new URL('/rest/v1/rpc/'+prefix+name,SUPABASE_URL),{
     method:'POST',headers,body:JSON.stringify(args),credentials:'omit',redirect:'error',cache:'no-store',signal:AbortSignal.timeout(10000)
   });
   if(!response.ok) {
@@ -141,9 +141,10 @@ const liveApi={
     if(!result.available||!/^\d{4}-\d{2}-\d{2}$/.test(result.day)) throw Error('Puzzle unavailable');
     day=result.day;
     const number = Number(result.number);
-    return {label: Number.isSafeInteger(number) && number > 0
-      ? "Today's word #"+number : "Today's word"};
+    return {day, number, label: "Today's word · #"+number};
   },
+  otherPlay: () => rpc('my_play', {}, true, 'mumla_'),
+  myStats: () => rpc('my_stats', {}, true),
   async myPlay(){
     if(!day)throw Error('Puzzle not initialized');
     const data=await rpc('my_play',{p_day:day},true);

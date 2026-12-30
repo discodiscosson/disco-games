@@ -44,8 +44,8 @@ flip.addEventListener('click', () => {
 });
 
 try {
-  if (english) await import('../mumla-eng/game.js?v=mumlaone1');
-  else await import('./game.js?v=mumlaone1');
+  if (english) await import('../mumla-eng/game.js?v=result1');
+  else await import('./game.js?v=result1');
 } catch {
   byId('feedback').textContent = english ? 'Could not open Mumla. Reload and try again.' : 'Kunde inte öppna Mumla. Ladda om och försök igen.';
 } finally {

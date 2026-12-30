@@ -1,4 +1,5 @@
-import { api, guestControls, validateSession, playAsGuest } from './api.js?v=parity1';
+import { daily } from '../mumla/daily.js?v=1';
+import { api, guestControls, validateSession, playAsGuest } from './api.js?v=result1';
 
 const byId = id => document.getElementById(id);
 const panel = byId('panel');
@@ -12,7 +13,7 @@ byId('close-settings').addEventListener('click', () => {
   window.setDiscoTheme(byId('settings-dark-mode').checked ? 'dark' : 'light');
   settingsDialog.close();
 });
-const content = byId('panel-content');
+const round = daily(api, renderWordDetails);
 const feedback = byId('feedback');
 const board = byId('board');
 const tileStates = { hit: 'correct position', near: 'wrong position', miss: 'not in word' };
@@ -63,19 +64,21 @@ function render() {
     const score = play.results[row]?.[col];
     const tile = tiles[i];
     tile.textContent = value.toUpperCase();
+    tile.classList.toggle('active', !play.done && row === play.guesses.length);
+    tile.setAttribute('role', 'img');
+    tile.setAttribute('aria-label', round.tileLabel(row, col, value, tileStates[score]));
     tile.classList.toggle('has-letter', Boolean(value));
     tile.dataset.score = score ?? '';
     if (score) {
-      tile.setAttribute('aria-label', value.toUpperCase()+', '+tileStates[score]);
       const key = value.toUpperCase();
       if (priority[score] > (priority[colors.get(key)] ?? 0)) colors.set(key, score);
-    } else tile.removeAttribute('aria-label');
+    }
   }
   for (const [key, button] of keys) {
     button.dataset.score = colors.get(key) ?? '';
     button.disabled = busy || play.done;
   }
-  byId('word-details').hidden = !play.done;
+  round.update(play);
 }
 
 async function flipRow(row, scores) {
@@ -101,46 +104,26 @@ async function flipRow(row, scores) {
   }));
 }
 
-function finishedMessage(play) {
-  if (!play.won) return 'Out of guesses! A new word awaits tomorrow.';
-  const attempts = play.guesses.length;
-  const messages = [
-    'Incredible! Got it on the first try!',
-    'Impressive! Only two tries!',
-    'Brilliant! Got it in three tries!',
-    'Nice work! You got it in four tries!',
-    'Great effort! Got it on your fifth try!',
-    'Phew! Just made it on the sixth try!'
-  ];
-  return messages[attempts - 1] ?? 'Well done! You solved today\'s word!';
-}
-
 async function press(key) {
-  if (busy || !play || play.done || panel.open || settingsDialog.open) return;
-  let justWon = false;
+  if (byId('keyboard').inert || busy || !play || play.done || panel.open || settingsDialog.open) return;
+  round.clearError();
   if (key === 'Backspace') guess = guess.slice(0,-1);
   else if (key === 'Enter') {
     if (guess.length !== 5) { feedback.textContent = 'Enter five letters.'; return; }
     busy = true;
     render();
     try {
-      const row = play.guesses.length;
-      const response = await api.guess(guess);
-      // A failed or interrupted animation must not prevent restoring the saved result.
-      if (response.status !== 'closed') {
-        try { await flipRow(row, response.result); } catch { /* render() restores the final row */ }
+      const saved = await round.submit(play, guess, flipRow);
+      if (saved) {
+        play = saved;
+        guess = '';
+        feedback.textContent = '';
       }
-      guess = '';
-      play = await api.myPlay();
-      justWon = response.status !== 'closed' && Boolean(play.done && play.won);
-      feedback.textContent = play.done ? finishedMessage(play) : '';
-    } catch (error) { feedback.textContent = error.code === 'invalid_word' ? 'Not in the word list.'
-      : error.code === 'day_changed' ? 'A new word is available. Reload to play.'
-      : 'Could not save your guess. Please try again.'; }
+    }
     finally { busy = false; }
   } else if (guess.length < 5) guess += key.toLocaleLowerCase('en-US');
   render();
-  if (justWon) showWordDetails();
+  if (play.done) round.open();
 }
 
 document.addEventListener('keydown', event => {
@@ -151,21 +134,6 @@ document.addEventListener('keydown', event => {
   event.preventDefault();
   if (event.key !== 'Enter' || !event.repeat) press(key);
 });
-
-let panelRevision = 0;
-async function show(title, loader, renderBody) {
-  const revision = ++panelRevision;
-  panel.classList.toggle('word-details-panel', title === 'Learn the word');
-  byId('panel-title').textContent = title;
-  content.replaceChildren(el('p','Loading…'));
-  if (!panel.open) panel.showModal();
-  try {
-    const data = await loader();
-    if (panel.open && panelRevision === revision) content.replaceChildren(renderBody(data));
-  } catch {
-    if (panel.open && panelRevision === revision) content.replaceChildren(el('p','Could not load the word details.'));
-  }
-}
 
 byId('close-panel').addEventListener('click', () => panel.close());
 const challenge = byId('guest-check');
@@ -238,12 +206,6 @@ function renderWordDetails(word) {
   }
   return section;
 }
-function showWordDetails() {
-  if (!play?.done) return;
-  return show('Learn the word', api.wordDetails, renderWordDetails);
-}
-byId('word-details').addEventListener('click', showWordDetails);
-
 try {
   if (guestControls && !await validateSession()) {
     feedback.textContent = 'Reload to play as a guest or sign in.';
@@ -253,8 +215,10 @@ try {
   const puzzle = await api.puzzle();
   play = await api.myPlay();
   byId('round-description').textContent = puzzle.label;
-  feedback.textContent = play.done ? finishedMessage(play) : 'Five letters · Six tries';
+  round.start(puzzle);
+  feedback.textContent = play.done ? '' : 'Five letters · Six tries';
   render();
+  if (play.done) round.open();
   }
 } catch {
   feedback.textContent = 'Could not open Mumla. Reload and try again.';
