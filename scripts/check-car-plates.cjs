@@ -30,6 +30,7 @@ async function test(browser, engine, width, theme) {
   if (!guest.is_anonymous) await context.addInitScript(user => {
     localStorage.setItem('sb-hnsldcynysirhrwahaif-auth-token',JSON.stringify({user,access_token:'fixture',expires_at:4102444800}));
   },guest);
+  await require('./fixture-analytics.cjs')(context);
   await context.addInitScript(value => {
     localStorage.setItem('disco-games-theme',value);
     window.turnstile = {
