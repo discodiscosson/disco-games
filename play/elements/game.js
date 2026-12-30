@@ -96,3 +96,51 @@ for(const button of $('modes').children)button.onclick=()=>begin(button.dataset.
 $('skip').onclick=()=>finish(null);
 makeKeys();
 void connect();
+
+const sheet=$('capital-result');
+sheet.oncancel=e=>e.preventDefault();
+async function finish(guess){
+  if(!active||busy)return;
+  busy=true;active=false;matches=[];render();
+  try{
+    const result=await api.guess(current,guess);
+    metrics(result);
+    const {card,other,earned,practice,completed,current_streak}=result;
+    const correct=result.status==='correct';
+    const done=earned&&completed===118;
+    $('capital-result-title').textContent=correct?'✓ Correct!':'× Not quite';
+    $('capital-result-streak').textContent=(earned?'+1 point · ':'')+current_streak+' in a row · '+completed+' / 118 found';
+    const answer=$('answer'), comparison=$('capital-result-guess');
+    comparison.textContent=guess?'You guessed '+guess+'.':'Skipped';
+    answer.replaceChildren();
+    function reveal(){
+      answer.hidden=false;
+      $('reveal').hidden=true;
+      const weight=card.atomicMass.startsWith('[')?'Bracketed number = isotope mass number.':'';
+      answer.append(summary(card,card.position),node('p',card.fact+' '+weight));
+      const grid=node('div','','grid');
+      grid.setAttribute('aria-hidden','true');
+      for(const row of rows){
+        const c=cell(row,'span','');
+        if(card.x===row.x&&card.y===row.y){c.classList.add('target');c.textContent='●'}
+        if(other&&other.x===row.x&&other.y===row.y)c.classList.add('stripe');
+        grid.append(c);
+      }
+      answer.append(grid,node('small','● Answer'+(other?' · Stripes = your guess':'')));
+      if(other)comparison.textContent+=' '+other.answer+' ('+other.symbol+', '+other.number+') · '+other.category+'. '+other.fact;
+    }
+    $('reveal').onclick=reveal;
+    $('reveal').hidden=false;
+    answer.hidden=true;
+    if(correct||shouldShowAnswers())reveal();
+    const button=$('capital-next');
+    button.textContent=done?'View completed table →':'Next element →';
+    button.onclick=()=>{
+      sheet.close();
+      if(done)void home();else void begin();
+    };
+    sheet.showModal();
+    $('result-body').scrollTop=0;
+    button.focus({preventScroll:true});
+  }catch{fail()}finally{busy=false;render()}
+}
