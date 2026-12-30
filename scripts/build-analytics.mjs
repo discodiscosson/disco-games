@@ -15,7 +15,7 @@ if(new Set(paths.map(p=>p.path)).size!==paths.length)throw Error('Duplicate anal
 const publicPaths=paths.map(p=>p.path).sort();
 write('play/shared/analytics-paths.js','// Generated public URL allowlist. No account or user-specific paths.\nwindow.discoAnalyticsPaths = '+JSON.stringify(publicPaths)+';\n');
 const css='  <link rel="stylesheet" href="/play/shared/analytics.css?v=2" data-disco-analytics>\n';
-const scripts='  <script src="/play/shared/analytics-paths.js?v=1" defer data-disco-analytics></script>\n  <script src="/play/shared/analytics.js?v=2" defer data-disco-analytics></script>\n';
+const scripts='  <script src="/play/shared/analytics-paths.js?v=1" defer data-disco-analytics></script>\n  <script src="/play/shared/analytics.js?v=3" defer data-disco-analytics></script>\n';
 function apply(html,file){
  let count=0;
  const result=html.replace(/(<head\b[^>]*>)([\s\S]*?)(<\/head>)/gi,(_,start,original,end)=>{

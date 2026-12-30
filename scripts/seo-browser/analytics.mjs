@@ -9,7 +9,7 @@ const engine=process.argv[2]||'chromium';
 const browser=await ({chromium,webkit}[engine]).launch({headless:true});
 const load=p=>readFile(new URL('../../'+p,import.meta.url),'utf8');
 const assets=Object.fromEntries(await Promise.all(['analytics.js','analytics-paths.js','analytics.css'].map(async name=>['/play/shared/'+name,await load('play/shared/'+name)])));
-const mockSdk='(()=>{window.mockAnalyticsEvents=[];window.mockBeforeSend=null;const queued=window.vaq||[];window.va=function(type,data){if(type==="beforeSend")window.mockBeforeSend=data;if(type==="pageview"){const result=window.mockBeforeSend?.({type:"pageview",url:new URL(data.path,location.origin).href});if(result)window.mockAnalyticsEvents.push(result);}};for(const entry of queued)window.va(...entry);})();';
+const mockSdk='(()=>{window.mockAnalyticsEvents=[];window.mockBeforeSend=null;const queued=window.vaq||[];window.va=function(type,data){if(type==="beforeSend")window.mockBeforeSend=data;if(type==="event"){const event=window.mockBeforeSend({type,url:location.href,payload:data});if(event)window.mockAnalyticsEvents.push(event);}if(type==="pageview"){const result=window.mockBeforeSend?.({type:"pageview",url:new URL(data.path,location.origin).href});if(result)window.mockAnalyticsEvents.push(result);}};for(const entry of queued)window.va(...entry);})();';
 const mockSpeedSdk='(()=>{window.mockSpeedBeforeSend=null;const queued=window.siq||[];window.si=function(type,data){if(type==="beforeSend")window.mockSpeedBeforeSend=data;};for(const entry of queued)window.si(...entry);})();';
 const html='<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'self\';style-src \'self\';connect-src \'self\'"><link rel="stylesheet" href="/play/shared/analytics.css"><script defer src="/play/shared/analytics-paths.js"></script><script defer src="/play/shared/analytics.js"></script></head><body><main><h1>Test fixture</h1><div data-analytics-controls hidden><p data-analytics-status></p><button data-analytics-preferences>Allow analytics and performance measurement</button><button data-analytics-reject>Turn off</button></div></main></body></html>';
 const report={engine,checks:[]};
@@ -34,6 +34,60 @@ async function setup({gpc=false,dnt=false,storageBlocked=false}={}){
 const go=(page,path)=>page.goto(origin+path,{waitUntil:'load'});
 const count=page=>page.evaluate(()=>window.mockAnalyticsEvents?.length||0);
 try{
+ const pilot=await setup();
+ const p=pilot.page;
+ const airport='/play/airports';
+ const act=()=>p.evaluate(()=>{
+   const round=window.discoGameAnalytics('airports');
+   round.start();round.start();round.complete();round.complete();
+ });
+ const events=()=>p.evaluate(()=>window.mockAnalyticsEvents?.filter(e=>e.type==='event')||[]);
+ await go(p,airport);
+ await act();
+ assert.equal(pilot.loads(),0);
+ await p.locator('[data-analytics-choice="no"]').click();
+ await act();
+ assert.equal(pilot.loads(),0);
+ await p.evaluate(k=>localStorage.setItem(k,JSON.stringify({value:'yes',expires:Date.now()+86400000})),key);
+ await go(p,airport);
+ await act();
+ assert.deepEqual(await events(),[],'previous consent covers only the original measurements');
+ await go(p,'/privacy#analytics');
+ await p.locator('[data-analytics-preferences]').click();
+ await go(p,airport);
+ await act();
+ const expected=['game_start','game_complete'].map(name=>({type:'event',url:origin+airport,payload:{name,data:{game:'airports'}}}));
+ assert.deepEqual(await events(),expected);
+ await p.evaluate(()=>{
+   window.va('event',{name:'game_start',data:{game:'airports',answer:'test'}});
+   window.discoGameAnalytics('airports').complete();
+   window.discoGameAnalytics('cities')?.start();
+   const broken=window.va;
+   window.va=()=>{throw Error('offline')};
+   window.discoGameAnalytics('airports').start();
+   window.va=broken;
+ });
+ assert.deepEqual(await events(),expected);
+ for(const [prop,value] of [['globalPrivacyControl',true],['doNotTrack','1']]){
+   await p.evaluate(([prop,value])=>Object.defineProperty(navigator,prop,{value,configurable:true}),[prop,value]);
+   await act();
+   await p.evaluate(prop=>delete navigator[prop],prop);
+   assert.deepEqual(await events(),expected);
+ }
+ await p.evaluate(()=>{window.inFlight=window.discoGameAnalytics('airports');window.inFlight.start();});
+ const settings=await pilot.context.newPage();
+ await go(settings,'/privacy#analytics');
+ await settings.locator('[data-analytics-reject]').click();
+ await p.evaluate(()=>window.inFlight.complete());
+ await act();
+ assert.deepEqual(await events(),[...expected,expected[0]]);
+ await settings.locator('[data-analytics-preferences]').click();
+ for(const url of ['/play/cities',airport+'?token=fixture',airport+'#profile']){
+   await go(p,url);await act();assert.deepEqual(await events(),[]);
+ }
+ assert.deepEqual(pilot.errors,[]);
+ await pilot.context.close();
+ report.checks.push('Airports only, renewed consent, exact event payloads, duplicate suppression, opt-out signals and cross-tab withdrawal');
  const a=await setup();
  await go(a.page,'/');
  await a.page.locator('.disco-analytics-choice').waitFor();

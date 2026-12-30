@@ -80,7 +80,7 @@ try{
   const gameCount=social.filter(p=>p.path===p.primary&&p.path!=='/'&&p.path!=='/play/mumla-eng').length;
   for(const path of paths){
     await go(page,path);
-    assert.equal(await page.locator('head script[src="/play/shared/analytics.js?v=2"]').count(),1,path);
+    assert.equal(await page.locator('head script[src="/play/shared/analytics.js?v=3"]').count(),1,path);
     assert.equal(await page.locator('head link[rel="canonical"]').count(),1,path);
     await href(page,'head link[rel="canonical"]',SITE+path);
     assert.ok((await page.title()).trim(),path);
