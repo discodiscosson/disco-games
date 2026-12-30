@@ -18,13 +18,6 @@ function guestRandomGame() {
   return available[Math.floor(Math.random() * available.length)];
 }
 
-function guestDailyLink(id, language) {
-  const game = games.find(item => item.id === id);
-  return `<a href="${game.url}" class="guest-home-language">
-    ${graphic(game.art, 'guest-home-language-art')}<span class="daily-card-copy"><strong>${language}</strong>
-    <small data-guest-daily-status="${id}" hidden></small></span>${dailyCompletionCheck(true)}</a>`;
-}
-
 function guestHomeMarkup(initial = false) {
   return `<div class="guest-home" data-home-kind="${initial ? 'loading' : 'guest'}"${initial ? ' data-static-home' : ''}>
     <section class="guest-home-hero" aria-labelledby="guest-home-title">
@@ -39,14 +32,7 @@ function guestHomeMarkup(initial = false) {
       <ul class="guest-home-benefits"><li>✓ Free</li><li>✓ No ads</li><li>✓ No download</li></ul>
     </section>
     ${homeFeatured()}
-    <section class="guest-home-daily" id="guest-home-mumla" tabindex="-1" aria-labelledby="guest-home-daily-title">
-      <div class="guest-home-daily-intro">
-        <div class="guest-home-tiles" aria-hidden="true">${'<span></span>'.repeat(6)}</div>
-        <div><p class="home-label">Daily · new puzzles every day</p><h2 id="guest-home-daily-title">Daily puzzles</h2>
-          <p>Guess a word, place disco balls or balance stars and disco balls.</p></div>
-      </div>
-      ${dailyCarouselMarkup('guest-home-grid', '', homeCarouselGames.map(id => guestDailyLink(id, ({mumla:'Mumla','queens-star-battle':'Queens Star Battle',tango:'Tango',zip:'Zip',minesweeper:'Minesweeper',hashi:'Hashi',skyscrapers:'Skyscrapers',akari:'Akari','killer-sudoku-daily':'Killer Sudoku Daily','daily-flags':'Daily Flags'})[id])).join(''))}
-    </section>
+    ${homeDailyPanelMarkup('guest', !initial && Boolean(shellAuth.user?.is_anonymous), !initial && Boolean(shellAuth.user?.is_anonymous))}
     ${weeklyBoxMarkup(initial ? libraryWeeklyGames.map(id => dailyCard(games.find(game => game.id === id), 'Open game', false, false)).join('') : '')}
     <section aria-labelledby="guest-home-categories-title">
       <h2 id="guest-home-categories-title">Pick a category</h2>
@@ -114,18 +100,7 @@ function readGuestHome(state) {
     const delay = Math.min(week + weekMs, Number.isFinite(reset) ? reset : Infinity) - observed;
     state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
       delay > 0 && delay <= weekMs ? delay : 60000);
-    if (!state.user?.is_anonymous) return;
-    for (const label of state.root.querySelectorAll('[data-guest-daily-status]')) {
-      const game = dailyGameStatus(data?.daily,false,label.dataset.guestDailyStatus);
-      const status = game.label;
-      const card = label.closest('.guest-home-language');
-      const terminal = status === 'Solved' || status === 'Not solved today';
-      label.hidden = terminal || !status;
-      label.textContent = terminal ? '' : status;
-      card.querySelector('.daily-completion-check').toggleAttribute('hidden',status !== 'Solved');
-      card.setAttribute('aria-label',card.querySelector('strong').textContent + ', ' + status);
-      card.classList.toggle('is-done',terminal);
-    }
+    paintHomeDailyPanel(state.root,'guest',data?.daily,false,Boolean(state.user?.is_anonymous));
   });
 }
 
@@ -142,8 +117,6 @@ function mountGuestHome() {
   masthead.classList.add('home-masthead');
   masthead.insertAdjacentHTML('beforeend', '<button type="button" class="guest-home-sign-in guest-home-button" data-guest-home-google>Sign in</button>');
   if (previous?.user?.id === shellAuth.user?.id) carryPuzzleStarts(root, previous?.root);
-  const dailyTrack = root.querySelector('.guest-home-daily .daily-carousel-track');
-  if (previous?.root !== root) dailyInitialStart(dailyTrack);
   guestHomeState = { root, user: shellAuth.user, offset: 0 };
   const state = guestHomeState;
   // A prerendered Weekly carousel already has usable links. Do not replace it
