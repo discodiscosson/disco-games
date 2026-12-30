@@ -11,7 +11,7 @@
 }
 .vocabulary .game-title,#result header {justify-content:space-between}
 .game.vocabulary .game-title h1 {font-size:clamp(26px,8vw,38px);letter-spacing:-.05em;line-height:1}
-.vocabulary .metrics {font-size:.77rem;line-height:1.15;font-weight:850;font-variant-numeric:tabular-nums;margin:0}
+.vocabulary .metrics {font-size:.77rem;line-height:1.15;font-weight:600;font-variant-numeric:tabular-nums;margin:0}
 .vocabulary .metrics span,#earned,#topic,#part,#hint {
   color:var(--black);background:var(--green);border:2px solid;border-radius:32px;padding:7px 10px;
 }
@@ -29,26 +29,26 @@
 .game.vocabulary .quiz-card > .quiz-question {
   background:transparent;padding:12px 15px 0;justify-content:space-between;gap:4px;
 }
-.game.vocabulary .quiz-question h2{flex:none;font-size:.76rem;letter-spacing:.04em;text-transform:uppercase;color:inherit}
-#part,#topic,#hint {font-size:.76rem;font-weight:850;line-height:1.15;padding:6px 9px;background:white;border-width:1.5px}
+.game.vocabulary .quiz-question h2{flex:none;font-size:.76rem;letter-spacing:.04em;text-transform:uppercase;color:inherit;font-weight:600}
+#part,#topic,#hint {font-size:.76rem;font-weight:600;line-height:1.15;padding:6px 9px;background:white;border-width:1.5px}
 #hint{background:#ffcee6;border-style:dashed;font-family:inherit;cursor:pointer}
 #extras,.vocabulary-actions{justify-content:center}
 .vocabulary .quiz-text-body {padding:10px 12px 16px;gap:14px;container-type:inline-size}
 .vocabulary #word {
-  font-size:clamp(24px,11cqw,56px);font-weight:950;letter-spacing:-.045em;line-height:1.07;
+  font-size:clamp(24px,11cqw,56px);font-weight:500;letter-spacing:0;line-height:1.15;
   max-width:100%;overflow-wrap:anywhere;outline:none;
 }
 .vocabulary #word.long {font-size:clamp(18px,7.8cqw,40px)}
-#example,#usage{font-style:italic;font-weight:650;font-size:.94rem}
+#example,#usage{font-style:italic;font-weight:400;font-size:.94rem}
 .vocabulary #choices{display:flex;flex-direction:column;flex:1;gap:16px}
 #answers{display:grid;gap:clamp(7px,1.3dvh,14px)}
 .choice,#skip,#review,#next,#reveal {
-  font:inherit;font-weight:800;line-height:1.22;color:var(--edge);background:var(--surface);
+  font:inherit;font-weight:500;line-height:1.4;color:var(--edge);background:var(--surface);
   min-height:clamp(46px,6.6dvh,68px);border:2px solid;border-radius:17px;
   padding:9px 12px;box-shadow:var(--shadow);cursor:pointer;
 }
 .choice {display:grid;grid-template-columns:30px 1fr;gap:10px;align-items:center;text-align:left;font-size:clamp(.94rem,3.8vw,1.07rem)}
-.choice-letter{display:grid;place-items:center;aspect-ratio:1;border-radius:9px;color:var(--black);background:#ffe54e;font-weight:950}
+.choice-letter{display:grid;place-items:center;aspect-ratio:1;border-radius:9px;color:var(--black);background:#ffe54e;font-weight:600}
 .choice[aria-disabled=true]{cursor:default}
 .choice[data-result=correct],#next,#review {background:var(--green);color:var(--black)}
 .choice[data-result=wrong]{background:repeating-linear-gradient(135deg,#fff 0 6px,#e6dfe5 6px 12px);color:var(--black)}
@@ -66,14 +66,14 @@
 #result h2{font-size:clamp(22px,6.3vw,32px);line-height:1.05;margin-right:auto}
 #result button {font-family:inherit;cursor:pointer}
 #close{background:transparent;color:inherit;border:2px solid;border-radius:50%;width:40px;height:40px;font-size:25px;padding:0}
-#earned{font-weight:900;transform:rotate(4deg);box-shadow:0 3px var(--black)}
+#earned{font-weight:600;transform:rotate(4deg);box-shadow:0 3px var(--black)}
 #result-body{overflow:auto;overscroll-behavior:contain}
 #solution,#picked{padding:14px;border:2px solid;border-radius:20px;overflow-wrap:anywhere}
-#solution{background:var(--green);color:var(--black);font-weight:800}
+#solution{background:var(--green);color:var(--black);font-weight:400}
 #term{margin:0 0 6px;line-height:1.12;font-size:1.4rem}
 #picked{border-style:dashed;margin-top:12px}
 #usage:not(:empty),#standings{margin-top:10px}
-#standings{font-weight:750;font-size:.83rem}
+#standings{font-weight:500;font-size:.83rem}
 @media(prefers-reduced-motion:no-preference){
   #result[open]{animation:words-in .2s ease-out}
   @keyframes words-in{from{transform:translateY(100%)}to{transform:translateY(0)}}
@@ -99,3 +99,17 @@
   .vocabulary .metrics span:nth-child(3){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;border:0}
 }
 #term{font-size:clamp(16px,5vw,24px)}
+
+/* Use a neutral, readable text face in the vocabulary games. Keep the Disco title. */
+.game.vocabulary, #result, #quiz-settings, #guest-check {
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-weight: 400;
+}
+.game.vocabulary .game-title h1 {
+  font-family: ui-rounded, "Avenir Next", system-ui, sans-serif;
+}
+.game.vocabulary .choice { font-weight: 400; }
+#result h2 { font-weight: 600; letter-spacing: -.015em; }
+#term { font-weight: 600; }
+#result-body { line-height: 1.45; }
+#quiz-settings h2, #guest-check h2 { font-weight: 600; }
