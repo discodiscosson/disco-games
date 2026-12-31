@@ -21,6 +21,7 @@ jobs:
           set -euo pipefail
           cd scripts/daily-disco
           bash -n rehearse-local.sh
+          bash -n history-benchmark.sh
           name=dd229-ci
           trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -f /tmp/dd229-synthetic.dump' EXIT
           docker run -d --name "$name" --network none \
