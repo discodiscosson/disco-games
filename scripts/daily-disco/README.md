@@ -52,8 +52,25 @@ Detta är ett komplement till tidigare tester av verkliga spel-RPC:er. De sju ga
 
 Ägaren rapporterade en lyckad logisk produktionsbackup och provåterställning i en nätverksisolerad Docker-container. Ett lokalt ägarbyte för eventtriggern ensure_rls krävdes; tillfällig superuser-behörighet för postgres togs bort igen. Detta gäller databasarkivet, inte hela Supabase-tjänstens externa konfiguration. Från schemat och en uttrycklig allowlist med pussel- och registerdata skapades en tom separat dd229 utan riktiga konton eller poäng. Repetitionen vid 6332c43 passerade 18 riktiga spellägen, avvisningsfall, kalendergränser, tre omgångar à 22 samtidiga anrop och benchmark-stegen. En felaktig SQL-avgränsare i testskriptets sista verifiering korrigerades vid 4d59be9. Ägaren körde sedan --resume-restore med godkänt resultat: två bonuspoäng bevarade efter testbackup/restore, sju oförändrade installerade funktionsdefinitioner och 11 avstängda speltriggers efter paus och isolering. Se PR-kommentar 8253784469.
 
-### Representativt lastprov (förberett, inte ännu kört)
+### Representativt lastprov (godkänt)
 
 `bash scripts/daily-disco/history-benchmark.sh LOCAL_OFFLINE_CONTAINER` använder den redan godkända, pausade dd229-repetitionen. Från den separata lokala backupdatabasen läses endast grupperade antal per spel och åldersintervall (0–6, 7–29, 30+ dagar); inga konton, award keys, profiler eller tokens kopieras. Den bygger 114 påhittade konton, en modellerad ojämn poängfördelning för 70 poängregistrerande konton, dubbel arkiverad historik och dagens 18 verkliga solver-anrop per poängregistrerande konto. Den jämför median och p95 för sparning, totalranking (dag/vecka/månad/all-time), hem och profil med de sju ursprungliga läsrutinerna respektive de installerade rutinerna plus 14 syntetiska perfekta bonusdagar per poängregistrerande konto. Bonusdagarna är lastfixture, inte historiska spelbevis. Ändringar i testdatabasen återställs genom ROLLBACK och slutkontroll. Detta är sekventiella lokala SQL-mätningar med modellerad historik; inte nätverksprestanda eller fullständig kopia av varje annat spels historiska spelrader.
+
+**Resultat: PASS vid f08051c, 31 december 2026 (ägarens Terminal-utskrift).** 114 testkonton, 70 poängregistrerande konton, 43 historiska spel-ID:n, 10 650 modellerade historikrader, 1 260 genomförda ordinarie spellägen (11 910 ordinarie poäng totalt), plus 1 960 syntetiska bonuspoäng i aktiv fas. 100 mätningar per läsoperation och 40 per sparoperation efter uppvärmning. Alla slutkontroller inklusive ROLLBACK passerade.
+
+| Operation | Före median / p95 (ms) | Aktiv median / p95 (ms) | p95-ökning (ms) |
+|---|---:|---:|---:|
+| Totalranking alla tider | 2.242 / 2.387 | 2.147 / 3.690 | +1.303 |
+| Totalranking dag | 1.945 / 1.991 | 2.249 / 2.561 | +0.570 |
+| Totalranking vecka | 1.979 / 2.033 | 2.352 / 2.667 | +0.634 |
+| Totalranking månad (modellerad täckning) | 2.271 / 2.340 | 2.794 / 3.345 | +1.005 |
+| Profil | 1.666 / 2.036 | 2.163 / 2.637 | +0.601 |
+| Hem/snapshot | 1.087 / 1.175 | 1.298 / 1.953 | +0.778 |
+| Tango första sparning | 0.062 / 0.079 | 0.220 / 0.288 | +0.209 |
+| Tango nästa sparning | 0.046 / 0.056 | 0.184 / 0.293 | +0.237 |
+
+Alla aktiva p95-värden ligger under 4 ms lokalt; största uppmätta p95-ökning är 1,303 ms för totalranking alla tider. Sparningens relativa kostnad ökar tydligt från mycket låga basvärden, men absolut ökning är högst 0,237 ms. Bedömning: det representativa lokala lastprovet är godkänt för nuvarande spelvolym. Detta är inte ett uppmätt produktions-SLA, samtidighetslastprov i stor skala eller fullständig API-latens. Följ p95 och sparfel efter eventuell lansering.
+
+Båda faserna bekräftade verklig historiktäckning från 2026-12-19: dag och vecka tillgängliga, december månadsrankning korrekt otillgänglig. För att mäta själva månadsfrågan modellerades komplett månadstäckning enbart inom den återställda syntetiska testtransaktionen. Produktionshistoriken har inte ändrats.
 
 Google OAuth-implementationens diff har granskats: auth.js ändrar endast den befintliga begränsade POST-allowlisten för Daily Disco. Google callback och linkIdentity behöver fortfarande verifieras i separat staging med verkliga testidentiteter. E-postuppgradering via verkliga Auth/API-tjänster är redan verifierad, men ersätter inte Google-testet. Aktivering är fortsatt NO-GO tills återstående release-gates är dokumenterat godkända. Skicka inte dumpfiler, lösenord eller tokens till GitHub eller chatt.
