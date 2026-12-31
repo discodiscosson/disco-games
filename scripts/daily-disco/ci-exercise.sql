@@ -33,6 +33,18 @@ DECLARE d date:=akari_private.day_of(statement_timestamp());
  s record; h boolean; src name; k date; before_points bigint; r jsonb; p text;
 BEGIN
  SELECT coalesce(sum(points),0) INTO before_points FROM profile_metrics_private.earned_points WHERE user_id=auth.uid();
+ -- Verify registry/shape validation survives moving eligibility out of CHECK constraints.
+ BEGIN
+  UPDATE daily_disco_private.preferences SET games=ARRAY['tango','zip','minesweeper','queens-star-battle','hashi','skyscrapers','unknown-game']
+   WHERE user_id=auth.uid();
+  RAISE EXCEPTION 'Unknown game accepted on direct write';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+ BEGIN
+  UPDATE daily_disco_private.preferences SET games=ARRAY['tango','tango','minesweeper','queens-star-battle','hashi','skyscrapers','akari']
+   WHERE user_id=auth.uid();
+  RAISE EXCEPTION 'Duplicate game accepted on direct write';
+ EXCEPTION WHEN invalid_parameter_value THEN NULL; END;
+
  -- An unselected puzzle locks the day but cannot contribute to completion.
  INSERT INTO sudoku_daily_private.plays VALUES(auth.uid(),d,false,now(),null);
  IF daily_disco_private.status()->'normal'<>'[]'::jsonb THEN RAISE EXCEPTION 'Unselected game credited'; END IF;
