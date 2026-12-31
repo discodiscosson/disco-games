@@ -47,15 +47,15 @@ jobs:
           CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
           CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
           GRANT USAGE ON SCHEMA public,auth,extensions TO anon,authenticated,service_role;
-          ALTER ROLE postgres SET search_path=public,extensions;
+          ALTER ROLE postgres SET search_path=auth,public,extensions;
           SQL
           docker run -d --name dd-auth --network dd-auth-net \
             -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
             -e API_EXTERNAL_URL=http://dd-auth:9999 \
             -e GOTRUE_SITE_URL=http://dd-auth:9999 \
             -e GOTRUE_DB_DRIVER=postgres \
-            -e 'GOTRUE_DB_DATABASE_URL=postgres://postgres:fixture-only@dd-auth-db:5432/ddtest_auth?sslmode=disable' \
-            -e GOTRUE_DB_NAMESPACE=auth \
+            -e 'GOTRUE_DB_DATABASE_URL=postgres://postgres:fixture-only@dd-auth-db:5432/ddtest_auth?sslmode=disable&search_path=auth%2Cpublic%2Cextensions' \
+            -e DB_NAMESPACE=auth -e GOTRUE_DB_NAMESPACE=auth \
             -e GOTRUE_JWT_SECRET="$secret" -e GOTRUE_JWT_ISSUER=http://dd-auth:9999 \
             -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated \
             -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_JWT_EXP=3600 \
@@ -100,6 +100,7 @@ jobs:
             # Only synthetic accounts and a masked random test key exist in this isolated service.
             docker logs --tail 40 dd-auth
             docker logs --tail 40 dd-rest
+            docker logs --tail 40 dd-auth-db
             exit 1
           fi
           pg <<'SQL'
