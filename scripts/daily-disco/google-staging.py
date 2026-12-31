@@ -171,8 +171,19 @@ class Gateway(BaseHTTPRequestHandler):
     do_DELETE = handle_request
 
 
-print("READY: http://127.0.0.1:54321/ (open in a private browser window)", flush=True)
+# Explicitly match the preflight on older macOS/Python versions.
+class LoopbackServer(ThreadingHTTPServer):
+    allow_reuse_address = True
+    allow_reuse_port = False
+
+
 try:
-    ThreadingHTTPServer(("127.0.0.1", 54321), Gateway).serve_forever()
-except KeyboardInterrupt:
-    pass
+    server = LoopbackServer(("127.0.0.1", 54321), Gateway)
+except OSError:
+    raise SystemExit("Local port 54321 could not be bound. Stop the previous test server; check lsof -nP -iTCP:54321 -sTCP:LISTEN.") from None
+with server:
+    print("READY: http://127.0.0.1:54321/ (open in a private browser window)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
