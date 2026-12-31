@@ -1,5 +1,19 @@
 -- CI-only synthetic schema. Never use as a production schema or game solver.
 \set ON_ERROR_STOP on
+\if :{?dd_real_auth}
+-- Actual GoTrue schema, initialized by the isolated Auth container before this file.
+DO $$ BEGIN
+ IF current_database() <> 'ddtest_auth' OR inet_server_addr() IS NOT NULL
+ OR to_regclass('auth.users') IS NULL OR to_regprocedure('auth.uid()') IS NULL
+ OR EXISTS (SELECT FROM pg_namespace WHERE nspname IN ('daily_disco_private','fixture'))
+ OR EXISTS (SELECT FROM auth.users)
+ THEN RAISE EXCEPTION 'Fresh isolated real Auth database required'; END IF;
+END $$;
+CREATE SCHEMA fixture;
+CREATE SCHEMA profile_metrics_private;
+CREATE SCHEMA disco_boards_private;
+CREATE SCHEMA daily_flags_private;
+\else
 DO $$ BEGIN
  IF current_database() <> 'ddtest_ci' OR inet_server_addr() IS NOT NULL
  OR EXISTS (SELECT FROM pg_namespace WHERE nspname IN ('auth','daily_disco_private','fixture'))
@@ -16,6 +30,7 @@ CREATE TABLE auth.users(id uuid PRIMARY KEY, is_anonymous boolean NOT NULL DEFAU
 CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $$
  SELECT nullif(current_setting('request.jwt.claim.sub',true),'')::uuid
 $$;
+\endif
 CREATE TABLE profile_metrics_private.games(
  game_id text PRIMARY KEY,points_complete_from date,attempts_complete boolean NOT NULL
 );
@@ -141,6 +156,9 @@ BEGIN
  RETURN jsonb_build_object('weekly_points',value);
 END $$;
 
+\if :{?dd_real_auth}
+-- Real Auth users must be created only through the Auth API, never by SQL fixture inserts.
+\else
 -- Twice observed production size, with a designed (not copied) skew: 114 accounts,
 -- 70 scorers, 10,640 awards, 43 mixed game IDs and two 1,331-award heavy accounts.
 INSERT INTO auth.users(id,is_anonymous)
@@ -172,6 +190,7 @@ DO $$ BEGIN
  (SELECT awards FROM fixture.baseline)<>10640 OR (SELECT scorers FROM fixture.baseline)<>70
  THEN RAISE EXCEPTION 'Synthetic sizing mismatch'; END IF;
 END $$;
+\endif
 CREATE FUNCTION fixture.measure() RETURNS TABLE(metric text,samples bigint,median_ms numeric,p95_ms numeric)
 LANGUAGE plpgsql VOLATILE AS $$
 DECLARE t timestamptz; i int; p text; timings jsonb:='[]';
