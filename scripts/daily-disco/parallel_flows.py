@@ -7,7 +7,7 @@ import uuid
 
 container = sys.argv[1]
 assert subprocess.check_output(['docker','inspect','--format','{{.HostConfig.NetworkMode}}',container]).strip()==b'none'
-command = ['docker','exec','-i','-u','postgres',container,'psql','-X','-Atq','-U','supabase_admin','-d','dd229','-v','ON_ERROR_STOP=1']
+command = ['docker','exec','-i','-u','postgres',container,'psql','-X','-w','-h','/tmp','-Atq','-U','supabase_admin','-d','dd229','-v','ON_ERROR_STOP=1']
 def run(sql):
     result = subprocess.run(command, input=sql, text=True, capture_output=True, timeout=60)
     if result.returncode:
