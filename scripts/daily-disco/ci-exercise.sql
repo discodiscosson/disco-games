@@ -47,10 +47,10 @@ BEGIN
    -- Source rows stand in for solver-verified writes in this CI-only schema.
    EXECUTE format('INSERT INTO %I.plays VALUES($1,$2,$3,now(),null)',src) USING auth.uid(),k,h;
    IF s.position<7 AND (SELECT coalesce(sum(points),0) FROM profile_metrics_private.earned_points
-      WHERE user_id=auth.uid() AND game_id='daily-disco')<>CASE WHEN h THEN 1 ELSE 0 END
+      WHERE user_id=auth.uid() AND game_id='daily-disco')<>(CASE WHEN h THEN 1 ELSE 0 END)
    THEN RAISE EXCEPTION 'Bonus awarded before all seven'; END IF;
   END LOOP;
-  IF (SELECT score FROM daily_disco_private.scores WHERE user_id=auth.uid())<>CASE WHEN h THEN 2 ELSE 1 END
+  IF (SELECT score FROM daily_disco_private.scores WHERE user_id=auth.uid())<>(CASE WHEN h THEN 2 ELSE 1 END)
   THEN RAISE EXCEPTION 'Incorrect mode bonus'; END IF;
  END LOOP;
  -- Retry a solved write, which must not award again.
