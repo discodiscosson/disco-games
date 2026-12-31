@@ -9,8 +9,19 @@ if [[ $# != 1 || ! -f "$1" ]]; then
   echo 'Usage: bash google-staging.sh /path/to/NEW-local-google-client.json' >&2
   exit 2
 fi
-# Check the local port before creating anything.
-python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",54321)); s.close()'
+# Match the HTTP server's address reuse when restarting after a prior run.
+# Recently closed connections may be in TIME_WAIT, which is not an active listener.
+# Never terminate another process or choose an unregistered OAuth callback port.
+python3 - <<'PY'
+import socket
+with socket.socket() as sock:
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        sock.bind(("127.0.0.1", 54321))
+        sock.listen(1)
+    except OSError as err:
+        raise SystemExit("Local port 54321 is unavailable. Stop the previous test server in its Terminal with Ctrl-C. Diagnostic: lsof -nP -iTCP:54321 -sTCP:LISTEN") from None
+PY
 client_json="$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve())' "$1")"
 cd "$(dirname "$0")"
 tmp="$(mktemp -d)"
