@@ -125,6 +125,36 @@ SELECT 'LOAD_SHAPE' AS marker,
 ANALYZE profile_metrics_private.earned_points;
 ANALYZE public.profiles;
 CREATE TEMP TABLE load_timings(metric text, sample int, ms numeric);
+-- Preserve the actual coverage contract before modelling a complete month.
+-- The archive can have incomplete total history (e.g. since Dec 19), so an
+-- unavailable month is a valid response, not a query failure.
+CREATE FUNCTION pg_temp.check_load_coverage() RETURNS void LANGUAGE plpgsql AS $$
+DECLARE who uuid; covered date; today date:=(now() AT TIME ZONE 'UTC')::date;
+ p text; expected text; actual text;
+BEGIN
+ SELECT id INTO STRICT who FROM load_users WHERE c=1 AND n=1;
+ SELECT points_complete_from INTO STRICT covered FROM profile_metrics_private.coverage;
+ PERFORM set_config('request.jwt.claim.sub',who::text,true);
+ FOREACH p IN ARRAY ARRAY['day','week','month'] LOOP
+  expected:=CASE WHEN covered IS NULL OR covered>date_trunc(p,today::timestamp)::date
+                 THEN 'unavailable' ELSE 'ok' END;
+  SET LOCAL ROLE authenticated;
+  actual:=public.disco_leaderboard_page('overall',p)->>'status';
+  RESET ROLE;
+  IF actual IS DISTINCT FROM expected THEN
+   RAISE EXCEPTION 'Coverage mismatch: % expected % got %',p,expected,actual;
+  END IF;
+  RAISE NOTICE 'Actual coverage: % = % (complete from %)',p,actual,covered;
+ END LOOP;
+ -- Only the synthetic benchmark transaction claims full monthly coverage.
+ -- This exercises the full SQL path rather than measuring a fast rejection.
+ UPDATE profile_metrics_private.games
+ SET points_complete_from=least(points_complete_from,date_trunc('month',today::timestamp)::date)
+ WHERE points_complete_from IS NULL OR points_complete_from>date_trunc('month',today::timestamp)::date;
+ IF NOT EXISTS(SELECT FROM profile_metrics_private.coverage
+ WHERE points_complete_from<=date_trunc('month',today::timestamp)::date)
+ THEN RAISE EXCEPTION 'Synthetic monthly coverage setup failed'; END IF;
+END $$;
 CREATE FUNCTION pg_temp.measure_load() RETURNS void LANGUAGE plpgsql AS $$
 DECLARE who uuid; d date:=tango_private.today(); draft text; res jsonb; t timestamptz;
  p text; i int; r int; elapsed numeric;
@@ -144,7 +174,7 @@ BEGIN
    elapsed:=extract(epoch FROM clock_timestamp()-t)*1000;
    RESET ROLE;
    ASSERT res IS NOT NULL,p;
-   IF i>20 THEN INSERT INTO load_timings VALUES(p,i,elapsed); END IF;
+   IF i>20 THEN INSERT INTO load_timings VALUES(CASE WHEN p='month' THEN 'month-modeled-coverage' ELSE p END,i,elapsed); END IF;
   END LOOP;
  END LOOP;
  i:=0;
@@ -171,6 +201,7 @@ DO $$ DECLARE f record; BEGIN
  FOR f IN SELECT original FROM daily_disco_private.originals ORDER BY signature LOOP EXECUTE f.original; END LOOP;
 END $$;
 RESET ROLE;
+SELECT pg_temp.check_load_coverage();
 SELECT pg_temp.measure_load();
 SELECT 'LOAD_BASELINE' AS phase,metric,count(*) AS samples,
  round(percentile_cont(.5) WITHIN GROUP(ORDER BY ms)::numeric,3) AS median_ms,
@@ -203,6 +234,7 @@ DO $$ DECLARE src name; BEGIN
 END $$;
 UPDATE daily_disco_private.release SET enabled=true,first_day=akari_private.day_of(now())-14;
 ANALYZE profile_metrics_private.earned_points;
+SELECT pg_temp.check_load_coverage();
 SELECT pg_temp.measure_load();
 SELECT 'LOAD_ACTIVE' AS phase,metric,count(*) AS samples,
  round(percentile_cont(.5) WITHIN GROUP(ORDER BY ms)::numeric,3) AS median_ms,
