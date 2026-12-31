@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'scripts/daily-disco/**'
+      - 'mobile-shell/auth.js'
       - '.github/workflows/daily-disco-auth.yml'
   workflow_dispatch:
 permissions:
@@ -23,6 +24,7 @@ jobs:
           bash -n google-staging.sh
           python3 -m py_compile google-staging.py
           node --check google-staging-checks.js
+          node check-google-return.cjs
           cleanup() {
             docker rm -f dd-rest dd-auth dd-auth-db >/dev/null 2>&1 || true
             docker network rm dd-auth-net >/dev/null 2>&1 || true
