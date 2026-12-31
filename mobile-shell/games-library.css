@@ -337,3 +337,9 @@
   .disco-cards .sticker { height:36px; }
   .disco-links { font-size:12px; }
 }
+
+.disco-next a { max-width:100%; text-align:center; }
+@container (max-width:460px) {
+  .disco-next { justify-content:center; }
+  .disco-next a { width:100%; }
+}

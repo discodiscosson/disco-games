@@ -7,19 +7,23 @@ const origin = 'https://www.disco.games';
 const root = path.resolve(__dirname, '..');
 const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png' };
 const screens = process.env.DISCO_HOME_SCREENSHOTS;
+const savedRounds = process.env.DISCO_TEST_ROUNDS && require(path.resolve(process.env.DISCO_TEST_ROUNDS));
 
 async function test(browser, engine, width, theme) {
-  const mobile = width === 320;
+  const mobile = width < 500;
   const context = await browser.newContext({
     viewport: { width, height: mobile ? 860 : 1000 }, isMobile: mobile, hasTouch: mobile,
     timezoneId: mobile ? 'Europe/Stockholm' : 'Pacific/Honolulu', reducedMotion: 'reduce',
     ...(mobile && engine === 'webkit' ? { userAgent: playwright.devices['iPhone 14'].userAgent } : {})
   });
-  await context.addInitScript(theme => localStorage.setItem('disco-games-theme', theme), theme);
+  await context.addInitScript(theme => {
+    localStorage.setItem('disco-games-theme',theme);
+    localStorage.setItem('disco-analytics-choice-v1',JSON.stringify({value:'no',expires:Date.now()+3600000}));
+  }, theme);
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin !== origin || route.request().method() !== 'GET') return route.abort();
-    const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);
+    const file = path.join(root, url.pathname === '/' ? 'index.html' : /^\/play\/[a-z-]+$/.test(url.pathname) ? url.pathname+'/index.html' : url.pathname);
     try {
       if (!(await fs.stat(file)).isFile()) return route.fulfill({ status:404 });
       return route.fulfill({ path:file, contentType:mime[path.extname(file)] || 'text/html' });
@@ -41,6 +45,13 @@ async function test(browser, engine, width, theme) {
   };
   const ids = ['tango','zip','minesweeper','queens-star-battle','hashi','skyscrapers','akari'];
   await checkSet(ids);
+  assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/tango#daily-normal');
+  const capture = async name => {
+    if (!screens || engine!=='chromium' || width===320) return;
+    await fs.mkdir(screens,{recursive:true});
+    await panel.evaluate(el=>el.scrollIntoView({block:'center'}));
+    await page.screenshot({path:path.join(screens,`${width}-${theme}-${name}.png`)});
+  };
   await page.evaluate(()=>{
     const round = window.round = {active:true,locked:false,day:'2026-12-31',games:dailyDefaults,next:dailyDefaults,
       normal:[],hard:[],stats:{normals:4,hards:2,perfects:1,current:2,best:3,perfectCurrent:0,perfectBest:1,points:6}};
@@ -54,7 +65,7 @@ async function test(browser, engine, width, theme) {
         if (!options?.get) throw Error('Unexpected request');
         return {async abortSignal(){
           if(name==='disco_mumla_snapshot') return {data:{games:[],daily_disco:structuredClone(round),
-            server_now:new Date().toISOString(),daily:{akari:{started:true},'minesweeper-hard':{done:true,won:false}},weekly:{sudoku:{status:'play'}}}};
+            server_now:new Date().toISOString(),daily:round.finished ? {} : {akari:{started:true},'minesweeper-hard':{done:true,won:false}},weekly:{sudoku:{status:'play'}}}};
           return {data:null};
         }};
       }
@@ -88,13 +99,26 @@ async function test(browser, engine, width, theme) {
   assert.equal(await panel.locator('[data-state=both]').count(),1);
   assert.equal(await panel.locator('[data-state=hard]').count(),1);
   assert.equal(await panel.locator('[data-mode-state=lost]').count(),1);
-  if(screens && engine==='chromium') await panel.screenshot({path:path.join(screens,width<500?'mobile.png':'desktop.png')});
+  assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/akari#daily-normal');
+  await capture('progress');
   await panel.locator('[data-customize-disco]').click();
   await picker.getByText(/Today is locked/).waitFor();
+  await capture('picker');
   await picker.locator('[value=zip]').uncheck();
   await picker.locator('[value=killer-sudoku-daily]').check();
   await picker.getByText('Save',{exact:true}).click();
   await checkSet(ids);
+  for (const [kind,label] of [['normal','Normal complete'],['hard','Hard complete'],['perfect','Perfect Daily Disco']]) {
+    await page.evaluate(({kind,saved})=>{
+      Object.assign(round,{finished:true,normal:kind==='hard'?[]:dailyDefaults,hard:kind==='normal'?[]:dailyDefaults});
+      round.stats.points=kind==='perfect'?8:7;
+      if (saved) Object.assign(round,saved);
+      refreshHome(homeState);
+    },{kind,saved:savedRounds?.[kind]});
+    await panel.getByText(label,{exact:false}).waitFor();
+    if (kind!=='perfect') assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/tango#daily-'+(kind==='normal'?'hard':'normal'));
+    await capture(kind);
+  }
   await panel.getByText('Explore all daily games').click();
   await page.locator('[data-library-daily-filter][aria-pressed=true]').waitFor();
   assert.equal(await page.locator('.games-library a[href="/play/mumla"]:visible').count(),1);
@@ -102,6 +126,16 @@ async function test(browser, engine, width, theme) {
   await page.evaluate(()=>location.hash='rankings/daily-disco');
   await page.getByText('View Daily Disco').waitFor();
   assert.equal(await page.locator('.boards-play').getAttribute('href'),'#home');
+  if (width===390 && theme==='light') {
+    for (const id of [...ids,'sudoku-daily','killer-sudoku-daily']) {
+      for (const level of ['hard','normal']) {
+        await page.goto(origin+'/');
+        await page.goto(origin+'/play/'+id+'#daily-'+level);
+        await page.locator('#flip[aria-pressed="'+(level==='hard')+'"]').waitFor({state:'attached'});
+        assert.equal(new URL(page.url()).hash,'');
+      }
+    }
+  }
   assert.deepEqual(exceptions,[]);
   await context.close();
   console.log('Daily Disco PASS',width);
@@ -109,6 +143,6 @@ async function test(browser, engine, width, theme) {
 (async()=>{
   const engine=process.argv[2]||"chromium";
   const browser=await playwright[engine].launch({executablePath:process.env.DISCO_BROWSER_PATH});
-  try { for (const width of [320,390,1280]) await test(browser,engine,width,'light'); }
+  try { for (const width of [320,390,1280]) for (const theme of ['light','dark']) await test(browser,engine,width,theme); }
   finally {await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

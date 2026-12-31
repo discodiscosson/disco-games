@@ -2,6 +2,25 @@
 begin;
 set local lock_timeout = '3s';
 set local search_path = pg_catalog;
+-- Avoid a mismatched definer that cannot read the private tables after installation.
+do $$
+begin
+ if exists(select from pg_proc where oid in (
+    'public.disco_home_snapshot()'::regprocedure,'public.disco_leaderboard_page(text,text,text,integer,integer)'::regprocedure,
+    'public.disco_overall_leaderboard(integer)'::regprocedure,'public.disco_public_player_card(text)'::regprocedure,
+    'public.disco_profile_activity()'::regprocedure)
+    and proowner<>current_user::regrole)
+ then raise exception 'Install as owner of the existing snapshot and leaderboard functions'; end if;
+end $$;
+do $$
+begin
+ if exists(select from (values('anon'),('authenticated')) roles(name)
+    where has_any_column_privilege(name,'profile_metrics_private.earned_points','INSERT,UPDATE')
+       or has_table_privilege(name,'profile_metrics_private.earned_points','DELETE,TRUNCATE'))
+ then raise exception 'Direct client access to the award ledger'; end if;
+ if queens_private.today() is distinct from akari_private.day_of(statement_timestamp())-1
+ then raise exception 'Queens schedule offset changed'; end if;
+end $$;
 create schema daily_disco_private;
 revoke all on schema daily_disco_private from public, anon, authenticated;
 
@@ -33,7 +52,7 @@ $$;
 create table daily_disco_private.release (
  singleton boolean primary key check(singleton), first_day date not null, enabled boolean not null
 );
-insert into daily_disco_private.release values(true,akari_private.day_of(clock_timestamp())+1,true);
+insert into daily_disco_private.release values(true,'infinity',false);
 create table daily_disco_private.preferences (
  user_id uuid primary key references auth.users on delete cascade,
  games text[] not null default daily_disco_private.defaults() check(daily_disco_private.valid(games))
@@ -64,13 +83,15 @@ declare
  chosen text[];
  r daily_disco_private.rounds;
 begin
+ -- Queens uses yesterday's schedule key for today's Stockholm puzzle in both modes.
+ if game='queens-star-battle' then d:=d+1; end if;
  if who is null or who is distinct from auth.uid() or difficult is null
     or d is distinct from akari_private.day_of(statement_timestamp())
     or not exists(select from daily_disco_private.release where enabled and first_day<=d)
     then return null; end if;
  -- Serialize customization and the first persisted move across all devices.
  insert into daily_disco_private.preferences(user_id) values(who) on conflict do nothing;
- select games into strict chosen from daily_disco_private.preferences where user_id=who for update;
+ select games into strict chosen from daily_disco_private.preferences where user_id=who for no key update;
  insert into daily_disco_private.rounds(user_id,day,games) values(who,d,chosen) on conflict do nothing;
  if new.solved_at is null or data->>'lost_at' is not null
     or akari_private.day_of(new.solved_at) is distinct from d
@@ -82,7 +103,7 @@ begin
    and not (game=any(case when difficult then hard else normal end))
  returning * into r;
  if found and cardinality(case when difficult then r.hard else r.normal end)=7 then
-   -- Keep existing UTC reporting. Attribute to the puzzle date even in the Stockholm midnight window.
+   -- Canonical puzzle date for the UTC activity calendar. Boards use Stockholm bounds below.
    insert into profile_metrics_private.earned_points(user_id,game_id,award_key,points,earned_at)
    values(who,'daily-disco',jsonb_build_array(d,difficult),1,
           greatest(new.solved_at,d::timestamp at time zone 'UTC'))
@@ -97,8 +118,9 @@ begin
  for s in select game,source,case when hard_source is null then 'dual' else 'normal' end as mode
      from daily_disco_private.sources union all
      select game,hard_source,'hard' from daily_disco_private.sources where hard_source is not null loop
-   if has_table_privilege('authenticated',format('%I.plays',s.source),'INSERT,UPDATE')
-      or has_table_privilege('anon',format('%I.plays',s.source),'INSERT,UPDATE') then
+   if not (select relrowsecurity from pg_class where oid=format('%I.plays',s.source)::regclass)
+      or has_any_column_privilege('authenticated',format('%I.plays',s.source),'INSERT,UPDATE')
+      or has_any_column_privilege('anon',format('%I.plays',s.source),'INSERT,UPDATE') then
      raise exception 'Untrusted source %',s.source;
    end if;
    execute format('create trigger daily_disco after insert or update on %I.plays
@@ -143,7 +165,7 @@ create function public.disco_daily_customize(p_games text[]) returns jsonb
 language plpgsql security definer set search_path = pg_catalog as $$
 declare who uuid := auth.uid();
 begin
- if who is null or daily_disco_private.valid(p_games) is not true then
+ if who is null or not exists(select from auth.users where id=who) or daily_disco_private.valid(p_games) is not true then
    raise exception 'Expected seven distinct compatible games' using errcode='22023';
  end if;
  insert into daily_disco_private.preferences(user_id,games) values(who,p_games)
@@ -178,7 +200,15 @@ begin
    if b<=1 then raise exception 'Missing boundary %',sig; end if;
    part:=substr(src,a,b-1);
    updated:=replace(src,part,part||replace(replace(part,'daily-flags','daily-disco'),'daily_flags_private','daily_disco_private'));
-   if sig='public.disco_home_snapshot()'::regprocedure then
+   if sig='public.disco_leaderboard_page(text,text,text,integer,integer)'::regprocedure then
+     updated:=replace(updated,'  start_day date;', '  disco_today date := akari_private.day_of(statement_timestamp());
+  start_day date;');
+     updated:=replace(updated,'e.earned_on BETWEEN start_day AND today',
+       $bounds$case when e.game_id='daily-disco'
+           then e.earned_on between date_trunc(p_period,disco_today::timestamp)::date and disco_today
+           else e.earned_on between start_day and today end$bounds$);
+     if updated not like '%disco_today date%' or updated not like '%and disco_today%' then raise exception 'Period drift'; end if;
+   elsif sig='public.disco_home_snapshot()'::regprocedure then
      updated:=replace(updated,'''daily'',jsonb_build_object(','''daily_disco'',daily_disco_private.status(),''daily'',jsonb_build_object(');
      if updated not like '%daily_disco_private.status()%' then raise exception 'Snapshot drift'; end if;
    elsif sig='public.disco_public_player_card(text)'::regprocedure then
@@ -190,6 +220,21 @@ begin
    execute updated;
    insert into daily_disco_private.originals values(sig,src,pg_get_functiondef(sig));
  end loop;
+end $$;
+-- Use identical week boundaries for the profile rank. The activity calendar stays UTC.
+do $$
+declare sig regprocedure:='public.disco_profile_activity()'::regprocedure;
+ src text:=pg_get_functiondef(sig); updated text;
+begin
+ updated:=replace(src,' week_start date :=',' disco_today date := akari_private.day_of(statement_timestamp());
+ week_start date :=');
+ updated:=replace(updated,'e.earned_on BETWEEN week_start AND today',
+   $bounds$case when e.game_id='daily-disco'
+         then e.earned_on between date_trunc('week',disco_today::timestamp)::date and disco_today
+         else e.earned_on between week_start and today end$bounds$);
+ if updated not like '%disco_today date%' or updated not like '%and disco_today%' then raise exception 'Profile week drift'; end if;
+ execute updated;
+ insert into daily_disco_private.originals values(sig,src,pg_get_functiondef(sig));
 end $$;
 alter table daily_disco_private.sources enable row level security;
 alter table daily_disco_private.preferences enable row level security;

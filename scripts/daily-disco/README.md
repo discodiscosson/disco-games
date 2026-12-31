@@ -1,34 +1,35 @@
-# Daily Disco
+# Daily Disco · PR 229
 
-Review-only migration. A frontend build never applies SQL. Production has not been migrated.
+**NO-GO för produktionsaktivering** tills autentisering och last har verifierats i en komplett stagingmiljö. Inga produktionsändringar.
 
-## Data flow
+## Verifiering 31 december 2026
 
-The ordered sources in install.sql define eligibility. The shell's dualDailyGames mirrors the registry for static rendering. Run node scripts/check-home-daily-panel.cjs after changing either. Register only server-validated games with both modes. Keep retired IDs resolvable for historical rounds.
+Nätverksisolerad Docker, supabase/postgres 17.12.0.013, tom databas dd229. Återställde databasschemat från 29 december, pussel, scheman och spelregister. Inga privata användarrader, hemligheter eller externa tjänster. Lokalt ägarskap för eventtriggern ensure_rls. 118 funktionsdefinitioner för de nio spelen matchade produktionens vid kontroll. Detta är en schema- och spelkopia med testkonton. Den saknar komplett anonymiserad historik och tjänster som GoTrue, Google OAuth och PostgREST.
 
-A persisted move in a compatible game locks the Stockholm day, including an unsuccessful attempt. Opening a game without saving does not lock it. An account row serializes choices and round updates. The current selection and next preference can differ. The database ignores results for unselected games, older dates, losses, null solutions and mismatched identities. Standard awards still come from each game's own routine. The trigger relies on the private plays tables being written exclusively through trusted validation paths. Recheck grants and each solver before extending the registry.
+- Tango och Zip jämför inskickad bräda med serverlösning. Queens validerar rad, kolumn, region och närhet, med gårdagens schemanyckel för dagens svenska pussel. Minesweeper beräknar varje drag och vinst på servern. Hashi och Skyscrapers jämför lösningen. Akari normaliserar markeringar före jämförelse. Sudoku Daily verifierar givna siffror och lösning. Killer Sudoku Daily kontrollerar även burarna. Båda nivåerna testade för alla nio.
+- flows.sql körde riktiga RPC-anrop som authenticated. Gäst, uppgradering med samma UUID, kontobyte, profil, ranking och radering passerade. 18 ordinarie poäng och två bonuspoäng. rejections.sql verifierade bland annat förlust, ogiltiga val, dubbelinlämning, utloggad läsning och blockerade direktskrivningar. Inloggningsbyten i webbläsaren använde simulerade sessioner.
+- boundaries.sql bytte endast tidskällorna i en återställd testtransaktion. 28 bonusutdelningar under 14 speldagar, inklusive årsskifte och båda svenska sommartidsövergångarna. 14 bonuspoäng på en komplett vecka. Bonusens dag, vecka och månad följer Stockholm i rankingen. Övriga spel behåller UTC. Profilens veckoplacering följer rankingen. UTC-kalendern visar bonusen först vid UTC-midnatt.
+- parallel_flows.py körde tre omgångar med 18 parallella spelsessioner och fyra samtidiga ändringar av spelvalet. 20 poäng varje gång, noll observerade deadlocks. Första sparade draget i ett kompatibelt spel låser dagen.
+- benchmark.sql mätte lokal SQL-tid i ms, 500 testkonton och 5 000 ordinarie poängrader, 20 uppvärmningar och 100 mätningar per rad. Sista varma körningen före och efter. Ingen nätverkstid eller realistisk produktionslast.
 
-Normal and Hard each add a single point keyed by date and mode in earned_points. A bonus is never logged as a game attempt. Seven Stockholm dates give at most 14 points. All-time scores and streaks update immediately. Existing day/week/month reports use UTC. In the first one or two local hours, bonuses are assigned to the upcoming UTC date so each UTC week also contains at most seven puzzle dates. Those entries appear in period reports at 00:00 UTC. Individual awards keep their original timestamps. Current streaks include yesterday until today's deadline. All rounds are retained. The UI shows the last 28 played dates.
+| Operation | Före median / p95 | Aktiv median / p95 |
+|---|---|---|
+| Tango första sparning | 0,095 / 0,153 | 0,201 / 0,319 |
+| Tango nästa sparning | 0,056 / 0,069 | 0,135 / 0,164 |
+| Totalranking vecka | 2,800 / 3,133 | 2,763 / 3,051 |
+| Totalranking alla tider | 1,567 / 1,970 | 1,620 / 2,136 |
 
-## Isolation and verification
+## Testmiljö
 
-Use an empty local PostgreSQL 17 cluster on a private Unix socket, with NOLOGIN roles anon and authenticated. Use a fresh database named ddtest_<unique> owned by the test administrator. Never run fixture.sql, check.sql or race.sh on a hosted database. Supply a trusted local file containing schema-only pg_get_functiondef output for the six signatures listed in install.sql plus akari_private.day_of(timestamptz), public.disco_profile_activity() and public.disco_profile_day_games(date,text). Do not commit this file or any player rows.
+Kör endast mot en tom lokal dd229 över Unix-socket i Docker utan nätverk. Använd psql -X -v ON_ERROR_STOP=1 -f med benchmark.sql före och efter install.sql. Installera som postgres. Enbart i denna testdatabas kan testadministratören sätta enabled=true och first_day till dagens Stockholmsdatum för omedelbara tester. Kör flows.sql, rejections.sql, boundaries.sql och screen-fixtures.sql som lokal testadministratör. Kör python3 parallel_flows.py CONTAINER från samma katalog. Endast install.sql, schedule.sql, pause.sql och isolate-triggers.sql är driftfiler. Övriga filer är testfiler. Se SEO.md för det separata byggfelet.
 
-    psql -X -v ON_ERROR_STOP=1 -v routines=/absolute/path/to/local-routines.sql -f scripts/daily-disco/fixture.sql
-    bash scripts/daily-disco/race.sh
+## Lanseringsordning efter godkännande
 
-Export PGHOST, PGPORT and PGDATABASE for both commands. The fixture uses synthetic source writes and empty dependencies for unrelated games. It exercises the real leaderboard and profile activity functions. It does not run every individual puzzle solver, sign in with OAuth, or simulate the full hosted schema. Function body checks are disabled only in the fixture because unrelated dependencies are absent.
+1. Kontrollera återställningsbar backup, aktuella funktionsdefinitioner, rättigheter och att inga andra migreringar ändrat de sju läsrutinerna. Verifiera riktiga gästsessioner, OAuth-länkning, byte, utloggning och radering genom staging-API samt last med representativ historik. Granska skyddad Vercel Preview.
+2. Kör install.sql en gång som ägaren postgres i ett lågtrafikfönster. Använd psql -X -v ON_ERROR_STOP=1 -f scripts/daily-disco/install.sql mot den uttryckligen godkända miljön. Kontrollera SELECT * FROM daily_disco_private.release för enabled=false och first_day=infinity. Kontrollera sju poster i daily_disco_private.originals. Vid avvikelse stoppa. Kör aldrig en hel katalog.
+3. Verifiera vanliga sparningar och ranking med bonus avstängd. Publicera godkänd frontend. Först efter separat aktiveringsbeslut kör schedule.sql med samma psql-flaggor. Verifiera returnerat datum, nästa midnatt i Europe/Stockholm. Inga retroaktiva bonusar.
+4. Kontrollera första rundan, poäng per nivå, veckoranking, fellogg och p95. Stoppa vid avvikelse.
 
-    node scripts/build.mjs
-    node scripts/check-home-daily-panel.cjs
-    node scripts/check-daily-disco.cjs
-    node scripts/check-daily-disco.cjs webkit
+## Rollback
 
-Browser tests use local files and simulated sessions. DISCO_BROWSER_PATH selects the matching executable. DISCO_HOME_SCREENSHOTS optionally captures the panel. Vercel Preview keeps the existing production write guard.
-
-## Release and recovery
-
-1. Rehearse on a full sanitized staging clone with function body checks on. Compare all six definitions and ACLs, verify the snapshot, public player card, guest upgrade, player deletion and real server saves. Measure trigger contention, snapshot latency and index creation time. Reject drift. Check verified backup and restore readiness.
-2. After approval, apply install.sql once as database owner in a low-traffic window. Check grants, private RLS and the scheduled first day. Activation defaults to the next Stockholm midnight. Deploy the reviewed shell before that boundary. Leave the feature disabled if verification fails.
-3. Smoke-test ordinary scoring, the two bonus keys, period totals and profiles. Monitor failed saves and lock waits.
-4. To stop awards, set enabled=false in the single private release row and revert the frontend. For trigger errors, disable the daily_disco trigger on all source tables in one owner transaction. Keep earned entries, rounds and read integrations intact for consistent totals. Before any awards exist, original routines can be restored transactionally from originals only if each current definition still matches installed. Revoke the customization RPC on withdrawal. After awards exist, use a reviewed forward fix. Never delete existing awards or silently backfill missed dates.
+Kör pause.sql som postgres för att stoppa nya bonusar och blockera ändring av spelval. Återställ tidigare frontenddistribution. Vid problem i sparvägen kör därefter isolate-triggers.sql. Kontrollera SELECT count(*) FROM pg_trigger WHERE tgname='daily_disco' AND tgenabled='D' för 11 och verifiera vanlig sparning. Både paus, schemaläggning och triggerstopp provkördes lokalt. Redan påbörjade transaktioner kan slutföras. Behåll poäng, läsrutiner och historik. Efter triggerstopp krävs granskad korrigering före återstart. Om läsrutiner måste återställas, jämför originals.installed med aktuell definition och gör separat granskad återställning så att intjänade poäng förblir synliga.

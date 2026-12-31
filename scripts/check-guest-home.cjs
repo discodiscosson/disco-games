@@ -17,6 +17,7 @@ async function test(browser, engine, width, theme) {
   const errors = [];
   await context.addInitScript(theme => {
     localStorage.setItem('disco-games-theme',theme);
+    localStorage.setItem('disco-analytics-choice-v1',JSON.stringify({value:'no',expires:Date.now()+3600000}));
     const signedIn = {id:'registered-fixture',is_anonymous:false,identities:[{provider:'google'}],created_at:'2025-01-01T00:00:00Z'};
     const guest = {id:'guest-fixture',is_anonymous:true};
     const normal = {pos:1,profile_id:'d'.repeat(32),username:'Ari N.',score:204};

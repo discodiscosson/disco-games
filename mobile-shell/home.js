@@ -234,7 +234,7 @@ function discoStats(round) {
   const s = round?.stats;
   if (!s) return '';
   const count = n => Number.isSafeInteger(n) && n >= 0 ? n : '–';
-  return `<details class="disco-stats"><summary>Daily Disco stats · ${count(s.points)} pts</summary>
+  return `<details class="disco-stats"><summary>Daily Disco stats · ${count(s.points)} ${s.points===1?'pt':'pts'}</summary>
     <p>Normal days completed <b>${count(s.normals)}</b> · Hard days completed <b>${count(s.hards)}</b> · Perfect days <b>${count(s.perfects)}</b></p>
     <p>Normal streak · Current ${count(s.current)} · Best ${count(s.best)}<br>Perfect streak · Current ${count(s.perfectCurrent)} · Best ${count(s.perfectBest)}</p>
     <a href="#rankings/daily-disco">Daily Disco leaderboard →</a>
@@ -265,15 +265,18 @@ function discoBody(prefix, personal, loading, daily, round) {
     return {game,modes,state,label};
   });
   const [n,h] = [0,1].map(i=>rows.filter(r=>r.modes[i]==='solved').length);
-  const target = rows.find(r=>r.modes.includes('started')) || rows.find(r=>r.modes[0]==='open') ||
-    rows.find(r=>r.modes[1]==='open') || rows.find(r=>r.modes.includes('unknown'));
+  // Resume the exact mode first. Otherwise finish Normal before starting Hard.
+  const choices = [0,1].flatMap(index=>rows.map(row=>({
+    game:row.game, mode:index?'Hard':'Normal', state:row.modes[index]
+  })));
+  const target = ['started','open','unknown'].map(state=>choices.find(c=>c.state===state)).find(Boolean);
   const ready = live || !personal;
   const action = round?.locked || n+h ? 'Continue' : 'Play';
-  return `<div class="library-section-heading"><h2 id="${prefix}-daily-title">Daily Disco</h2><strong>${live && n+h===14?'Perfect! +2 pts':'+1 pt per full set'}</strong></div>
+  return `<div class="library-section-heading"><h2 id="${prefix}-daily-title">Daily Disco</h2><strong>${live && n+h===14?'Perfect Daily Disco · +2 pts':n===7?'Normal complete · +1 pt':h===7?'Hard complete · +1 pt':'+1 pt per full set'}</strong></div>
     <div class="disco-count"><b>${ready?n:'–'}/7 Normal</b><b>${ready?h:'–'}/7 Hard</b></div>
     <div class="disco-track">${rows.map(({state,label,modes})=>`<span class="home-daily-square" data-state="${state}" role="img" aria-label="${label}" title="${label}">${modes.map(m=>mark[m]).join('')}</span>`).join('')}</div>
-    <div class="disco-next"><span>${ready ? `${7-n} Normal · ${7-h} Hard left` : loading?'Loading…':round?'Starts next game day':'Progress unavailable'}</span>
-    ${target ? `<a href="${target.game.url}" title="${target.label}">${action} →</a>` : '<a href="#games/daily">Explore →</a>'}</div>
+    <div class="disco-next"><span>${ready ? `${7-n} Normal · ${7-h} Hard left` : loading?'Loading…':round?'Bonus inactive':'Progress unavailable'}</span>
+    ${target ? `<a href="${target.game.url}#daily-${target.mode.toLowerCase()}">${action} ${escapeRankingText(target.game.name)} · ${target.mode} →</a>` : '<a href="#games/daily">Explore →</a>'}</div>
     <div class="disco-cards" data-${prefix}-day-cards>${rows.map(({game,label,modes})=>`<a data-home-daily-game="${game.id}" href="${game.url}" aria-label="${label}">
       ${graphic(game.art,'sticker')}<strong>${escapeRankingText(game.name)}</strong>
       <span>${modes.map((m,i)=>`<b class="home-daily-mode" data-mode-state="${m}">${i?'H':'N'} ${mark[m]}</b>`).join('')}</span></a>`).join('')}</div>

@@ -14,8 +14,8 @@ declare src text;
 begin
  select case when hard then coalesce(hard_source,source) else source end into strict src
  from daily_disco_private.sources where position=i;
- execute format('insert into %I.plays values(auth.uid(),akari_private.day_of(now()),$1,$2,$3)',src)
- using hard,case when won then now() end,case when lost then now() end;
+ execute format('insert into %I.plays values(auth.uid(),akari_private.day_of(now())-$4,$1,$2,$3)',src)
+ using hard,case when won then now() end,case when lost then now() end,case when i=4 then 1 else 0 end;
 end$$;
 do $$
 declare
@@ -28,7 +28,7 @@ begin
  assert daily_disco_private.status()->'games'=to_jsonb(ids);
  perform pg_temp.move(1);
  assert not exists(select from daily_disco_private.rounds);
- update daily_disco_private.release set first_day=d;
+ update daily_disco_private.release set enabled=true,first_day=d;
  foreach bad slice 1 in array array[ids[1:6]||'{"zip"}',ids[1:6]||'{"mumla"}',ids[1:6]||'{"daily-flags"}',ids[1:6]||'{NULL}'] loop
   begin perform public.disco_daily_customize(bad); raise exception 'invalid selection'; exception when invalid_parameter_value then null;end;
  end loop;

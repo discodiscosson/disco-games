@@ -14,10 +14,14 @@ do $$declare s text;begin
  foreach s in array array['tango','tango_hard','queens','queens_hard','zip','minesweeper','hashi','skyscrapers','akari','sudoku_daily','killer_daily'] loop
  execute format('create schema %I',s||'_private');
  execute format('create table %I.plays(user_id uuid,%I date,hard boolean,solved_at timestamptz,lost_at timestamptz)',s||'_private',case when s like '%daily' then 'week' else 'day' end);
+ execute format('alter table %I.plays enable row level security',s||'_private');
  end loop;end$$;
 -- Supply trusted local schema-only routine definitions. No stored data.
 set check_function_bodies=off;
 \i :routines
+create function queens_private.today() returns date language sql stable as $$
+ select akari_private.day_of(statement_timestamp())-1
+$$;
 -- Empty dependencies for unrelated individual scores and permission checks.
 do $$
 declare m text[];
