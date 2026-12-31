@@ -105,6 +105,13 @@ async function readOnlyShellFetch(input, init = {}) {
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
   if (sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&
+      url.pathname === '/rest/v1/rpc/disco_daily_customize' && !url.search && request.method === 'POST' &&
+      request.headers.get('authorization')?.startsWith('Bearer ')) {
+    const body = await request.clone().json();
+    if (!body || Object.keys(body).length !== 1 || !validDailySelection(body.p_games)) throw new Error('Invalid Daily Disco selection');
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+  }
+  if (sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&
       url.pathname === '/rest/v1/rpc/disco_set_profile_style' && !url.search && request.method === 'POST' &&
       request.headers.get('authorization')?.startsWith('Bearer ')) {
     const params = await request.clone().json();

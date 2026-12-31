@@ -1,0 +1,114 @@
+/* Isolated Home fixture. Every endpoint is synthetic and requests are read-only. */
+const assert = require('node:assert/strict');
+const fs = require('node:fs/promises');
+const path = require('node:path');
+const playwright = require(process.env.DISCO_PLAYWRIGHT_MODULE || 'playwright');
+const origin = 'https://www.disco.games';
+const root = path.resolve(__dirname, '..');
+const mime = { '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.png':'image/png' };
+const screens = process.env.DISCO_HOME_SCREENSHOTS;
+
+async function test(browser, engine, width, theme) {
+  const mobile = width === 320;
+  const context = await browser.newContext({
+    viewport: { width, height: mobile ? 860 : 1000 }, isMobile: mobile, hasTouch: mobile,
+    timezoneId: mobile ? 'Europe/Stockholm' : 'Pacific/Honolulu', reducedMotion: 'reduce',
+    ...(mobile && engine === 'webkit' ? { userAgent: playwright.devices['iPhone 14'].userAgent } : {})
+  });
+  await context.addInitScript(theme => localStorage.setItem('disco-games-theme', theme), theme);
+  await context.route('**/*', async route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== origin || route.request().method() !== 'GET') return route.abort();
+    const file = path.join(root, url.pathname === '/' ? 'index.html' : url.pathname);
+    try {
+      if (!(await fs.stat(file)).isFile()) return route.fulfill({ status:404 });
+      return route.fulfill({ path:file, contentType:mime[path.extname(file)] || 'text/html' });
+    } catch (error) {
+      if (error.code !== 'ENOENT') throw error;
+      return route.fulfill({ status:404 });
+    }
+  });
+  const page = await context.newPage();
+  const exceptions = [];
+  page.on("pageerror",error=>exceptions.push(error.message));
+  page.setDefaultTimeout(10000);
+  await page.goto(origin+'/');
+  const panel = page.locator('[data-home-daily-panel]');
+  const checkSet = async ids => {
+    assert.equal(await panel.locator('.home-daily-square').count(),7);
+    assert.deepEqual(await panel.locator('[data-home-daily-game]').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeDailyGame)),ids);
+    assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth));
+  };
+  const ids = ['tango','zip','minesweeper','queens-star-battle','hashi','skyscrapers','akari'];
+  await checkSet(ids);
+  await page.evaluate(()=>{
+    const round = window.round = {active:true,locked:false,day:'2026-12-31',games:dailyDefaults,next:dailyDefaults,
+      normal:[],hard:[],stats:{normals:4,hards:2,perfects:1,current:2,best:3,perfectCurrent:0,perfectBest:1,points:6}};
+    const client = {
+      rpc(name,args,options) {
+        if (name==='disco_daily_customize') {
+          round.next=args.p_games;
+          if (!round.locked) round.games=round.next;
+          return Promise.resolve({data:structuredClone(round)});
+        }
+        if (!options?.get) throw Error('Unexpected request');
+        return {async abortSignal(){
+          if(name==='disco_mumla_snapshot') return {data:{games:[],daily_disco:structuredClone(round),
+            server_now:new Date().toISOString(),daily:{akari:{started:true},'minesweeper-hard':{done:true,won:false}},weekly:{sudoku:{status:'play'}}}};
+          return {data:null};
+        }};
+      }
+    };
+    window.login = anon=>{
+      Object.assign(shellAuth,{enabled:true,loading:false,user:{id:'test',is_anonymous:anon},privateClient:client,profile:{username:'Disco'}});
+      authClient=client;
+      render();
+    };
+    login(true);
+  });
+  await panel.getByText('Daily Disco stats',{exact:false}).waitFor();
+  await panel.locator('button').click();
+  const picker = page.locator('.disco-picker');
+  await picker.locator('[value=tango]').uncheck();
+  assert.ok(await picker.getByText('Save',{exact:true}).isDisabled());
+  await picker.locator('[value=sudoku-daily]').check();
+  await picker.getByText('Save',{exact:true}).click();
+  await panel.locator('[data-home-daily-game="sudoku-daily"]').waitFor();
+  await checkSet([...ids.slice(1),'sudoku-daily']);
+  await panel.locator('[data-customize-disco]').click();
+  await picker.getByText('Reset to defaults').click();
+  await picker.getByText('Save',{exact:true}).click();
+  await panel.locator('[data-home-daily-game="tango"]').waitFor();
+  await page.evaluate(()=>{
+    Object.assign(round,{locked:true,normal:dailyDefaults.slice(0,4),hard:['tango','hashi']});
+    login(false);
+  });
+  await panel.getByText('4/7 Normal').waitFor();
+  await checkSet(ids);
+  assert.equal(await panel.locator('[data-state=both]').count(),1);
+  assert.equal(await panel.locator('[data-state=hard]').count(),1);
+  assert.equal(await panel.locator('[data-mode-state=lost]').count(),1);
+  if(screens && engine==='chromium') await panel.screenshot({path:path.join(screens,width<500?'mobile.png':'desktop.png')});
+  await panel.locator('[data-customize-disco]').click();
+  await picker.getByText(/Today is locked/).waitFor();
+  await picker.locator('[value=zip]').uncheck();
+  await picker.locator('[value=killer-sudoku-daily]').check();
+  await picker.getByText('Save',{exact:true}).click();
+  await checkSet(ids);
+  await panel.getByText('Explore all daily games').click();
+  await page.locator('[data-library-daily-filter][aria-pressed=true]').waitFor();
+  assert.equal(await page.locator('.games-library a[href="/play/mumla"]:visible').count(),1);
+  assert.equal(await page.locator('.games-library a[href="/play/sudoku-daily"]:visible').count(),1);
+  await page.evaluate(()=>location.hash='rankings/daily-disco');
+  await page.getByText('View Daily Disco').waitFor();
+  assert.equal(await page.locator('.boards-play').getAttribute('href'),'#home');
+  assert.deepEqual(exceptions,[]);
+  await context.close();
+  console.log('Daily Disco PASS',width);
+}
+(async()=>{
+  const engine=process.argv[2]||"chromium";
+  const browser=await playwright[engine].launch({executablePath:process.env.DISCO_BROWSER_PATH});
+  try { for (const width of [320,390,1280]) await test(browser,engine,width,'light'); }
+  finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});
