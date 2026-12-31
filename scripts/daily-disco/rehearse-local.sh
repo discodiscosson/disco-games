@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Full-schema retest using an already restored, EMPTY, disposable local clone.
-# Never connect to a hosted database, a live user-data backup, or the real site.
+# Never connect to a hosted database or run tests in a database containing real users.
+# The container may hold a separate private backup database: every test targets dd229.
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
@@ -16,14 +17,21 @@ for cmd in docker python3; do command -v "$cmd" >/dev/null; done
 [[ "$(docker inspect --format '{{.State.Running}}' "$container")" == true ]] \
   || { echo "The isolated container must already be running" >&2; exit 1; }
 
+# The restored cluster uses a Unix socket in /tmp. Run synthetic fixture setup
+# as local admin, but run deployment SQL as the real function owner (postgres).
 pg() {
-  docker exec -i -u postgres "$container" psql -X -U postgres -d dd229 \
+  docker exec -i -u postgres "$container" psql -X -w -h /tmp -U supabase_admin -d dd229 \
+    -v ON_ERROR_STOP=1 "$@"
+}
+owner_pg() {
+  docker exec -i -u postgres "$container" psql -X -w -h /tmp -U postgres -d dd229 \
     -v ON_ERROR_STOP=1 "$@"
 }
 pg <<'SQL'
 DO $$ BEGIN
  IF current_database()<>'dd229' OR inet_server_addr() IS NOT NULL
  OR current_setting('server_version_num')::integer/10000<>17
+ OR current_setting('cron.launch_active_jobs',true)='on'
  OR to_regnamespace('daily_disco_private') IS NOT NULL
  OR to_regprocedure('public.disco_home_snapshot()') IS NULL
  OR to_regprocedure('public.disco_tango_write(date,integer,text,text[],boolean)') IS NULL
@@ -49,7 +57,7 @@ prepared_test() {
 echo '=== Full-schema baseline benchmark ==='
 pg < benchmark.sql
 echo '=== Install disabled ==='
-pg < install.sql
+owner_pg < install.sql
 pg <<'SQL'
 DO $$ BEGIN
  IF NOT EXISTS(SELECT FROM daily_disco_private.release WHERE NOT enabled AND first_day='infinity')
@@ -58,7 +66,7 @@ DO $$ BEGIN
  THEN RAISE EXCEPTION 'Installation invariants failed'; END IF;
 END $$;
 SQL
-pg < schedule.sql
+owner_pg < schedule.sql
 # Artificial activation for today's tests, exclusively on this isolated clone.
 pg <<'SQL'
 UPDATE daily_disco_private.release SET first_day=akari_private.day_of(statement_timestamp());
@@ -102,19 +110,20 @@ restore_db="dd229_restore_$$_$(date +%s)"
 created=false
 cleanup() {
   if [[ "$created" == true ]]; then
-    docker exec -u postgres "$container" dropdb -U supabase_admin --if-exists "$restore_db" >/dev/null 2>&1 || true
+    docker exec -u postgres "$container" dropdb -h /tmp -w -U supabase_admin --if-exists "$restore_db" >/dev/null 2>&1 || true
   fi
   rm -f -- "$tmp/fixture.dump"
   rmdir -- "$tmp" 2>/dev/null || true
 }
 trap cleanup EXIT
-docker exec -u postgres "$container" pg_dump -U supabase_admin -d dd229 -Fc > "$tmp/fixture.dump"
+docker exec -u postgres "$container" pg_dump -h /tmp -w -U supabase_admin -d dd229 -Fc > "$tmp/fixture.dump"
 test -s "$tmp/fixture.dump"
-docker exec -u postgres "$container" createdb -U supabase_admin -T template0 "$restore_db"
+docker exec -u postgres "$container" createdb -h /tmp -w -U supabase_admin -T template0 "$restore_db"
 created=true
-docker exec -i -u postgres "$container" pg_restore -U supabase_admin -d "$restore_db" --exit-on-error < "$tmp/fixture.dump"
-docker exec -i -u postgres "$container" psql -X -U supabase_admin -d "$restore_db" -v ON_ERROR_STOP=1 <<'SQL'
-DO $$ BEGIN
+docker exec -i -u postgres "$container" pg_restore -h /tmp -w -U supabase_admin -d "$restore_db" --exit-on-error < "$tmp/fixture.dump"
+docker exec -i -u postgres "$container" psql -X -w -h /tmp -U supabase_admin -d "$restore_db" -v ON_ERROR_STOP=1 <<'SQL'
+SET search_path=pg_catalog;
+DO $ BEGIN
  IF current_database() NOT LIKE 'dd229_restore_%' OR inet_server_addr() IS NOT NULL
  OR (SELECT count(*) FROM auth.users)<>1
  OR (SELECT count(*) FROM profile_metrics_private.earned_points WHERE game_id<>'daily-disco')<>18
@@ -127,8 +136,8 @@ DO $$ BEGIN
  THEN RAISE EXCEPTION 'Full-schema test restore failed invariants'; END IF;
 END $$;
 SQL
-pg < pause.sql
-pg < isolate-triggers.sql
+owner_pg < pause.sql
+owner_pg < isolate-triggers.sql
 pg <<'SQL'
 DO $$ BEGIN
  IF EXISTS(SELECT FROM daily_disco_private.release WHERE enabled)
