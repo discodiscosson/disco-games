@@ -33,6 +33,7 @@ const leaderboardSources = {
   overall: { rpc: 'disco_overall_leaderboard', filters: {}, unit: 'points' },
   career: { rpc: 'get_leaderboard', filters: { p_league_id: null, p_club_id: null }, unit: 'players' },
   airport: { rpc: 'ap_get_leaderboard', filters: { p_continent: null }, unit: 'airports' },
+  'daily-disco': { rpc: 'disco_leaderboard_page', filters: { p_game: 'daily-disco' }, unit: 'points' },
   'daily-flags': { rpc: 'disco_leaderboard_page', filters: { p_game: 'daily-flags' }, unit: 'perfect rounds' },
   flag: { rpc: 'get_flag_leaderboard', filters: { p_continent: null, p_subcategory: null }, unit: 'flags' },
   war: { rpc: 'gw_get_leaderboard', filters: {}, unit: 'wars' },
@@ -379,9 +380,10 @@ function boardPickerAccount() {
   return !shellAuth.loading && user && !user.is_anonymous && shellAuth.privateClient ? user.id : null;
 }
 
+const dailyDiscoBoard = {id:'daily-disco',name:'Daily Disco',category:'logic',art:'trophy',url:'#home'};
 function boardPickerGames(catalogue) {
   return [{ id: 'overall', name: 'Overall', category: 'overall' },
-    ...catalogue.filter(game => Object.hasOwn(leaderboardSources, game.id))];
+    ...catalogue.filter(game => Object.hasOwn(leaderboardSources, game.id)), dailyDiscoBoard];
 }
 
 function boardPickerPoints(rows, catalogue) {
@@ -393,6 +395,7 @@ function boardPickerPoints(rows, catalogue) {
     if (points.has(row.game_id) || !Number.isSafeInteger(row.completed) || row.completed < 0) return null;
     points.set(row.game_id, row.completed);
   }
+  if (ids.has('daily-disco') && !points.has('daily-disco')) points.set('daily-disco',0);
   return points.size === ids.size ? points : null;
 }
 
@@ -426,7 +429,7 @@ function rankingsPage(games, graphic) {
         <div class="boards-hero-meta"><span>${category.name}</span><span class="boards-player-count"></span></div>
         <div class="boards-hero-title"><h2>${escapeRankingText(game.name)}</h2>${graphic(game.art, 'sticker')}</div>
         <div class="boards-hero-stats"></div>
-        <a class="boards-play" href="${game.url}">Play ${escapeRankingText(game.name)}</a>
+        <a class="boards-play" href="${game.url}">${game.id==="daily-disco"?"View":"Play"} ${escapeRankingText(game.name)}</a>
       </section>
       ${game.id === 'team-colors' ? `<div class="boards-periods team-filter" role="group" aria-label="League">
         ${['All', ...Object.keys(teamLimits)].map(key => `<button type="button" data-team-league="${key}" aria-pressed="${key === 'All'}">${key}</button>`).join('')}

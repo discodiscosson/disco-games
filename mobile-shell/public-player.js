@@ -5,7 +5,8 @@ const publicPlayerCount = value => Number.isSafeInteger(value) && value >= 0 ? v
 
 function publicPlayerGames(rows, mumlaRank = null) {
   const reported = new Map(displayRows(rows).filter(row => row && typeof row.game_id === 'string').map(row => [row.game_id, row]));
-  return games.map(game => ({
+  const entries = reported.has('daily-disco') ? [...games,dailyDiscoBoard] : games;
+  return entries.map(game => ({
     ...game,
     points: publicPlayerCount(reported.get(game.id)?.completed),
     best: publicPlayerCount(reported.get(game.id)?.best_streak),
@@ -93,7 +94,7 @@ function renderPublicPlayer(panel, data) {
   const bestDayHelp = hasCoverage
     ? 'Highest UTC day total since ' + new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeZone: 'UTC' }).format(sinceDate) + ', including today.'
     : 'Best day is unavailable until complete point history is verified.';
-  const scoredCount = rankingScores.format(scored.length);
+  const scoredCount = rankingScores.format(scored.filter(g=>g.id!=='daily-disco').length);
   const gamesScored = scores.every(g => g.points !== null) ? scoredCount : scored.length ? '≥' + scoredCount : null;
   const metric = (label, value, description) => `<div><dt>${label}</dt><dd${description ? ' aria-describedby="' + description + '"' : ''}>${value ?? '<span aria-label="Unavailable">—</span>'}</dd></div>`;
 

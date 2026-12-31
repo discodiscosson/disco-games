@@ -29,6 +29,12 @@ try {
     hard = sessionStorage.getItem(modeKey) === 'hard';
   }
 } catch { /* Start in normal mode. */ }
+// Only the initial view is selected here. The server verifies each mode separately.
+if (daily && /^#daily-(normal|hard)$/.test(globalThis.location?.hash)) {
+  hard = location.hash === '#daily-hard';
+  history.replaceState(history.state, '', location.pathname + location.search);
+  try { sessionStorage.setItem(modeKey, hard ? 'hard' : 'normal'); } catch { /* Optional. */ }
+}
 
 function endpoint(action, isHard = hard) {
   return (killer ? (daily ? 'disco_killer_daily_' : 'disco_killer_') : (daily ? 'disco_sudoku_daily_' : 'disco_sudoku_')) + (isHard ? 'hard_' : '') + action;

@@ -105,6 +105,13 @@ async function readOnlyShellFetch(input, init = {}) {
     return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
   if (sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&
+      url.pathname === '/rest/v1/rpc/disco_daily_customize' && !url.search && request.method === 'POST' &&
+      request.headers.get('authorization')?.startsWith('Bearer ')) {
+    const body = await request.clone().json();
+    if (!body || Object.keys(body).length !== 1 || !validDailySelection(body.p_games)) throw new Error('Invalid Daily Disco selection');
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
+  }
+  if (sharesGameSession && !previewGoogleReadOnly && SUPABASE_URL === productionAuthOrigin &&
       url.pathname === '/rest/v1/rpc/disco_set_profile_style' && !url.search && request.method === 'POST' &&
       request.headers.get('authorization')?.startsWith('Bearer ')) {
     const params = await request.clone().json();
@@ -357,6 +364,20 @@ function isLinkedGoogleUser(user, id) {
     Array.isArray(user.identities) && user.identities.some(identity => identity.provider === 'google');
 }
 
+// A hash-only OAuth return may stay in the current document. startShellAuth
+// stops initialization after a successful redirect, so boot a fresh shell
+// even when the cleaned callback URL already equals the requested destination.
+function navigateAfterGoogleReturn(path) {
+  const target = new URL(path, location.origin);
+  if (target.origin !== location.origin) throw new Error('Unexpected Google return destination');
+  if (target.pathname === location.pathname && target.search === location.search) {
+    history.replaceState(null, '', target.href);
+    location.reload();
+  } else {
+    location.replace(target.href);
+  }
+}
+
 async function finishGuestLink(code, attempt) {
   if (!sharesGameSession || previewGoogleReadOnly || !authClient ||
       storedAccountId() !== attempt.linkGuestId) throw new Error('Guest account changed');
@@ -394,7 +415,7 @@ async function finishGuestLink(code, attempt) {
       throw error;
     }
     clearGuestSwitchStorage();
-    location.replace(allowedGuestReturn(attempt.returnToGame) || '/#profile');
+    navigateAfterGoogleReturn(allowedGuestReturn(attempt.returnToGame) || '/#profile');
     return true;
   } catch (error) {
     await authClient.auth.startAutoRefresh();
@@ -471,7 +492,7 @@ async function finishExistingGoogleSignIn(code, attempt) {
       throw error;
     }
     clearGuestSwitchStorage();
-    location.replace(allowedGuestReturn(attempt.returnToGame) || '/#profile');
+    navigateAfterGoogleReturn(allowedGuestReturn(attempt.returnToGame) || '/#profile');
     return true;
   } catch (error) {
     await authClient.auth.startAutoRefresh();
@@ -524,7 +545,7 @@ async function completeGoogleReturn() {
     if (attempt.returnToMumlaEng === true) location.replace('/play/mumla?lang=eng');
     else if (attempt.returnToMumla === true) location.replace('/play/mumla');
     else if (attempt.returnToHome === true) {
-      location.replace(previewOAuthRedirect || location.origin + '/');
+      navigateAfterGoogleReturn(previewOAuthRedirect || location.origin + '/');
       return true;
     } else updateShellAuth({ notice: 'Signed in with Google.' });
   } catch {

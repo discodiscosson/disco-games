@@ -100,7 +100,7 @@ function readGuestHome(state) {
     const delay = Math.min(week + weekMs, Number.isFinite(reset) ? reset : Infinity) - observed;
     state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
       delay > 0 && delay <= weekMs ? delay : 60000);
-    paintHomeDailyPanel(state.root,'guest',data?.daily,false,Boolean(state.user?.is_anonymous));
+    paintHomeDailyPanel(state.root,'guest',data?.daily,false,Boolean(state.user?.is_anonymous),data?.daily_disco);
   });
 }
 
