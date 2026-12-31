@@ -44,25 +44,47 @@ create function daily_disco_private.defaults() returns text[]
 language sql stable set search_path = pg_catalog as $$
  select array(select game from daily_disco_private.sources order by position limit 7)
 $$;
-create function daily_disco_private.valid(ids text[]) returns boolean
-language sql stable set search_path = pg_catalog as $$
+-- CHECK constraints must depend only on the row, not on the contents of another table.
+-- pg_restore can load preferences/rounds before sources. Validate eligibility with a
+-- write trigger (created by pg_restore after table data) and at the public RPC.
+create function daily_disco_private.valid_shape(ids text[]) returns boolean
+language sql immutable set search_path = pg_catalog as $
  select array_ndims(ids)=1 and array_lower(ids,1)=1 and cardinality(ids)=7
+    and (select count(distinct id) from unnest(ids) as x(id))=7
+$;
+create function daily_disco_private.valid(ids text[]) returns boolean
+language sql stable set search_path = pg_catalog as $
+ select daily_disco_private.valid_shape(ids)
     and (select count(*) from daily_disco_private.sources where game=any(ids))=7
-$$;
+$;
 create table daily_disco_private.release (
  singleton boolean primary key check(singleton), first_day date not null, enabled boolean not null
 );
 insert into daily_disco_private.release values(true,'infinity',false);
 create table daily_disco_private.preferences (
  user_id uuid primary key references auth.users on delete cascade,
- games text[] not null default daily_disco_private.defaults() check(daily_disco_private.valid(games))
+ games text[] not null default daily_disco_private.defaults() check(daily_disco_private.valid_shape(games))
 );
 create table daily_disco_private.rounds (
  user_id uuid references auth.users on delete cascade, day date,
- games text[] not null check(daily_disco_private.valid(games)),
+ games text[] not null check(daily_disco_private.valid_shape(games)),
  normal text[] not null default '{}', hard text[] not null default '{}',
  primary key(user_id,day), check(normal <@ games and hard <@ games)
 );
+-- Registry membership is enforced for every new or changed selection. The table
+-- shape CHECK remains safe to evaluate while restoring a logical backup.
+create function daily_disco_private.guard_selection() returns trigger
+language plpgsql set search_path = pg_catalog as $
+begin
+ if daily_disco_private.valid(new.games) is not true then
+   raise exception 'Expected seven distinct compatible games' using errcode='22023';
+ end if;
+ return new;
+end $;
+create trigger daily_disco_selection_guard before insert or update of games
+ on daily_disco_private.preferences for each row execute function daily_disco_private.guard_selection();
+create trigger daily_disco_selection_guard before insert or update of games
+ on daily_disco_private.rounds for each row execute function daily_disco_private.guard_selection();
 insert into profile_metrics_private.games(game_id,points_complete_from,attempts_complete)
  values ('daily-disco','-infinity',true);
 create view daily_disco_private.scores as
