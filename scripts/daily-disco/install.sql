@@ -48,15 +48,15 @@ $$;
 -- pg_restore can load preferences/rounds before sources. Validate eligibility with a
 -- write trigger (created by pg_restore after table data) and at the public RPC.
 create function daily_disco_private.valid_shape(ids text[]) returns boolean
-language sql immutable set search_path = pg_catalog as $
+language sql immutable set search_path = pg_catalog as $$
  select array_ndims(ids)=1 and array_lower(ids,1)=1 and cardinality(ids)=7
     and (select count(distinct id) from unnest(ids) as x(id))=7
-$;
+$$;
 create function daily_disco_private.valid(ids text[]) returns boolean
-language sql stable set search_path = pg_catalog as $
+language sql stable set search_path = pg_catalog as $$
  select daily_disco_private.valid_shape(ids)
     and (select count(*) from daily_disco_private.sources where game=any(ids))=7
-$;
+$$;
 create table daily_disco_private.release (
  singleton boolean primary key check(singleton), first_day date not null, enabled boolean not null
 );
@@ -74,13 +74,13 @@ create table daily_disco_private.rounds (
 -- Registry membership is enforced for every new or changed selection. The table
 -- shape CHECK remains safe to evaluate while restoring a logical backup.
 create function daily_disco_private.guard_selection() returns trigger
-language plpgsql set search_path = pg_catalog as $
+language plpgsql set search_path = pg_catalog as $$
 begin
  if daily_disco_private.valid(new.games) is not true then
    raise exception 'Expected seven distinct compatible games' using errcode='22023';
  end if;
  return new;
-end $;
+end $$;
 create trigger daily_disco_selection_guard before insert or update of games
  on daily_disco_private.preferences for each row execute function daily_disco_private.guard_selection();
 create trigger daily_disco_selection_guard before insert or update of games
