@@ -6,11 +6,12 @@ set -euo pipefail
 umask 077
 cd "$(dirname "$0")"
 
-if [[ $# != 1 || ! "$1" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ ]]; then
-  echo "Usage: bash rehearse-local.sh LOCAL_DISPOSABLE_CONTAINER" >&2
+if [[ $# -lt 1 || $# -gt 2 || ! "$1" =~ ^[a-zA-Z0-9][a-zA-Z0-9_.-]*$ || ( $# -eq 2 && "${2:-}" != --resume-restore ) ]]; then
+  echo "Usage: bash rehearse-local.sh LOCAL_DISPOSABLE_CONTAINER [--resume-restore]" >&2
   exit 2
 fi
 container="$1"
+resume="${2:-}"
 for cmd in docker python3; do command -v "$cmd" >/dev/null; done
 [[ "$(docker inspect --format '{{.HostConfig.NetworkMode}}' "$container")" == none ]] \
   || { echo "Refusing container with any external network access" >&2; exit 1; }
@@ -27,6 +28,7 @@ owner_pg() {
   docker exec -i -u postgres "$container" psql -X -w -h /tmp -U postgres -d dd229 \
     -v ON_ERROR_STOP=1 "$@"
 }
+if [[ "$resume" != --resume-restore ]]; then
 pg <<'SQL'
 DO $$ BEGIN
  IF current_database()<>'dd229' OR inet_server_addr() IS NOT NULL
@@ -102,6 +104,33 @@ RESET ROLE;
 COMMIT;
 SQL
 } | pg
+fi
+
+# Resume is allowed only after the committed synthetic round, never on a live
+# backup or a partly installed/paused database. The same guard runs normally.
+echo '=== Verify committed synthetic round ==='
+pg <<'SQL'
+SET search_path=pg_catalog;
+DO $$ BEGIN
+ IF current_database()<>'dd229' OR inet_server_addr() IS NOT NULL
+ OR current_setting('server_version_num')::integer/10000<>17
+ OR current_setting('cron.launch_active_jobs',true)='on'
+ OR (SELECT count(*) FROM auth.users)<>1
+ OR NOT EXISTS(SELECT FROM auth.users WHERE id='00000000-0000-0000-0000-000000000231')
+ OR EXISTS(SELECT FROM public.profiles WHERE user_id IS DISTINCT FROM '00000000-0000-0000-0000-000000000231'::uuid)
+ OR EXISTS(SELECT FROM profile_metrics_private.earned_points WHERE user_id IS DISTINCT FROM '00000000-0000-0000-0000-000000000231'::uuid)
+ OR (SELECT count(*) FROM profile_metrics_private.earned_points WHERE game_id<>'daily-disco')<>18
+ OR (SELECT count(*) FROM profile_metrics_private.earned_points WHERE game_id='daily-disco')<>2
+ OR (SELECT sum(points) FROM profile_metrics_private.earned_points WHERE game_id='daily-disco') IS DISTINCT FROM 2
+ OR NOT EXISTS(SELECT FROM daily_disco_private.rounds WHERE user_id='00000000-0000-0000-0000-000000000231' AND cardinality(normal)=7 AND cardinality(hard)=7)
+ OR NOT EXISTS(SELECT FROM daily_disco_private.release WHERE enabled)
+ OR (SELECT count(*) FROM daily_disco_private.originals)<>7
+ OR EXISTS(SELECT FROM daily_disco_private.originals WHERE pg_get_functiondef(signature)<>installed)
+ OR (SELECT count(*) FROM pg_trigger WHERE tgname='daily_disco' AND tgenabled='O')<>11
+ THEN RAISE EXCEPTION 'Expected committed synthetic round in an isolated active clone'; END IF;
+END $$;
+SQL
+echo '=== Restore synthetic full-schema backup ==='
 
 # Restore a logical copy of the complete *test* schema and synthetic results.
 # No production backup is read or written. Keep the dump local and mode 0600.
@@ -123,11 +152,11 @@ created=true
 docker exec -i -u postgres "$container" pg_restore -h /tmp -w -U supabase_admin -d "$restore_db" --exit-on-error < "$tmp/fixture.dump"
 docker exec -i -u postgres "$container" psql -X -w -h /tmp -U supabase_admin -d "$restore_db" -v ON_ERROR_STOP=1 <<'SQL'
 SET search_path=pg_catalog;
-DO $ BEGIN
+DO $$ BEGIN
  IF current_database() NOT LIKE 'dd229_restore_%' OR inet_server_addr() IS NOT NULL
  OR (SELECT count(*) FROM auth.users)<>1
  OR (SELECT count(*) FROM profile_metrics_private.earned_points WHERE game_id<>'daily-disco')<>18
- OR (SELECT sum(points) FROM profile_metrics_private.earned_points WHERE game_id='daily-disco')<>2
+ OR (SELECT sum(points) FROM profile_metrics_private.earned_points WHERE game_id='daily-disco') IS DISTINCT FROM 2
  OR NOT EXISTS(SELECT FROM daily_disco_private.rounds WHERE cardinality(normal)=7 AND cardinality(hard)=7)
  OR (SELECT count(*) FROM daily_disco_private.originals)<>7
  OR EXISTS(SELECT FROM daily_disco_private.originals WHERE pg_get_functiondef(signature)<>installed)
@@ -136,6 +165,7 @@ DO $ BEGIN
  THEN RAISE EXCEPTION 'Full-schema test restore failed invariants'; END IF;
 END $$;
 SQL
+echo '=== Verify pause and trigger isolation ==='
 owner_pg < pause.sql
 owner_pg < isolate-triggers.sql
 pg <<'SQL'
@@ -146,5 +176,9 @@ DO $$ BEGIN
  THEN RAISE EXCEPTION 'Pause/isolation invariant failed'; END IF;
 END $$;
 SQL
-echo 'PASS: full-schema RPC rehearsal, test backup restore and rollback controls.'
+if [[ "$resume" == --resume-restore ]]; then
+  echo 'PASS: resumed synthetic backup restore and rollback controls.'
+else
+  echo 'PASS: full-schema RPC rehearsal, test backup restore and rollback controls.'
+fi
 echo 'This verifies only the disposable clone. Google OAuth and real production backup are separate checks.'
