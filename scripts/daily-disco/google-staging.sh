@@ -46,8 +46,9 @@ pathlib.Path(sys.argv[2]).write_text(
     "GOTRUE_JWT_SECRET="+jwt+"\n")
 PY
 
-# DB and REST stay on an internal network. Only Auth joins a separate outbound
-# network to reach Google. All published ports bind to 127.0.0.1.
+# DB stays exclusively on the internal network, with no published port.
+# Auth needs Google egress; REST also needs a non-internal network for Docker
+# host port publishing. Both services publish exclusively on 127.0.0.1.
 docker network create --internal "$name-net" >/dev/null
 docker network create "$name-egress" >/dev/null
 docker run -d --name "$name-db" --network "$name-net" --network-alias dd-auth-db \
@@ -92,7 +93,7 @@ docker run -d --name "$name-auth" --network "$name-net" --network "name=$name-eg
   supabase/gotrue:v2.200.0 >/dev/null
 rm -f "$tmp/auth.env"
 for i in $(seq 1 90); do
-  if docker exec "$name-auth" wget -q -O /dev/null http://127.0.0.1:9999/health; then break; fi
+  if docker exec "$name-auth" wget -q -O /dev/null http://127.0.0.1:9999/health >/dev/null 2>&1; then break; fi
   if [[ "$(docker inspect -f '{{.State.Running}}' "$name-auth")" != true ]]; then
     echo 'Local Auth startup failed (credentials/logs not displayed).' >&2; exit 1
   fi
@@ -124,7 +125,7 @@ UPDATE daily_disco_private.release SET first_day=akari_private.day_of(statement_
 REVOKE EXECUTE ON FUNCTION public.disco_home_snapshot() FROM PUBLIC,anon;
 GRANT EXECUTE ON FUNCTION public.disco_home_snapshot() TO authenticated;
 SQL
-docker run -d --name "$name-rest" --network "$name-net" \
+docker run -d --name "$name-rest" --network "$name-net" --network "name=$name-egress,gw-priority=1" \
   --publish 127.0.0.1::3000 \
   -e 'PGRST_DB_URI=postgres://authenticator:fixture-only@dd-auth-db:5432/ddtest_auth?sslmode=disable' \
   -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon -e PGRST_JWT_SECRET="$secret" \
@@ -132,6 +133,29 @@ docker run -d --name "$name-rest" --network "$name-net" \
 
 auth_port="$(docker port "$name-auth" 9999/tcp | sed -n 's/^127\.0\.0\.1://p')"
 rest_port="$(docker port "$name-rest" 3000/tcp | sed -n 's/^127\.0\.0\.1://p')"
+[[ "$auth_port" =~ ^[0-9]+$ && "$rest_port" =~ ^[0-9]+$ ]] || { echo 'Missing loopback port mapping' >&2; exit 1; }
+python3 - "$auth_port" "$rest_port" <<'PY'
+import http.client, sys, time
+for name, port, path, statuses in (
+    ("Auth", int(sys.argv[1]), "/health", (200,)),
+    ("REST", int(sys.argv[2]), "/", (200, 401, 403)),
+):
+    for _ in range(60):
+        conn = http.client.HTTPConnection("127.0.0.1", port, timeout=2)
+        try:
+            conn.request("GET", path)
+            response = conn.getresponse()
+            if response.status in statuses:
+                print("PASS: local " + name + " HTTP ready", flush=True)
+                break
+        except (OSError, http.client.HTTPException):
+            pass
+        finally:
+            conn.close()
+        time.sleep(1)
+    else:
+        raise SystemExit("Local " + name + " did not become ready")
+PY
 echo 'Local-only OAuth rehearsal: http://127.0.0.1:54321/'
 echo 'Use a Google TEST account. Never share OAuth codes, URLs, credentials or logs.'
 echo 'Close with Ctrl-C when finished; all test containers and accounts are disposable.'
