@@ -26,7 +26,7 @@ DO $$ BEGIN
  OR current_setting('server_version_num')::integer/10000<>17
  OR to_regnamespace('daily_disco_private') IS NOT NULL
  OR to_regprocedure('public.disco_home_snapshot()') IS NULL
- OR to_regprocedure('public.disco_tango_write(date,integer,text,jsonb,boolean)') IS NULL
+ OR to_regprocedure('public.disco_tango_write(date,integer,text,text[],boolean)') IS NULL
  THEN RAISE EXCEPTION 'Fresh isolated PostgreSQL 17 full-schema clone required'; END IF;
  IF EXISTS(SELECT FROM auth.users) OR EXISTS(SELECT FROM public.profiles)
  OR EXISTS(SELECT FROM profile_metrics_private.earned_points)
