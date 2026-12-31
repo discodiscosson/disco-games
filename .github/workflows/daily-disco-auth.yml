@@ -94,9 +94,14 @@ jobs:
             -e 'PGRST_DB_URI=postgres://authenticator:fixture-only@dd-auth-db:5432/ddtest_auth?sslmode=disable' \
             -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
             -e PGRST_JWT_SECRET="$secret" postgrest/postgrest:v14.18
-          docker run --rm --network dd-auth-net \
+          if ! docker run --rm --network dd-auth-net \
             -e DD_TEST_JWT_SECRET="$secret" \
-            -v "$PWD/ci-auth.py:/ci-auth.py:ro" python:3.13-alpine python /ci-auth.py
+            -v "$PWD/ci-auth.py:/ci-auth.py:ro" python:3.13-alpine python /ci-auth.py; then
+            # Only synthetic accounts and a masked random test key exist in this isolated service.
+            docker logs --tail 40 dd-auth
+            docker logs --tail 40 dd-rest
+            exit 1
+          fi
           pg <<'SQL'
           DO $$ BEGIN
             IF EXISTS (SELECT FROM auth.users) OR EXISTS (SELECT FROM daily_disco_private.preferences)
