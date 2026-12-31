@@ -4,7 +4,6 @@
 # Requires a NEW Google OAuth Web client JSON with only the local callback.
 set -euo pipefail
 umask 077
-cd "$(dirname "$0")"
 for cmd in docker python3 openssl; do command -v "$cmd" >/dev/null; done
 if [[ $# != 1 || ! -f "$1" ]]; then
   echo 'Usage: bash google-staging.sh /path/to/NEW-local-google-client.json' >&2
@@ -12,6 +11,8 @@ if [[ $# != 1 || ! -f "$1" ]]; then
 fi
 # Check the local port before creating anything.
 python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",54321)); s.close()'
+client_json="$(python3 -c 'import pathlib,sys; print(pathlib.Path(sys.argv[1]).resolve())' "$1")"
+cd "$(dirname "$0")"
 tmp="$(mktemp -d)"
 name="dd-google-$(date +%s)-$$"
 cleanup() {
@@ -26,7 +27,7 @@ trap 'exit 143' TERM
 secret="$(openssl rand -hex 32)"
 printf '%s' "$secret" > "$tmp/jwt-secret"
 # Reject production clients and unknown redirect destinations. Never print secrets.
-python3 - "$1" "$tmp/auth.env" "$tmp/jwt-secret" <<'PY'
+python3 - "$client_json" "$tmp/auth.env" "$tmp/jwt-secret" <<'PY'
 import json, pathlib, sys
 client = json.loads(pathlib.Path(sys.argv[1]).read_text()).get("web", {})
 callback = "http://127.0.0.1:54321/auth/v1/callback"
@@ -69,7 +70,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
 GRANT USAGE ON SCHEMA public,auth,extensions TO anon,authenticated,service_role;
 ALTER ROLE postgres SET search_path=auth,public,extensions;
 SQL
-docker run -d --name "$name-auth" --network bridge \
+docker run -d --name "$name-auth" --network "$name-net" --network bridge \
   --publish 127.0.0.1::9999 --env-file "$tmp/auth.env" \
   -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
   -e API_EXTERNAL_URL=http://127.0.0.1:54321/auth/v1 \
@@ -88,7 +89,6 @@ docker run -d --name "$name-auth" --network bridge \
   -e GOTRUE_EXTERNAL_GOOGLE_ENABLED=true \
   -e GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI=http://127.0.0.1:54321/auth/v1/callback \
   supabase/gotrue:v2.200.0 >/dev/null
-docker network connect "$name-net" "$name-auth"
 rm -f "$tmp/auth.env"
 for i in $(seq 1 90); do
   if docker exec "$name-auth" wget -q -O /dev/null http://127.0.0.1:9999/health; then break; fi
