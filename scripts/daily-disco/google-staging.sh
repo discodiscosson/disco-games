@@ -16,8 +16,8 @@ cd "$(dirname "$0")"
 tmp="$(mktemp -d)"
 name="dd-google-$(date +%s)-$$"
 cleanup() {
-  docker rm -f "$name-rest" "$name-auth" "$name-db" >/dev/null 2>&1 || true
-  docker network rm "$name-net" >/dev/null 2>&1 || true
+  docker rm -fv "$name-rest" "$name-auth" "$name-db" >/dev/null 2>&1 || true
+  docker network rm "$name-net" "$name-egress" >/dev/null 2>&1 || true
   rm -f "$tmp/auth.env" "$tmp/jwt-secret"
   rmdir "$tmp" 2>/dev/null || true
 }
@@ -49,6 +49,7 @@ PY
 # DB and REST stay on an internal network. Only Auth joins a separate outbound
 # network to reach Google. All published ports bind to 127.0.0.1.
 docker network create --internal "$name-net" >/dev/null
+docker network create "$name-egress" >/dev/null
 docker run -d --name "$name-db" --network "$name-net" --network-alias dd-auth-db \
   -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=ddtest_auth postgres:17.6 >/dev/null
 for i in $(seq 1 60); do
@@ -70,7 +71,7 @@ CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
 GRANT USAGE ON SCHEMA public,auth,extensions TO anon,authenticated,service_role;
 ALTER ROLE postgres SET search_path=auth,public,extensions;
 SQL
-docker run -d --name "$name-auth" --network "$name-net" --network bridge \
+docker run -d --name "$name-auth" --network "$name-net" --network "name=$name-egress,gw-priority=1" \
   --publish 127.0.0.1::9999 --env-file "$tmp/auth.env" \
   -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
   -e API_EXTERNAL_URL=http://127.0.0.1:54321/auth/v1 \
