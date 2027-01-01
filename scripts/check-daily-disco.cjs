@@ -41,11 +41,12 @@ async function test(browser, engine, width, theme) {
   const checkSet = async ids => {
     assert.equal(await panel.locator('.home-daily-square').count(),7);
     assert.deepEqual(await panel.locator('[data-home-daily-game]').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeDailyGame)),ids);
+    assert.deepEqual(await panel.locator('[data-home-daily-game]').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('href'))),ids.map(id=>'/play/'+id+'?from=home#daily-normal'));
     assert.ok(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1 && document.documentElement.scrollWidth<=innerWidth));
   };
   const ids = ['tango','zip','minesweeper','queens-star-battle','hashi','skyscrapers','akari'];
   await checkSet(ids);
-  assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/tango#daily-normal');
+  assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/tango?from=home#daily-normal');
   const capture = async name => {
     if (!screens || engine!=='chromium' || width===320) return;
     await fs.mkdir(screens,{recursive:true});
@@ -99,7 +100,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(await panel.locator('[data-state=both]').count(),1);
   assert.equal(await panel.locator('[data-state=hard]').count(),1);
   assert.equal(await panel.locator('[data-mode-state=lost]').count(),1);
-  assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/akari#daily-normal');
+  assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/akari?from=home#daily-normal');
   await capture('progress');
   await panel.locator('[data-customize-disco]').click();
   await picker.getByText(/Today is locked/).waitFor();
@@ -116,7 +117,7 @@ async function test(browser, engine, width, theme) {
       refreshHome(homeState);
     },{kind,saved:savedRounds?.[kind]});
     await panel.getByText(label,{exact:false}).waitFor();
-    if (kind!=='perfect') assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/tango#daily-'+(kind==='normal'?'hard':'normal'));
+    if (kind!=='perfect') assert.equal(await panel.locator('.disco-next a').getAttribute('href'),'/play/tango?from=home#daily-'+(kind==='normal'?'hard':'normal'));
     await capture(kind);
   }
   await panel.getByText('Explore all daily games').click();
@@ -130,9 +131,27 @@ async function test(browser, engine, width, theme) {
     for (const id of [...ids,'sudoku-daily','killer-sudoku-daily']) {
       for (const level of ['hard','normal']) {
         await page.goto(origin+'/');
-        await page.goto(origin+'/play/'+id+'#daily-'+level);
+        await page.goto(origin+'/play/'+id+'?from=home#daily-'+level);
         await page.locator('#flip[aria-pressed="'+(level==='hard')+'"]').waitFor({state:'attached'});
         assert.equal(new URL(page.url()).hash,'');
+        assert.equal(new URL(page.url()).search,'?from=home');
+        await page.locator('a.back[href="/"]').waitFor();
+        assert.equal(await page.locator('a.back').getAttribute('aria-label'),'Home');
+        if (level==='hard') {
+          // A real click from Home must override the just-selected Hard mode.
+          await page.locator('a.back').click();
+          await page.waitForURL(origin+'/');
+          const tile=page.locator('[data-home-daily-game="'+id+'"]');
+          if (await tile.count()) {
+            await tile.click();
+            await page.locator('#flip[aria-pressed="false"]').waitFor({state:'attached'});
+            assert.equal(new URL(page.url()).pathname,'/play/'+id);
+            await page.locator('a.back[href="/"]').click();
+            await page.waitForURL(origin+'/');
+          }
+        }
+        await page.goto(origin+'/play/'+id);
+        await page.locator('a.back[href="/#games"]').waitFor();
       }
     }
   }
