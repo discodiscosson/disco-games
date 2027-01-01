@@ -210,8 +210,14 @@ function dailyStatusContent(label, pending = false) {
   return label === 'Solved' || label === 'Not solved today' ? '' :
     `<small${pending ? ' aria-busy="true"' : ''}>${label}</small>`;
 }
-function dailyCard(game, label, complete, pending) {
-  return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${game.url}" ${label === 'Solved' || label === 'Not solved today' ? `aria-label="${escapeRankingText(game.name + ', ' + label)}"` : ''}>
+// Home links explicitly carry their source; the site deliberately suppresses
+// referrers. A direct daily-game selection starts Normal, independent of the
+// last mode stored by the game. The Daily Disco Continue CTA can request Hard.
+function homeGameHref(game, mode = 'normal') {
+  return game.url + '?from=home' + (dualDailyGames.includes(game.id) ? '#daily-' + mode : '');
+}
+function dailyCard(game, label, complete, pending, fromHome = false) {
+  return `<a class="library-daily-link${complete ? ' is-done' : ''}${pending ? ' is-loading' : ''}" href="${fromHome ? homeGameHref(game) : game.url}" ${label === 'Solved' || label === 'Not solved today' ? `aria-label="${escapeRankingText(game.name + ', ' + label)}"` : ''}>
     ${graphic(game.art, 'sticker')}<span class="daily-card-copy"><strong>${game.name}</strong> ${dailyStatusContent(label,pending)}</span>${label === 'Solved' ? dailyCompletionCheck() : ''}</a>`;
 }
 function dailyBoxCards(daily, loading, keepStreak = false) {
@@ -276,8 +282,8 @@ function discoBody(prefix, personal, loading, daily, round) {
     <div class="disco-count"><b>${ready?n:'–'}/7 Normal</b><b>${ready?h:'–'}/7 Hard</b></div>
     <div class="disco-track">${rows.map(({state,label,modes})=>`<span class="home-daily-square" data-state="${state}" role="img" aria-label="${label}" title="${label}">${modes.map(m=>mark[m]).join('')}</span>`).join('')}</div>
     <div class="disco-next"><span>${ready ? `${7-n} Normal · ${7-h} Hard left` : loading?'Loading…':round?'Bonus inactive':'Progress unavailable'}</span>
-    ${target ? `<a href="${target.game.url}#daily-${target.mode.toLowerCase()}">${action} ${escapeRankingText(target.game.name)} · ${target.mode} →</a>` : '<a href="#games/daily">Explore →</a>'}</div>
-    <div class="disco-cards" data-${prefix}-day-cards>${rows.map(({game,label,modes})=>`<a data-home-daily-game="${game.id}" href="${game.url}" aria-label="${label}">
+    ${target ? `<a href="${homeGameHref(target.game,target.mode.toLowerCase())}">${action} ${escapeRankingText(target.game.name)} · ${target.mode} →</a>` : '<a href="#games/daily">Explore →</a>'}</div>
+    <div class="disco-cards" data-${prefix}-day-cards>${rows.map(({game,label,modes})=>`<a data-home-daily-game="${game.id}" href="${homeGameHref(game)}" aria-label="${label}">
       ${graphic(game.art,'sticker')}<strong>${escapeRankingText(game.name)}</strong>
       <span>${modes.map((m,i)=>`<b class="home-daily-mode" data-mode-state="${m}">${i?'H':'N'} ${mark[m]}</b>`).join('')}</span></a>`).join('')}</div>
     <div class="disco-links"><button type="button" data-customize-disco>Customize Daily Disco</button><a href="#games/daily">Explore all daily games</a></div>
@@ -361,7 +367,7 @@ function homeFeatured() {
   const game = eligible.find(item => item.id === homeFeaturedGame.id) ?? eligible[0];
   if (!game) return '';
   const category = categories.find(item => item.id === game.category);
-  return `<a class="home-featured home-${game.category}" href="${game.url}" data-featured-game="${game.id}">
+  return `<a class="home-featured home-${game.category}" href="${homeGameHref(game)}" data-featured-game="${game.id}">
     <div><span class="home-featured-badge">${game.newRelease === true ? 'NEW · Try it first' : 'Featured game'}</span>
       <h2>${escapeRankingText(game.name)}</h2><p>${escapeRankingText(homeDescription(game))}</p>
       <span class="home-label">${category.name}</span></div>${graphic(game.art, 'home-featured-art')}
@@ -401,7 +407,7 @@ function paintWeeklyBox(state) {
     const complete = status(id) === 'solved' && status(id + '-hard') === 'solved';
     const pending = state.loading && !normal && !hard;
     const label = weeklyBoxStatus(normal, hard, state.loading);
-    return dailyCard(game,label,complete,pending);
+    return dailyCard(game,label,complete,pending,root.matches('.guest-home, .home-returning'));
   }).join(''));
 }
 function home() {
@@ -482,7 +488,7 @@ function homeProgressCard(game, row, flagBoard) {
     Number.isSafeInteger(flagBoard.leader?.score) && flagBoard.leader.score > count) {
     note = `${rankingScores.format(flagBoard.leader.score - count)} flags to match the leader`;
   }
-  return `<a class="home-continue-card home-${game.category}" href="${game.url}" data-home-game="${game.id}">
+  return `<a class="home-continue-card home-${game.category}" href="${homeGameHref(game)}" data-home-game="${game.id}">
     <span class="home-continue-icon">${graphic(game.art, 'sticker')}</span>
     <span class="home-continue-info"><strong>${escapeRankingText(game.name)}</strong>
       ${note ? `<span class="home-meta">${note}</span>` : ''}
@@ -552,7 +558,7 @@ function homeDiscoveryCard(game, state) {
   const size = total > 0 && label ? rankingScores.format(total) + ' ' + label : '';
   const progress = tried && score !== null && label ?
     (total > 0 && score <= total ? rankingScores.format(score) + ' / ' + rankingScores.format(total) + ' ' + scoreUnit : rankingScores.format(score) + ' ' + scoreUnit) : size;
-  return `<a class="home-discover-card home-${game.category}" href="${game.url}" data-home-game="${game.id}">
+  return `<a class="home-discover-card home-${game.category}" href="${homeGameHref(game)}" data-home-game="${game.id}">
     <span class="home-discover-top"><span class="home-discover-tile">${graphic(game.art, 'home-discover-art')}</span>
       <span class="home-discover-badge"${badge ? ' data-status="' + badge[0] + '"' : ' hidden'}>${badge ? escapeRankingText(badge[1]) : ''}</span></span>
     <span class="home-label">${category.name}${game.id === 'va' ? ' · Svenska' : ''}</span>
