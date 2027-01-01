@@ -33,7 +33,7 @@ function guestHomeMarkup(initial = false) {
     </section>
     ${homeFeatured()}
     ${homeDailyPanelMarkup('guest', !initial && Boolean(shellAuth.user?.is_anonymous), !initial && Boolean(shellAuth.user?.is_anonymous))}
-    ${weeklyBoxMarkup(initial ? libraryWeeklyGames.map(id => dailyCard(games.find(game => game.id === id), 'Open game', false, false)).join('') : '')}
+    ${weeklyBoxMarkup(initial ? libraryWeeklyGames.map(id => dailyCard(games.find(game => game.id === id), 'Open game', false, false, true)).join('') : '')}
     <section aria-labelledby="guest-home-categories-title">
       <h2 id="guest-home-categories-title">Pick a category</h2>
       <div class="guest-home-grid">${guestCategoryOrder.map(id => {
