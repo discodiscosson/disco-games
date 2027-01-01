@@ -28,6 +28,8 @@ done
 
 För spelprov används exempelvis `node scripts/check-sudoku.cjs chromium --killer`. De speltester som använder fixture-analytics simulerar ett tidigare nej. Samtycke och återkallelse testas separat.
 
-## Inför eventuell aktivering
+## PR-kontroller
 
-pr.yml.example är inaktiv. Kontrollera runnerkostnad, paketåtkomst, PostgreSQL-binärer och godkända Actions-versioner före aktivering. Lås Actions till verifierade commit-id:n vid införandet. Kör utan hemligheter och med läsrätt på pull_request. Använd inte pull_request_target för att köra bidragskod. Granska rapporter privat. Kontrollera licens och befintligt CodeQL-skydd innan ny SAST aktiveras. Kör inte SQL-modellen med privilegierad systemanvändare.
+security-checks.yml använder en vanlig Ubuntu-runner, endast läsbehörighet, ingen uppladdning av artefakter och inga projektuppgifter från GitHub Secrets. Vid PR kontrolleras versionshistorik, låsfil, npm audit, syntax, webbläsarkonfiguration, spelstatus, kontobyte, Google-retur och PostgreSQL-modellen. Stöd för manuell körning finns när arbetsflödet ligger på standardgrenen.
+
+Det tidigare exemplet pr.yml.example är historiskt och ska inte aktiveras separat. Ingen fullständig SAST eller extern säkerhetstjänst ingår. Kör npm audit från scripts/seo-renderer. Kontrollera fel privat eftersom en otillgänglig tjänst också ger underkänt resultat.
