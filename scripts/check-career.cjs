@@ -235,6 +235,7 @@ async function run(browser, width, height, theme) {
   await next();
   if (!db) {
     assert.equal(await el('#career-rows tr').count(), 20);
+    assert.equal(await el('#career-rows tr:last-child.career-latest').count(), 1);
     // On large screens all 20 rows can fit. Check natural layout first, then
     // constrain only the fixture viewport to exercise scrolling and reset.
     const fits = await el('#career-stage').evaluate(n => n.scrollHeight === n.clientHeight);
