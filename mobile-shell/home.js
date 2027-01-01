@@ -327,7 +327,7 @@ document.addEventListener('click', event => {
     try {
       const {data,error} = await shellAuth.privateClient.rpc('disco_daily_customize',{p_games:selection});
       if (error || !validDailySelection(data?.games)) throw new Error();
-      if (!panel.isConnected || user.id!==shellAuth.user?.id) return;
+      if (!panel.isConnected || user.id!==shellAuth.user?.id || shellAuth.rechecking) return;
       dialog.close();
       if (state.prefix==='home') {
         if (homeState.snapshot) homeState.snapshot.daily_disco = data;
@@ -700,6 +700,9 @@ async function homeRead(client, rpc, args, signal) {
   } catch { return null; }
 }
 
+const discoStockholmDate = new Intl.DateTimeFormat('sv-SE', {
+  timeZone: 'Europe/Stockholm', year: 'numeric', month: '2-digit', day: '2-digit'
+});
 function homeTick(state, refresh = true) {
   if (homeState !== state || !state.root.isConnected) return;
   const now = Date.now() + state.clockOffset;
@@ -708,19 +711,20 @@ function homeTick(state, refresh = true) {
   if (weekCrossed) {
     state.weeklyReset = null;
     if (state.snapshot) state.snapshot = { ...state.snapshot, weekly: null };
-    state.dailyLoading = true;
     renderHomeDaily(state);
   }
   const crossed = dailyPuzzles.filter(id => Date.parse(daily?.[id]?.reset_at) <= now);
   const utcDay = new Date(now).toISOString().slice(0, 10);
-  if (crossed.length) {
+  const discoDayCrossed = Boolean(state.snapshot?.daily_disco && state.discoDay &&
+    state.discoDay !== discoStockholmDate.format(now));
+  if (crossed.length || discoDayCrossed) {
     state.dailyLoading = true;
     delete state.snapshot.daily_disco;
     for (const id of crossed) delete daily[id];
     renderHomeDaily(state);
   }
   const clockExpired = state.utcDay && state.utcDay !== utcDay;
-  if (refresh && (crossed.length || weekCrossed || clockExpired) && !document.hidden) refreshHome(state);
+  if (refresh && (crossed.length || weekCrossed || clockExpired || discoDayCrossed) && !document.hidden && !state.refreshing) refreshHome(state);
 }
 
 function renderHomeDaily(state) {
@@ -777,6 +781,7 @@ function refreshHome(state) {
         state.utcDay = new Date(serverTime).toISOString().slice(0, 10);
       }
       state.weeklyReset = libraryWeeklyReset(Date.now() + state.clockOffset);
+      state.discoDay = discoStockholmDate.format(Number.isFinite(serverTime) ? serverTime : Date.now());
     }
     renderHomeDaily(state);
     renderHomeGames(state);
@@ -810,6 +815,13 @@ function refreshHome(state) {
 
 function updateHome() {
   const root = document.querySelector('.home-returning');
+  if (root && homeState?.root === root && homeState.user?.id === shellAuth.user?.id &&
+      homeState.user?.is_anonymous === shellAuth.user?.is_anonymous) {
+    homeState.user = shellAuth.user;
+    renderHomeSummary(homeState);
+    refreshHome(homeState);
+    return;
+  }
   const discovery = homeState?.user?.id === shellAuth.user?.id ? homeState?.discovery : null;
   if (root && homeState?.user?.id === shellAuth.user?.id) carryPuzzleStarts(root, homeState?.root);
   if (homeState) {
