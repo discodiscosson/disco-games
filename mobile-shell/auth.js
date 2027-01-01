@@ -180,7 +180,7 @@ async function readOnlyShellFetch(input, init = {}) {
     request.headers.get('authorization')?.startsWith('Bearer ');
   if (linkGoogle) return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   if (authRead || authSession || ((readTable || readRPC) && request.method === 'GET')) {
-    return fetch(request, { credentials: 'omit', redirect: 'error' });
+    return fetch(request, { credentials: 'omit', redirect: 'error', cache: 'no-store' });
   }
   if (readRPC && request.method === 'POST') {
     const params = await request.json();
@@ -190,7 +190,7 @@ async function readOnlyShellFetch(input, init = {}) {
     const headers = new Headers(request.headers);
     headers.delete('content-type');
     return fetch(url, {
-      method: 'GET', headers, signal: request.signal, credentials: 'omit', redirect: 'error'
+      method: 'GET', headers, signal: request.signal, credentials: 'omit', redirect: 'error', cache: 'no-store'
     });
   }
   throw new Error('This API operation is disabled in Disco Games');
@@ -746,7 +746,7 @@ async function deleteShellAccount(confirmedId, confirmation) {
     }
     const verified = await authClient.auth.getUser(session.access_token);
     if (verified.error || verified.data?.user?.id !== confirmedId ||
-        storedAccountId() !== confirmedId || shellAuth.user?.id !== confirmedId) {
+        !storedSessionMatches(session) || shellAuth.user?.id !== confirmedId) {
       throw new Error('Account changed');
     }
     // Bind this destructive request to the exact verified JWT, not mutable auth storage.

@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "security/client-privacy-q1": false,
       "security/q1-2027": false,
       "security/guardrails-q1": false,
       "add-daily-flags": false,

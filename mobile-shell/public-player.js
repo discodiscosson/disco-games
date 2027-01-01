@@ -79,8 +79,6 @@ function paintPublicPlayerActivity(panel, activity) {
 
 function renderPublicPlayer(panel, data) {
   const rawName = data.username.trim() || 'Player';
-  const name = escapeRankingText(rawName);
-  const initials = escapeRankingText(profileInitials(rawName));
   const code = typeof data.country_code === 'string' ? data.country_code.toUpperCase() : '';
   const country = profileCountries.includes(code) ? escapeRankingText(profileCountryNames.of(code)) : '';
   const scores = publicPlayerGames(data.games, data.mumla_rank);
@@ -99,8 +97,8 @@ function renderPublicPlayer(panel, data) {
   const metric = (label, value, description) => `<div><dt>${label}</dt><dd${description ? ' aria-describedby="' + description + '"' : ''}>${value ?? '<span aria-label="Unavailable">—</span>'}</dd></div>`;
 
   panel.innerHTML = `<section class="public-player-card" aria-label="Public player profile">
-      <span class="public-player-avatar" aria-hidden="true">${initials}</span>
-      <h1>${name}</h1>
+      <span class="public-player-avatar" aria-hidden="true"></span>
+      <h1></h1>
       ${country ? `<span class="public-player-country">${country}</span>` : ''}
       <dl class="public-player-summary">
         ${metric('Overall', overall ? '#' + rankingScores.format(overall) : null)}
@@ -125,6 +123,9 @@ function renderPublicPlayer(panel, data) {
         </li>`;
       }).join('')}</ul>${scored.length > 10 ? `<button type="button" class="profile-button public-player-show-games" data-public-player-expand aria-controls="public-player-game-list" aria-expanded="false" data-game-count="${scored.length}">Show all ${scored.length} games</button>` : ''}` : '<p class="ranking-note">No scored games to display.</p>'}
     </section>`;
+  // Keep member-supplied strings out of the HTML parser.
+  panel.querySelector('.public-player-card h1').textContent = rawName;
+  panel.querySelector('.public-player-avatar').textContent = profileInitials(rawName);
   sizeCategoryMix(panel);
   paintPublicPlayerActivity(panel, data.activity);
   document.title = 'Disco Games · ' + rawName;

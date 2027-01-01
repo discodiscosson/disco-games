@@ -200,6 +200,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     const panel = document.querySelector('#public-player');
     renderPublicPlayer(panel,{...full,username:'<b>River & Quinn</b>' + 'Verylongplayernamethatmustwrapwithnooverlap'.repeat(3),viewer:{state:'self'}},true);
   }, full);
+  assert.equal(await page.locator('.public-player-card h1 *').count(),0);
   assert.ok((await page.locator('.public-player-card h1').textContent()).startsWith('<b>River & Quinn</b>'));
   assert.equal(await page.locator('[data-public-player-compare]').count(),0);
   assert.equal(await page.locator('.public-player-comparison').count(),0);
