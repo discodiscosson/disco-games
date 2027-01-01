@@ -163,7 +163,7 @@ async function test(browser, engine, width, theme) {
   const featured = app.locator('.home-featured');
   assert.equal(await featured.count(),1);
   const spotlight = await page.evaluate(()=>featuredGames.find(g=>g.id===homeFeaturedGame.id) ?? featuredGames[0]);
-  assert.equal(await featured.getAttribute('href'),spotlight.url);
+  assert.equal(await featured.getAttribute('href'),await page.evaluate(id=>homeGameHref(games.find(g=>g.id===id)),spotlight.id));
   assert.equal(await featured.getAttribute('data-featured-game'),spotlight.id);
   assert.equal(await featured.locator('h2').innerText(),spotlight.name);
   assert.equal(await app.locator('.guest-home-quick').count(),0);
@@ -200,8 +200,8 @@ async function test(browser, engine, width, theme) {
       && getComputedStyle(el).borderTopWidth==='2px';
   }), 'Featured card matches the content column between hero and Daily');
   await shot('signed-out');
-  const weeklySudoku = app.locator('.library-weekly-box a[href="/play/sudoku"] small');
-  const weeklyKiller = app.locator('.library-weekly-box a[href="/play/killer-sudoku"] small');
+  const weeklySudoku = app.locator('.library-weekly-box a[href="/play/sudoku?from=home"] small');
+  const weeklyKiller = app.locator('.library-weekly-box a[href="/play/killer-sudoku?from=home"] small');
   await page.evaluate(()=>{
     window.guestFixture.rollover=1;
     readGuestHome(guestHomeState);
