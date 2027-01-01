@@ -109,6 +109,35 @@ async function test(browser, engine, width, theme) {
   assert.deepEqual((await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame))).slice(0,8),['overall','countries','elements','flag','mumla','killer-sudoku','sudoku','cities']);
   assert.ok(await widthFits());
   assert.deepEqual(await hub.locator('.boards-step').allTextContents(), ['2', '1', '3']);
+  // Feed the real renderers synthetic display names in a detached DOM.
+  // Never send the fixture to an API or persist it in an account.
+  const identities = await page.evaluate(() => {
+    const username = '<b>River</b> & "Quinn"';
+    const id = 'a'.repeat(32);
+    const list = document.createElement('ol');
+    function verify(markup, selector, linked) {
+      list.innerHTML = markup;
+      const name = list.querySelector(selector);
+      const avatar = list.querySelector('.boards-avatar');
+      const link = name?.querySelector('a');
+      if (!name?.textContent.endsWith(username) || name.querySelector('b') ||
+          avatar?.textContent !== '<&' || avatar.childElementCount ||
+          (linked ? link?.textContent !== username || link.getAttribute('href') !== '#player/' + id
+                  : Boolean(link))) throw new Error('Unexpected display name rendering');
+    }
+    const gamesWithBoards = boardPickerGames(games);
+    for (const linked of [true, false]) {
+      const row = {username, pos:1, score:1, profile_id:linked ? id : null};
+      const entry = rankingEntry(row);
+      for (const game of gamesWithBoards) {
+        verify(boardRow(entry, {gameId:game.id, leader:entry}), '.ranking-name', linked);
+      }
+      verify(guestHomeWeek({status:'ok', entries:[row]}), '.guest-home-player', linked);
+    }
+    return games.filter(game => gamesWithBoards.some(board => board.id === game.id)).length;
+  });
+  assert.ok(identities >= 41, 'Expected all 41 current game boards');
+  console.log(engine, width, theme, identities, 'game boards and guest display names PASS');
   assert.equal(await hub.locator('.boards-own').count(), 1);
   assert.equal(await hub.locator('.boards-own .boards-you').innerText(),'You');
   assert.ok(await hub.locator('.boards-own').evaluate(own=>{

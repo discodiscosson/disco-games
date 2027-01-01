@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "security/identity-rendering-q1": false,
       "security/postrelease-contracts": false,
       "security/game-sql-q1": false,
       "security/backup-q1": false,
