@@ -236,19 +236,6 @@ function validDailySelection(ids) {
     ids.every(id => dualDailyGames.includes(id));
 }
 function dailyGame(id) { return games.find(game => game.id === id); }
-function discoStats(round) {
-  const s = round?.stats;
-  if (!s) return '';
-  const count = n => Number.isSafeInteger(n) && n >= 0 ? n : '–';
-  return `<details class="disco-stats"><summary>Daily Disco stats · ${count(s.points)} ${s.points===1?'pt':'pts'}</summary>
-    <p>Normal days completed <b>${count(s.normals)}</b> · Hard days completed <b>${count(s.hards)}</b> · Perfect days <b>${count(s.perfects)}</b></p>
-    <p>Normal streak · Current ${count(s.current)} · Best ${count(s.best)}<br>Perfect streak · Current ${count(s.perfectCurrent)} · Best ${count(s.perfectBest)}</p>
-    <a href="#rankings/daily-disco">Daily Disco leaderboard →</a>
-    ${round.history?.length ? '<h4>Last 28 rounds</h4>' : ''}
-    ${(round.history || []).filter(r=>validDailySelection(r.games)).map(r=>`<details><summary>${escapeRankingText(r.day)} · ${r.normal.length}/7 Normal · ${r.hard.length}/7 Hard</summary>
-    ${r.games.map(id=>`<div>${escapeRankingText(dailyGame(id).name)} · N ${r.normal.includes(id)?'✓':'–'} H ${r.hard.includes(id)?'✓':'–'}</div>`).join('')}</details>`).join('')}
-  </details>`;
-}
 function discoBody(prefix, personal, loading, daily, round) {
   const ids = validDailySelection(round?.games) ? round.games : dailyDefaults;
   const live = personal && round?.active && !loading && Array.isArray(round.normal) && Array.isArray(round.hard);
@@ -286,8 +273,7 @@ function discoBody(prefix, personal, loading, daily, round) {
     <div class="disco-cards" data-${prefix}-day-cards>${rows.map(({game,label,modes})=>`<a data-home-daily-game="${game.id}" href="${homeGameHref(game)}" aria-label="${label}">
       ${graphic(game.art,'sticker')}<strong>${escapeRankingText(game.name)}</strong>
       <span>${modes.map((m,i)=>`<b class="home-daily-mode" data-mode-state="${m}">${i?'H':'N'} ${mark[m]}</b>`).join('')}</span></a>`).join('')}</div>
-    <div class="disco-links"><button type="button" data-customize-disco>Customize Daily Disco</button><a href="#games/daily">Explore all daily games</a></div>
-    ${discoStats(round)}`;
+    <div class="disco-links"><button type="button" data-customize-disco>Customize Daily Disco</button><a href="#games/daily">Explore all daily games</a></div>`;
 }
 function homeDailyPanelMarkup(prefix, personal=false, loading=false) {
   return `<section class="library-daily-box home-daily-panel${prefix==='guest'?' guest-home-daily':''}"${prefix==='guest'?' id="guest-home-mumla" tabindex="-1"':''} data-home-daily-panel aria-labelledby="${prefix}-daily-title">${discoBody(prefix,personal,loading)}</section>`;
