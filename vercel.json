@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "security/postrelease-contracts": false,
       "security/backup-q1": false,
       "security/client-privacy-q1": false,
       "security/q1-2027": false,

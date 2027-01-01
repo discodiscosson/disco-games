@@ -30,3 +30,9 @@ Första kommandot kontrollerar båda filerna och avkodar dem utan databasanslutn
 En faktisk återställning måste beslutas separat. Förbered en helt avskärmad miljö med rätt PostgreSQL-version, roller och tillägg. Stäng av schemalagda jobb, integrationer, e-post och extern trafik. Kontrollera manifestet, återläs varje arkiv med pg_restore --exit-on-error i varsin ny tom databas och jämför schema, rättigheter och aggregerade kontrolltal med respektive bryttid. Kontrollera raderade konton innan data återöppnas. Bevara äldre Mumlas skrivspärr. Verifiera Auth, Storage-objekt, Vault och externa inställningar separat. Byt aldrig över produktion som del av en övning.
 
 Föreslagna mål är daglig kopia, högst 24 timmars dataförlust och återstart inom åtta timmar. Bekräfta ansvar, ersättare, gallring och larm. Mät månadsvis återläsning samt kvartalsvis helhetsövning innan målen betraktas som uppfyllda.
+
+## Profilkontroller i den lokala övningen
+
+Efter återläsning körs även projektets två SQL-migreringar för profilutseende och dagsresultat samt deras verifieringsskript. Testerna återanvänder profiltabellen ur Daily Discos befintliga testunderlag. De kräver förväntad rollåtkomst, fast sökväg för fem funktioner och rätt svar för besökare, gäst och två medlemmar. Ett separat raderingsprov jämför utseende, poäng, kalender och bonusvy före och efter och rullar tillbaka. Inga användarvärden loggas.
+
+Autentisering, grundtabeller och poänghistorik kommer från befintlig syntetisk CI-data. Borttagning av en rad i auth.users testar kaskader och vyer. Testet verifierar varken raderings-API, borttagning av själva profiltabellens rader, externa tjänster eller driftbehörigheter.
