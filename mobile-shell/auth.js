@@ -19,7 +19,7 @@ const sharesGameSession = location.protocol === 'https:' && location.hostname ==
 const authEnabled = sharesGameSession
   ? SUPABASE_URL === productionAuthOrigin
   : previewGoogleReadOnly || SUPABASE_URL !== productionAuthOrigin;
-const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null, profile: null, privateClient: null, error: '', notice: '' };
+const shellAuth = { enabled: authEnabled, loading: true, rechecking: false, busy: false, user: null, profile: null, privateClient: null, error: '', notice: '' };
 let authClient;
 let authRevision = 0;
 let verifiedHomeToken = null;
@@ -202,7 +202,10 @@ function updateShellAuth(fields) {
   const previousAccount = previousUser?.id;
   const previousClient = shellAuth.privateClient;
   Object.assign(shellAuth, fields);
-  if (!shellAuth.user) verifiedHomeToken = null;
+  if (!shellAuth.user) {
+    verifiedHomeToken = null;
+    shellAuth.rechecking = false;
+  }
   if (['#profile', '#settings', '#google-sign-in'].includes(location.hash)) render();
   const homeKind = document.querySelector('[data-home-kind]')?.dataset.homeKind
     ?? (document.querySelector('.home-returning') ? 'registered' : null);
@@ -652,7 +655,8 @@ async function startShellAuth() {
       // Clear private state before rendering an identity transition. Defer SDK
       // calls until its auth callback has returned.
       if (event === 'SIGNED_OUT' || session?.user?.id !== shellAuth.user?.id ||
-          (session?.user && session.user.is_anonymous !== shellAuth.user?.is_anonymous)) {
+          (session?.user && session.user.is_anonymous !== shellAuth.user?.is_anonymous) ||
+          (shellAuth.user && verifiedHomeToken && session?.access_token !== verifiedHomeToken)) {
         ++authRevision;
         updateShellAuth({ loading: true, rechecking: false, user: null, profile: null, privateClient: null });
       }
@@ -794,15 +798,23 @@ async function signOutShellAccount() {
   }
 }
 
+// Coalesce pageshow, focus and visibility events. Clear the old account
+// synchronously if shared storage changed, including when a cached page returns.
+function resumeShellAccount() {
+  if (!authClient || shellAuth.busy || accountDeletionInFlight) return;
+  if (shellAuth.user && storedAccountId() !== shellAuth.user.id) {
+    ++authRevision;
+    updateShellAuth({ loading: true, user: null, profile: null, privateClient: null });
+  }
+  if (accountLoadRevision === authRevision) return;
+  if (!shellAuth.loading || shellAuth.user) void loadShellAccount();
+  else scheduleShellAccountLoad();
+}
 window.addEventListener('pageshow', event => {
-  if (event.persisted && authClient) scheduleShellAccountLoad();
+  if (event.persisted) resumeShellAccount();
 });
-window.addEventListener('focus', () => {
-  if (authClient && !shellAuth.loading && !shellAuth.busy) scheduleShellAccountLoad();
-});
-
+window.addEventListener('focus', resumeShellAccount);
 // Mobile browsers may resume a tab without emitting focus.
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && authClient && !shellAuth.loading && !shellAuth.busy &&
-      document.querySelector('.home-returning')) scheduleShellAccountLoad();
+if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && document.querySelector('.home-returning')) resumeShellAccount();
 });
