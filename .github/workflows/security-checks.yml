@@ -1,0 +1,36 @@
+name: Security regressions
+on:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: security-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Check committed key markers without printing matches
+        run: python3 .github/security/history.py
+      - name: Check registry, integrity, browser defaults and state contracts
+        run: node .github/security/check.cjs
+      - name: Check renderer dependencies with scripts disabled
+        working-directory: scripts/seo-renderer
+        run: |
+          set -eu
+          npm audit --package-lock-only --ignore-scripts --registry=https://registry.npmjs.org --audit-level=high --json > "$RUNNER_TEMP/audit.json" 2>/dev/null || {
+            echo "Renderer audit failed or found a high-severity dependency."
+            exit 1
+          }
+      - name: Test auth lifecycle and callback navigation offline
+        run: |
+          node scripts/daily-disco/check-home-auth-loading.cjs
+          node scripts/daily-disco/check-google-return.cjs
+      - name: Verify isolation and one-time scoring on disposable PostgreSQL
+        run: PATH="$(pg_config --bindir):$PATH" python3 .github/security/model.py

@@ -36,10 +36,16 @@ async function setup(context, theme) {
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
     if (url.origin === api) {
-      requests.push({ path: url.pathname, id: url.searchParams.get('p_profile_id'), auth: route.request().headers().authorization });
+      if (url.pathname === '/rest/v1/rpc/disco_profile_styles') {
+        assert.equal(url.searchParams.get('p_ids'), opaque);
+        assert.equal(route.request().method(), 'GET');
+        assert.ok(!route.request().headers().authorization);
+        return route.fulfill({json:{}});
+      }
+      requests.push({ path: url.pathname, id: url.searchParams.get('p_profile_id'), auth: !route.request().headers().authorization ? undefined : route.request().headers().authorization === 'Bearer fixture' ? 'fixture' : 'unexpected' });
       if (mode === 'gone') return route.fulfill({ json: null });
       if (mode === 'unavailable') return route.fulfill({ status: 503 });
-      if (mode === 'legacy' && url.pathname.endsWith('_card')) return route.fulfill({ status:404,json:{code:'PGRST202'} });
+
       return route.fulfill({ json: mode === 'legacy'
         ? {profile_id:opaque,username:'Legacy name',games:[{game_id:'flag',completed:1,best_streak:1}]}
         : scenario(Boolean(route.request().headers().authorization)) });
@@ -79,12 +85,25 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   await page.getByRole('heading', {name:'River Quinn',exact:true}).waitFor();
   const rows = page.locator('.public-player-games li');
   const visibleRows = page.locator('.public-player-games li:visible');
-  assert.equal(await rows.count(),28);
+  // Independent of displayRows: the API reports four leagues and two languages.
+  const totals = new Map();
+  for (const {game_id,completed} of scores) {
+    const id = game_id.endsWith('-team-colors') ? 'team-colors' : game_id === 'mumla-eng' ? 'mumla' : game_id;
+    totals.set(id, (totals.get(id) || 0) + completed);
+  }
+  assert.equal(new Set(gameIds).size, gameIds.length);
+  assert.equal(totals.size, scores.length - 3 - 1);
+  const names = await page.evaluate(()=>Object.fromEntries(games.map(g=>[g.id,g.name])));
+  const expected = [...totals].map(([id,n])=>[names[id],n]).sort();
+  const actual = await rows.evaluateAll(items=>items.map(li=>[
+    li.querySelector('strong').textContent, Number(li.querySelector('.public-player-points').textContent)
+  ]));
+  assert.deepEqual(actual.sort(),expected);
   assert.equal(await visibleRows.count(),10);
   const expand = page.locator('[data-public-player-expand]');
   assert.equal(await expand.getAttribute('aria-expanded'),'false');
   await expand.click();
-  assert.equal(await visibleRows.count(),28);
+  assert.equal(await visibleRows.count(),expected.length);
   assert.equal(await expand.getAttribute('aria-expanded'),'true');
   await expand.click();
   assert.equal(await visibleRows.count(),10);
@@ -113,10 +132,16 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await bestDay.innerText(),'47 pts');
   assert.match(await page.locator('#public-player-best-day-help').textContent(),/Dec 19, 2026.*including today/);
   assert.equal(await page.locator('#public-player-best-day-help').isVisible(),false);
-  assert.deepEqual(requests,[{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:undefined}]);
+  assert.deepEqual(requests,[{path:'/rest/v1/rpc/disco_mumla_player_card',id:opaque,auth:undefined}]);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth), true);
 
   const full = scenario(true);
+  const metric = page.locator('.public-player-summary div').filter({hasText:'Games scored'}).locator('dd');
+  // Partial API coverage is a lower bound. Include every catalog entry for the exact-count case.
+  assert.equal(await metric.textContent(), '≥' + expected.length);
+  const missing = Object.keys(names).filter(id=>!totals.has(id));
+  assert.ok(missing.includes('daily-flags'));
+  full.games = [...full.games, ...missing.map(game_id=>({game_id,completed:0}))];
   await page.evaluate(full => {
     const panel = document.querySelector('#public-player');
     shellAuth.user = {id:'fixture',is_anonymous:true};
@@ -127,7 +152,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   await page.evaluate(full => {
     shellAuth.user = {id:'fixture',is_anonymous:false};
     shellAuth.privateClient = { rpc(name, args) {
-      if (name !== 'disco_public_player_card' || args.p_profile_id !== full.profile_id) throw new Error('Unexpected request');
+      if (name !== 'disco_mumla_player_card' || args.p_profile_id !== full.profile_id) throw new Error('Unexpected request');
       return { abortSignal: async signal => {
         const response = await readOnlyShellFetch(productionAuthOrigin+'/rest/v1/rpc/'+name, {
           method:'POST', headers:{authorization:'Bearer fixture','content-type':'application/json'},
@@ -138,7 +163,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
     } };
     return loadPublicPlayer();
   }, full);
-  assert.deepEqual(requests.at(-1),{path:'/rest/v1/rpc/disco_public_player_card',id:opaque,auth:'Bearer fixture'});
+  assert.deepEqual(requests.at(-1),{path:'/rest/v1/rpc/disco_mumla_player_card',id:opaque,auth:'fixture'});
   assert.equal(requests.length,2);
   assert.equal(await page.locator('.public-player-comparison,[data-public-player-compare]').count(),0);
   assert.equal(await page.locator('.profile-calendar-cell').last().textContent(),'4');
@@ -173,8 +198,10 @@ async function test(page, width, theme, snapshots, requests, setMode) {
 
   await page.evaluate(full => {
     const panel = document.querySelector('#public-player');
-    renderPublicPlayer(panel,{...full,username:'Verylongplayernamethatmustwrapwithnooverlap'.repeat(3),viewer:{state:'self'}},true);
+    renderPublicPlayer(panel,{...full,username:'<b>River & Quinn</b>' + 'Verylongplayernamethatmustwrapwithnooverlap'.repeat(3),viewer:{state:'self'}},true);
   }, full);
+  assert.equal(await page.locator('.public-player-card h1 *').count(),0);
+  assert.ok((await page.locator('.public-player-card h1').textContent()).startsWith('<b>River & Quinn</b>'));
   assert.equal(await page.locator('[data-public-player-compare]').count(),0);
   assert.equal(await page.locator('.public-player-comparison').count(),0);
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth),true);
@@ -187,7 +214,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   assert.equal(await page.locator('.public-player-specialist').count(),0);
   assert.equal(await page.locator('.public-player-games li').count(),2);
   assert.equal(await page.locator('[data-public-player-expand]').count(),0);
-  assert.equal(await page.getByText('2',{exact:true}).count()>0,true);
+  assert.equal(await metric.textContent(),'2');
   await page.evaluate(full => {
     const panel = document.querySelector('#public-player');
     const empty = full.games.map(row=>({...row,completed:0,best_streak:null,rank:null}));
@@ -215,8 +242,8 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   setMode('all');
   await page.getByRole('button',{name:'Try again'}).click();
   await page.getByRole('heading',{name:'River Quinn',exact:true}).waitFor();
-  assert.ok(requests.every(req=> req.id===opaque && (!req.auth || req.auth==='Bearer fixture') &&
-    ['/rest/v1/rpc/disco_public_player_card','/rest/v1/rpc/disco_public_player'].includes(req.path)));
+  assert.ok(requests.every(req=> req.id===opaque && (!req.auth || req.auth==='fixture') &&
+    ['/rest/v1/rpc/disco_mumla_player_card'].includes(req.path)));
 }
 
 (async()=>{
@@ -226,7 +253,7 @@ async function test(page, width, theme, snapshots, requests, setMode) {
   try {
     for (const width of [390,1280]) for (const theme of ['light','dark']) {
       const mobile = width === 390;
-      const context=await browser.newContext({viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,
+      const context=await browser.newContext({serviceWorkers:"block",viewport:{width,height:844},isMobile:mobile,hasTouch:mobile,
         ...(mobile&&engine==='webkit'?{userAgent:playwright.devices['iPhone 14'].userAgent}:{})});
       const {requests,setMode}=await setup(context,theme);
       const page=await context.newPage();

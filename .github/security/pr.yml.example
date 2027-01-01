@@ -1,0 +1,20 @@
+name: Local security regressions
+on: pull_request
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 .github/security/history.py
+      - run: npm audit --prefix scripts/seo-renderer --package-lock-only --ignore-scripts --audit-level=high
+      - run: node .github/security/check.cjs
+      - run: PATH="$(pg_config --bindir):$PATH" python3 .github/security/model.py

@@ -11,6 +11,7 @@ async function run(browser, width, height, theme) {
   const { players, leagues } = await import('../play/guess-the-career/fixtures.js');
   const db = live ? require(process.env.DISCO_CAREER_FIXTURE)(players) : null;
   const context = await browser.newContext({
+    serviceWorkers: 'block',
     viewport: { width, height },
     isMobile: width < 600,
     hasTouch: width < 600,
@@ -235,6 +236,15 @@ async function run(browser, width, height, theme) {
   if (!db) {
     assert.equal(await el('#career-rows tr').count(), 20);
     assert.equal(await el('#career-rows tr:last-child.career-latest').count(), 1);
+    // On large screens all 20 rows can fit. Check natural layout first, then
+    // constrain only the fixture viewport to exercise scrolling and reset.
+    const fits = await el('#career-stage').evaluate(n => n.scrollHeight === n.clientHeight);
+    if (fits) {
+      assert.ok(width >= 600, 'Twenty rows should overflow on the tested phones');
+      assert.ok(await el('#career-stage').evaluate(n =>
+        n.querySelector('tbody tr:last-child').getBoundingClientRect().bottom <= n.getBoundingClientRect().bottom + 1));
+      await el('#career-stage').evaluate(n => { n.style.maxHeight = '240px'; });
+    }
     assert.ok(
       await el('#career-stage').evaluate((n) => {
         n.scrollTop = n.scrollHeight;
@@ -249,6 +259,7 @@ async function run(browser, width, height, theme) {
   await stable();
   assert.equal(await el('#career-streak').textContent(), '');
   assert.equal(await el('#career-stage').evaluate((n) => n.scrollTop), 0);
+  if (!db) await el('#career-stage').evaluate(n => n.style.removeProperty('max-height'));
   assert.equal(await el('#career-progress').evaluate((n) => n.value), 3);
   await press('Enter');
   await ready();
