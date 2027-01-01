@@ -2,6 +2,7 @@
 from pathlib import Path
 import os, subprocess, tempfile
 from game_tables import exercise
+from bonus_race import exercise_bonus
 from archive import BIN, backup, verify
 
 source=Path(__file__).resolve().parents[2]/'scripts/daily-disco'
@@ -99,6 +100,10 @@ with tempfile.TemporaryDirectory(prefix='disco-check-',dir='/tmp') as tmp:
             sql('ddtest_restore',Path(__file__).with_name(script).read_bytes())
             print(script,'PASS')
         sql('ddtest_restore',(source/'ci-verify.sql').read_bytes())
+        stage='concurrent Daily Disco bonus'
+        run('createdb','-h',tmp,'-U','postgres','-T','ddtest_restore','ddtest_race')
+        exercise_bonus(sql)
+        print('Overlapping final events, retry and single bonus PASS')
         stage='game tables'
         run('createdb','-h',tmp,'-U','postgres','ddtest_games')
         exercise(sql)

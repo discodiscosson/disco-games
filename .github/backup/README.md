@@ -44,3 +44,5 @@ Autentisering, grundtabeller och poänghistorik kommer från befintlig syntetisk
 Varje prov kontrollerar privata tabeller och RLS i den lokala miljön, två poänggivande rader, en rad utan poäng, unik rad per spelomgång och radering med bevarade jämförelserader. Akari, Skyscrapers, Kakuro, Battleships, Slitherlink och Discodoku kör dessutom valid_board och valid_solution på normala genererade bräden.
 
 Provet använder direkta testinlägg. Det kör inte hela installationsmallarna, privata banker, individuella API-anrop för svar, gemensam poängbokföring eller globala topplistor. Det visar därför inte att en upprepad begäran endast belönas en gång eller att alla klienters svar saknar privata data.
+
+I en tillfällig kopia av återläsningen testar två sessioner samtidigt det sjätte och sjunde ordinarie Daily Disco-resultatet. Provet kräver att den ena sessionen observerar den andra i låsväntan och att en upprepad skrivning fortfarande ger exakt en bonuspoäng. Indata är syntetiska spelhändelser. Installerad triggerkod används oförändrad.
