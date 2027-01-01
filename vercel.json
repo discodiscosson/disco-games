@@ -1,11 +1,13 @@
 {
   "git": {
     "deploymentEnabled": {
+      "security/identity-rendering-q1": false,
+      "security/postrelease-contracts": false,
+      "security/game-sql-q1": false,
       "security/backup-q1": false,
       "security/client-privacy-q1": false,
       "security/q1-2027": false,
       "security/guardrails-q1": false,
-      "security/identity-rendering-q1": false,
       "add-daily-flags": false,
       "flags-album": false,
       "add-slitherlink": false,

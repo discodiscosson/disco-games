@@ -30,3 +30,19 @@ Första kommandot kontrollerar båda filerna och avkodar dem utan databasanslutn
 En faktisk återställning måste beslutas separat. Förbered en helt avskärmad miljö med rätt PostgreSQL-version, roller och tillägg. Stäng av schemalagda jobb, integrationer, e-post och extern trafik. Kontrollera manifestet, återläs varje arkiv med pg_restore --exit-on-error i varsin ny tom databas och jämför schema, rättigheter och aggregerade kontrolltal med respektive bryttid. Kontrollera raderade konton innan data återöppnas. Bevara äldre Mumlas skrivspärr. Verifiera Auth, Storage-objekt, Vault och externa inställningar separat. Byt aldrig över produktion som del av en övning.
 
 Föreslagna mål är daglig kopia, högst 24 timmars dataförlust och återstart inom åtta timmar. Bekräfta ansvar, ersättare, gallring och larm. Mät månadsvis återläsning samt kvartalsvis helhetsövning innan målen betraktas som uppfyllda.
+
+## Profilkontroller i den lokala övningen
+
+Efter återläsning körs även projektets två SQL-migreringar för profilutseende och dagsresultat samt deras verifieringsskript. Testerna återanvänder profiltabellen ur Daily Discos befintliga testunderlag. De kräver förväntad rollåtkomst, fast sökväg för fem funktioner och rätt svar för besökare, gäst och två medlemmar. Ett separat raderingsprov jämför utseende, poäng, kalender och bonusvy före och efter och rullar tillbaka. Inga användarvärden loggas.
+
+Autentisering, grundtabeller och poänghistorik kommer från befintlig syntetisk CI-data. Borttagning av en rad i auth.users testar kaskader och vyer. Testet verifierar varken raderings-API, borttagning av själva profiltabellens rader, externa tjänster eller driftbehörigheter.
+
+## Speltabeller
+
+Övningen behöver även Node.js 22 eller senare. En separat databas i samma tillfälliga kluster används för nio oberoende transaktioner. Testet läser originaldefinitioner för tabeller, villkor och poängvyer från docs, använder projektets lokala generatorer för åtta spel och syntetiska ID:n för Daily Flags. Inga privata scheman med dagens pussel eller externa hämtningar behövs. Vid ändrade mallgränser ska testet granskas igen.
+
+Varje prov kontrollerar privata tabeller och RLS i den lokala miljön, två poänggivande rader, en rad utan poäng, unik rad per spelomgång och radering med bevarade jämförelserader. Akari, Skyscrapers, Kakuro, Battleships, Slitherlink och Discodoku kör dessutom valid_board och valid_solution på normala genererade bräden.
+
+Provet använder direkta testinlägg. Det kör inte hela installationsmallarna, privata banker, individuella API-anrop för svar, gemensam poängbokföring eller globala topplistor. Det visar därför inte att en upprepad begäran endast belönas en gång eller att alla klienters svar saknar privata data.
+
+I en tillfällig kopia av återläsningen testar två sessioner samtidigt det sjätte och sjunde ordinarie Daily Disco-resultatet. Provet kräver att den ena sessionen observerar den andra i låsväntan och att en upprepad skrivning fortfarande ger exakt en bonuspoäng. Indata är syntetiska spelhändelser. Installerad triggerkod används oförändrad.

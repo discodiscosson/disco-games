@@ -30,7 +30,10 @@ jobs:
           }
       - name: Test auth lifecycle and callback navigation offline
         run: |
+          node scripts/check-account-privacy.cjs
           node scripts/daily-disco/check-home-auth-loading.cjs
           node scripts/daily-disco/check-google-return.cjs
       - name: Verify isolation and one-time scoring on disposable PostgreSQL
         run: PATH="$(pg_config --bindir):$PATH" python3 .github/security/model.py
+      - name: Rehearse shipped SQL, account isolation and restore offline
+        run: PATH="$(pg_config --bindir):$PATH" python3 -B .github/backup/rehearse.py
