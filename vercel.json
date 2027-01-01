@@ -1,7 +1,6 @@
 {
   "git": {
     "deploymentEnabled": {
-      "security/backup-q1": false,
       "add-daily-flags": false,
       "flags-album": false,
       "add-slitherlink": false,
@@ -57,6 +56,7 @@
       "public-player-best-day": false,
       "profile-calendar-points": false,
       "leaderboards-redesign": false,
+      "security/backup-q1": false,
       "home-redesign": false,
       "home-daily-loading": false,
       "home-compact-daily-cards": false,
