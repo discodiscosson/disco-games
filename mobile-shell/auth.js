@@ -198,6 +198,7 @@ async function readOnlyShellFetch(input, init = {}) {
 
 function updateShellAuth(fields) {
   const wasLoading = shellAuth.loading;
+  const wasRechecking = shellAuth.rechecking;
   const previousUser = shellAuth.user;
   const previousAccount = previousUser?.id;
   const previousClient = shellAuth.privateClient;
@@ -220,7 +221,7 @@ function updateShellAuth(fields) {
       // Profile/style completion only changes the header; it must not cancel
       // an already-running snapshot or reset the personalized Home.
       if (Object.hasOwn(fields, 'profile')) renderHomeSummary(homeState);
-      if (previousClient !== shellAuth.privateClient) refreshHome(homeState);
+      if (previousClient !== shellAuth.privateClient || (wasRechecking && !shellAuth.rechecking)) refreshHome(homeState);
     }
   }
   if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id || Object.hasOwn(fields, 'profile')) &&
