@@ -78,7 +78,10 @@ async function test(browser, engine, width, theme) {
     };
     login(true);
   });
-  await panel.getByText('Daily Disco stats',{exact:false}).waitFor();
+  await panel.getByText('7 Normal · 7 Hard left').waitFor();
+  assert.equal(await panel.locator('details').count(),0);
+  assert.equal(await panel.getByText('Daily Disco stats',{exact:false}).count(),0);
+  assert.equal(await panel.getByText('Last 28 rounds',{exact:false}).count(),0);
   await panel.locator('button').click();
   const picker = page.locator('.disco-picker');
   await picker.locator('[value=tango]').uncheck();
@@ -96,6 +99,7 @@ async function test(browser, engine, width, theme) {
     login(false);
   });
   await panel.getByText('4/7 Normal').waitFor();
+  assert.equal(await panel.locator('details').count(),0);
   await checkSet(ids);
   assert.equal(await panel.locator('[data-state=both]').count(),1);
   assert.equal(await panel.locator('[data-state=hard]').count(),1);
