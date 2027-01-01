@@ -25,7 +25,7 @@ python3 -B .github/backup/archive.py verify /Volumes/Reservdisk/disco-TIDSSTAMP 
 python3 -B .github/backup/rehearse.py
 ```
 
-Första kommandot kontrollerar båda filerna och avkodar dem utan databasanslutning. Andra kommandot använder enbart nya lokala databaser och befintliga CI-data. Det provar Daily Disco-installationen, riktiga ändringsskript, poäng, två arkiv, återställning, omkontroll och paus. Den andra databasen har bara en markör. Ingen verklig säkerhetskopia återställs.
+Första kommandot kontrollerar båda filerna och avkodar dem utan databasanslutning. Andra kommandot använder enbart nya lokala databaser och befintliga CI-data. Det provar Daily Disco-installationen, riktiga ändringsskript, poäng, två arkiv, återställning, omkontroll och paus. I den återlästa testdatabasen raderas ett syntetiskt konto inom en transaktion. Testet kräver att dess Daily Disco-val och rundor försvinner, jämför alla andra användares rader i dessa tabeller och rullar tillbaka. Det testar inte produktens raderings-API. Den andra databasen har bara en markör. Ingen verklig säkerhetskopia återställs.
 
 En faktisk återställning måste beslutas separat. Förbered en helt avskärmad miljö med rätt PostgreSQL-version, roller och tillägg. Stäng av schemalagda jobb, integrationer, e-post och extern trafik. Kontrollera manifestet, återläs varje arkiv med pg_restore --exit-on-error i varsin ny tom databas och jämför schema, rättigheter och aggregerade kontrolltal med respektive bryttid. Kontrollera raderade konton innan data återöppnas. Bevara äldre Mumlas skrivspärr. Verifiera Auth, Storage-objekt, Vault och externa inställningar separat. Byt aldrig över produktion som del av en övning.
 

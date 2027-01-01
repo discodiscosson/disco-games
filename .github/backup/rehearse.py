@@ -37,6 +37,47 @@ with tempfile.TemporaryDirectory(prefix='disco-check-',dir='/tmp') as tmp:
             raise SystemExit('Marker mismatch')
         sql('ddtest_restore',(source/'ci-verify.sql').read_bytes())
         print('Both restores and Daily Disco re-verification PASS')
+
+        stage='isolated retention'
+        sql('ddtest_restore', b"""
+        BEGIN;
+        DO $$
+        DECLARE target uuid;
+        BEGIN
+        IF current_database() <> 'ddtest_restore' OR inet_server_addr() IS NOT NULL
+           OR current_setting('listen_addresses')<>'' OR (SELECT count(*) FROM auth.users)<>114
+           THEN RAISE EXCEPTION 'isolation'; END IF;
+        SELECT user_id INTO STRICT target FROM daily_disco_private.preferences
+            JOIN daily_disco_private.rounds USING(user_id) LIMIT 1;
+        INSERT INTO daily_disco_private.preferences(user_id,games)
+          SELECT u.id,p.games FROM auth.users u CROSS JOIN daily_disco_private.preferences p
+          WHERE p.user_id=target AND u.id<>target AND NOT u.is_anonymous
+            AND NOT EXISTS(SELECT FROM daily_disco_private.preferences WHERE user_id=u.id)
+            AND NOT EXISTS(SELECT FROM daily_disco_private.rounds WHERE user_id=u.id) LIMIT 1;
+        INSERT INTO daily_disco_private.rounds(user_id,day,games)
+          SELECT p.user_id,r.day,p.games FROM daily_disco_private.preferences p
+          CROSS JOIN daily_disco_private.rounds r WHERE p.user_id<>target AND r.user_id=target
+          AND NOT EXISTS(SELECT FROM daily_disco_private.rounds WHERE user_id=p.user_id) LIMIT 1;
+        IF NOT FOUND THEN RAISE EXCEPTION 'other users'; END IF;
+        CREATE TEMP TABLE remaining ON COMMIT DROP AS
+          SELECT to_jsonb(p) item FROM daily_disco_private.preferences p WHERE user_id<>target
+          UNION ALL SELECT to_jsonb(r) FROM daily_disco_private.rounds r WHERE user_id<>target;
+        DELETE FROM auth.users WHERE id=target;
+        IF NOT FOUND OR EXISTS(SELECT FROM auth.users WHERE id=target)
+          OR EXISTS(SELECT FROM daily_disco_private.preferences WHERE user_id=target)
+          OR EXISTS(SELECT FROM daily_disco_private.rounds WHERE user_id=target)
+          THEN RAISE EXCEPTION 'retention'; END IF;
+        CREATE TEMP TABLE after_delete ON COMMIT DROP AS
+          SELECT to_jsonb(p) item FROM daily_disco_private.preferences p
+          UNION ALL SELECT to_jsonb(r) FROM daily_disco_private.rounds r;
+        IF NOT EXISTS (SELECT FROM remaining) OR EXISTS(
+           (TABLE remaining EXCEPT ALL TABLE after_delete) UNION ALL
+           (TABLE after_delete EXCEPT ALL TABLE remaining))
+          THEN RAISE EXCEPTION 'other users'; END IF;
+        END $$;
+        ROLLBACK;""")
+        sql('ddtest_restore',(source/'ci-verify.sql').read_bytes())
+        print('Daily Disco preferences, rounds, other users and rollback PASS')
         stage='rollback checks'
         for script in ['pause.sql','isolate-triggers.sql']:
             sql('ddtest_restore',(source/script).read_bytes())
