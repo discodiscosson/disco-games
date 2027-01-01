@@ -78,6 +78,26 @@ with tempfile.TemporaryDirectory(prefix='disco-check-',dir='/tmp') as tmp:
         ROLLBACK;""")
         sql('ddtest_restore',(source/'ci-verify.sql').read_bytes())
         print('Daily Disco preferences, rounds, other users and rollback PASS')
+        # Only the restored disposable cluster receives the profile migrations.
+        stage='existing profile fixture'
+        profiles=[line for line in (source/'fixture.sql').read_bytes().splitlines()
+                  if line.startswith(b'create table public.profiles(')]
+        if len(profiles)!=1:
+            raise SystemExit('Expected the existing Daily Disco profile fixture')
+        sql('ddtest_restore',profiles[0])
+        docs=source.parents[1]/'docs'
+        for stage,columns in [('profile-customization/01_create_profile_style.sql',8),
+                              ('profile-day-breakdown/01_add_day_breakdown.sql',6)]:
+            sql('ddtest_restore',(docs/stage).read_bytes())
+            result=sql('ddtest_restore',(docs/stage).with_name('02_verify.sql').read_bytes())
+            if result!=b'|'.join([b't']*columns):
+                raise SystemExit('Profile verification failed at '+stage)
+        stage='profile roles'
+        for script in ['profile-roles.sql','profile-retention.sql']:
+            stage=script
+            sql('ddtest_restore',Path(__file__).with_name(script).read_bytes())
+            print(script,'PASS')
+        sql('ddtest_restore',(source/'ci-verify.sql').read_bytes())
         stage='rollback checks'
         for script in ['pause.sql','isolate-triggers.sql']:
             sql('ddtest_restore',(source/script).read_bytes())
