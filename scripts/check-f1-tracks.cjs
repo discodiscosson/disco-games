@@ -34,6 +34,7 @@ async function test(browser, width, height, theme) {
     reducedMotion: 'no-preference',
   });
   const signup = width === 390 && theme === 'dark';
+  await require('./fixture-analytics.cjs')(context);
   await context.addInitScript(
     ({ theme, id }) => {
       localStorage.setItem('disco-games-theme', theme);

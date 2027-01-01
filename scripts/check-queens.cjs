@@ -29,6 +29,7 @@ async function test(browser, engine, width, theme) {
   const solution = [0,9,18,27,29,38,47];
   // Hand-drawn UI fixture. Real uniqueness and rule checks run in the private suite.
   const regions = ['0001111','0011111','0022222','3333333','4433333','4445555','6666666'].join('');
+  await require('./fixture-analytics.cjs')(context);
   await context.addInitScript(theme=>{
     localStorage.setItem('disco-games-theme',theme);
     window.turnstile={render(widget,options){queueMicrotask(()=>options.callback('fixture-captcha'));return 1;}, remove(){}};

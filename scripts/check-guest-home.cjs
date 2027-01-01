@@ -11,13 +11,13 @@ const screens = process.env.DISCO_GUEST_HOME_SCREENSHOTS;
 async function test(browser, engine, width, theme) {
   const mobile = width === 320;
   const context = await browser.newContext({
+    serviceWorkers: 'block',
     viewport:{width,height:mobile ? 840 : 960},isMobile:mobile,hasTouch:mobile,reducedMotion:'reduce',
     ...(mobile && engine === 'webkit' ? {userAgent:playwright.devices['iPhone 14'].userAgent} : {})
   });
   const errors = [];
   await context.addInitScript(theme => {
     localStorage.setItem('disco-games-theme',theme);
-    localStorage.setItem('disco-analytics-choice-v1',JSON.stringify({value:'no',expires:Date.now()+3600000}));
     const signedIn = {id:'registered-fixture',is_anonymous:false,identities:[{provider:'google'}],created_at:'2025-01-01T00:00:00Z'};
     const guest = {id:'guest-fixture',is_anonymous:true};
     const normal = {pos:1,profile_id:'d'.repeat(32),username:'Ari N.',score:204};
@@ -135,6 +135,7 @@ async function test(browser, engine, width, theme) {
       return route.fulfill({status:404});
     }
   });
+  await require('./fixture-analytics.cjs')(context);
   const page=await context.newPage();
   page.on('pageerror',error=>errors.push(error.message));
   await page.goto(origin+'/');
@@ -147,10 +148,11 @@ async function test(browser, engine, width, theme) {
     await page.screenshot({path:path.join(screens,`${label}-${width}-${theme}.png`)});
     await page.setViewportSize(viewport);
   };
-  await page.locator('[data-static-home]').waitFor();
+  await page.locator('[data-static-home][data-home-kind="loading"]').waitFor();
   assert.equal(await page.locator('.home-returning').count(),0);
   await page.evaluate(()=>window.guestFixture.setUser(null,'INITIAL_SESSION'));
   await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();
+  await page.locator('.guest-home[data-home-kind=guest]:not([data-static-home])').waitFor();
   await app.getByText('Ari N.',{exact:true}).waitFor();
   assert.deepEqual(await app.locator('.guest-home-leaders li').evaluateAll(rows=>rows.map(row=>row.value)),[1,1,3]);
   assert.equal(await app.getByRole('link',{name:'Ari N.'}).getAttribute('href'),'#player/'+'d'.repeat(32));
@@ -175,16 +177,18 @@ async function test(browser, engine, width, theme) {
     assert.ok(await track.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1));
     assert.equal(await app.locator('.home-daily-panel .daily-carousel').count(),0);
   }
-  const randomTargets=await page.evaluate(()=>{
+  const eligible = await page.evaluate(()=>games.filter(g=>!['killer-sudoku-daily','sudoku-daily'].includes(g.id)).map(g=>g.url));
+  const randomTargets=await page.evaluate(count=>{
     const previous=Math.random;
     try {
-      return Array.from({length:39},(_,i)=>{
-        Math.random=()=> (i+0.5)/39;
+      return Array.from({length:count},(_,i)=>{
+        Math.random=()=> (i+0.5)/count;
         return guestRandomGame()?.url;
       });
     } finally {Math.random=previous;}
-  });
-  assert.equal(new Set(randomTargets).size,39);
+  },eligible.length);
+  assert.equal(new Set(randomTargets).size,eligible.length);
+  assert.deepEqual(randomTargets,eligible);
   for (const url of randomTargets) {
     const localPath=path.join(root,url);
     const candidates=[path.join(localPath,'index.html'),path.join(root,'play/shared/playoffs/pages',url.split('/').pop().split('-')[0]+'.html')];

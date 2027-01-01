@@ -36,6 +36,7 @@ async function test(browser, engine, width, theme) {
   let requests = 0;
   let points = 0;
   let nextWeek = false;
+  await require('./fixture-analytics.cjs')(context);
   await context.addInitScript(theme=>{
     localStorage.setItem('disco-games-theme',theme);
     window.turnstile={render(widget,options){queueMicrotask(()=>options.callback('fixture-captcha'));return 1;}, remove(){}};

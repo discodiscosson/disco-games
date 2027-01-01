@@ -9,6 +9,7 @@ async function run(browser,width,height,theme,loss) {
   const ctx = await browser.newContext({viewport:{width,height},reducedMotion:'reduce',isMobile:width<500});
   const user = {...session.user,is_anonymous:loss};
   await ctx.addCookies([{name:'sb-hnsldcynysirhrwahaif-auth-token.0',value:encodeURIComponent(JSON.stringify({...session,user})),domain:'.disco.games',path:'/',secure:true}]);
+  await require('./fixture-analytics.cjs')(ctx);
   await ctx.addInitScript(mode=>{
     localStorage.setItem('disco-games-theme',mode);
     Object.defineProperty(navigator,'share',{value:async obj=>window.shared=obj.text});
