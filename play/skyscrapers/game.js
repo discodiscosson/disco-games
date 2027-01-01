@@ -6,6 +6,12 @@ const message = text => { byId('feedback').textContent = text; };
 const modeKey = 'disco-skyscrapers-mode';
 let hard = false;
 try { hard = sessionStorage.getItem(modeKey) === 'hard'; } catch { /* Optional. */ }
+// Only the initial view is selected here. The server verifies each mode separately.
+if (/^#daily-(normal|hard)$/.test(globalThis.location?.hash)) {
+  hard = location.hash === '#daily-hard';
+  history.replaceState(history.state, '', location.pathname + location.search);
+  try { sessionStorage.setItem(modeKey, hard ? 'hard' : 'normal'); } catch { /* Optional. */ }
+}
 const side = () => hard ? 6 : 4;
 const empty = () => '0'.repeat(side()*side());
 const endpoint = action => 'disco_skyscrapers_' + (hard ? 'hard_' : '') + action;

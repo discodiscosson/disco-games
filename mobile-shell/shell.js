@@ -117,7 +117,7 @@ function render() {
     if (!view.querySelector('.games-library')) markup = libraryMarkup();
   } else if (route === 'rankings' || route === 'friends' || route === 'rankings/overall/week' ||
       (categoryId === 'rankings' && route === 'rankings/' + filter && Object.hasOwn(leaderboardSources, filter) &&
-        (filter === 'overall' || games.some(game => game.id === filter)))) {
+        (filter === 'overall' || filter === 'daily-disco' || games.some(game => game.id === filter)))) {
     rankingGame = filter || 'overall';
     active = 'rankings';
     title = 'Leaderboards';

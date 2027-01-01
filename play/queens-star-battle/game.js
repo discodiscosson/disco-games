@@ -7,6 +7,12 @@ const colors = ['#d6b6fa','#ffb578','#92dcff','#ffaccf','#d7fa54','#ffe579','#77
 const modeKey = 'disco-queens-star-battle-mode';
 let hard = false;
 try { hard = sessionStorage.getItem(modeKey) === 'hard'; } catch { /* Optional. */ }
+// Only the initial view is selected here. The server verifies each mode separately.
+if (/^#daily-(normal|hard)$/.test(globalThis.location?.hash)) {
+  hard = location.hash === '#daily-hard';
+  history.replaceState(history.state, '', location.pathname + location.search);
+  try { sessionStorage.setItem(modeKey, hard ? 'hard' : 'normal'); } catch { /* Optional. */ }
+}
 const side = () => hard ? 9 : 7;
 const empty = () => '.'.repeat(side() ** 2);
 const endpoint = action => 'disco_queens_' + (hard ? 'hard_' : '') + action;

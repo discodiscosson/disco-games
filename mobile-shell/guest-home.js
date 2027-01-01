@@ -32,8 +32,8 @@ function guestHomeMarkup(initial = false) {
       <ul class="guest-home-benefits"><li>✓ Free</li><li>✓ No ads</li><li>✓ No download</li></ul>
     </section>
     ${homeFeatured()}
-    ${homeDailyPanelMarkup('guest', !initial && Boolean(shellAuth.user?.is_anonymous), !initial && Boolean(shellAuth.user?.is_anonymous))}
-    ${weeklyBoxMarkup(initial ? libraryWeeklyGames.map(id => dailyCard(games.find(game => game.id === id), 'Open game', false, false)).join('') : '')}
+    ${homeDailyPanelMarkup('guest', !initial && Boolean(shellAuth.user?.is_anonymous), initial || Boolean(shellAuth.user?.is_anonymous))}
+    ${weeklyBoxMarkup(initial ? libraryWeeklyGames.map(id => dailyCard(games.find(game => game.id === id), 'Open game', false, false, true)).join('') : '')}
     <section aria-labelledby="guest-home-categories-title">
       <h2 id="guest-home-categories-title">Pick a category</h2>
       <div class="guest-home-grid">${guestCategoryOrder.map(id => {
@@ -100,7 +100,7 @@ function readGuestHome(state) {
     const delay = Math.min(week + weekMs, Number.isFinite(reset) ? reset : Infinity) - observed;
     state.weeklyTimer = setTimeout(() => { if (current()) readGuestHome(state); },
       delay > 0 && delay <= weekMs ? delay : 60000);
-    paintHomeDailyPanel(state.root,'guest',data?.daily,false,Boolean(state.user?.is_anonymous));
+    paintHomeDailyPanel(state.root,'guest',data?.daily,false,Boolean(state.user?.is_anonymous),data?.daily_disco);
   });
 }
 
@@ -124,6 +124,9 @@ function mountGuestHome() {
   const weeklyTrack = root.querySelector('[data-library-weekly-cards]');
   if (weeklyTrack.children.length) dailyInitialStart(weeklyTrack);
   else paintWeeklyBox({ ...state, loading: true });
+  // Static Home has unknown progress until the account check completes.
+  // Signed-out visitors can immediately use the public default selection.
+  paintHomeDailyPanel(root,'guest',null,Boolean(state.user?.is_anonymous),Boolean(state.user?.is_anonymous),null);
   updateGuestHomeControls();
   readGuestHome(guestHomeState);
 }

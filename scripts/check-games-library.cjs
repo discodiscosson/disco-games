@@ -31,6 +31,7 @@ async function test(browser, engine, width, theme) {
   });
   await require('./fixture-analytics.cjs')(context);
   const page=await context.newPage();
+
   const exceptions=[];
   page.on('pageerror',error=>exceptions.push(error.message));
   await page.goto(origin+'/#games');

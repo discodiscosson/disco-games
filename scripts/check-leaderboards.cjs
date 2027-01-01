@@ -42,6 +42,7 @@ async function test(browser, engine, width, theme) {
     }
   });
   const page = await context.newPage();
+
   const exceptions = [];
   page.on('pageerror', error => exceptions.push(error.message));
   await page.goto(origin + '/#rankings');
@@ -137,7 +138,7 @@ async function test(browser, engine, width, theme) {
   await assertTopTen();
   const assertPicker = async () => {
     assert.equal(await hub.locator('.boards-picker:visible').count(),1);
-    const expectedIds = await page.evaluate(()=>['overall',...games.map(game=>game.id)]);
+    const expectedIds = await page.evaluate(()=>['overall','daily-disco',...games.map(game=>game.id)]);
     const actualIds = await hub.locator('.boards-picker [data-board-game]').evaluateAll(links=>links.map(a=>a.dataset.boardGame));
     assert.deepEqual([...actualIds].sort(),[...expectedIds].sort());
     assert.equal(new Set(actualIds).size,actualIds.length);

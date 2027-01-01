@@ -97,6 +97,7 @@ async function test(browser, engine, width, theme) {
               const crossing = fixtures.rollover === 1;
               if (crossing) fixtures.rollover++;
               return {data:{
+              daily_disco:account?{games:dailyDefaults,next:dailyDefaults,normal:[],hard:[],active:true,locked:true}:null,
               games:[],daily:{
                 'queens-star-battle':{available:true,done:false,started:true,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
                 'queens-star-battle-hard':{available:true,done:false,started:false,next_available:true,reset_at:'2026-12-29T00:00:00Z'},
@@ -164,19 +165,16 @@ async function test(browser, engine, width, theme) {
   const featured = app.locator('.home-featured');
   assert.equal(await featured.count(),1);
   const spotlight = await page.evaluate(()=>featuredGames.find(g=>g.id===homeFeaturedGame.id) ?? featuredGames[0]);
-  assert.equal(await featured.getAttribute('href'),spotlight.url);
+  assert.equal(await featured.getAttribute('href'),await page.evaluate(id=>homeGameHref(games.find(g=>g.id===id)),spotlight.id));
   assert.equal(await featured.getAttribute('data-featured-game'),spotlight.id);
   assert.equal(await featured.locator('h2').innerText(),spotlight.name);
   assert.equal(await app.locator('.guest-home-quick').count(),0);
   assert.equal(await app.getByText('Quick start',{exact:true}).count(),0);
   {
     const track=app.locator('[data-guest-day-cards]');
-    assert.equal(await app.locator('.home-daily-square').count(),11);
-    assert.deepEqual((await track.locator('[data-home-daily-game]').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeDailyGame))).sort(),(await page.evaluate(()=>[...homeDailyPanelOrder])).sort());
-    assert.ok(await track.evaluate(el=>el.scrollHeight>el.clientHeight&&getComputedStyle(el).overflowY==='auto'&&el.scrollWidth<=el.clientWidth+1));
-    await track.evaluate(el=>{el.scrollTop=el.scrollHeight;});
-    assert.ok(await track.evaluate(el=>el.scrollTop>0));
-    await track.evaluate(el=>{el.scrollTop=0;});
+    assert.equal(await app.locator('.home-daily-square').count(),7);
+    assert.deepEqual((await track.locator('[data-home-daily-game]').evaluateAll(nodes=>nodes.map(n=>n.dataset.homeDailyGame))).sort(),(await page.evaluate(()=>[...dailyDefaults])).sort());
+    assert.ok(await track.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1));
     assert.equal(await app.locator('.home-daily-panel .daily-carousel').count(),0);
   }
   const eligible = await page.evaluate(()=>games.filter(g=>!['killer-sudoku-daily','sudoku-daily'].includes(g.id)).map(g=>g.url));
@@ -206,8 +204,8 @@ async function test(browser, engine, width, theme) {
       && getComputedStyle(el).borderTopWidth==='2px';
   }), 'Featured card matches the content column between hero and Daily');
   await shot('signed-out');
-  const weeklySudoku = app.locator('.library-weekly-box a[href="/play/sudoku"] small');
-  const weeklyKiller = app.locator('.library-weekly-box a[href="/play/killer-sudoku"] small');
+  const weeklySudoku = app.locator('.library-weekly-box a[href="/play/sudoku?from=home"] small');
+  const weeklyKiller = app.locator('.library-weekly-box a[href="/play/killer-sudoku?from=home"] small');
   await page.evaluate(()=>{
     window.guestFixture.rollover=1;
     readGuestHome(guestHomeState);
@@ -254,7 +252,7 @@ async function test(browser, engine, width, theme) {
     const f=window.guestFixture;
     f.setUser(f.guest,'SIGNED_IN');
   });
-  await app.locator('[data-guest-day-cards] [data-home-daily-game="mumla"]').getByText('Continue').waitFor();
+  await app.locator('.disco-next a', { hasText:/Continue/ }).waitFor();
   assert.equal(await page.locator('.masthead').getByRole('button',{name:'Sign in',exact:true}).count(),1);
   assert.equal(await page.locator('.masthead .disco-guest-google:visible').count(),0);
   assert.equal(await page.evaluate(()=>storedAccountId()),'guest-fixture');
@@ -270,14 +268,14 @@ async function test(browser, engine, width, theme) {
   });
   await page.getByRole('heading',{name:/^Good (morning|afternoon|evening)$/}).waitFor();
   const personal=page.locator('.home-returning');
-  await personal.locator('[data-home-day-cards] [data-home-daily-game="mumla"]').getByText('Continue',{exact:true}).waitFor();
+  await personal.locator('.disco-next a', { hasText:/Continue/ }).waitFor();
   assert.equal(await app.count(),0);
   assert.equal(await personal.getByText('Solved in 3/6',{exact:true}).count(),0);
   await shot('registered');
   await page.evaluate(()=>signOutShellAccount());
   await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();
   assert.equal(await page.evaluate(()=>storedAccountId()),null);
-  assert.equal(await app.locator('.home-daily-square[data-state="guest"]').count(),11);
+  assert.equal(await app.locator('.home-daily-square[data-state="open"]').count(),7);
 
   // The fake provider redirects back through the normal authorization callback.
   await page.evaluate(()=>sessionStorage.setItem('test-oauth-user',JSON.stringify(window.guestFixture.signedIn)));
@@ -293,7 +291,7 @@ async function test(browser, engine, width, theme) {
     f.setUser(f.guest,'SIGNED_IN');
     sessionStorage.setItem('test-oauth-user',JSON.stringify({...f.signedIn,id:f.guest.id}));
   });
-  await app.locator('[data-guest-day-cards] [data-home-daily-game="mumla"]').getByText('Continue').waitFor();
+  await app.locator('.disco-next a', { hasText:/Continue/ }).waitFor();
   await app.getByRole('button',{name:'Sign in with Google',exact:true}).click();
   await page.getByRole('heading',{name:/^Good (morning|afternoon|evening)$/}).waitFor();
   const entry=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('test-oauth-entry')));
@@ -304,7 +302,7 @@ async function test(browser, engine, width, theme) {
   assert.equal(attempt.returnToGame,'/');
   assert.equal(await page.evaluate(()=>storedAccountId()),'guest-fixture');
   assert.equal(new URL(page.url()).hash,'');
-  await personal.locator('[data-home-day-cards] [data-home-daily-game="mumla"]').getByText('Continue',{exact:true}).waitFor();
+  await personal.locator('.disco-next a', { hasText:/Continue/ }).waitFor();
   assert.deepEqual(errors,[]);
   await page.evaluate(()=>signOutShellAccount());
   await app.getByRole('heading',{name:'Free games. Daily puzzles.'}).waitFor();

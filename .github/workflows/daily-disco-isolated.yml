@@ -1,0 +1,67 @@
+name: Daily Disco isolated database rehearsal
+on:
+  pull_request:
+    paths:
+      - 'scripts/daily-disco/**'
+      - '.github/workflows/daily-disco-isolated.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  rehearsal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install, exercise and restore on disposable PostgreSQL 17.6
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd scripts/daily-disco
+          bash -n rehearse-local.sh
+          bash -n history-benchmark.sh
+          name=dd229-ci
+          trap 'docker rm -f "$name" >/dev/null 2>&1 || true; rm -f /tmp/dd229-synthetic.dump' EXIT
+          docker run -d --name "$name" --network none \
+            -e POSTGRES_PASSWORD=isolated-fixture-only -e POSTGRES_DB=ddtest_ci postgres:17.6
+          for i in $(seq 1 60); do
+            if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d ddtest_ci; then break; fi
+            sleep 1
+          done
+          pg() { docker exec -i "$name" psql -X -U postgres -d "$1" -v ON_ERROR_STOP=1; }
+          pg ddtest_ci <<< "SELECT version();"
+          pg ddtest_ci < ci-fixture.sql
+          echo 'Baseline synthetic measurements (ms)'
+          pg ddtest_ci <<< "SELECT * FROM fixture.measure() ORDER BY metric;"
+          pg ddtest_ci < install.sql
+          pg ddtest_ci <<'SQL'
+          DO $$ BEGIN
+            IF NOT EXISTS(SELECT FROM daily_disco_private.release WHERE NOT enabled AND first_day='infinity')
+            THEN RAISE EXCEPTION 'Installation must be inactive'; END IF;
+            IF fixture.ordinary_digest() IS DISTINCT FROM (SELECT digest FROM fixture.baseline)
+            THEN RAISE EXCEPTION 'Installation altered historical points'; END IF;
+          END $$;
+          SQL
+          pg ddtest_ci < schedule.sql
+          pg ddtest_ci < ci-exercise.sql
+          pg ddtest_ci < ci-verify.sql
+          docker exec "$name" pg_dump -U postgres -d ddtest_ci --format=custom > /tmp/dd229-synthetic.dump
+          test -s /tmp/dd229-synthetic.dump
+          docker exec "$name" createdb -U postgres -T template0 ddtest_restore
+          docker exec -i "$name" pg_restore -U postgres -d ddtest_restore --exit-on-error < /tmp/dd229-synthetic.dump
+          pg ddtest_restore < ci-verify.sql
+          pg ddtest_restore < pause.sql
+          pg ddtest_restore < isolate-triggers.sql
+          pg ddtest_restore <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS(SELECT FROM daily_disco_private.release WHERE enabled)
+            OR has_function_privilege('authenticated','public.disco_daily_customize(text[])','EXECUTE')
+            OR (SELECT count(*) FROM pg_trigger WHERE tgname='daily_disco' AND tgenabled='D')<>11
+            OR (SELECT sum(points) FROM profile_metrics_private.earned_points WHERE game_id='daily-disco')<>2
+            OR fixture.ordinary_digest() IS DISTINCT FROM (SELECT digest FROM fixture.baseline)
+            THEN RAISE EXCEPTION 'Pause/trigger isolation failed'; END IF;
+          END $$;
+          SQL
+          echo 'PASS: PostgreSQL 17.6 isolated synthetic installation, awards, backup/restore and rollback controls.'

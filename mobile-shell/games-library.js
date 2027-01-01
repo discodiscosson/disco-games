@@ -18,6 +18,7 @@ function availableSubcategories(category, items) {
 }
 
 function libraryRoute(route) {
+  if (route === 'games/daily') return { hash:'#games/daily', dailyOnly:true };
   const parts = route.split('/');
   const prefix = ['games', 'categories'].includes(parts[0]);
   const category = categories.find(item => item.id === parts[prefix ? 1 : 0]);
@@ -270,12 +271,13 @@ function mountLibrary(route) {
   }
   if (!root || !route) return;
   if (libraryState) {
+    if (route.dailyOnly || libraryState.route.dailyOnly) libraryState.dailyOnly = Boolean(route.dailyOnly);
     libraryState.route = route;
     paintLibraryRoute(libraryState);
     renderLibrary(libraryState);
     return;
   }
-  const state = { root, route, words: [], sort: 'default', notPlayed: false, dailyOnly: false,
+  const state = { root, route, words: [], sort: 'default', notPlayed: false, dailyOnly: Boolean(route.dailyOnly),
     expandedCategories: new Set(), totals: knownCompletionTotals(), progress: new Map(), offset: 0 };
   libraryState = state;
   paintLibraryRoute(state);

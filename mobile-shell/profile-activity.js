@@ -136,6 +136,7 @@ function profileGamesPlayed(data, snapshot, catalogue = games) {
 async function loadProfileActivity() {
   const panel = document.querySelector('.profile-redesign');
   if (!panel?.querySelector('.profile-calendar') || !panel.querySelector('.profile-summary')) return;
+  panel.querySelector('.disco-stats')?.remove();
   paintProfileCalendar(panel);
   const { user, privateClient } = shellAuth;
   if (!user || user.is_anonymous || !privateClient || shellAuth.loading) return;
@@ -171,6 +172,7 @@ async function loadProfileActivity() {
       const { data, error } = await privateClient.rpc('disco_mumla_snapshot', {}, { get: true });
       if (!error && current()) {
         snapshot = data;
+        if (mixHost && data.daily_disco) mixHost.insertAdjacentHTML('afterend',discoStats(data.daily_disco));
         updatePlayed();
         if (mixHost && Array.isArray(data?.games)) {
           const scores = publicPlayerGames(data.games.map(row => ({

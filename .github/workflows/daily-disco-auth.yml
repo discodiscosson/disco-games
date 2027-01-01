@@ -1,0 +1,124 @@
+name: Daily Disco isolated Auth API rehearsal
+on:
+  pull_request:
+    paths:
+      - 'scripts/daily-disco/**'
+      - 'mobile-shell/auth.js'
+      - 'mobile-shell/home.js'
+      - 'mobile-shell/guest-home.js'
+      - '.github/workflows/daily-disco-auth.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  auth-api:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Real isolated GoTrue and PostgREST account lifecycle
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd scripts/daily-disco
+          bash -n google-staging.sh
+          python3 -m py_compile google-staging.py
+          node --check google-staging-checks.js
+          node check-google-return.cjs
+          node check-home-auth-loading.cjs
+          cleanup() {
+            docker rm -f dd-rest dd-auth dd-auth-db >/dev/null 2>&1 || true
+            docker network rm dd-auth-net >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+          secret="$(openssl rand -hex 32)"
+          echo "::add-mask::$secret"
+          docker network create --internal dd-auth-net
+          docker run -d --name dd-auth-db --network dd-auth-net \
+            -e POSTGRES_PASSWORD=fixture-only -e POSTGRES_DB=ddtest_auth postgres:17.6
+          for i in $(seq 1 60); do
+            if docker exec dd-auth-db pg_isready -h 127.0.0.1 -U postgres -d ddtest_auth; then break; fi
+            sleep 1
+          done
+          pg() { docker exec -i dd-auth-db psql -X -U postgres -d ddtest_auth -v ON_ERROR_STOP=1 "$@"; }
+          pg <<'SQL'
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          CREATE ROLE supabase_auth_admin NOLOGIN;
+          CREATE ROLE authenticator LOGIN NOINHERIT PASSWORD 'fixture-only';
+          GRANT anon, authenticated, service_role TO authenticator;
+          CREATE SCHEMA auth;
+          CREATE SCHEMA extensions;
+          CREATE EXTENSION IF NOT EXISTS pgcrypto WITH SCHEMA extensions;
+          CREATE EXTENSION IF NOT EXISTS "uuid-ossp" WITH SCHEMA extensions;
+          GRANT USAGE ON SCHEMA public,auth,extensions TO anon,authenticated,service_role;
+          ALTER ROLE postgres SET search_path=auth,public,extensions;
+          SQL
+          docker run -d --name dd-auth --network dd-auth-net \
+            -e GOTRUE_API_HOST=0.0.0.0 -e GOTRUE_API_PORT=9999 \
+            -e API_EXTERNAL_URL=http://dd-auth:9999 \
+            -e GOTRUE_SITE_URL=http://dd-auth:9999 \
+            -e GOTRUE_DB_DRIVER=postgres \
+            -e 'GOTRUE_DB_DATABASE_URL=postgres://postgres:fixture-only@dd-auth-db:5432/ddtest_auth?sslmode=disable&search_path=auth%2Cpublic%2Cextensions' \
+            -e DB_NAMESPACE=auth -e GOTRUE_DB_NAMESPACE=auth \
+            -e GOTRUE_JWT_SECRET="$secret" -e GOTRUE_JWT_ISSUER=http://dd-auth:9999 \
+            -e GOTRUE_JWT_ADMIN_ROLES=service_role -e GOTRUE_JWT_AUD=authenticated \
+            -e GOTRUE_JWT_DEFAULT_GROUP_NAME=authenticated -e GOTRUE_JWT_EXP=3600 \
+            -e GOTRUE_DISABLE_SIGNUP=false -e GOTRUE_EXTERNAL_EMAIL_ENABLED=true \
+            -e GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED=true \
+            -e GOTRUE_MAILER_AUTOCONFIRM=true -e GOTRUE_MAILER_SECURE_EMAIL_CHANGE_ENABLED=false \
+            supabase/gotrue:v2.200.0
+          for i in $(seq 1 90); do
+            if docker exec dd-auth wget -q -O /dev/null http://127.0.0.1:9999/health; then break; fi
+            if [ "$(docker inspect -f '{{.State.Running}}' dd-auth)" != true ]; then docker logs dd-auth; exit 1; fi
+            sleep 1
+          done
+          docker exec dd-auth wget -q -O /dev/null http://127.0.0.1:9999/health
+          pg <<'SQL'
+          -- Match Supabase's PostgREST JWT-claims helper when Auth does not install it.
+          DO $bootstrap$ BEGIN
+            IF to_regprocedure('auth.uid()') IS NULL THEN
+              EXECUTE $definition$ CREATE FUNCTION auth.uid() RETURNS uuid LANGUAGE sql STABLE AS $body$
+                SELECT coalesce(nullif(current_setting('request.jwt.claim.sub',true),''),
+                  nullif(current_setting('request.jwt.claims',true),'')::jsonb->>'sub')::uuid
+              $body$ $definition$;
+            END IF;
+          END $bootstrap$;
+          GRANT USAGE ON SCHEMA auth TO anon,authenticated,service_role;
+          GRANT EXECUTE ON FUNCTION auth.uid() TO anon,authenticated,service_role;
+          SQL
+          pg -v dd_real_auth=1 < ci-fixture.sql
+          pg < install.sql
+          pg < schedule.sql
+          pg <<'SQL'
+          UPDATE daily_disco_private.release SET first_day=akari_private.day_of(statement_timestamp());
+          REVOKE EXECUTE ON FUNCTION public.disco_home_snapshot() FROM PUBLIC,anon;
+          GRANT EXECUTE ON FUNCTION public.disco_home_snapshot() TO authenticated;
+          SQL
+          docker run -d --name dd-rest --network dd-auth-net \
+            -e 'PGRST_DB_URI=postgres://authenticator:fixture-only@dd-auth-db:5432/ddtest_auth?sslmode=disable' \
+            -e PGRST_DB_SCHEMAS=public -e PGRST_DB_ANON_ROLE=anon \
+            -e PGRST_JWT_SECRET="$secret" postgrest/postgrest:v14.18
+          if ! docker run --rm --network dd-auth-net \
+            -e DD_TEST_JWT_SECRET="$secret" \
+            -v "$PWD/ci-auth.py:/ci-auth.py:ro" python:3.13-alpine python /ci-auth.py; then
+            # Only synthetic accounts and a masked random test key exist in this isolated service.
+            docker logs --tail 40 dd-auth
+            docker logs --tail 40 dd-rest
+            docker logs --tail 40 dd-auth-db
+            exit 1
+          fi
+          pg <<'SQL'
+          DO $$ BEGIN
+            IF EXISTS (SELECT FROM auth.users) OR EXISTS (SELECT FROM daily_disco_private.preferences)
+              OR EXISTS (SELECT FROM daily_disco_private.rounds)
+              OR has_schema_privilege('authenticated','daily_disco_private','USAGE')
+              OR has_function_privilege('anon','public.disco_daily_customize(text[])','EXECUTE')
+            THEN RAISE EXCEPTION 'Auth deletion or client ACL invariant failed'; END IF;
+          END $$;
+          SELECT 'PASS: real Auth deletion cascades to Daily Disco preferences' AS result;
+          SQL
+          echo 'PASS: isolated real Auth/REST (email conversion, not Google OAuth).'
