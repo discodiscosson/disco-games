@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "security/backup-q1": false,
       "add-daily-flags": false,
       "flags-album": false,
       "add-slitherlink": false,
