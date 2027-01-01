@@ -22,6 +22,9 @@ const authEnabled = sharesGameSession
 const shellAuth = { enabled: authEnabled, loading: true, busy: false, user: null, profile: null, privateClient: null, error: '', notice: '' };
 let authClient;
 let authRevision = 0;
+let verifiedHomeToken = null;
+let accountLoadRevision = null;
+let accountLoadTimer = null;
 let hadSession = false;
 let accountDeletionInFlight = false;
 const deletionNoticeKey = 'disco-account-deleted-v1';
@@ -197,7 +200,9 @@ function updateShellAuth(fields) {
   const wasLoading = shellAuth.loading;
   const previousUser = shellAuth.user;
   const previousAccount = previousUser?.id;
+  const previousClient = shellAuth.privateClient;
   Object.assign(shellAuth, fields);
+  if (!shellAuth.user) verifiedHomeToken = null;
   if (['#profile', '#settings', '#google-sign-in'].includes(location.hash)) render();
   const homeKind = document.querySelector('[data-home-kind]')?.dataset.homeKind
     ?? (document.querySelector('.home-returning') ? 'registered' : null);
@@ -206,17 +211,56 @@ function updateShellAuth(fields) {
   if (wasLoading !== shellAuth.loading || identityChanged) updateLibraryAccount();
   if (homeKind && (homeKind !== homeViewKind() || (homeKind === 'guest' && identityChanged))) render();
   else if (homeKind === 'guest') updateGuestHomeControls();
-  else if (homeKind === 'registered' && (wasLoading !== shellAuth.loading || identityChanged || Object.hasOwn(fields, 'profile'))) updateHome();
+  else if (homeKind === 'registered') {
+    if (wasLoading !== shellAuth.loading || identityChanged) updateHome();
+    else if (typeof homeState !== 'undefined' && homeState?.root.isConnected) {
+      // Profile/style completion only changes the header; it must not cancel
+      // an already-running snapshot or reset the personalized Home.
+      if (Object.hasOwn(fields, 'profile')) renderHomeSummary(homeState);
+      if (previousClient !== shellAuth.privateClient) refreshHome(homeState);
+    }
+  }
   if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id || Object.hasOwn(fields, 'profile')) &&
       document.getElementById('ranking-results')) loadRankings();
   if ((wasLoading !== shellAuth.loading || previousAccount !== shellAuth.user?.id) &&
       document.getElementById('public-player')) loadPublicPlayer();
 }
 
+// The hint is never used to authenticate. Only preserve an already verified
+// registered Home in this document when the exact, still-valid token matches.
+// No tokens, profiles or progress are added to persistent browser storage.
+function matchingVerifiedHomeSession(session) {
+  if (!session?.access_token || session.access_token !== verifiedHomeToken ||
+      session.user?.id !== shellAuth.user?.id || session.user?.is_anonymous !== false ||
+      !Number.isFinite(session.expires_at) || session.expires_at <= Date.now()/1000 + 5) return false;
+  try {
+    const stored = JSON.parse(shellAuthStorage.getItem(authStorageKey));
+    return stored?.access_token === session.access_token &&
+      stored.user?.id === session.user.id && stored.user.is_anonymous === false;
+  } catch { return false; }
+}
+
+function scheduleShellAccountLoad() {
+  if (accountDeletionInFlight) return;
+  clearTimeout(accountLoadTimer);
+  accountLoadTimer = setTimeout(() => {
+    accountLoadTimer = null;
+    if (accountLoadRevision !== authRevision && !accountDeletionInFlight) void loadShellAccount();
+  }, 0);
+}
+
 async function loadShellAccount() {
   if (accountDeletionInFlight) return;
   const revision = ++authRevision;
-  updateShellAuth({ loading: true, user: null, profile: null, privateClient: null, error: '' });
+  accountLoadRevision = revision;
+  let preserve = false;
+  if (!shellAuth.loading && !shellAuth.busy && shellAuth.user?.is_anonymous === false &&
+      shellAuth.privateClient && document.querySelector('.home-returning')) {
+    try { preserve = matchingVerifiedHomeSession(JSON.parse(shellAuthStorage.getItem(authStorageKey))); }
+    catch { /* Treat an unreadable session as an identity transition. */ }
+  }
+  if (preserve) updateShellAuth({ rechecking: true, error: '' });
+  else updateShellAuth({ loading: true, rechecking: false, user: null, profile: null, privateClient: null, error: '' });
   let verified = false;
   try {
     const { data: { session }, error } = await authClient.auth.getSession();
@@ -226,41 +270,59 @@ async function loadShellAccount() {
       const ended = hadSession && !shellAuth.busy && !shellAuth.notice;
       hadSession = false;
       updateShellAuth({
-        user: null, profile: null,
+        user: null, profile: null, privateClient: null, rechecking: false,
         notice: ended
           ? 'Your session ended. Sign in again to continue.' : shellAuth.notice
       });
       return;
     }
     hadSession = true;
+    if (preserve && !matchingVerifiedHomeSession(session)) {
+      preserve = false;
+      updateShellAuth({ loading: true, rechecking: false, user: null, profile: null, privateClient: null });
+    }
     // A cookie is not proof of identity. Validate the session before showing account details.
     const { data: { user }, error: userError } = await authClient.auth.getUser(session.access_token);
     if (userError) throw userError;
     if (!user || user.id !== session.user?.id || (previewGoogleReadOnly && user.is_anonymous)) throw new Error('Session user mismatch');
     if (revision !== authRevision) return;
+    if (preserve && (!matchingVerifiedHomeSession(session) || user.is_anonymous !== false)) {
+      // Another tab changed storage during the network check. Do not display
+      // or fetch any more data for the old account.
+      updateShellAuth({ loading: true, rechecking: false, user: null, profile: null, privateClient: null });
+      ++authRevision;
+      scheduleShellAccountLoad();
+      return;
+    }
     verified = true;
+    verifiedHomeToken = session.access_token;
     // Acquire a client bound to this verified token. A pending private request
     // must not pick up a different identity from mutable session storage.
     const privateClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       accessToken: async () => session.access_token,
       ...((previewGoogleReadOnly || sharesGameSession) && { global: { fetch: readOnlyShellFetch } })
     });
-    updateShellAuth({ user, privateClient });
+    // Verified identity unlocks Home now, not after two optional profile reads.
+    const onHome = Boolean(document.querySelector('[data-home-kind], .home-returning'));
+    updateShellAuth({ user, privateClient, rechecking: false, ...(onHome ? { loading: false } : {}) });
     if (user.is_anonymous) return;
 
-    const { data: profile, error: profileError } = await privateClient.from('profiles')
+    const profileAtStart = shellAuth.profile;
+    const profileRequest = privateClient.from('profiles')
       .select('username, country_code').eq('user_id', user.id).maybeSingle();
+    const styleRequest = Promise.resolve().then(() =>
+      privateClient.rpc('disco_profile_styles', {}, { get: true })).catch(() => null);
+    const [{ data: profile, error: profileError }, styleResult] =
+      await Promise.all([profileRequest, styleRequest]);
     if (profileError) throw profileError;
-    if (profile) {
-      // Existing account loads still succeed if the optional customization endpoint is unavailable.
-      try {
-        const { data, error } = await privateClient.rpc('disco_profile_styles', {}, { get: true });
-        if (!error && data && typeof data === 'object' && !Array.isArray(data)) profile.style = normalizeProfileStyle(data);
-      } catch { /* Preserve the automatic appearance. */ }
+    if (profile && !styleResult?.error && styleResult?.data &&
+        typeof styleResult.data === 'object' && !Array.isArray(styleResult.data)) {
+      profile.style = normalizeProfileStyle(styleResult.data);
     }
-    if (revision === authRevision) updateShellAuth({ profile });
+    if (revision === authRevision && shellAuth.profile === profileAtStart) updateShellAuth({ profile });
   } catch (error) {
     if (revision !== authRevision) return;
+    if (!verified) updateShellAuth({ user: null, profile: null, privateClient: null, rechecking: false, loading: true });
     if (!verified && (error.status === 401 || ['session_not_found', 'refresh_token_not_found', 'refresh_token_already_used', 'bad_jwt', 'user_not_found'].includes(error.code))) {
       try {
         const { error: clearError } = await authClient.auth.signOut({ scope: 'local' });
@@ -276,8 +338,9 @@ async function loadShellAccount() {
       });
     }
   } finally {
+    if (accountLoadRevision === revision) accountLoadRevision = null;
     if (revision === authRevision) {
-      updateShellAuth({ loading: false });
+      updateShellAuth({ loading: false, rechecking: false });
       const url = new URL(location.href);
       if (startRequestedGuestSignIn(url, verified)) return;
       if (url.searchParams.get('mumla-eng-sign-in') === '1') {
@@ -588,11 +651,12 @@ async function startShellAuth() {
       if (accountDeletionInFlight) return;
       // Clear private state before rendering an identity transition. Defer SDK
       // calls until its auth callback has returned.
-      if (event === 'SIGNED_OUT' || session?.user?.id !== shellAuth.user?.id) {
+      if (event === 'SIGNED_OUT' || session?.user?.id !== shellAuth.user?.id ||
+          (session?.user && session.user.is_anonymous !== shellAuth.user?.is_anonymous)) {
         ++authRevision;
-        updateShellAuth({ loading: true, user: null, profile: null, privateClient: null });
+        updateShellAuth({ loading: true, rechecking: false, user: null, profile: null, privateClient: null });
       }
-      setTimeout(loadShellAccount, 0);
+      scheduleShellAccountLoad();
     });
   } catch {
     // Even when the SDK fails to load, strip OAuth material from the address.
@@ -731,8 +795,14 @@ async function signOutShellAccount() {
 }
 
 window.addEventListener('pageshow', event => {
-  if (event.persisted && authClient) loadShellAccount();
+  if (event.persisted && authClient) scheduleShellAccountLoad();
 });
 window.addEventListener('focus', () => {
-  if (authClient && !shellAuth.loading && !shellAuth.busy) loadShellAccount();
+  if (authClient && !shellAuth.loading && !shellAuth.busy) scheduleShellAccountLoad();
+});
+
+// Mobile browsers may resume a tab without emitting focus.
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && authClient && !shellAuth.loading && !shellAuth.busy &&
+      document.querySelector('.home-returning')) scheduleShellAccountLoad();
 });
