@@ -232,15 +232,20 @@ function updateShellAuth(fields) {
 // The hint is never used to authenticate. Only preserve an already verified
 // registered Home in this document when the exact, still-valid token matches.
 // No tokens, profiles or progress are added to persistent browser storage.
+function storedSessionMatches(session) {
+  try {
+    const stored = JSON.parse(shellAuthStorage.getItem(authStorageKey));
+    return Boolean(session?.access_token && stored?.access_token === session.access_token &&
+      stored.user?.id === session.user?.id &&
+      stored.user?.is_anonymous === session.user?.is_anonymous);
+  } catch { return false; }
+}
+
 function matchingVerifiedHomeSession(session) {
   if (!session?.access_token || session.access_token !== verifiedHomeToken ||
       session.user?.id !== shellAuth.user?.id || session.user?.is_anonymous !== false ||
       !Number.isFinite(session.expires_at) || session.expires_at <= Date.now()/1000 + 5) return false;
-  try {
-    const stored = JSON.parse(shellAuthStorage.getItem(authStorageKey));
-    return stored?.access_token === session.access_token &&
-      stored.user?.id === session.user.id && stored.user.is_anonymous === false;
-  } catch { return false; }
+  return storedSessionMatches(session);
 }
 
 function scheduleShellAccountLoad() {
@@ -289,13 +294,11 @@ async function loadShellAccount() {
     if (userError) throw userError;
     if (!user || user.id !== session.user?.id || (previewGoogleReadOnly && user.is_anonymous)) throw new Error('Session user mismatch');
     if (revision !== authRevision) return;
-    if (preserve && (!matchingVerifiedHomeSession(session) || user.is_anonymous !== false)) {
+    if (!storedSessionMatches(session) || (preserve && user.is_anonymous !== false)) {
       // Another tab changed storage during the network check. Do not display
       // or fetch any more data for the old account.
       updateShellAuth({ loading: true, rechecking: false, user: null, profile: null, privateClient: null });
-      ++authRevision;
-      scheduleShellAccountLoad();
-      return;
+      throw new Error('Stored session changed during verification');
     }
     verified = true;
     verifiedHomeToken = session.access_token;
@@ -306,7 +309,8 @@ async function loadShellAccount() {
       ...((previewGoogleReadOnly || sharesGameSession) && { global: { fetch: readOnlyShellFetch } })
     });
     // Verified identity unlocks Home now, not after two optional profile reads.
-    const onHome = Boolean(document.querySelector('[data-home-kind], .home-returning'));
+    const onHome = Boolean(document.querySelector('[data-home-kind], .home-returning')) &&
+      !['mumla-sign-in','mumla-eng-sign-in','guest-sign-in'].some(key => new URL(location.href).searchParams.has(key));
     updateShellAuth({ user, privateClient, rechecking: false, ...(onHome ? { loading: false } : {}) });
     if (user.is_anonymous) return;
 
@@ -336,7 +340,7 @@ async function loadShellAccount() {
       }
     } else {
       updateShellAuth({
-        user: verified ? shellAuth.user : null, profile: null,
+        user: verified ? shellAuth.user : null, profile: verified ? shellAuth.profile : null,
         error: 'Could not load your account. Check your connection and try again.'
       });
     }
@@ -802,13 +806,13 @@ async function signOutShellAccount() {
 // synchronously if shared storage changed, including when a cached page returns.
 function resumeShellAccount() {
   if (!authClient || shellAuth.busy || accountDeletionInFlight) return;
-  if (shellAuth.user && storedAccountId() !== shellAuth.user.id) {
+  if (shellAuth.user && (!storedAccountId() || storedAccountId() !== shellAuth.user.id ||
+      (verifiedHomeToken && !storedSessionMatches({access_token:verifiedHomeToken,user:shellAuth.user})))) {
     ++authRevision;
     updateShellAuth({ loading: true, user: null, profile: null, privateClient: null });
   }
   if (accountLoadRevision === authRevision) return;
-  if (!shellAuth.loading || shellAuth.user) void loadShellAccount();
-  else scheduleShellAccountLoad();
+  scheduleShellAccountLoad();
 }
 window.addEventListener('pageshow', event => {
   if (event.persisted) resumeShellAccount();
