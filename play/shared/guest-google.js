@@ -1,3 +1,20 @@
+// UI-only navigation: accept a fixed Home source marker, not a redirect URL.
+// Keep the original Games destination for library entries and direct visits.
+(() => {
+  if (!location.pathname.startsWith('/play/') ||
+      new URLSearchParams(location.search).get('from') !== 'home') return;
+  const header = document.querySelector('.game-header, main.game > .top, .masthead');
+  const back = header?.querySelector('a.back[href="/#games"]');
+  if (!back) return;
+  const label = document.documentElement.lang === 'sv' ? 'Hem' : 'Home';
+  back.setAttribute('href', '/');
+  back.setAttribute('aria-label', label);
+  if (back.hasAttribute('title')) back.setAttribute('title', label);
+  for (const node of back.childNodes) {
+    if (node.nodeType === 3 && node.textContent.trim()) node.textContent = label;
+  }
+})();
+
 // UI only: a stored guest hint controls the link's visibility, never account access.
 (() => {
   if (location.origin !== 'https://www.disco.games') return;
