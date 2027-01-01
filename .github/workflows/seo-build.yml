@@ -60,6 +60,12 @@ jobs:
           node scripts/check-guest-home.cjs ${{ matrix.engine }}
           node scripts/check-home.cjs ${{ matrix.engine }}
           node scripts/check-daily-disco.cjs ${{ matrix.engine }}
+      - name: Verify player text and account privacy on leaderboards and profiles
+        env:
+          DISCO_PLAYWRIGHT_MODULE: ${{ github.workspace }}/scripts/seo-browser/node_modules/playwright
+        run: |
+          node scripts/check-leaderboards.cjs ${{ matrix.engine }}
+          node scripts/check-public-player.cjs ${{ matrix.engine }}
       - name: Consent and analytics privacy regression checks
         run: node scripts/seo-browser/analytics.mjs ${{ matrix.engine }}
       - uses: actions/upload-artifact@v4
