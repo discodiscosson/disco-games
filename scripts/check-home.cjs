@@ -127,7 +127,7 @@ async function test(browser, engine, width, theme) {
     f.resolves.splice(0).forEach(resolve=>resolve());
   });
   await sw.getByText(/Continue/).waitFor();
-  await home.locator('.library-weekly-box a[href="/play/sudoku"]').getByText('Continue',{exact:true}).waitFor();
+  await home.locator('.library-weekly-box a[href="/play/sudoku?from=home"]').getByText('Continue',{exact:true}).waitFor();
   assert.ok(await home.locator('[data-home-daily-game="tango"]').evaluate(card => {
     const icon=card.querySelector('svg').getBoundingClientRect(),name=card.querySelector('strong').getBoundingClientRect(),bounds=card.getBoundingClientRect();
     return name.top>=icon.bottom && name.right<=bounds.right && card.querySelectorAll('.home-daily-mode').length===2;
@@ -165,7 +165,7 @@ async function test(browser, engine, width, theme) {
   await page.locator('[aria-label="Day streak: 8"]').waitFor();
   assert.equal(await home.locator('[data-home-clock],[data-library-weekly-clock]').count(),0);
   assert.equal(await home.locator('.home-featured').count(),1);
-  assert.equal(await home.locator('.home-featured').getAttribute('href'),'/play/cities');
+  assert.equal(await home.locator('.home-featured').getAttribute('href'),'/play/cities?from=home');
   assert.equal(await home.locator('.home-featured').getAttribute('data-featured-game'),'cities');
   assert.equal(await home.locator('.home-featured.home-geography').count(),1);
   assert.equal(await home.locator('.home-featured h2').innerText(),'Cities');
@@ -183,7 +183,7 @@ async function test(browser, engine, width, theme) {
     assert.equal(new Set(cards.map(card=>card.id)).size,4);
     for (const card of cards) {
       const game = catalog.find(game=>game.id===card.id);
-      assert.equal(card.href,game.url);
+      assert.equal(card.href,game.url+'?from=home'+(['tango','zip','minesweeper','queens-star-battle','hashi','skyscrapers','akari','sudoku-daily','killer-sudoku-daily'].includes(game.id)?'#daily-normal':''));
       assert.equal(card.art,game.art);
       assert.ok(game, 'every Discover card belongs to the catalogue');
     }
@@ -297,7 +297,7 @@ async function test(browser, engine, width, theme) {
     homeState.clockOffset = Date.parse('2026-12-28T00:00:00Z') - Date.now();
     homeTick(homeState);
   });
-  await home.locator('.library-weekly-box a[href="/play/sudoku"]').getByText('Continue',{exact:true}).waitFor();
+  await home.locator('.library-weekly-box a[href="/play/sudoku?from=home"]').getByText('Continue',{exact:true}).waitFor();
 
   await page.evaluate(() => {
     window.homeFixture.board={status:'unavailable'};
