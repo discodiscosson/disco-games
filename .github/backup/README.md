@@ -52,3 +52,9 @@ I en tillfällig kopia av återläsningen testar två sessioner samtidigt det sj
 Samma lokala övning läser även de två dagliga Sudoku-spelens ursprungliga funktioner och rättighetsrader. Datum följer Stockholm. Normal och Hard får var sitt genererat pussel. Provet kontrollerar publik läsning utan lösningsfält, separata framsteg, gäst och medlem, statistik, ogiltig brädlängd, föregående datum och upprepad inlämning av en redan löst runda. Testet kräver oförändrade spelrader efter dessa anrop. Det provar inte bokföring av en ny lösning. Funktionerna för ny poäng och försök saknas i det lokala installationsunderlaget och ersätts inte.
 
 Sex spel testar även den ursprungliga spärren mot ändring av publicerade pussel. Två testar kodning av syntetiska bräden. Daily Flags kontrollerar vunnen och förlorad omgång samt statistik före och efter speldagen. Inga testlösningar eller spelarsvar skrivs ut.
+
+## Daily Sudoku coverage
+
+The regular offline rehearsal installs both original grid triggers after seeding synthetic puzzles. It checks that an update raises the expected immutability exception in the correct trigger. The insert-time bank validators have additional private dependencies and are not covered by this test.
+
+The optional contracts in contracts/ require a separately controlled private adapter and verified SQL evidence. Never pass an existing database or endpoint. The adapter starts a disposable cluster without TCP, checks the cluster directory and database before writes, supplies synthetic identities and game inputs, suppresses query text and stops the server on exit. ledger.sql expects the sample registration and twelve synthetic users in ddtest_main. The Python flow checks new awards and real transaction overlap. A reported missing cage dependency is a blocked submission test. Do not count it as a successful solution. Public CI runs the existing rehearsal, not private evidence.
