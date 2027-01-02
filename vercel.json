@@ -1,12 +1,13 @@
 {
   "git": {
     "deploymentEnabled": {
+      "security/erasure-rehearsal-q1": false,
+      "security/score-ledger-q1": false,
       "security/deletion-confirmation-q1": false,
       "security/versioned-sql-q1": false,
       "security/identity-rendering-q1": false,
       "security/postrelease-contracts": false,
       "security/game-sql-q1": false,
-      "security/erasure-rehearsal-q1": false,
       "security/backup-q1": false,
       "security/client-privacy-q1": false,
       "security/q1-2027": false,
