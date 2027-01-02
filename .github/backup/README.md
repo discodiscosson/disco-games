@@ -31,6 +31,12 @@ En faktisk återställning måste beslutas separat. Förbered en helt avskärmad
 
 Föreslagna mål är daglig kopia, högst 24 timmars dataförlust och återstart inom åtta timmar. Bekräfta ansvar, ersättare, gallring och larm. Mät månadsvis återläsning samt kvartalsvis helhetsövning innan målen betraktas som uppfyllda.
 
+## Raderingsprov
+
+Det valfria provet i contracts/erasure.sql behöver den privata testmiljön och kontrollsummerade, sanerade funktionsdefinitioner. Miljön startar separata tillfälliga databaser med bara lokal socket och en tillfällig vy över syntetiska rader. Provet kräver att saknad identitet och avbruten transaktion inte ändrar data. Efter bekräftad radering jämförs samtliga kvarvarande rader i vyn. För äldre Mumla omfattas bara den syntetiska användartabellen. Återkallande av sessioner ingår inte. Inga funktionsdefinitioner eller register publiceras här.
+
+Klientprovet i ordinarie CI kontrollerar även att ett annat konto bevaras om ett pågående raderingsanrop avbryts under ett kontobyte.
+
 ## Profilkontroller i den lokala övningen
 
 Efter återläsning körs även projektets två SQL-migreringar för profilutseende och dagsresultat samt deras verifieringsskript. Testerna återanvänder profiltabellen ur Daily Discos befintliga testunderlag. De kräver förväntad rollåtkomst, fast sökväg för fem funktioner och rätt svar för besökare, gäst och två medlemmar. Ett separat raderingsprov jämför utseende, poäng, kalender och bonusvy före och efter och rullar tillbaka. Inga användarvärden loggas.
