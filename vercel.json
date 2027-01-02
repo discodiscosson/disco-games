@@ -1,6 +1,7 @@
 {
   "git": {
     "deploymentEnabled": {
+      "security/deletion-confirmation-q1": false,
       "security/versioned-sql-q1": false,
       "security/identity-rendering-q1": false,
       "security/postrelease-contracts": false,
