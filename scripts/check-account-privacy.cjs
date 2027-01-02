@@ -103,6 +103,19 @@ function setup() {
   assert.equal(await switched.run(call),true);
   assert.equal(switched.state.cleared,0);
   assert.equal(switched.state.stored.user.id,'sample-b');
+  const interruptedSwitch=setup();
+  interruptedSwitch.state.duringRequest=()=>{
+    interruptedSwitch.state.stored={user:{id:'sample-b',is_anonymous:true}};
+  };
+  interruptedSwitch.state.reply=()=>{throw new Error('Simulated interruption');};
+  assert.equal(await interruptedSwitch.run(call),false);
+  assert.equal(interruptedSwitch.state.deletionRequests,1);
+  assert.equal(interruptedSwitch.state.successNotice,false);
+  assert.equal(interruptedSwitch.state.cleared,0);
+  assert.equal(interruptedSwitch.state.reloaded,0);
+  assert.equal(interruptedSwitch.state.stored.user.id,'sample-b');
+  assert.equal(await interruptedSwitch.run(call),false);
+  assert.equal(interruptedSwitch.state.deletionRequests,1);
   const logout=setup();
   await logout.run('signOutShellAccount()');
   assert.equal(logout.run('shellAuth.user===null && shellAuth.privateClient===null && shellAuth.profile===null && !shellAuth.busy'),true);

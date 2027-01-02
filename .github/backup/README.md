@@ -52,3 +52,9 @@ I en tillfällig kopia av återläsningen testar två sessioner samtidigt det sj
 Samma lokala övning läser även de två dagliga Sudoku-spelens ursprungliga funktioner och rättighetsrader. Datum följer Stockholm. Normal och Hard får var sitt genererat pussel. Provet kontrollerar publik läsning utan lösningsfält, separata framsteg, gäst och medlem, statistik, ogiltig brädlängd, föregående datum och upprepad inlämning av en redan löst runda. Testet kräver oförändrade spelrader efter dessa anrop. Det provar inte bokföring av en ny lösning. Funktionerna för ny poäng och försök saknas i det lokala installationsunderlaget och ersätts inte.
 
 Sex spel testar även den ursprungliga spärren mot ändring av publicerade pussel. Två testar kodning av syntetiska bräden. Daily Flags kontrollerar vunnen och förlorad omgång samt statistik före och efter speldagen. Inga testlösningar eller spelarsvar skrivs ut.
+
+## Account erasure rehearsal
+
+The optional contracts/erasure.sql assertions require the private offline adapter with digest-verified sanitized definitions. Only use fresh, guarded socket-only databases. The adapter installs a project-specific function and a temporary observation view of synthetic rows before running the assertions. It checks for silent changes after a missing identity and an aborted transaction, then compares all surviving rows after deletion. The legacy case observes the synthetic Auth table only. It does not imply full database coverage or token revocation. No account function or registry is distributed here.
+
+The ordinary CI client suite also tests an interrupted deletion while a second account becomes active, including the absence of an automatic retry against the second session.
