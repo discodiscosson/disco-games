@@ -46,3 +46,9 @@ Varje prov kontrollerar privata tabeller och RLS i den lokala miljön, två poä
 Provet använder direkta testinlägg. Det kör inte hela installationsmallarna, privata banker, individuella API-anrop för svar, gemensam poängbokföring eller globala topplistor. Det visar därför inte att en upprepad begäran endast belönas en gång eller att alla klienters svar saknar privata data.
 
 I en tillfällig kopia av återläsningen testar två sessioner samtidigt det sjätte och sjunde ordinarie Daily Disco-resultatet. Provet kräver att den ena sessionen observerar den andra i låsväntan och att en upprepad skrivning fortfarande ger exakt en bonuspoäng. Indata är syntetiska spelhändelser. Installerad triggerkod används oförändrad.
+
+## Regressioner på originalfunktioner
+
+Samma lokala övning läser även de två dagliga Sudoku-spelens ursprungliga funktioner och rättighetsrader. Datum följer Stockholm. Normal och Hard får var sitt genererat pussel. Provet kontrollerar publik läsning utan lösningsfält, separata framsteg, gäst och medlem, statistik, ogiltig brädlängd, föregående datum och upprepad inlämning av en redan löst runda. Testet kräver oförändrade spelrader efter dessa anrop. Det provar inte bokföring av en ny lösning. Funktionerna för ny poäng och försök saknas i det lokala installationsunderlaget och ersätts inte.
+
+Sex spel testar även den ursprungliga spärren mot ändring av publicerade pussel. Två testar kodning av syntetiska bräden. Daily Flags kontrollerar vunnen och förlorad omgång samt statistik före och efter speldagen. Inga testlösningar eller spelarsvar skrivs ut.
