@@ -1,6 +1,16 @@
 -- Only loaded by game_tables.py into ddtest_games. No production data.
 -- Account 1 finished Normal, account 4 is a new synthetic guest.
 INSERT INTO auth.users(id,is_anonymous) VALUES(md5('4')::uuid,true);
+DO $$ DECLARE ctx text;
+BEGIN
+ BEGIN
+   UPDATE @schema@.puzzles SET week=week;
+   RAISE EXCEPTION 'Missing immutable trigger' USING ERRCODE='23514';
+ EXCEPTION WHEN raise_exception THEN
+   GET STACKED DIAGNOSTICS ctx = PG_EXCEPTION_CONTEXT;
+   IF SQLERRM<>'Published grids are immutable' OR position('@schema@.validate()' in ctx)=0 THEN RAISE; END IF;
+ END;
+END $$;
 CREATE TEMP TABLE saved_plays AS TABLE @schema@.plays;
 DO $$
 DECLARE fn regprocedure; mode text; op text;

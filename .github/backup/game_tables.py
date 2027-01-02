@@ -66,7 +66,9 @@ def data(game, size):
 def daily_sudoku_contract(game, schema, template, fixture):
     # Reuse the original save/status/stats/state routines and documented grants.
     # No solver or ledger stubs. Only replay, validation and read paths are invoked.
-    start = template.index('CREATE OR REPLACE FUNCTION '+schema+'.save(')
+    # The synthetic grids are already loaded. Exercise the original
+    # immutability branch without substituting a bank validator.
+    start = template.index('CREATE FUNCTION '+schema+'.validate()')
     stop = template.index('INSERT INTO profile_metrics_private.games', start)
     uid = fixture[fixture.index('CREATE FUNCTION auth.uid()'):].split('$$;',1)[0]+'$$;'
     day = fixture[fixture.index('CREATE FUNCTION akari_private.day_of('):].split('$$;',1)[0]+'$$;'
@@ -75,8 +77,8 @@ def daily_sudoku_contract(game, schema, template, fixture):
     tests = (ROOT/'.github/backup/sudoku-contract.sql').read_text()
     prefix = 'disco_killer_daily' if game == 'killer-sudoku-daily' else 'disco_sudoku_daily'
     return ('SAVEPOINT sudoku_case; CREATE SCHEMA akari_private;' + uid + day +
-            template[start:stop] +
             f"INSERT INTO {schema}.puzzles VALUES(current_date,true,{literal(clue)},{literal(hard['solution'])});" +
+            template[start:stop] +
             tests.replace('@rpc@',prefix).replace('@schema@',schema) +
             'ROLLBACK TO sudoku_case;')
 
