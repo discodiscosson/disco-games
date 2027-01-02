@@ -31,6 +31,12 @@ En faktisk återställning måste beslutas separat. Förbered en helt avskärmad
 
 Föreslagna mål är daglig kopia, högst 24 timmars dataförlust och återstart inom åtta timmar. Bekräfta ansvar, ersättare, gallring och larm. Mät månadsvis återläsning samt kvartalsvis helhetsövning innan målen betraktas som uppfyllda.
 
+## Raderingsprov
+
+Det valfria provet i contracts/erasure.sql behöver den privata testmiljön och kontrollsummerade, sanerade funktionsdefinitioner. Miljön startar separata tillfälliga databaser med bara lokal socket och en tillfällig vy över syntetiska rader. Provet kräver att saknad identitet och avbruten transaktion inte ändrar data. Efter bekräftad radering jämförs samtliga kvarvarande rader i vyn. För äldre Mumla omfattas bara den syntetiska användartabellen. Återkallande av sessioner ingår inte. Inga funktionsdefinitioner eller register publiceras här.
+
+Klientprovet i ordinarie CI kontrollerar även att ett annat konto bevaras om ett pågående raderingsanrop avbryts under ett kontobyte.
+
 ## Profilkontroller i den lokala övningen
 
 Efter återläsning körs även projektets två SQL-migreringar för profilutseende och dagsresultat samt deras verifieringsskript. Testerna återanvänder profiltabellen ur Daily Discos befintliga testunderlag. De kräver förväntad rollåtkomst, fast sökväg för fem funktioner och rätt svar för besökare, gäst och två medlemmar. Ett separat raderingsprov jämför utseende, poäng, kalender och bonusvy före och efter och rullar tillbaka. Inga användarvärden loggas.
@@ -52,9 +58,3 @@ I en tillfällig kopia av återläsningen testar två sessioner samtidigt det sj
 Samma lokala övning läser även de två dagliga Sudoku-spelens ursprungliga funktioner och rättighetsrader. Datum följer Stockholm. Normal och Hard får var sitt genererat pussel. Provet kontrollerar publik läsning utan lösningsfält, separata framsteg, gäst och medlem, statistik, ogiltig brädlängd, föregående datum och upprepad inlämning av en redan löst runda. Testet kräver oförändrade spelrader efter dessa anrop. Det provar inte bokföring av en ny lösning. Funktionerna för ny poäng och försök saknas i det lokala installationsunderlaget och ersätts inte.
 
 Sex spel testar även den ursprungliga spärren mot ändring av publicerade pussel. Två testar kodning av syntetiska bräden. Daily Flags kontrollerar vunnen och förlorad omgång samt statistik före och efter speldagen. Inga testlösningar eller spelarsvar skrivs ut.
-
-## Account erasure rehearsal
-
-The optional contracts/erasure.sql assertions require the private offline adapter with digest-verified sanitized definitions. Only use fresh, guarded socket-only databases. The adapter installs a project-specific function and a temporary observation view of synthetic rows before running the assertions. It checks for silent changes after a missing identity and an aborted transaction, then compares all surviving rows after deletion. The legacy case observes the synthetic Auth table only. It does not imply full database coverage or token revocation. No account function or registry is distributed here.
-
-The ordinary CI client suite also tests an interrupted deletion while a second account becomes active, including the absence of an automatic retry against the second session.
